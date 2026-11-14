@@ -1,12 +1,14 @@
 import { page, type PageRoute } from './route.ts';
 
 const categories = () => import('../pages/categories/CategoriesPage.tsx');
+const menus = () => import('../pages/menus/MenusPage.tsx');
 const tags = () => import('../pages/tags/TagsPage.tsx');
 const postTypes = () => import('../pages/post-types/PostTypesPage.tsx');
 
 /** What shapes a website: pages, categories, tags, menus, post types and custom fields. */
 export const STRUCTURE_ROUTES: PageRoute[] = [
   { path: 'categories', Component: page(categories, 'CategoriesPage'), action: 'post.view' },
+  { path: 'menus', Component: page(menus, 'MenusPage'), action: 'post.view' },
   { path: 'tags', Component: page(tags, 'TagsPage'), action: 'post.view' },
   {
     path: 'custom-types',
