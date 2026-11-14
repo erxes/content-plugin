@@ -1,0 +1,131 @@
+import type { Inputs, Outputs } from './types.ts';
+
+export type Post = Outputs['posts']['get']['post'];
+type PostStatus = Post['status'];
+type Reaction = Post['reactions'][number];
+
+export const POST_STATUSES: PostStatus[] = ['draft', 'published', 'scheduled', 'archived'];
+
+export const REACTIONS: Reaction[] = ['like', 'love', 'haha', 'wow', 'sad', 'angry', 'happy'];
+
+/** The editor's state: text fields as typed, dates as `datetime-local` values. */
+export interface PostDraft {
+  title: string;
+  slug: string;
+  content: string;
+  excerpt: string;
+  status: PostStatus;
+  type: string;
+  categoryIds: string[];
+  tagIds: string[];
+  featured: boolean;
+  scheduledAt: string;
+  archiveAt: string;
+  seoTitle: string;
+  seoDescription: string;
+  thumbnailUrl: string;
+  videoUrl: string;
+  reactions: Reaction[];
+}
+
+export const emptyDraft = (status: PostStatus = 'draft'): PostDraft => ({
+  title: '',
+  slug: '',
+  content: '',
+  excerpt: '',
+  status,
+  type: 'post',
+  categoryIds: [],
+  tagIds: [],
+  featured: false,
+  scheduledAt: '',
+  archiveAt: '',
+  seoTitle: '',
+  seoDescription: '',
+  thumbnailUrl: '',
+  videoUrl: '',
+  reactions: [],
+});
+
+const pad = (value: number) => String(value).padStart(2, '0');
+
+/** A date as an `<input type="datetime-local">` value in local time. */
+export const toLocalInput = (value: Date | string | null) => {
+  if (!value) return '';
+
+  const date = new Date(value);
+
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+};
+
+const fromLocalInput = (value: string) => (value ? new Date(value) : null);
+
+/** The draft of a saved post; `type` is the post type's code, or `post`. */
+export const draftOf = (post: Post, typeCode: string): PostDraft => ({
+  title: post.title,
+  slug: post.slug,
+  content: post.content,
+  excerpt: post.excerpt,
+  status: post.status,
+  type: typeCode,
+  categoryIds: post.categoryIds,
+  tagIds: post.tagIds,
+  featured: post.featured,
+  scheduledAt: toLocalInput(post.scheduledAt),
+  archiveAt: toLocalInput(post.archiveAt),
+  seoTitle: post.seoTitle,
+  seoDescription: post.seoDescription,
+  thumbnailUrl: post.thumbnail?.url ?? '',
+  videoUrl: post.videoUrl,
+  reactions: post.reactions,
+});
+
+type Fields = Omit<Inputs['posts']['update'], 'id' | 'language'>;
+
+/** What the API takes for the default language. An empty slug or excerpt lets the API derive it. */
+export const fieldsOf = (draft: PostDraft): Fields & { title: string } => ({
+  title: draft.title.trim(),
+  ...(draft.slug.trim() ? { slug: draft.slug.trim() } : {}),
+  content: draft.content,
+  ...(draft.excerpt.trim() ? { excerpt: draft.excerpt.trim() } : {}),
+  status: draft.status,
+  type: draft.type,
+  categoryIds: draft.categoryIds,
+  tagIds: draft.tagIds,
+  featured: draft.featured,
+  scheduledAt: draft.status === 'scheduled' ? fromLocalInput(draft.scheduledAt) : null,
+  archiveAt: fromLocalInput(draft.archiveAt),
+  seoTitle: draft.seoTitle,
+  seoDescription: draft.seoDescription,
+  thumbnail: draft.thumbnailUrl.trim()
+    ? { url: draft.thumbnailUrl.trim(), name: 'thumbnail' }
+    : null,
+  videoUrl: draft.videoUrl.trim(),
+  reactions: draft.reactions,
+});
+
+/** What another language saves: only the text a translation holds. */
+export const translatedFieldsOf = (draft: PostDraft) => ({
+  title: draft.title.trim(),
+  content: draft.content,
+  excerpt: draft.excerpt.trim(),
+});
+
+/** Why the draft can't be saved yet, or an empty string. */
+export const draftProblem = (draft: PostDraft) => {
+  if (!draft.title.trim()) return 'Give the post a title';
+  if (draft.status === 'scheduled' && !draft.scheduledAt) return 'Choose when to publish';
+  if (
+    draft.scheduledAt &&
+    draft.archiveAt &&
+    draft.status === 'scheduled' &&
+    new Date(draft.archiveAt) <= new Date(draft.scheduledAt)
+  ) {
+    return 'Archive after the post goes live';
+  }
+
+  return '';
+};
+
+export const toggle = <T>(list: T[], item: T) =>
+  list.includes(item) ? list.filter((value) => value !== item) : [...list, item];

@@ -92,6 +92,8 @@ const category = siteReads
       await inLanguage(tx, 'category', rows.slice(0, 1), language, website.language),
     );
 
+    if (!found) throw new ORPCError('NOT_FOUND', { message: 'No such category' });
+
     return found;
   });
 
@@ -146,6 +148,8 @@ const page = siteReads
       'page',
       await inLanguage(tx, 'page', rows.slice(0, 1), language, website.language),
     );
+
+    if (!found) throw new ORPCError('NOT_FOUND', { message: 'No such page' });
 
     return found;
   });

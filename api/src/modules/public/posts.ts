@@ -9,7 +9,7 @@ import { Language } from '../inputs.ts';
 import { findPosts, PostFilter, postColumns, settleSchedule, typeIdOf } from '../posts/query.ts';
 import { createPost, PostFields } from '../posts/service.ts';
 import { countView, mostViewed, MostViewedInput, react } from '../posts/views.ts';
-import { inLanguage } from '../translations/fields.ts';
+import { inLanguage, inLanguageOne } from '../translations/fields.ts';
 import { presentPosts } from './present.ts';
 import { siteReads, siteWrites } from './site.ts';
 
@@ -115,8 +115,10 @@ const get = siteReads
 
     if (!post) throw new ORPCError('NOT_FOUND', { message: 'No such post' });
 
-    const [translated] = await inLanguage(tx, 'post', [post], language, website.language);
-    const [presented] = await presentPosts(tx, website.id, translated ? [translated] : []);
+    const translated = await inLanguageOne(tx, 'post', post, language, website.language);
+    const [presented] = await presentPosts(tx, website.id, [translated]);
+
+    if (!presented) throw new ORPCError('NOT_FOUND', { message: 'No such post' });
 
     return presented;
   });

@@ -47,7 +47,7 @@ export const Content = () => {
     <AppLayout id="content" title={t('Content')} sidebar={<ContentSidebar />}>
       <Suspense fallback={<Loading />}>
         <Routes>
-          {WEBSITES_ROUTE && guarded({ ...WEBSITES_ROUTE, path: 'cms' })}
+          {guarded(WEBSITES_ROUTE)}
           <Route path="cms/:websiteId/*" element={<WebsitePages />} />
           <Route path="*" element={<Navigate to="/content/cms" replace />} />
         </Routes>

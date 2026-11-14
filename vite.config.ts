@@ -123,6 +123,10 @@ export default defineConfig({
           },
         },
       },
+      {
+        root: 'ui',
+        test: { name: 'ui', include: ['src/**/*.test.ts'], environment: 'node' },
+      },
     ],
   },
 });

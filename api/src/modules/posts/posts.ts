@@ -19,7 +19,12 @@ import {
   type Website,
 } from '../access.ts';
 import { Id, Language } from '../inputs.ts';
-import { inLanguage, translationsOf, upsertTranslation } from '../translations/fields.ts';
+import {
+  inLanguage,
+  inLanguageOne,
+  translationsOf,
+  upsertTranslation,
+} from '../translations/fields.ts';
 import { findPosts, PostFilter, postColumns, settleSchedule, typeIdOf } from './query.ts';
 import { createPost, PostFields, updatePost } from './service.ts';
 
@@ -83,13 +88,11 @@ const get = reads(PERMISSIONS.view)
 
     await settleSchedule(tx, website.id);
 
-    const [post] = await inLanguage(
-      tx,
-      'post',
-      await tx.select(postColumns).from(posts).where(eq(posts.id, found.id)),
-      language,
-      website.language,
-    );
+    const [settled = found] = await tx
+      .select(postColumns)
+      .from(posts)
+      .where(eq(posts.id, found.id));
+    const post = await inLanguageOne(tx, 'post', settled, language, website.language);
     const translations = await translationsOf(tx, 'post', found.id);
 
     return {

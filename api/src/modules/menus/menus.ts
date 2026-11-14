@@ -5,8 +5,8 @@ import { menuItems } from '#/db/schema/pages.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, readingLanguage, workingLanguage } from '../access.ts';
 import { Id, Language } from '../inputs.ts';
-import { inLanguage, translationsOf } from '../translations/fields.ts';
-import { withLinks } from './links.ts';
+import { inLanguage, inLanguageOne, translationsOf } from '../translations/fields.ts';
+import { withLink, withLinks } from './links.ts';
 import {
   createMenuItem,
   menuColumns,
@@ -48,10 +48,10 @@ const get = reads(PERMISSIONS.view)
     const found = await openMenuItem(tx, input.id);
     const website = await openWebsite(tx, member, found.websiteId);
     const language = readingLanguage(member, website, input.language);
-    const [item] = await withLinks(
+    const item = await withLink(
       tx,
       website,
-      await inLanguage(tx, 'menu', [found], language, website.language),
+      await inLanguageOne(tx, 'menu', found, language, website.language),
     );
 
     return { item, language, translations: await translationsOf(tx, 'menu', found.id) };

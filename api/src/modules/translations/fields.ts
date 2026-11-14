@@ -54,37 +54,32 @@ const hasValue = (value: unknown) =>
       ? value.trim() !== ''
       : value != null;
 
-/**
- * Each row in `language`: a translated column replaces the base one when it
- * has a value, and `translated` says whether the row has that language at all.
- * In the website's default language the rows come back as they are.
- */
-export const inLanguage = async <T extends { id: string }>(
+/** Overlays `language` on rows of `objectType`: their translations, read once. */
+const translator = async (
   tx: Tx,
   objectType: Translatable,
-  rows: T[],
+  ids: string[],
   language: string,
   defaultLanguage: string,
-): Promise<(T & { translated: boolean })[]> => {
-  if (language === defaultLanguage || !rows.length) {
-    return rows.map((row) => ({ ...row, translated: true }));
-  }
+) => {
+  const found =
+    language === defaultLanguage || !ids.length
+      ? undefined
+      : await tx
+          .select()
+          .from(translations)
+          .where(
+            and(
+              eq(translations.objectType, objectType),
+              eq(translations.language, language),
+              inArray(translations.objectId, ids),
+            ),
+          );
+  const byObject = new Map((found ?? []).map((row) => [row.objectId, row]));
 
-  const found = await tx
-    .select()
-    .from(translations)
-    .where(
-      and(
-        eq(translations.objectType, objectType),
-        eq(translations.language, language),
-        inArray(
-          translations.objectId,
-          rows.map((row) => row.id),
-        ),
-      ),
-    );
-  const byObject = new Map(found.map((row) => [row.objectId, row]));
-  return rows.map((row) => {
+  return <T extends { id: string }>(row: T): T & { translated: boolean } => {
+    if (!found) return { ...row, translated: true };
+
     const translation = byObject.get(row.id);
 
     if (!translation) return { ...row, translated: false };
@@ -96,8 +91,39 @@ export const inLanguage = async <T extends { id: string }>(
     );
 
     return { ...row, ...overlay, translated: true };
-  });
+  };
 };
+
+/**
+ * Each row in `language`: a translated column replaces the base one when it
+ * has a value, and `translated` says whether the row has that language at all.
+ * In the website's default language the rows come back as they are.
+ */
+export const inLanguage = async <T extends { id: string }>(
+  tx: Tx,
+  objectType: Translatable,
+  rows: T[],
+  language: string,
+  defaultLanguage: string,
+) =>
+  rows.map(
+    await translator(
+      tx,
+      objectType,
+      rows.map((row) => row.id),
+      language,
+      defaultLanguage,
+    ),
+  );
+
+/** One row in `language`, as `inLanguage` gives it. */
+export const inLanguageOne = async <T extends { id: string }>(
+  tx: Tx,
+  objectType: Translatable,
+  row: T,
+  language: string,
+  defaultLanguage: string,
+) => (await translator(tx, objectType, [row.id], language, defaultLanguage))(row);
 
 /**
  * Splits a change made in `language`: in the default language it all goes to

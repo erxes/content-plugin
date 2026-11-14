@@ -10,6 +10,7 @@ import { escapeLike, Id, Language, Name, Paging, SlugInput } from '../inputs.ts'
 import { createSlug, freeSlug } from '../slugs.ts';
 import {
   inLanguage,
+  inLanguageOne,
   removeTranslations,
   saveTranslations,
   splitChange,
@@ -75,7 +76,7 @@ const get = reads(PERMISSIONS.view)
     const found = await openTag(tx, input.id);
     const website = await openWebsite(tx, member, found.websiteId);
     const language = readingLanguage(member, website, input.language);
-    const [tag] = await inLanguage(tx, 'tag', [found], language, website.language);
+    const tag = await inLanguageOne(tx, 'tag', found, language, website.language);
 
     return { tag, language, translations: await translationsOf(tx, 'tag', found.id) };
   });

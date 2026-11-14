@@ -20,6 +20,7 @@ import {
 import { createSlug, freeSlug } from '../slugs.ts';
 import {
   inLanguage,
+  inLanguageOne,
   removeTranslations,
   saveTranslations,
   splitChange,
@@ -116,7 +117,7 @@ const get = reads(PERMISSIONS.view)
     const found = await openPage(tx, input.id);
     const website = await openWebsite(tx, member, found.websiteId);
     const language = readingLanguage(member, website, input.language);
-    const [page] = await inLanguage(tx, 'page', [found], language, website.language);
+    const page = await inLanguageOne(tx, 'page', found, language, website.language);
 
     return { page, language, translations: await translationsOf(tx, 'page', found.id) };
   });

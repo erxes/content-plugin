@@ -33,7 +33,7 @@ export const useOpenWebsiteId = () => useMatch('/content/cms/:websiteId/*')?.par
 
 const WebsitePicker = ({ current }: { current?: string }) => {
   const t = useT();
-  const { data: websites = [] } = useQuery(orpc.websites.list.queryOptions({ input: {} }));
+  const { data: websites = [] } = useQuery(orpc.websites.list.queryOptions());
 
   return (
     <Sidebar.Group>

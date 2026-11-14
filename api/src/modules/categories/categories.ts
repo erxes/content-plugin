@@ -12,6 +12,7 @@ import { createSlug, freeSlug } from '../slugs.ts';
 import {
   CustomFieldsData,
   inLanguage,
+  inLanguageOne,
   removeTranslations,
   saveTranslations,
   splitChange,
@@ -106,7 +107,7 @@ const get = reads(PERMISSIONS.view)
     const found = await openCategory(tx, input.id);
     const website = await openWebsite(tx, member, found.websiteId);
     const language = readingLanguage(member, website, input.language);
-    const [category] = await inLanguage(tx, 'category', [found], language, website.language);
+    const category = await inLanguageOne(tx, 'category', found, language, website.language);
 
     return { category, language, translations: await translationsOf(tx, 'category', found.id) };
   });
