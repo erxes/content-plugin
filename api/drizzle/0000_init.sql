@@ -163,7 +163,7 @@ CREATE TABLE "content_translations" (
 --> statement-breakpoint
 CREATE TABLE "content_website_keys" (
 	"key_hash" text PRIMARY KEY NOT NULL,
-	"organization_id" text NOT NULL,
+	"org_id" text NOT NULL,
 	"website_id" text NOT NULL,
 	"access" text DEFAULT 'read' NOT NULL,
 	"preview" text NOT NULL,
@@ -259,7 +259,7 @@ ALTER TABLE "content_tags" ADD CONSTRAINT "content_tags_website_fkey" FOREIGN KE
 --> statement-breakpoint
 ALTER TABLE "content_translations" ADD CONSTRAINT "content_translations_website_fkey" FOREIGN KEY ("org_id","website_id") REFERENCES "public"."content_websites"("org_id","id") ON DELETE cascade ON UPDATE no action;
 --> statement-breakpoint
-ALTER TABLE "content_website_keys" ADD CONSTRAINT "content_website_keys_website_fkey" FOREIGN KEY ("organization_id","website_id") REFERENCES "public"."content_websites"("org_id","id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "content_website_keys" ADD CONSTRAINT "content_website_keys_website_fkey" FOREIGN KEY ("org_id","website_id") REFERENCES "public"."content_websites"("org_id","id") ON DELETE cascade ON UPDATE no action;
 --> statement-breakpoint
 SELECT core_enable_tenant_rls('content_categories');
 --> statement-breakpoint
@@ -278,5 +278,7 @@ SELECT core_enable_tenant_rls('content_posts');
 SELECT core_enable_tenant_rls('content_tags');
 --> statement-breakpoint
 SELECT core_enable_tenant_rls('content_translations');
+--> statement-breakpoint
+SELECT core_enable_tenant_rls('content_website_keys');
 --> statement-breakpoint
 SELECT core_enable_tenant_rls('content_websites');

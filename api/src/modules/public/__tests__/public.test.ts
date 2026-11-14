@@ -44,6 +44,11 @@ describe('website API', () => {
   it('needs a valid key', async () => {
     expect((await fetch(`${base}/posts`)).status).toBe(401);
     await expect(call('ck_forged', '/posts')).resolves.toMatchObject({ status: 401 });
+
+    const { key } = await setup();
+    const forged = `${key.slice(0, -64)}${'0'.repeat(64)}`;
+
+    await expect(call(forged, '/posts')).resolves.toMatchObject({ status: 401 });
   });
 
   it('shows published posts only, in the asked language', async () => {

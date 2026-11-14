@@ -3,5 +3,3 @@
 -- (core_enable_tenant_rls's second argument). None yet:
 --   insert into no_org_id (table_name, tenant_key, reason) values
 --     ('content_currencies', null, 'One list for every organisation.');
-insert into no_org_id (table_name, tenant_key, reason) values
-  ('content_website_keys', null, 'Read before the organisation is known: a website request carries only its key. Holds a hash, never the key.');

@@ -6,10 +6,10 @@ import { eq } from 'drizzle-orm';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { config } from '#/config.ts';
-import { db } from '#/db/client.ts';
+import { withOrg } from '#/db/client.ts';
 import { websiteKeys } from '#/db/schema/websites.ts';
 import { logger } from '#/logger.ts';
-import { hashKey } from '../websites/keys.ts';
+import { hashKey, orgOfKey } from '../websites/keys.ts';
 import { publicPosts } from './posts.ts';
 import type { Site } from './site.ts';
 import { publicStructure } from './structure.ts';
@@ -21,18 +21,20 @@ const fail = (res: Response, status: 401 | 403, message: string) => {
   res.status(status).json({ code: status === 401 ? 'UNAUTHORIZED' : 'FORBIDDEN', status, message });
 };
 
-/** The website a key opens. The key table has no row-level security: nothing else is known yet. */
+/** The website a key opens: the key names its organisation, and its hash must be on file there. */
 const siteOf = async (key: string) => {
-  const [row] = await db
-    .select({
-      orgId: websiteKeys.organizationId,
-      websiteId: websiteKeys.websiteId,
-      access: websiteKeys.access,
-    })
-    .from(websiteKeys)
-    .where(eq(websiteKeys.keyHash, hashKey(key)));
+  const orgId = orgOfKey(key);
 
-  return row ?? null;
+  if (!orgId) return null;
+
+  const [row] = await withOrg(orgId, (tx) =>
+    tx
+      .select({ websiteId: websiteKeys.websiteId, access: websiteKeys.access })
+      .from(websiteKeys)
+      .where(eq(websiteKeys.keyHash, hashKey(key))),
+  );
+
+  return row ? { orgId, ...row } : null;
 };
 
 /** A customer token is optional, but must be valid and for the key's organisation. */

@@ -53,15 +53,15 @@ export const websites = table(
 );
 
 /**
- * A website's API key: only its hash, and the organisation and website it
- * opens. A website request names no organisation, so this is read before one
- * is known and has no org_id or row-level security (tools/no-org-id.sql).
+ * A website's API key: only its hash, and the website it opens. The key names
+ * its organisation (`ck_<org id>_<secret>`), so it is looked up under
+ * row-level security like every other table.
  */
 export const websiteKeys = table(
   'website_keys',
   {
     keyHash: text().primaryKey(),
-    organizationId: text().notNull(),
+    orgId: orgId(),
     websiteId: text().notNull(),
     access: text({ enum: KEY_ACCESS }).notNull().default('read'),
     preview: text().notNull(),
@@ -72,7 +72,7 @@ export const websiteKeys = table(
     uniqueIndex('content_website_keys_website_id_key').on(t.websiteId),
     foreignKey({
       name: 'content_website_keys_website_fkey',
-      columns: [t.organizationId, t.websiteId],
+      columns: [t.orgId, t.websiteId],
       foreignColumns: [websites.orgId, websites.id],
     }).onDelete('cascade'),
   ],

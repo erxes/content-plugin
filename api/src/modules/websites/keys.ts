@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { and, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { KEY_ACCESS } from '#/db/enums.ts';
@@ -12,11 +12,12 @@ import { Id } from '../inputs.ts';
 /** Only a hash is kept, so a database leak gives no working key. */
 export const hashKey = (key: string) => createHash('sha256').update(key).digest('hex');
 
-/**
- * `content_website_keys` has no row-level security (a website request has no
- * organisation yet), so every member query here also names the organisation.
- */
-const keyOf = async (tx: Tx, orgId: string, websiteId: string) => {
+const KEY = /^ck_([\w-]{1,100})_[0-9a-f]{64}$/u;
+
+/** The organisation a key names; the hash decides whether the key is real. */
+export const orgOfKey = (key: string) => KEY.exec(key)?.[1] ?? null;
+
+const keyOf = async (tx: Tx, websiteId: string) => {
   const [row] = await tx
     .select({
       access: websiteKeys.access,
@@ -24,7 +25,7 @@ const keyOf = async (tx: Tx, orgId: string, websiteId: string) => {
       createdAt: websiteKeys.createdAt,
     })
     .from(websiteKeys)
-    .where(and(eq(websiteKeys.organizationId, orgId), eq(websiteKeys.websiteId, websiteId)));
+    .where(eq(websiteKeys.websiteId, websiteId));
 
   return row ?? null;
 };
@@ -34,7 +35,7 @@ const get = reads(PERMISSIONS.manage)
   .handler(async ({ input, context: { tx, member } }) => {
     await openWebsite(tx, member, input.websiteId);
 
-    return keyOf(tx, member.orgId, input.websiteId);
+    return keyOf(tx, input.websiteId);
   });
 
 /** The whole key is returned this once. Replacing it stops the old one at once. */
@@ -43,20 +44,13 @@ const replace = writes(PERMISSIONS.manage)
   .handler(async ({ input, context: { tx, member } }) => {
     await openWebsite(tx, member, input.websiteId, { lock: true });
 
-    const key = `ck_${randomBytes(32).toString('hex')}`;
-    const preview = `${key.slice(0, 7)}…${key.slice(-4)}`;
+    const key = `ck_${member.orgId}_${randomBytes(32).toString('hex')}`;
+    const preview = `ck_…${key.slice(-4)}`;
 
-    await tx
-      .delete(websiteKeys)
-      .where(
-        and(
-          eq(websiteKeys.organizationId, member.orgId),
-          eq(websiteKeys.websiteId, input.websiteId),
-        ),
-      );
+    await tx.delete(websiteKeys).where(eq(websiteKeys.websiteId, input.websiteId));
     await tx.insert(websiteKeys).values({
       keyHash: hashKey(key),
-      organizationId: member.orgId,
+      orgId: member.orgId,
       websiteId: input.websiteId,
       access: input.access,
       preview,
@@ -70,14 +64,7 @@ const remove = writes(PERMISSIONS.manage)
   .input(z.object({ websiteId: Id }))
   .handler(async ({ input, context: { tx, member } }) => {
     await openWebsite(tx, member, input.websiteId, { lock: true });
-    await tx
-      .delete(websiteKeys)
-      .where(
-        and(
-          eq(websiteKeys.organizationId, member.orgId),
-          eq(websiteKeys.websiteId, input.websiteId),
-        ),
-      );
+    await tx.delete(websiteKeys).where(eq(websiteKeys.websiteId, input.websiteId));
 
     return { websiteId: input.websiteId };
   });

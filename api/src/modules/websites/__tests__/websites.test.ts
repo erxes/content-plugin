@@ -104,7 +104,7 @@ describe('websites', () => {
       access: 'write',
     });
 
-    expect(key).toMatch(/^ck_[0-9a-f]{64}$/u);
+    expect(key).toMatch(/^ck_org-[\w-]+_[0-9a-f]{64}$/u);
     await expect(client.websiteKeys.get({ websiteId: site.id })).resolves.toMatchObject({
       preview,
       access: 'write',
