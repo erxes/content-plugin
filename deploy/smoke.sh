@@ -37,8 +37,8 @@ curl -fsS -c "$JAR" -H "$H" -H 'content-type: application/json' "$CORE/core/v1/s
 
 step "core installed the plugin in the new organisation"
 plugin="$(curl -fsS -b "$JAR" "$CORE/core/v1/plugins" | jq -c '.data[] | select(.name == "content")')"
-[ "$(echo "$plugin" | jq -r .installed)" = true ] || fail "content not installed: $plugin"
-echo "$plugin" | jq -e '.ui.remote == "content_ui"' >/dev/null || fail "manifest ui: $plugin"
+[ "$(echo "$plugin" | jq -r .installation.status)" = active ] || fail "content not installed: $plugin"
+echo "$plugin" | jq -e '.manifest.ui.remote == "content_ui"' >/dev/null || fail "manifest ui: $plugin"
 
 step "a member's plugin session reaches the plugin's API"
 session="$(curl -fsS -b "$JAR" -H "$H" -X POST "$CORE/core/v1/plugins/content/session")" || fail "session"
