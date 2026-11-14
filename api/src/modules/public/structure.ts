@@ -5,28 +5,31 @@ import type { Tx } from '#/db/client.ts';
 import { menuItems, pages } from '#/db/schema/pages.ts';
 import { categories, postTypes, tags } from '#/db/schema/posts.ts';
 import type { Website } from '../access.ts';
-import { categoryColumns } from '../categories/categories.ts';
+import { Category, categoryColumns } from '../categories/categories.ts';
+import { FieldGroup } from '../field-groups/field-groups.ts';
 import { Language } from '../inputs.ts';
 import { withLinks } from '../menus/links.ts';
-import { menuColumns } from '../menus/service.ts';
-import { pageColumns } from '../pages/pages.ts';
-import { postTypeColumns } from '../post-types/post-types.ts';
-import { tagColumns } from '../tags/tags.ts';
+import { MenuItem, menuColumns } from '../menus/service.ts';
+import { Translated } from '../outputs.ts';
+import { Page, pageColumns } from '../pages/pages.ts';
+import { PostType, postTypeColumns } from '../post-types/post-types.ts';
+import { Tag, tagColumns } from '../tags/tags.ts';
 import { inLanguage } from '../translations/fields.ts';
+import { WebsiteRow } from '../websites/websites.ts';
 import { siteLanguage } from './posts.ts';
-import { customFieldsMap, websiteFieldGroups } from './present.ts';
+import { CustomFieldsMap, customFieldsMap, websiteFieldGroups } from './present.ts';
 import { siteReads } from './site.ts';
 
 const LanguageQuery = z.object({ language: Language.optional() });
 
+const PublicCategory = Category.extend({ ...Translated, customFieldsMap: CustomFieldsMap });
+const PublicPage = Page.extend({ ...Translated, customFieldsMap: CustomFieldsMap });
+
 /** What a website shows about itself: name, SEO, languages and post addresses. Members and keys stay out. */
 const site = siteReads
   .route({ method: 'GET', path: '/site', summary: 'The website' })
-  .handler(({ context: { website } }) => {
-    const { orgId: _o, memberIds: _m, accessPolicy: _a, createdBy: _c, ...shown } = website;
-
-    return shown;
-  });
+  .output(WebsiteRow.omit({ memberIds: true, accessPolicy: true, createdBy: true }))
+  .handler(({ context: { website } }) => website);
 
 const withFields = async <
   T extends { id: string; customFieldsData: { field: string; value: unknown }[] },
@@ -48,6 +51,7 @@ const withFields = async <
 const categoryList = siteReads
   .route({ method: 'GET', path: '/categories', summary: 'Categories' })
   .input(LanguageQuery)
+  .output(z.array(PublicCategory))
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
     const rows = await tx
@@ -70,6 +74,7 @@ const byIdOrSlug = (table: typeof categories | typeof pages, key: string) =>
 const category = siteReads
   .route({ method: 'GET', path: '/categories/{key}', summary: 'One category, by id or slug' })
   .input(LanguageQuery.extend({ key: z.string().min(1).max(500) }))
+  .output(PublicCategory)
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
     const rows = await tx
@@ -100,6 +105,7 @@ const category = siteReads
 const tagList = siteReads
   .route({ method: 'GET', path: '/tags', summary: 'Tags' })
   .input(LanguageQuery)
+  .output(z.array(Tag.extend(Translated)))
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
     const rows = await tx
@@ -114,6 +120,7 @@ const tagList = siteReads
 const pageList = siteReads
   .route({ method: 'GET', path: '/pages', summary: 'Pages' })
   .input(LanguageQuery)
+  .output(z.array(PublicPage))
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
     const rows = await tx
@@ -133,6 +140,7 @@ const pageList = siteReads
 const page = siteReads
   .route({ method: 'GET', path: '/pages/{key}', summary: 'One page, by id or slug' })
   .input(LanguageQuery.extend({ key: z.string().min(1).max(500) }))
+  .output(PublicPage)
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
     const rows = await tx
@@ -158,6 +166,7 @@ const page = siteReads
 const menuList = siteReads
   .route({ method: 'GET', path: '/menus', summary: 'Menu entries' })
   .input(LanguageQuery.extend({ kind: z.string().trim().max(100).optional() }))
+  .output(z.array(MenuItem.extend(Translated)))
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
     const rows = await tx
@@ -176,6 +185,7 @@ const menuList = siteReads
 
 const postTypeList = siteReads
   .route({ method: 'GET', path: '/post-types', summary: 'Post types' })
+  .output(z.array(PostType))
   .handler(({ context: { tx, website } }) =>
     tx
       .select(postTypeColumns)
@@ -194,6 +204,7 @@ const fieldGroupList = siteReads
       postId: z.string().max(100).optional(),
     }),
   )
+  .output(z.array(FieldGroup))
   .handler(async ({ input, context: { tx, website } }) => {
     const groups = await websiteFieldGroups(tx, website.id);
     const typeId = input.postType
@@ -213,8 +224,7 @@ const fieldGroupList = siteReads
           (!input.categoryId || group.categoryIds.includes(input.categoryId)) &&
           (!input.postId || group.postIds.includes(input.postId)),
       )
-      .toSorted((a, b) => a.order - b.order)
-      .map(({ orgId: _o, ...group }) => group);
+      .toSorted((a, b) => a.order - b.order);
   });
 
 export const publicStructure = {

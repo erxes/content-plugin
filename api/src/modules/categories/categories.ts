@@ -1,5 +1,6 @@
 import { ORPCError } from '@orpc/server';
-import { and, asc, count, eq, getTableColumns, ilike, or, sql } from 'drizzle-orm';
+import { and, asc, count, eq, ilike, or, sql } from 'drizzle-orm';
+import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
@@ -8,6 +9,7 @@ import { categories, posts } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, readingLanguage, workingLanguage, type Website } from '../access.ts';
 import { escapeLike, Id, Language, Name, Paging, SlugInput } from '../inputs.ts';
+import { columnsOf, InLanguage, Removed, Translated } from '../outputs.ts';
 import { createSlug, freeSlug } from '../slugs.ts';
 import {
   CustomFieldsData,
@@ -21,9 +23,11 @@ import {
   upsertTranslation,
 } from '../translations/fields.ts';
 
-const { orgId: _orgId, ...columns } = getTableColumns(categories);
+const columns = columnsOf(categories);
 
 export const categoryColumns = columns;
+
+export const Category = createSelectSchema(categories).omit({ orgId: true });
 
 const CategoryFields = z.object({
   name: Name.optional(),
@@ -69,6 +73,7 @@ const list = reads(PERMISSIONS.view)
       perPage: z.number().int().min(1).max(1000).default(200),
     }),
   )
+  .output(z.object({ categories: z.array(Category.extend(Translated)), totalCount: z.number() }))
   .handler(async ({ input, context: { tx, member } }) => {
     const website = await openWebsite(tx, member, input.websiteId);
     const language = readingLanguage(member, website, input.language);
@@ -103,6 +108,7 @@ const openCategory = async (tx: Tx, id: string) => {
 
 const get = reads(PERMISSIONS.view)
   .input(z.object({ id: Id, language: Language.optional() }))
+  .output(z.object({ category: Category.extend(Translated), ...InLanguage }))
   .handler(async ({ input, context: { tx, member } }) => {
     const found = await openCategory(tx, input.id);
     const website = await openWebsite(tx, member, found.websiteId);
@@ -142,6 +148,7 @@ export const createCategory = async (
 
 const create = writes(PERMISSIONS.manage)
   .input(NewCategory.extend({ websiteId: Id }))
+  .output(Category)
   .handler(async ({ input: { websiteId, ...fields }, context: { tx, member } }) =>
     createCategory(tx, await openWebsite(tx, member, websiteId, { lock: true }), fields),
   );
@@ -149,6 +156,7 @@ const create = writes(PERMISSIONS.manage)
 /** Renaming in the default language renames the slug too, unless a slug is given. */
 const update = writes(PERMISSIONS.manage)
   .input(CategoryFields.extend({ id: Id, language: Language.optional() }))
+  .output(Category)
   .handler(
     async ({
       input: { id, language: asked, translations, ...fields },
@@ -179,6 +187,8 @@ const update = writes(PERMISSIONS.manage)
         .where(eq(categories.id, id))
         .returning(columns);
 
+      if (!category) throw new ORPCError('NOT_FOUND', { message: 'No such category' });
+
       await saveTranslations(
         tx,
         target,
@@ -192,6 +202,7 @@ const update = writes(PERMISSIONS.manage)
 
 const toggleStatus = writes(PERMISSIONS.manage)
   .input(z.object({ id: Id }))
+  .output(Category)
   .handler(async ({ input, context: { tx, member } }) => {
     const existing = await openCategory(tx, input.id);
 
@@ -203,12 +214,15 @@ const toggleStatus = writes(PERMISSIONS.manage)
       .where(eq(categories.id, input.id))
       .returning(columns);
 
+    if (!category) throw new ORPCError('NOT_FOUND', { message: 'No such category' });
+
     return category;
   });
 
 /** Its posts lose the category and its children move up to the top level. */
 const remove = writes(PERMISSIONS.manage)
   .input(z.object({ id: Id }))
+  .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {
     const existing = await openCategory(tx, input.id);
 

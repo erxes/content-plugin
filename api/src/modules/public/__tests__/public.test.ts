@@ -134,7 +134,7 @@ describe('website API', () => {
 
     expect(created).toMatchObject({
       status: 200,
-      body: { title: 'From the site', author: null, status: 'draft' },
+      body: { title: 'From the site', authorKind: 'website', authorId: null, status: 'draft' },
     });
     await expect(
       call(write.key, '/tags', { method: 'POST', body: { name: 'Hot' } }),

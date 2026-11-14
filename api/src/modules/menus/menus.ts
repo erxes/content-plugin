@@ -5,12 +5,14 @@ import { menuItems } from '#/db/schema/pages.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, readingLanguage, workingLanguage } from '../access.ts';
 import { Id, Language } from '../inputs.ts';
+import { InLanguage, Removed, Translated } from '../outputs.ts';
 import { inLanguage, inLanguageOne, translationsOf } from '../translations/fields.ts';
 import { withLink, withLinks } from './links.ts';
 import {
   createMenuItem,
   menuColumns,
   MenuFields,
+  MenuItem,
   NewMenuItem,
   openMenuItem,
   removeMenuItem,
@@ -25,6 +27,7 @@ const list = reads(PERMISSIONS.view)
       language: Language.optional(),
     }),
   )
+  .output(z.array(MenuItem.extend(Translated)))
   .handler(async ({ input, context: { tx, member } }) => {
     const website = await openWebsite(tx, member, input.websiteId);
     const language = readingLanguage(member, website, input.language);
@@ -44,6 +47,7 @@ const list = reads(PERMISSIONS.view)
 
 const get = reads(PERMISSIONS.view)
   .input(z.object({ id: Id, language: Language.optional() }))
+  .output(z.object({ item: MenuItem.extend(Translated), ...InLanguage }))
   .handler(async ({ input, context: { tx, member } }) => {
     const found = await openMenuItem(tx, input.id);
     const website = await openWebsite(tx, member, found.websiteId);
@@ -59,12 +63,14 @@ const get = reads(PERMISSIONS.view)
 
 const create = writes(PERMISSIONS.manage)
   .input(NewMenuItem.extend({ websiteId: Id }))
+  .output(MenuItem)
   .handler(async ({ input: { websiteId, ...fields }, context: { tx, member } }) =>
     createMenuItem(tx, await openWebsite(tx, member, websiteId, { lock: true }), fields),
   );
 
 const update = writes(PERMISSIONS.manage)
   .input(MenuFields.extend({ id: Id, language: Language.optional() }))
+  .output(MenuItem)
   .handler(async ({ input: { id, language, ...fields }, context: { tx, member } }) => {
     const existing = await openMenuItem(tx, id);
     const website = await openWebsite(tx, member, existing.websiteId, { lock: true });
@@ -80,6 +86,7 @@ const update = writes(PERMISSIONS.manage)
 
 const remove = writes(PERMISSIONS.manage)
   .input(z.object({ id: Id }))
+  .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {
     const existing = await openMenuItem(tx, input.id);
 

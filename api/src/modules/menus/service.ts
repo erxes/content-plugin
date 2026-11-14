@@ -1,11 +1,13 @@
 import { ORPCError } from '@orpc/server';
-import { and, eq, getTableColumns, max, sql } from 'drizzle-orm';
+import { and, eq, max, sql } from 'drizzle-orm';
+import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
 import { MENU_LINK_TYPES } from '#/db/enums.ts';
 import { menuItems } from '#/db/schema/pages.ts';
 import type { Website } from '../access.ts';
 import { Id, Name } from '../inputs.ts';
+import { columnsOf } from '../outputs.ts';
 import { createSlug } from '../slugs.ts';
 import {
   removeTranslations,
@@ -14,11 +16,16 @@ import {
   TranslationInput,
   upsertTranslation,
 } from '../translations/fields.ts';
-import { resolveTarget, withLink } from './links.ts';
+import { Linked, resolveTarget, withLink } from './links.ts';
 
-const { orgId: _orgId, ...columns } = getTableColumns(menuItems);
+const columns = columnsOf(menuItems);
 
 export const menuColumns = columns;
+
+/** An entry with `linked`, the target it links to (`withLinks`). */
+export const MenuItem = createSelectSchema(menuItems)
+  .omit({ orgId: true })
+  .extend({ linked: Linked.nullable() });
 
 export const MenuFields = z.object({
   label: Name.optional(),

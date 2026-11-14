@@ -1,11 +1,26 @@
 import { eq, inArray } from 'drizzle-orm';
+import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
 import { fieldGroups } from '#/db/schema/pages.ts';
 import { categories, postTypes, tags } from '#/db/schema/posts.ts';
 import type { CustomFieldValue } from '#/db/schema/types.ts';
-import type { Post } from '../posts/query.ts';
+import { Category } from '../categories/categories.ts';
+import type { FieldGroup } from '../field-groups/field-groups.ts';
+import { fieldGroupColumns } from '../field-groups/field-groups.ts';
+import { Post } from '../posts/query.ts';
+import { Tag } from '../tags/tags.ts';
 
-type Group = typeof fieldGroups.$inferSelect;
+type Group = z.infer<typeof FieldGroup>;
+
+/** `{ groupCode: { fieldCode: value } }`, from `customFieldsMap`. */
+export const CustomFieldsMap = z.record(z.string(), z.record(z.string(), z.unknown()));
+
+/** A post as websites see it (`presentPosts`). */
+export const PublicPost = Post.extend({
+  categories: z.array(Category.pick({ id: true, name: true, slug: true })),
+  tags: z.array(Tag.pick({ id: true, name: true, slug: true, colorCode: true })),
+  customFieldsMap: CustomFieldsMap,
+});
 
 /** Where a field group shows. */
 interface Owner {
@@ -47,7 +62,7 @@ export const customFieldsMap = (groups: Group[], owner: Owner, values: CustomFie
 };
 
 export const websiteFieldGroups = (tx: Tx, websiteId: string) =>
-  tx.select().from(fieldGroups).where(eq(fieldGroups.websiteId, websiteId));
+  tx.select(fieldGroupColumns).from(fieldGroups).where(eq(fieldGroups.websiteId, websiteId));
 
 /**
  * Posts as websites see them: their categories, tags and type spelled out,
@@ -79,10 +94,9 @@ export const presentPosts = async <T extends Post>(tx: Tx, websiteId: string, ro
   const tagById = new Map(tagRows.map((row) => [row.id, row]));
   const typeById = new Map(typeRows.map((row) => [row.id, row]));
 
-  return rows.map(({ authorId, authorKind, ...post }) => ({
+  return rows.map((post) => ({
     ...post,
     type: typeById.get(post.type)?.code ?? 'post',
-    author: authorId ? { kind: authorKind, id: authorId } : null,
     seoTitle: post.seoTitle || post.title,
     seoDescription: post.seoDescription || post.excerpt,
     categories: post.categoryIds.flatMap((id) => categoryById.get(id) ?? []),

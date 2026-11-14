@@ -19,6 +19,7 @@
   },
   "devDependencies": {
     "@ast-grep/napi": "^0.51.2",
+    "@erxes/lint": "^0.1.1",
     "@types/node": "^26.6.6",
     "@types/pg": "^8.23.1",
     "drizzle-orm": "0.45.4",

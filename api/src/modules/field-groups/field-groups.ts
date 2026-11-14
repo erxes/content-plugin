@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { ORPCError } from '@orpc/server';
-import { and, asc, eq, getTableColumns, ilike, max, or, sql } from 'drizzle-orm';
+import { and, asc, eq, ilike, max, or, sql } from 'drizzle-orm';
+import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { uniqueViolation, type Tx } from '#/db/client.ts';
@@ -9,10 +10,13 @@ import { FIELD_GROUP_CODE_INDEX, fieldGroups } from '#/db/schema/pages.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, type Website } from '../access.ts';
 import { escapeLike, Id, Ids, Name } from '../inputs.ts';
+import { columnsOf, Removed } from '../outputs.ts';
 
-const { orgId: _orgId, ...columns } = getTableColumns(fieldGroups);
+const columns = columnsOf(fieldGroups);
 
 export const fieldGroupColumns = columns;
+
+export const FieldGroup = createSelectSchema(fieldGroups).omit({ orgId: true });
 
 const Code = z
   .string()
@@ -84,6 +88,7 @@ const list = reads(PERMISSIONS.view)
       postId: Id.optional(),
     }),
   )
+  .output(z.array(FieldGroup))
   .handler(async ({ input, context: { tx, member } }) => {
     await openWebsite(tx, member, input.websiteId);
 
@@ -117,6 +122,7 @@ const openGroup = async (tx: Tx, id: string) => {
 
 const get = reads(PERMISSIONS.view)
   .input(z.object({ id: Id }))
+  .output(FieldGroup)
   .handler(async ({ input, context: { tx, member } }) => {
     const group = await openGroup(tx, input.id);
 
@@ -160,6 +166,7 @@ export const createFieldGroup = async (
 const create = writes(PERMISSIONS.manage)
   .errors(errors)
   .input(NewFieldGroup.extend({ websiteId: Id }))
+  .output(FieldGroup)
   .handler(async ({ input: { websiteId, ...fields }, context: { tx, member }, errors: e }) =>
     createFieldGroup(tx, await openWebsite(tx, member, websiteId, { lock: true }), fields, () =>
       e.FIELD_GROUP_CODE_TAKEN(),
@@ -169,6 +176,7 @@ const create = writes(PERMISSIONS.manage)
 const update = writes(PERMISSIONS.manage)
   .errors(errors)
   .input(GroupFields.extend({ id: Id }))
+  .output(FieldGroup)
   .handler(async ({ input: { id, ...fields }, context: { tx, member }, errors: e }) => {
     const existing = await openGroup(tx, id);
 
@@ -181,11 +189,14 @@ const update = writes(PERMISSIONS.manage)
       .returning(columns)
       .catch(codeTaken(() => e.FIELD_GROUP_CODE_TAKEN()));
 
+    if (!group) throw new ORPCError('NOT_FOUND', { message: 'No such field group' });
+
     return group;
   });
 
 const remove = writes(PERMISSIONS.manage)
   .input(z.object({ id: Id }))
+  .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {
     const existing = await openGroup(tx, input.id);
 

@@ -16,6 +16,7 @@ import {
   requireLanguage,
 } from '../access.ts';
 import { Id } from '../inputs.ts';
+import { Removed, Translation } from '../outputs.ts';
 import { TranslationInput, translationsOf, upsertTranslation } from './fields.ts';
 import { websiteOfObject } from './owner.ts';
 
@@ -57,6 +58,7 @@ const Target = z.object({ objectType: z.enum(TRANSLATABLE), objectId: Id });
 /** The object's translations in the languages the member may work in. */
 const list = reads(PERMISSIONS.view)
   .input(Target)
+  .output(z.array(Translation))
   .handler(async ({ input, context: { tx, member } }) => {
     await openObject(tx, member, input.objectType, input.objectId, false);
 
@@ -67,6 +69,7 @@ const list = reads(PERMISSIONS.view)
 
 const upsert = writes(PERMISSIONS.view)
   .input(Target.extend(TranslationInput.shape))
+  .output(Translation)
   .handler(async ({ input: { objectType, objectId, ...translation }, context: { tx, member } }) => {
     const website = await openObject(tx, member, objectType, objectId, true);
 
@@ -93,6 +96,7 @@ const upsert = writes(PERMISSIONS.view)
 
 const remove = writes(PERMISSIONS.view)
   .input(z.object({ id: Id }))
+  .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {
     const [row] = await tx.select().from(translations).where(eq(translations.id, input.id));
 

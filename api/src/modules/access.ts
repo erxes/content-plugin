@@ -1,6 +1,6 @@
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { ORPCError } from '@orpc/server';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { languagePermission, PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { websites } from '#/db/schema/websites.ts';
@@ -9,12 +9,11 @@ export type Website = typeof websites.$inferSelect;
 
 export const isOwner = (member: PluginMember) => member.role === 'owner';
 
-/** Whether the member may open this website: open to all, or assigned to them. Owners always may. */
-export const canOpen = (
-  member: PluginMember,
-  website: Pick<Website, 'accessPolicy' | 'memberIds'>,
-) =>
-  isOwner(member) || website.accessPolicy === 'open' || website.memberIds.includes(member.userId);
+/** Whether the member may open a website: open to all, or assigned to them. Owners always may. */
+export const canOpen = (member: PluginMember) =>
+  isOwner(member)
+    ? sql<boolean>`true`
+    : sql<boolean>`(${websites.accessPolicy} = 'open' or ${member.userId} = any(${websites.memberIds}))`;
 
 /**
  * The website, if it exists in the member's organisation and they may open it.
@@ -27,16 +26,19 @@ export const openWebsite = async (
   websiteId: string,
   { lock = false } = {},
 ): Promise<Website> => {
-  const query = tx.select().from(websites).where(eq(websites.id, websiteId));
-  const [website] = await (lock ? query.for('update') : query);
+  const query = tx
+    .select({ website: websites, canOpen: canOpen(member) })
+    .from(websites)
+    .where(eq(websites.id, websiteId));
+  const [found] = await (lock ? query.for('update') : query);
 
-  if (!website) throw new ORPCError('NOT_FOUND', { message: 'No such website' });
+  if (!found) throw new ORPCError('NOT_FOUND', { message: 'No such website' });
 
-  if (!canOpen(member, website)) {
+  if (!found.canOpen) {
     throw new ORPCError('FORBIDDEN', { message: 'You are not assigned to this website' });
   }
 
-  return website;
+  return found.website;
 };
 
 /** Takes the website row for the rest of the transaction, without the member check. */

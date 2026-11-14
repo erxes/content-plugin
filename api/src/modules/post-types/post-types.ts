@@ -1,5 +1,6 @@
 import { ORPCError } from '@orpc/server';
-import { and, count, desc, eq, getTableColumns, ilike, or } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, or } from 'drizzle-orm';
+import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { uniqueViolation, type Tx } from '#/db/client.ts';
@@ -8,10 +9,13 @@ import { POST_TYPE_CODE_INDEX, postTypes, posts } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, type Website } from '../access.ts';
 import { escapeLike, Id, Name } from '../inputs.ts';
+import { columnsOf, Removed } from '../outputs.ts';
 
-const { orgId: _orgId, ...columns } = getTableColumns(postTypes);
+const columns = columnsOf(postTypes);
 
 export const postTypeColumns = columns;
+
+export const PostType = createSelectSchema(postTypes).omit({ orgId: true });
 
 const Code = z
   .string()
@@ -47,6 +51,7 @@ const codeTaken =
 
 const list = reads(PERMISSIONS.view)
   .input(z.object({ websiteId: Id, search: z.string().trim().max(200).optional() }))
+  .output(z.array(PostType))
   .handler(async ({ input, context: { tx, member } }) => {
     await openWebsite(tx, member, input.websiteId);
 
@@ -74,6 +79,7 @@ const openType = async (tx: Tx, id: string) => {
 
 const get = reads(PERMISSIONS.view)
   .input(z.object({ id: Id }))
+  .output(PostType)
   .handler(async ({ input, context: { tx, member } }) => {
     const type = await openType(tx, input.id);
 
@@ -105,6 +111,7 @@ export const createPostType = async (
 const create = writes(PERMISSIONS.manage)
   .errors(errors)
   .input(NewPostType.extend({ websiteId: Id }))
+  .output(PostType)
   .handler(async ({ input: { websiteId, ...fields }, context: { tx, member }, errors: e }) =>
     createPostType(tx, await openWebsite(tx, member, websiteId), fields, () =>
       e.POST_TYPE_CODE_TAKEN(),
@@ -115,6 +122,7 @@ const create = writes(PERMISSIONS.manage)
 const update = writes(PERMISSIONS.manage)
   .errors(errors)
   .input(PostTypeFields.extend({ id: Id }))
+  .output(PostType)
   .handler(async ({ input: { id, ...fields }, context: { tx, member }, errors: e }) => {
     const existing = await openType(tx, id);
 
@@ -127,12 +135,15 @@ const update = writes(PERMISSIONS.manage)
       .returning(columns)
       .catch(codeTaken(() => e.POST_TYPE_CODE_TAKEN()));
 
+    if (!type) throw new ORPCError('NOT_FOUND', { message: 'No such post type' });
+
     return type;
   });
 
 const remove = writes(PERMISSIONS.manage)
   .errors(errors)
   .input(z.object({ id: Id }))
+  .output(Removed)
   .handler(async ({ input, context: { tx, member }, errors: e }) => {
     const existing = await openType(tx, input.id);
 

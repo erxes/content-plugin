@@ -1,5 +1,6 @@
 import { ORPCError } from '@orpc/server';
-import { asc, eq, getTableColumns } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
+import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { ACCESS_POLICIES, POST_STATUSES, POST_URL_FIELDS } from '#/db/enums.ts';
@@ -7,9 +8,12 @@ import { websites } from '#/db/schema/websites.ts';
 import { reads, writes } from '#/orpc.ts';
 import { canOpen, openWebsite, type Website } from '../access.ts';
 import { Attachment, Id, Language, Name } from '../inputs.ts';
+import { columnsOf, Removed } from '../outputs.ts';
 import { rehomeContent } from '../translations/rehome.ts';
 
-const { orgId: _orgId, ...columns } = getTableColumns(websites);
+const columns = columnsOf(websites);
+
+export const WebsiteRow = createSelectSchema(websites).omit({ orgId: true });
 
 /** `posts`, `/posts/`, ` blog ` → `/posts`, `/blog`. */
 const PostUrlPrefix = z
@@ -55,22 +59,23 @@ const withLanguages = <T extends { language?: string; languages?: string[] }>(
 };
 
 /** Every website, so members see what exists; `canOpen` says whether they may open it. */
-const list = reads(PERMISSIONS.view).handler(async ({ context: { tx, member } }) => {
-  const rows = await tx.select(columns).from(websites).orderBy(asc(websites.name));
-
-  return rows.map((row) => ({ ...row, canOpen: canOpen(member, row) }));
-});
+const list = reads(PERMISSIONS.view)
+  .output(z.array(WebsiteRow.extend({ canOpen: z.boolean() })))
+  .handler(async ({ context: { tx, member } }) =>
+    tx
+      .select({ ...columns, canOpen: canOpen(member) })
+      .from(websites)
+      .orderBy(asc(websites.name)),
+  );
 
 const get = reads(PERMISSIONS.view)
   .input(z.object({ id: Id }))
-  .handler(async ({ input, context: { tx, member } }) => {
-    const { orgId: _org, ...website } = await openWebsite(tx, member, input.id);
-
-    return website;
-  });
+  .output(WebsiteRow)
+  .handler(async ({ input, context: { tx, member } }) => openWebsite(tx, member, input.id));
 
 const create = writes(PERMISSIONS.manage)
   .input(WebsiteFields.partial().extend({ name: Name }))
+  .output(WebsiteRow)
   .handler(async ({ input, context: { tx, member } }) => {
     const [website] = await tx
       .insert(websites)
@@ -88,6 +93,7 @@ const create = writes(PERMISSIONS.manage)
  */
 const update = writes(PERMISSIONS.manage)
   .input(WebsiteFields.partial().extend({ id: Id }))
+  .output(WebsiteRow)
   .handler(async ({ input: { id, ...change }, context: { tx, member } }) => {
     const current = await openWebsite(tx, member, id, { lock: true });
     const next = withLanguages(change, current);
@@ -110,6 +116,7 @@ const update = writes(PERMISSIONS.manage)
 /** Deletes the website with everything on it, its API key included. */
 const remove = writes(PERMISSIONS.manage)
   .input(z.object({ id: Id }))
+  .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {
     await openWebsite(tx, member, input.id, { lock: true });
     await tx.delete(websites).where(eq(websites.id, input.id));

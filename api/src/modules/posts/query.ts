@@ -5,7 +5,6 @@ import {
   count,
   desc,
   eq,
-  getTableColumns,
   gte,
   ilike,
   isNotNull,
@@ -14,17 +13,20 @@ import {
   sql,
   type SQL,
 } from 'drizzle-orm';
+import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
 import { POST_STATUSES } from '#/db/enums.ts';
 import { postTypes, posts } from '#/db/schema/posts.ts';
 import { translations } from '#/db/schema/translations.ts';
 import { escapeLike, Id, Ids, Language, Paging } from '../inputs.ts';
+import { columnsOf } from '../outputs.ts';
 
-const { orgId: _orgId, ...columns } = getTableColumns(posts);
+const columns = columnsOf(posts);
 
 export const postColumns = columns;
-export type Post = Omit<typeof posts.$inferSelect, 'orgId'>;
+export const Post = createSelectSchema(posts).omit({ orgId: true });
+export type Post = z.infer<typeof Post>;
 
 const SORTABLE = [
   'createdAt',

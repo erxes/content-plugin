@@ -29,7 +29,7 @@ Add `?language=mn` to any read to get the content in another of the website's la
 
 ## Posts as returned
 
-Each post has its `type` code, `categories` and `tags` (`id`, `name`, `slug`), `author` (`{ kind, id }` or null), and `customFieldsMap`: `{ groupCode: { fieldCode: value } }` for the field groups that show on it. `seoTitle` and `seoDescription` fall back to the title and excerpt.
+Each post has its `type` code, `categories` and `tags` (`id`, `name`, `slug`), `authorKind` (`member`, `customer` or `website`) and `authorId` (null for the website), and `customFieldsMap`: `{ groupCode: { fieldCode: value } }` for the field groups that show on it. `seoTitle` and `seoDescription` fall back to the title and excerpt.
 
 Scheduled posts appear once their time comes, and posts with an archive time leave when it passes. Nothing needs to run for that.
 

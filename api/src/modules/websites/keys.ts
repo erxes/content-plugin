@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { eq } from 'drizzle-orm';
+import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { KEY_ACCESS } from '#/db/enums.ts';
@@ -17,6 +18,8 @@ const KEY = /^ck_([\w-]{1,100})_[0-9a-f]{64}$/u;
 /** The organisation a key names; the hash decides whether the key is real. */
 export const orgOfKey = (key: string) => KEY.exec(key)?.[1] ?? null;
 
+const Key = createSelectSchema(websiteKeys);
+
 const keyOf = async (tx: Tx, websiteId: string) => {
   const [row] = await tx
     .select({
@@ -32,6 +35,7 @@ const keyOf = async (tx: Tx, websiteId: string) => {
 
 const get = reads(PERMISSIONS.manage)
   .input(z.object({ websiteId: Id }))
+  .output(Key.pick({ access: true, preview: true, createdAt: true }).nullable())
   .handler(async ({ input, context: { tx, member } }) => {
     await openWebsite(tx, member, input.websiteId);
 
@@ -41,6 +45,7 @@ const get = reads(PERMISSIONS.manage)
 /** The whole key is returned this once. Replacing it stops the old one at once. */
 const replace = writes(PERMISSIONS.manage)
   .input(z.object({ websiteId: Id, access: z.enum(KEY_ACCESS).default('read') }))
+  .output(Key.pick({ preview: true, access: true }).extend({ key: z.string() }))
   .handler(async ({ input, context: { tx, member } }) => {
     await openWebsite(tx, member, input.websiteId, { lock: true });
 
@@ -62,6 +67,7 @@ const replace = writes(PERMISSIONS.manage)
 
 const remove = writes(PERMISSIONS.manage)
   .input(z.object({ websiteId: Id }))
+  .output(Key.pick({ websiteId: true }))
   .handler(async ({ input, context: { tx, member } }) => {
     await openWebsite(tx, member, input.websiteId, { lock: true });
     await tx.delete(websiteKeys).where(eq(websiteKeys.websiteId, input.websiteId));

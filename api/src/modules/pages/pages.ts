@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { ORPCError } from '@orpc/server';
-import { and, count, desc, eq, getTableColumns, ilike, or } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, or } from 'drizzle-orm';
+import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
@@ -17,6 +18,7 @@ import {
   Paging,
   SlugInput,
 } from '../inputs.ts';
+import { columnsOf, InLanguage, Removed, Translated } from '../outputs.ts';
 import { createSlug, freeSlug } from '../slugs.ts';
 import {
   inLanguage,
@@ -29,9 +31,11 @@ import {
   upsertTranslation,
 } from '../translations/fields.ts';
 
-const { orgId: _orgId, ...columns } = getTableColumns(pages);
+const columns = columnsOf(pages);
 
 export const pageColumns = columns;
+
+export const Page = createSelectSchema(pages).omit({ orgId: true });
 
 const PageItem = z.object({
   id: z.string().max(100).optional(),
@@ -80,6 +84,7 @@ const list = reads(PERMISSIONS.view)
       search: z.string().trim().max(200).optional(),
     }),
   )
+  .output(z.object({ pages: z.array(Page.extend(Translated)), totalCount: z.number() }))
   .handler(async ({ input, context: { tx, member } }) => {
     const website = await openWebsite(tx, member, input.websiteId);
     const language = readingLanguage(member, website, input.language);
@@ -113,6 +118,7 @@ const openPage = async (tx: Tx, id: string) => {
 
 const get = reads(PERMISSIONS.view)
   .input(z.object({ id: Id, language: Language.optional() }))
+  .output(z.object({ page: Page.extend(Translated), ...InLanguage }))
   .handler(async ({ input, context: { tx, member } }) => {
     const found = await openPage(tx, input.id);
     const website = await openWebsite(tx, member, found.websiteId);
@@ -153,6 +159,7 @@ export const createPage = async (
 
 const create = writes(PERMISSIONS.manage)
   .input(NewPage.extend({ websiteId: Id }))
+  .output(Page)
   .handler(async ({ input: { websiteId, ...fields }, context: { tx, member } }) =>
     createPage(tx, await openWebsite(tx, member, websiteId, { lock: true }), fields, member.userId),
   );
@@ -160,6 +167,7 @@ const create = writes(PERMISSIONS.manage)
 /** A page keeps its address when renamed; only a new slug changes it. */
 const update = writes(PERMISSIONS.manage)
   .input(PageFields.extend({ id: Id, language: Language.optional() }))
+  .output(Page)
   .handler(
     async ({
       input: { id, language: asked, translations, ...fields },
@@ -189,6 +197,8 @@ const update = writes(PERMISSIONS.manage)
         .where(eq(pages.id, id))
         .returning(columns);
 
+      if (!page) throw new ORPCError('NOT_FOUND', { message: 'No such page' });
+
       await saveTranslations(
         tx,
         target,
@@ -202,6 +212,7 @@ const update = writes(PERMISSIONS.manage)
 
 const remove = writes(PERMISSIONS.manage)
   .input(z.object({ id: Id }))
+  .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {
     const existing = await openPage(tx, input.id);
 

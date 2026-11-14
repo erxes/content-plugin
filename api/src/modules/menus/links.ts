@@ -1,5 +1,6 @@
 import { ORPCError } from '@orpc/server';
 import { and, eq, inArray, or } from 'drizzle-orm';
+import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
 import type { MenuLinkType } from '#/db/enums.ts';
 import type { menuItems } from '#/db/schema/pages.ts';
@@ -11,12 +12,10 @@ type LinkTarget = Exclude<MenuLinkType, 'url'>;
 
 const LINK_TARGETS: LinkTarget[] = ['page', 'post', 'category', 'tag'];
 
-interface Linked {
-  id: string;
-  title: string;
-  slug: string;
-  number?: number;
-}
+/** The page, post, category or tag an entry links to; the entry's `linkType` says which. */
+export const Linked = z.object({ id: z.string(), title: z.string(), slug: z.string() });
+
+type Target = z.infer<typeof Linked> & { number?: number };
 
 const TARGETS = {
   page: { table: pages, title: pages.name, number: undefined },
@@ -34,7 +33,7 @@ const find = async (tx: Tx, linkType: LinkTarget, websiteId: string, keys: strin
       and(eq(table.websiteId, websiteId), or(inArray(table.id, keys), inArray(table.slug, keys))),
     );
 
-  return rows satisfies Linked[];
+  return rows satisfies Target[];
 };
 
 /**
@@ -59,7 +58,7 @@ export const resolveTarget = async (
   return found.id;
 };
 
-const addressOf = (website: Website, linkType: LinkTarget, target: Linked) => {
+const addressOf = (website: Website, linkType: LinkTarget, target: Target) => {
   switch (linkType) {
     case 'page':
       return `/${target.slug}`;
@@ -83,7 +82,7 @@ type MenuItem = Omit<typeof menuItems.$inferSelect, 'orgId'>;
  * no address and `linked: null`.
  */
 const targetsOf = async (tx: Tx, website: Website, items: MenuItem[]) => {
-  const byType = new Map<LinkTarget, Map<string, Linked>>();
+  const byType = new Map<LinkTarget, Map<string, Target>>();
 
   for (const linkType of LINK_TARGETS) {
     const ids = items
@@ -106,12 +105,7 @@ const targetsOf = async (tx: Tx, website: Website, items: MenuItem[]) => {
       ? {
           ...item,
           url: addressOf(website, item.linkType, target),
-          linked: {
-            id: target.id,
-            title: target.title,
-            slug: target.slug,
-            linkType: item.linkType,
-          },
+          linked: { id: target.id, title: target.title, slug: target.slug },
         }
       : { ...item, url: '', linked: null };
   };

@@ -19,13 +19,14 @@ import {
   type Website,
 } from '../access.ts';
 import { Id, Language } from '../inputs.ts';
+import { InLanguage, Translated } from '../outputs.ts';
 import {
   inLanguage,
   inLanguageOne,
   translationsOf,
   upsertTranslation,
 } from '../translations/fields.ts';
-import { findPosts, PostFilter, postColumns, settleSchedule, typeIdOf } from './query.ts';
+import { findPosts, Post, PostFilter, postColumns, settleSchedule, typeIdOf } from './query.ts';
 import { createPost, PostFields, updatePost } from './service.ts';
 
 /** A post the member may work on, with its website. */
@@ -66,6 +67,13 @@ const languagesOf = (fields: PostFields) => (fields.translations ?? []).map((t) 
 
 const list = reads(PERMISSIONS.view)
   .input(PostFilter)
+  .output(
+    z.object({
+      posts: z.array(Post.extend(Translated)),
+      totalCount: z.number(),
+      language: z.string(),
+    }),
+  )
   .handler(async ({ input, context: { tx, member } }) => {
     const website = await openWebsite(tx, member, input.websiteId);
     const language = readingLanguage(member, website, input.language);
@@ -82,6 +90,7 @@ const list = reads(PERMISSIONS.view)
 /** One post in a language, with every translation the member may work in. */
 const get = reads(PERMISSIONS.view)
   .input(z.object({ id: Id, language: Language.optional() }))
+  .output(z.object({ post: Post.extend(Translated), ...InLanguage }))
   .handler(async ({ input, context: { tx, member } }) => {
     const { post: found, website } = await openPost(tx, member, input.id);
     const language = readingLanguage(member, website, input.language);
@@ -114,6 +123,7 @@ const create = writes(PERMISSIONS.view)
       language: Language.optional(),
     }),
   )
+  .output(Post)
   .handler(
     async ({ input: { websiteId, language: asked, ...fields }, context: { tx, member } }) => {
       requireAny(member, PERMISSIONS.publish, PERMISSIONS.submit);
@@ -151,6 +161,7 @@ const create = writes(PERMISSIONS.view)
 
 const update = writes(PERMISSIONS.view)
   .input(PostFields.extend({ id: Id, language: Language.optional() }))
+  .output(Post)
   .handler(async ({ input: { id, language: asked, ...fields }, context: { tx, member } }) => {
     const { post, website } = await openPost(tx, member, id, { lock: true });
 

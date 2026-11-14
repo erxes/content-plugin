@@ -4,6 +4,7 @@ import type { Tx } from '#/db/client.ts';
 import type { Translatable } from '#/db/enums.ts';
 import { translations } from '#/db/schema/translations.ts';
 import type { CustomFieldValue } from '#/db/schema/types.ts';
+import { translationColumns } from '../outputs.ts';
 
 /** The columns a translation holds. */
 export type TranslationField = 'title' | 'content' | 'excerpt' | 'customFieldsData';
@@ -203,7 +204,7 @@ export const removeTranslations = (tx: Tx, objectType: Translatable, objectIds: 
 
 export const translationsOf = (tx: Tx, objectType: Translatable, objectId: string) =>
   tx
-    .select()
+    .select(translationColumns)
     .from(translations)
     .where(and(eq(translations.objectType, objectType), eq(translations.objectId, objectId)))
     .orderBy(translations.language);

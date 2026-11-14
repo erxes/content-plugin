@@ -6,11 +6,19 @@ import { posts } from '#/db/schema/posts.ts';
 import type { Tx } from '#/db/client.ts';
 import type { Website } from '../access.ts';
 import { Language } from '../inputs.ts';
-import { findPosts, PostFilter, postColumns, settleSchedule, typeIdOf } from '../posts/query.ts';
+import { Translated } from '../outputs.ts';
+import {
+  findPosts,
+  Post,
+  PostFilter,
+  postColumns,
+  settleSchedule,
+  typeIdOf,
+} from '../posts/query.ts';
 import { createPost, PostFields } from '../posts/service.ts';
 import { countView, mostViewed, MostViewedInput, react } from '../posts/views.ts';
 import { inLanguage, inLanguageOne } from '../translations/fields.ts';
-import { presentPosts } from './present.ts';
+import { presentPosts, PublicPost } from './present.ts';
 import { siteReads, siteWrites } from './site.ts';
 
 /** `a,b,c` in a query string. */
@@ -50,6 +58,13 @@ const list = siteReads
       tagIds: IdList.optional(),
     }),
   )
+  .output(
+    z.object({
+      posts: z.array(PublicPost.extend(Translated)),
+      totalCount: z.number(),
+      language: z.string(),
+    }),
+  )
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
     const found = await findPosts(tx, { ...input, websiteId: website.id, language }, [published]);
@@ -70,6 +85,7 @@ const MostViewed = MostViewedInput.omit({ websiteId: true }).extend({
 const mostViewedPosts = siteReads
   .route({ method: 'GET', path: '/posts/most-viewed', summary: 'Most viewed published posts' })
   .input(MostViewed)
+  .output(z.array(PublicPost.extend({ recentViewCount: z.number(), ...Translated })))
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
     const rows = await mostViewed(tx, { ...input, websiteId: website.id }, [published]);
@@ -109,6 +125,7 @@ const get = siteReads
       language: Language.optional(),
     }),
   )
+  .output(PublicPost.extend(Translated))
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
     const post = await findPublished(tx, website, input.key, input.by);
@@ -127,6 +144,7 @@ const get = siteReads
 const view = siteReads
   .route({ method: 'POST', path: '/posts/{id}/views', summary: 'Count a view' })
   .input(z.object({ id: z.string().min(1).max(100) }))
+  .output(Post.pick({ id: true, viewCount: true }))
   .handler(async ({ input, context: { tx, website } }) => {
     const post = await findPublished(tx, website, input.id, 'id');
 
@@ -146,6 +164,7 @@ const reaction = siteReads
       action: z.enum(['add', 'remove']).default('add'),
     }),
   )
+  .output(Post.pick({ id: true, reactionCounts: true }))
   .handler(async ({ input, context: { tx, website } }) => {
     const post = await findPublished(tx, website, input.id, 'id');
 
@@ -161,6 +180,7 @@ const reaction = siteReads
 const create = siteWrites
   .route({ method: 'POST', path: '/posts', summary: 'Add a post (write key)' })
   .input(PostFields.extend({ title: z.string().trim().min(1).max(1000) }))
+  .output(PublicPost)
   .handler(async ({ input, context: { tx, website, customer } }) => {
     const post = await createPost(
       tx,
@@ -170,6 +190,8 @@ const create = siteWrites
       await typeIdOf(tx, website.id, input.type ?? 'post'),
     );
     const [presented] = await presentPosts(tx, website.id, [post]);
+
+    if (!presented) throw new ORPCError('INTERNAL_SERVER_ERROR');
 
     return presented;
   });

@@ -42,8 +42,7 @@ const WebsitePicker = ({ current }: { current?: string }) => {
         <Sidebar.Menu>
           <NavigationMenuLinkItem
             name={t('All websites')}
-            path="cms"
-            pathPrefix="content"
+            to="/content/cms"
             icon={IconWorld}
             isActive={!current}
           />
@@ -53,8 +52,7 @@ const WebsitePicker = ({ current }: { current?: string }) => {
               <NavigationMenuLinkItem
                 key={website.id}
                 name={website.name}
-                path={`cms/${website.id}/posts`}
-                pathPrefix="content"
+                to={`/content/cms/${website.id}/posts`}
                 isActive={website.id === current}
               />
             ))}
@@ -75,17 +73,14 @@ export const ContentSidebar = () => {
         <Sidebar.Group>
           <Sidebar.GroupContent>
             <Sidebar.Menu>
-              {WEBSITE_NAV.filter((item) => can(item.action)).map(
-                ({ action: _action, ...item }) => (
-                  <NavigationMenuLinkItem
-                    key={item.path}
-                    {...item}
-                    path={`cms/${websiteId}/${item.path}`}
-                    name={t(item.name)}
-                    pathPrefix="content"
-                  />
-                ),
-              )}
+              {WEBSITE_NAV.filter((item) => can(item.action)).map(({ path, name, icon }) => (
+                <NavigationMenuLinkItem
+                  key={path}
+                  to={`/content/cms/${websiteId}/${path}`}
+                  icon={icon}
+                  name={t(name)}
+                />
+              ))}
             </Sidebar.Menu>
           </Sidebar.GroupContent>
         </Sidebar.Group>

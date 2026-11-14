@@ -8,8 +8,9 @@ import { postViews, posts } from '#/db/schema/posts.ts';
 import { reads } from '#/orpc.ts';
 import { openWebsite, readingLanguage, seesAllAuthors } from '../access.ts';
 import { Id, Language } from '../inputs.ts';
+import { Translated } from '../outputs.ts';
 import { inLanguage } from '../translations/fields.ts';
-import { postColumns, settleSchedule, typeIdOf } from './query.ts';
+import { Post, postColumns, settleSchedule, typeIdOf } from './query.ts';
 
 /** Daily view counts older than this are deleted; "most viewed" looks back at most this far. */
 export const VIEW_RETENTION_DAYS = 30;
@@ -71,6 +72,8 @@ export const react = async (tx: Tx, postId: string, reaction: Reaction, add: boo
     .where(eq(posts.id, postId))
     .returning({ id: posts.id, reactionCounts: posts.reactionCounts });
 
+  if (!updated) throw new ORPCError('NOT_FOUND', { message: 'No such post' });
+
   return updated;
 };
 
@@ -82,6 +85,9 @@ export const MostViewedInput = z.object({
   type: z.string().trim().max(100).optional(),
 });
 export type MostViewedInput = z.infer<typeof MostViewedInput>;
+
+/** A post in "most viewed": its views in the days asked for. */
+export const ViewedPost = Post.extend({ recentViewCount: z.number(), ...Translated });
 
 /** Posts by views over the last `days` (at most 30), with `recentViewCount`. */
 export const mostViewed = async (
@@ -115,6 +121,7 @@ export const mostViewed = async (
 
 const mostViewedForMembers = reads(PERMISSIONS.view)
   .input(MostViewedInput)
+  .output(z.array(ViewedPost))
   .handler(async ({ input, context: { tx, member } }) => {
     const website = await openWebsite(tx, member, input.websiteId);
     const language = readingLanguage(member, website, input.language);

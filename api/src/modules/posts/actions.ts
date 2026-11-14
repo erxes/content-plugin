@@ -8,13 +8,15 @@ import { translations } from '#/db/schema/translations.ts';
 import { writes } from '#/orpc.ts';
 import { openWebsite, requireAny, requireAuthorAccess, requireLanguage } from '../access.ts';
 import { Id } from '../inputs.ts';
+import { Removed } from '../outputs.ts';
 import { removeTranslations } from '../translations/fields.ts';
 import { openPost, requireStatusChange } from './posts.ts';
-import { postColumns } from './query.ts';
+import { Post, postColumns } from './query.ts';
 import { createPost } from './service.ts';
 
 const remove = writes(PERMISSIONS.delete)
   .input(z.object({ id: Id }))
+  .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {
     await openPost(tx, member, input.id);
     await removeTranslations(tx, 'post', [input.id]);
@@ -26,6 +28,7 @@ const remove = writes(PERMISSIONS.delete)
 /** Deletes all of them or none: one the member may not delete stops the whole call. */
 const removeMany = writes(PERMISSIONS.delete)
   .input(z.object({ ids: z.array(Id).min(1).max(500) }))
+  .output(z.object({ deletedCount: z.number() }))
   .handler(async ({ input, context: { tx, member } }) => {
     const ids = [...new Set(input.ids)];
     const found = await tx.select(postColumns).from(posts).where(inArray(posts.id, ids));
@@ -46,6 +49,7 @@ const removeMany = writes(PERMISSIONS.delete)
 
 const setStatus = writes(PERMISSIONS.view)
   .input(z.object({ id: Id, status: z.enum(POST_STATUSES) }))
+  .output(Post)
   .handler(async ({ input, context: { tx, member } }) => {
     const { post, website } = await openPost(tx, member, input.id);
 
@@ -61,11 +65,14 @@ const setStatus = writes(PERMISSIONS.view)
       .where(eq(posts.id, post.id))
       .returning(postColumns);
 
+    if (!updated) throw new ORPCError('NOT_FOUND', { message: 'No such post' });
+
     return updated;
   });
 
 const toggleFeatured = writes(PERMISSIONS.view)
   .input(z.object({ id: Id }))
+  .output(Post)
   .handler(async ({ input, context: { tx, member } }) => {
     const { post, website } = await openPost(tx, member, input.id);
 
@@ -78,6 +85,8 @@ const toggleFeatured = writes(PERMISSIONS.view)
       .where(eq(posts.id, post.id))
       .returning(postColumns);
 
+    if (!updated) throw new ORPCError('NOT_FOUND', { message: 'No such post' });
+
     return updated;
   });
 
@@ -87,6 +96,7 @@ const toggleFeatured = writes(PERMISSIONS.view)
  */
 const duplicate = writes(PERMISSIONS.view)
   .input(z.object({ id: Id }))
+  .output(Post)
   .handler(async ({ input, context: { tx, member } }) => {
     requireAny(member, PERMISSIONS.publish, PERMISSIONS.submit);
 

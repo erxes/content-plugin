@@ -1,5 +1,6 @@
 import { ORPCError } from '@orpc/server';
-import { and, asc, count, eq, getTableColumns, ilike, or, sql } from 'drizzle-orm';
+import { and, asc, count, eq, ilike, or, sql } from 'drizzle-orm';
+import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
@@ -7,6 +8,7 @@ import { posts, tags } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, readingLanguage, workingLanguage, type Website } from '../access.ts';
 import { escapeLike, Id, Language, Name, Paging, SlugInput } from '../inputs.ts';
+import { columnsOf, InLanguage, Removed, Translated } from '../outputs.ts';
 import { createSlug, freeSlug } from '../slugs.ts';
 import {
   inLanguage,
@@ -19,9 +21,11 @@ import {
   upsertTranslation,
 } from '../translations/fields.ts';
 
-const { orgId: _orgId, ...columns } = getTableColumns(tags);
+const columns = columnsOf(tags);
 
 export const tagColumns = columns;
+
+export const Tag = createSelectSchema(tags).omit({ orgId: true });
 
 const TagFields = z.object({
   name: Name.optional(),
@@ -39,6 +43,7 @@ const list = reads(PERMISSIONS.view)
       perPage: z.number().int().min(1).max(1000).default(200),
     }),
   )
+  .output(z.object({ tags: z.array(Tag.extend(Translated)), totalCount: z.number() }))
   .handler(async ({ input, context: { tx, member } }) => {
     const website = await openWebsite(tx, member, input.websiteId);
     const language = readingLanguage(member, website, input.language);
@@ -72,6 +77,7 @@ const openTag = async (tx: Tx, id: string) => {
 
 const get = reads(PERMISSIONS.view)
   .input(z.object({ id: Id, language: Language.optional() }))
+  .output(z.object({ tag: Tag.extend(Translated), ...InLanguage }))
   .handler(async ({ input, context: { tx, member } }) => {
     const found = await openTag(tx, input.id);
     const website = await openWebsite(tx, member, found.websiteId);
@@ -110,6 +116,7 @@ export const createTag = async (
 
 const create = writes(PERMISSIONS.manage)
   .input(NewTag.extend({ websiteId: Id }))
+  .output(Tag)
   .handler(async ({ input: { websiteId, ...fields }, context: { tx, member } }) =>
     createTag(tx, await openWebsite(tx, member, websiteId, { lock: true }), fields, member.userId),
   );
@@ -117,6 +124,7 @@ const create = writes(PERMISSIONS.manage)
 /** Renaming in the default language renames the slug too, unless a slug is given. */
 const update = writes(PERMISSIONS.manage)
   .input(TagFields.extend({ id: Id, language: Language.optional() }))
+  .output(Tag)
   .handler(
     async ({
       input: { id, language: asked, translations, ...fields },
@@ -145,6 +153,8 @@ const update = writes(PERMISSIONS.manage)
         .where(eq(tags.id, id))
         .returning(columns);
 
+      if (!tag) throw new ORPCError('NOT_FOUND', { message: 'No such tag' });
+
       await saveTranslations(
         tx,
         target,
@@ -159,6 +169,7 @@ const update = writes(PERMISSIONS.manage)
 /** Its posts lose the tag. */
 const remove = writes(PERMISSIONS.manage)
   .input(z.object({ id: Id }))
+  .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {
     const existing = await openTag(tx, input.id);
 
