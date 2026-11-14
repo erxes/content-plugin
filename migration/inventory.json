@@ -1,0 +1,2526 @@
+{
+  "source": {
+    "repo": "erxes/erxes",
+    "from": "/Users/enkhtuvshin/Documents/work/erxes/repos/erxes",
+    "plugin": "content",
+    "ref": "HEAD",
+    "sha": "f83fdc606978c151d27e69db093be71ecbf22f48"
+  },
+  "counts": {
+    "sourceFiles": 439,
+    "modules": 7,
+    "graphqlTypes": 86,
+    "graphqlOperations": 108,
+    "graphqlOperationsByKind": {
+      "mutation": 60,
+      "query": 48
+    },
+    "mongooseSchemas": 15,
+    "collections": 14,
+    "expressRoutes": 0,
+    "webhooks": 0,
+    "uiRoutes": 18,
+    "trpcCalls": 9,
+    "trpcCallsByTarget": {
+      "agent": 1,
+      "core": 8
+    },
+    "eventHelperCalls": 1,
+    "uiModulesFiles": 34,
+    "uiModulesSymbols": 19,
+    "workerFiles": 3,
+    "registrations": 16,
+    "registrationsByKind": {
+      "default role": 5,
+      "permission": 11
+    },
+    "envVars": 9
+  },
+  "modules": ["(plugin)", "app", "cms", "knowledgebase", "shared"],
+  "graphql": {
+    "types": [
+      {
+        "kind": "enum",
+        "name": "CacheControlScope",
+        "file": "backend/plugins/content_api/src/apollo/schema/schema.ts",
+        "line": 68,
+        "module": "(plugin)"
+      },
+      {
+        "kind": "type",
+        "name": "SomeType",
+        "file": "backend/plugins/content_api/src/apollo/schema/schema.ts",
+        "line": 68,
+        "module": "(plugin)"
+      },
+      {
+        "kind": "type",
+        "name": "User",
+        "file": "backend/plugins/content_api/src/apollo/schema/schema.ts",
+        "line": 68,
+        "module": "(plugin)"
+      },
+      {
+        "kind": "enum",
+        "name": "CategoryStatus",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/category.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "PostCategory",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/category.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "PostCategoryListResponse",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/category.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "ContentCMS",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/cms.ts",
+        "line": 1,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "CustomPostType",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/customPostType.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "CustomPostTypeResponse",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/customPostType.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "CustomFieldGroup",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/customPostType.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "CustomFieldGroupResponse",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/customPostType.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "enum",
+        "name": "MenuLinkType",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/menu.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "MenuLinkedContent",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/menu.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "MenuItem",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/menu.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "MenuItemResponse",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/menu.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "PageItem",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/page.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "Page",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/page.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "PageList",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/page.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "enum",
+        "name": "PostStatus",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 6,
+        "module": "cms"
+      },
+      {
+        "kind": "enum",
+        "name": "PostAuthorKind",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 6,
+        "module": "cms"
+      },
+      {
+        "kind": "enum",
+        "name": "PostDateField",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 6,
+        "module": "cms"
+      },
+      {
+        "kind": "enum",
+        "name": "PostReactionType",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 6,
+        "module": "cms"
+      },
+      {
+        "kind": "enum",
+        "name": "ReactionModifyType",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 6,
+        "module": "cms"
+      },
+      {
+        "kind": "union",
+        "name": "Author",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 6,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "Post",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 6,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "PostList",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 6,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "PostListPagination",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 6,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "Translation",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 6,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "PostTag",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/tag.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "PostTagList",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/tag.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "size",
+        "file": "frontend/plugins/content_ui/src/modules/cms/graphql/mutations.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "size",
+        "file": "frontend/plugins/content_ui/src/modules/cms/graphql/mutations.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "size",
+        "file": "frontend/plugins/content_ui/src/modules/cms/graphql/mutations.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "size",
+        "file": "frontend/plugins/content_ui/src/modules/cms/graphql/mutations.ts",
+        "line": 54,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "size",
+        "file": "frontend/plugins/content_ui/src/modules/cms/graphql/mutations.ts",
+        "line": 54,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "size",
+        "file": "frontend/plugins/content_ui/src/modules/cms/graphql/mutations.ts",
+        "line": 54,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "size",
+        "file": "frontend/plugins/content_ui/src/modules/cms/graphql/queries.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "size",
+        "file": "frontend/plugins/content_ui/src/modules/cms/graphql/queries.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "size",
+        "file": "frontend/plugins/content_ui/src/modules/cms/graphql/queries.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "searchValue",
+        "file": "frontend/plugins/content_ui/src/modules/cms/graphql/queries.ts",
+        "line": 172,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "customPostType",
+        "file": "frontend/plugins/content_ui/src/modules/cms/graphql/queries.ts",
+        "line": 172,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "customPostType",
+        "file": "frontend/plugins/content_ui/src/modules/cms/graphql/queries.ts",
+        "line": 320,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "name",
+        "file": "frontend/plugins/content_ui/src/modules/cms/graphql/queries.ts",
+        "line": 320,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "size",
+        "file": "frontend/plugins/content_ui/src/modules/cms/graphql/queries.ts",
+        "line": 320,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "name",
+        "file": "frontend/plugins/content_ui/src/modules/cms/graphql/queries.ts",
+        "line": 320,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "name",
+        "file": "frontend/plugins/content_ui/src/modules/cms/graphql/queries.ts",
+        "line": 320,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "name",
+        "file": "frontend/plugins/content_ui/src/modules/cms/graphql/queries.ts",
+        "line": 320,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "name",
+        "file": "frontend/plugins/content_ui/src/modules/cms/graphql/queries.ts",
+        "line": 320,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "size",
+        "file": "frontend/plugins/content_ui/src/modules/cms/graphql/queries.ts",
+        "line": 320,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "size",
+        "file": "frontend/plugins/content_ui/src/modules/cms/graphql/queries.ts",
+        "line": 320,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "clientPortalId",
+        "file": "frontend/plugins/content_ui/src/modules/cms/graphql/queries.ts",
+        "line": 436,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "name",
+        "file": "frontend/plugins/content_ui/src/modules/cms/graphql/queries.ts",
+        "line": 436,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "name",
+        "file": "frontend/plugins/content_ui/src/modules/cms/graphql/queries.ts",
+        "line": 436,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "name",
+        "file": "frontend/plugins/content_ui/src/modules/cms/graphql/queries.ts",
+        "line": 436,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "name",
+        "file": "frontend/plugins/content_ui/src/modules/cms/graphql/queries.ts",
+        "line": 436,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "name",
+        "file": "frontend/plugins/content_ui/src/modules/cms/graphql/queries.ts",
+        "line": 436,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "name",
+        "file": "frontend/plugins/content_ui/src/modules/cms/graphql/queries.ts",
+        "line": 436,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "size",
+        "file": "frontend/plugins/content_ui/src/modules/cms/graphql/queries.ts",
+        "line": 436,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "name",
+        "file": "frontend/plugins/content_ui/src/modules/cms/pages/graphql/queries/pageDetailQuery.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "__typename",
+        "file": "frontend/plugins/content_ui/src/modules/cms/pages/graphql/queries/pageDetailQuery.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "name",
+        "file": "frontend/plugins/content_ui/src/modules/cms/pages/graphql/queries/pageDetailQuery.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "name",
+        "file": "frontend/plugins/content_ui/src/modules/cms/pages/graphql/queries/pageDetailQuery.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "name",
+        "file": "frontend/plugins/content_ui/src/modules/cms/pages/graphql/queries/pageDetailQuery.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "name",
+        "file": "frontend/plugins/content_ui/src/modules/cms/pages/graphql/queries/pageDetailQuery.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "customPostType",
+        "file": "frontend/plugins/content_ui/src/modules/cms/posts/graphql/mutations/postsEditMutation.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "size",
+        "file": "frontend/plugins/content_ui/src/modules/cms/posts/graphql/mutations/postsEditMutation.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "size",
+        "file": "frontend/plugins/content_ui/src/modules/cms/posts/graphql/mutations/postsEditMutation.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "customPostType",
+        "file": "frontend/plugins/content_ui/src/modules/cms/posts/graphql/queries/postCmsEditQuery.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "customPostType",
+        "file": "frontend/plugins/content_ui/src/modules/cms/posts/graphql/queries/postDetailQuery.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "categoryIds",
+        "file": "frontend/plugins/content_ui/src/modules/cms/posts/graphql/queries/postsListQueries.ts",
+        "line": 3,
+        "module": "cms"
+      },
+      {
+        "kind": "type",
+        "name": "customPostType",
+        "file": "frontend/plugins/content_ui/src/modules/cms/posts/graphql/queries/postsListQueries.ts",
+        "line": 3,
+        "module": "cms"
+      }
+    ],
+    "operations": [
+      {
+        "kind": "query",
+        "name": "cmsCategories",
+        "returns": "PostCategoryListResponse",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/category.ts",
+        "line": 50,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cmsCategory",
+        "returns": "PostCategory",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/category.ts",
+        "line": 50,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cpCategories",
+        "returns": "PostCategoryListResponse",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/category.ts",
+        "line": 50,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cpCmsCategoryDetail",
+        "returns": "PostCategory",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/category.ts",
+        "line": 50,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cmsCategoriesAdd",
+        "returns": "PostCategory",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/category.ts",
+        "line": 58,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cmsCategoriesEdit",
+        "returns": "PostCategory",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/category.ts",
+        "line": 58,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cmsCategoriesRemove",
+        "returns": "JSON",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/category.ts",
+        "line": 58,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cmsCategoriesToggleStatus",
+        "returns": "PostCategory",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/category.ts",
+        "line": 58,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cpCmsCategoriesAdd",
+        "returns": "PostCategory",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/category.ts",
+        "line": 58,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "contentCMSList",
+        "returns": "[ContentCMS]",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/cms.ts",
+        "line": 61,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "contentCMS",
+        "returns": "ContentCMS",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/cms.ts",
+        "line": 61,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "contentCreateCMS",
+        "returns": "ContentCMS",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/cms.ts",
+        "line": 66,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cpContentCreateCMS",
+        "returns": "ContentCMS",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/cms.ts",
+        "line": 66,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "contentUpdateCMS",
+        "returns": "ContentCMS",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/cms.ts",
+        "line": 66,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "contentDeleteCMS",
+        "returns": "JSON",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/cms.ts",
+        "line": 66,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cmsCustomPostTypeList",
+        "returns": "CustomPostTypeResponse",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/customPostType.ts",
+        "line": 73,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cmsCustomPostTypes",
+        "returns": "[CustomPostType]",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/customPostType.ts",
+        "line": 73,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cmsCustomPostType",
+        "returns": "CustomPostType",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/customPostType.ts",
+        "line": 73,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cmsCustomFieldGroupList",
+        "returns": "CustomFieldGroupResponse",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/customPostType.ts",
+        "line": 73,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cmsCustomFieldGroups",
+        "returns": "[CustomFieldGroup]",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/customPostType.ts",
+        "line": 73,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cmsCustomFieldGroup",
+        "returns": "CustomFieldGroup",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/customPostType.ts",
+        "line": 73,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cpCustomPostTypes",
+        "returns": "[CustomPostType]",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/customPostType.ts",
+        "line": 73,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cpCustomFieldGroups",
+        "returns": "[CustomFieldGroup]",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/customPostType.ts",
+        "line": 73,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cmsCustomPostTypesAdd",
+        "returns": "CustomPostType",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/customPostType.ts",
+        "line": 86,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cpCmsCustomPostTypesAdd",
+        "returns": "CustomPostType",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/customPostType.ts",
+        "line": 86,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cmsCustomPostTypesEdit",
+        "returns": "CustomPostType",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/customPostType.ts",
+        "line": 86,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cmsCustomPostTypesRemove",
+        "returns": "JSON",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/customPostType.ts",
+        "line": 86,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cmsCustomFieldGroupsAdd",
+        "returns": "CustomFieldGroup",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/customPostType.ts",
+        "line": 86,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cpCmsCustomFieldGroupsAdd",
+        "returns": "CustomFieldGroup",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/customPostType.ts",
+        "line": 86,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cmsCustomFieldGroupsEdit",
+        "returns": "CustomFieldGroup",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/customPostType.ts",
+        "line": 86,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cmsCustomFieldGroupsRemove",
+        "returns": "JSON",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/customPostType.ts",
+        "line": 86,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cmsMenus",
+        "returns": "[MenuItem]",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/menu.ts",
+        "line": 68,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cmsMenuList",
+        "returns": "[MenuItem]",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/menu.ts",
+        "line": 68,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cmsMenu",
+        "returns": "MenuItem",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/menu.ts",
+        "line": 68,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cpMenus",
+        "returns": "[MenuItem]",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/menu.ts",
+        "line": 68,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cpCmsMenuList",
+        "returns": "[MenuItem]",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/menu.ts",
+        "line": 68,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cmsAddMenu",
+        "returns": "MenuItem",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/menu.ts",
+        "line": 77,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cmsEditMenu",
+        "returns": "MenuItem",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/menu.ts",
+        "line": 77,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cmsRemoveMenu",
+        "returns": "JSON",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/menu.ts",
+        "line": 77,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cpCmsAddMenu",
+        "returns": "MenuItem",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/menu.ts",
+        "line": 77,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cpCmsEditMenu",
+        "returns": "MenuItem",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/menu.ts",
+        "line": 77,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cpCmsRemoveMenu",
+        "returns": "JSON",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/menu.ts",
+        "line": 77,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cmsPage",
+        "returns": "Page",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/page.ts",
+        "line": 87,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cmsPages",
+        "returns": "[Page]",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/page.ts",
+        "line": 87,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cmsPageList",
+        "returns": "PageList",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/page.ts",
+        "line": 87,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cpPages",
+        "returns": "[Page]",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/page.ts",
+        "line": 87,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cpPageList",
+        "returns": "PageList",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/page.ts",
+        "line": 87,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cpCmsPageDetail",
+        "returns": "Page",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/page.ts",
+        "line": 87,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cmsPagesAdd",
+        "returns": "Page",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/page.ts",
+        "line": 97,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cmsPagesEdit",
+        "returns": "Page",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/page.ts",
+        "line": 97,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cmsPagesRemove",
+        "returns": "JSON",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/page.ts",
+        "line": 97,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cpCmsPagesAdd",
+        "returns": "Page",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/page.ts",
+        "line": 97,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cmsPost",
+        "returns": "Post",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 183,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cmsPosts",
+        "returns": "[Post]",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 183,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cmsPostList",
+        "returns": "PostList",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 183,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cmsMostViewedPosts",
+        "returns": "[Post]",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 183,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cmsTranslations",
+        "returns": "[Translation]",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 183,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cpPosts",
+        "returns": "[Post]",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 183,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cpPostList",
+        "returns": "PostList",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 183,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cpPost",
+        "returns": "Post",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 183,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cpPostListWithPagination",
+        "returns": "PostListPagination",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 183,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cpMostViewedPosts",
+        "returns": "[Post]",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 183,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cmsPostsAdd",
+        "returns": "Post",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 197,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cmsPostsEdit",
+        "returns": "Post",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 197,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cmsPostsRemove",
+        "returns": "JSON",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 197,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cmsPostsRemoveMany",
+        "returns": "JSON",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 197,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cmsPostsChangeStatus",
+        "returns": "Post",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 197,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cmsPostsDuplicate",
+        "returns": "Post",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 197,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cmsPostsToggleFeatured",
+        "returns": "Post",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 197,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cmsPostsSendNotification",
+        "returns": "JSON",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 197,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cpPostsIncrementViewCount",
+        "returns": "Post",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 197,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cpPostsReact",
+        "returns": "Post",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 197,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cpCmsPostsAdd",
+        "returns": "Post",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 197,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cmsAddTranslation",
+        "returns": "Translation",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 197,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cmsEditTranslation",
+        "returns": "Translation",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 197,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cmsDeleteTranslation",
+        "returns": "JSON",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 197,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cpCmsAddTranslation",
+        "returns": "Translation",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/posts.ts",
+        "line": 197,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cmsTags",
+        "returns": "PostTagList",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/tag.ts",
+        "line": 43,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cmsTag",
+        "returns": "PostTag",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/tag.ts",
+        "line": 43,
+        "module": "cms"
+      },
+      {
+        "kind": "query",
+        "name": "cpCmsTags",
+        "returns": "PostTagList",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/tag.ts",
+        "line": 43,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cmsTagsAdd",
+        "returns": "PostTag",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/tag.ts",
+        "line": 51,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cmsTagsEdit",
+        "returns": "PostTag",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/tag.ts",
+        "line": 51,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cmsTagsRemove",
+        "returns": "JSON",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/tag.ts",
+        "line": 51,
+        "module": "cms"
+      },
+      {
+        "kind": "mutation",
+        "name": "cpCmsTagsAdd",
+        "returns": "PostTag",
+        "file": "backend/plugins/content_api/src/modules/cms/graphql/schemas/tag.ts",
+        "line": 51,
+        "module": "cms"
+      }
+    ]
+  },
+  "schemas": [
+    {
+      "file": "backend/plugins/content_api/src/modules/cms/db/definitions/cms.ts",
+      "line": 17,
+      "module": "cms",
+      "name": "cmsSchema",
+      "timestamps": true,
+      "fields": [
+        {
+          "name": "name",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "description",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "clientPortalId",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "content",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "domain",
+          "type": "String"
+        },
+        {
+          "name": "publicUrl",
+          "type": "String"
+        },
+        {
+          "name": "metaTitle",
+          "type": "String"
+        },
+        {
+          "name": "metaDescription",
+          "type": "String"
+        },
+        {
+          "name": "metaKeywords",
+          "type": "[String]"
+        },
+        {
+          "name": "metaImage",
+          "type": "attachmentSchema"
+        },
+        {
+          "name": "googleTrackingId",
+          "type": "String"
+        },
+        {
+          "name": "googleTagManagerId",
+          "type": "String"
+        },
+        {
+          "name": "customScripts",
+          "type": "[String]"
+        },
+        {
+          "name": "defaultPostStatus",
+          "type": "String"
+        },
+        {
+          "name": "allowComments",
+          "type": "Boolean"
+        },
+        {
+          "name": "siteLogo",
+          "type": "attachmentSchema"
+        },
+        {
+          "name": "favicon",
+          "type": "attachmentSchema"
+        },
+        {
+          "name": "language",
+          "type": "String"
+        },
+        {
+          "name": "languages",
+          "type": "[String]"
+        },
+        {
+          "name": "postUrlField",
+          "type": "String",
+          "default": true
+        },
+        {
+          "name": "postUrlPrefix",
+          "type": "String",
+          "default": true
+        },
+        {
+          "name": "accessPolicy",
+          "type": "String",
+          "default": true
+        },
+        {
+          "name": "assignedMemberIds",
+          "type": "[String]",
+          "default": true
+        }
+      ]
+    },
+    {
+      "file": "backend/plugins/content_api/src/modules/cms/db/definitions/cms.ts",
+      "line": 51,
+      "module": "cms",
+      "name": "cmsMenuSchema",
+      "timestamps": true,
+      "fields": [
+        {
+          "name": "_id",
+          "type": "mongooseStringRandomId"
+        },
+        {
+          "name": "clientPortalId",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "webId",
+          "type": "String"
+        },
+        {
+          "name": "label",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "contentType",
+          "type": "String"
+        },
+        {
+          "name": "contentTypeId",
+          "type": "String"
+        },
+        {
+          "name": "type",
+          "type": "String"
+        },
+        {
+          "name": "linkType",
+          "type": "String"
+        },
+        {
+          "name": "kind",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "icon",
+          "type": "String"
+        },
+        {
+          "name": "url",
+          "type": "String"
+        },
+        {
+          "name": "parentId",
+          "type": "String"
+        },
+        {
+          "name": "order",
+          "type": "Number",
+          "required": true
+        },
+        {
+          "name": "openInNewTab",
+          "type": "Boolean",
+          "default": true
+        },
+        {
+          "name": "target",
+          "type": "String",
+          "default": true
+        }
+      ]
+    },
+    {
+      "file": "backend/plugins/content_api/src/modules/cms/db/definitions/cms.ts",
+      "line": 72,
+      "module": "cms",
+      "name": "cmsPageSchema",
+      "timestamps": true,
+      "fields": [
+        {
+          "name": "_id",
+          "type": "mongooseStringRandomId"
+        },
+        {
+          "name": "clientPortalId",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "parentId",
+          "type": "String"
+        },
+        {
+          "name": "name",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "description",
+          "type": "String"
+        },
+        {
+          "name": "content",
+          "type": "String"
+        },
+        {
+          "name": "slug",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "layout",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "status",
+          "type": "String"
+        },
+        {
+          "name": "createdUserId",
+          "type": "String"
+        },
+        {
+          "name": "coverImage",
+          "type": "String"
+        },
+        {
+          "name": "thumbnail",
+          "type": "attachmentSchema"
+        },
+        {
+          "name": "pageImages",
+          "type": "[attachmentSchema]"
+        },
+        {
+          "name": "video",
+          "type": "attachmentSchema"
+        },
+        {
+          "name": "audio",
+          "type": "attachmentSchema"
+        },
+        {
+          "name": "documents",
+          "type": "[attachmentSchema]"
+        },
+        {
+          "name": "attachments",
+          "type": "[attachmentSchema]"
+        },
+        {
+          "name": "pdfAttachment",
+          "type": "Object"
+        },
+        {
+          "name": "videoUrl",
+          "type": "String"
+        },
+        {
+          "name": "customFieldsData",
+          "type": "[customFieldSchema]"
+        },
+        {
+          "name": "pageItems",
+          "type": "[String]"
+        }
+      ]
+    },
+    {
+      "file": "backend/plugins/content_api/src/modules/cms/db/definitions/customPostType.ts",
+      "line": 8,
+      "module": "cms",
+      "name": "customPostTypeSchema",
+      "timestamps": true,
+      "fields": [
+        {
+          "name": "_id",
+          "type": "mongooseStringRandomId"
+        },
+        {
+          "name": "clientPortalId",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "label",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "name",
+          "type": "String"
+        },
+        {
+          "name": "pluralLabel",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "code",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "isActive",
+          "type": "Boolean",
+          "default": true
+        },
+        {
+          "name": "description",
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "file": "backend/plugins/content_api/src/modules/cms/db/definitions/customPostType.ts",
+      "line": 25,
+      "module": "cms",
+      "name": "fieldSchema",
+      "timestamps": false,
+      "fields": [
+        {
+          "name": "_id",
+          "type": "mongooseStringRandomId"
+        },
+        {
+          "name": "label",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "code",
+          "type": "String"
+        },
+        {
+          "name": "type",
+          "type": "String",
+          "required": true,
+          "default": true
+        },
+        {
+          "name": "description",
+          "type": "String"
+        },
+        {
+          "name": "isRequired",
+          "type": "Boolean",
+          "default": true
+        },
+        {
+          "name": "options",
+          "type": "[String]"
+        }
+      ]
+    },
+    {
+      "file": "backend/plugins/content_api/src/modules/cms/db/definitions/customPostType.ts",
+      "line": 35,
+      "module": "cms",
+      "name": "fieldGroupSchema",
+      "timestamps": true,
+      "fields": [
+        {
+          "name": "_id",
+          "type": "mongooseStringRandomId"
+        },
+        {
+          "name": "clientPortalId",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "label",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "code",
+          "type": "String"
+        },
+        {
+          "name": "parentId",
+          "type": "String"
+        },
+        {
+          "name": "order",
+          "type": "Number"
+        },
+        {
+          "name": "customPostTypeIds",
+          "type": "[String]"
+        },
+        {
+          "name": "enabledPageIds",
+          "type": "[String]"
+        },
+        {
+          "name": "enabledCategoryIds",
+          "type": "[String]"
+        },
+        {
+          "name": "enabledPostIds",
+          "type": "[String]"
+        },
+        {
+          "name": "type",
+          "type": "String",
+          "required": true,
+          "default": true
+        },
+        {
+          "name": "fields",
+          "type": "[fieldSchema]",
+          "default": true
+        }
+      ]
+    },
+    {
+      "file": "backend/plugins/content_api/src/modules/cms/db/definitions/posts.ts",
+      "line": 14,
+      "module": "cms",
+      "name": "postSchema",
+      "timestamps": true,
+      "fields": [
+        {
+          "name": "_id",
+          "type": "mongooseStringRandomId"
+        },
+        {
+          "name": "clientPortalId",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "webId",
+          "type": "String"
+        },
+        {
+          "name": "count",
+          "type": "Number",
+          "default": true
+        },
+        {
+          "name": "title",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "type",
+          "type": "String",
+          "required": true,
+          "default": true
+        },
+        {
+          "name": "slug",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "content",
+          "type": "String"
+        },
+        {
+          "name": "excerpt",
+          "type": "String",
+          "default": true
+        },
+        {
+          "name": "categoryIds",
+          "type": "[String]"
+        },
+        {
+          "name": "status",
+          "type": "String",
+          "default": true
+        },
+        {
+          "name": "tagIds",
+          "type": "[String]"
+        },
+        {
+          "name": "authorKind",
+          "type": "String",
+          "default": true
+        },
+        {
+          "name": "authorId",
+          "type": "String"
+        },
+        {
+          "name": "viewCount",
+          "type": "Number",
+          "default": true
+        },
+        {
+          "name": "publishedDate",
+          "type": "Date"
+        },
+        {
+          "name": "featured",
+          "type": "Boolean",
+          "default": true
+        },
+        {
+          "name": "featuredDate",
+          "type": "Date"
+        },
+        {
+          "name": "scheduledDate",
+          "type": "Date"
+        },
+        {
+          "name": "autoArchiveDate",
+          "type": "Date"
+        },
+        {
+          "name": "seoTitle",
+          "type": "String"
+        },
+        {
+          "name": "seoDescription",
+          "type": "String"
+        },
+        {
+          "name": "reactions",
+          "type": "[String]"
+        },
+        {
+          "name": "reactionCounts",
+          "type": "Mixed",
+          "default": true
+        },
+        {
+          "name": "thumbnail",
+          "type": "attachmentSchema"
+        },
+        {
+          "name": "images",
+          "type": "[attachmentSchema]"
+        },
+        {
+          "name": "video",
+          "type": "attachmentSchema"
+        },
+        {
+          "name": "audio",
+          "type": "attachmentSchema"
+        },
+        {
+          "name": "documents",
+          "type": "[attachmentSchema]"
+        },
+        {
+          "name": "attachments",
+          "type": "[attachmentSchema]"
+        },
+        {
+          "name": "pdfAttachment",
+          "type": "Object"
+        },
+        {
+          "name": "videoUrl",
+          "type": "String"
+        },
+        {
+          "name": "customFieldsData",
+          "type": "[customFieldSchema]"
+        }
+      ]
+    },
+    {
+      "file": "backend/plugins/content_api/src/modules/cms/db/definitions/posts.ts",
+      "line": 78,
+      "module": "cms",
+      "name": "postCategorySchema",
+      "timestamps": true,
+      "fields": [
+        {
+          "name": "_id",
+          "type": "mongooseStringRandomId"
+        },
+        {
+          "name": "clientPortalId",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "name",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "slug",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "description",
+          "type": "String"
+        },
+        {
+          "name": "parentId",
+          "type": "String"
+        },
+        {
+          "name": "status",
+          "type": "String",
+          "default": true
+        },
+        {
+          "name": "customFieldsData",
+          "type": "[customFieldSchema]"
+        }
+      ]
+    },
+    {
+      "file": "backend/plugins/content_api/src/modules/cms/db/definitions/posts.ts",
+      "line": 97,
+      "module": "cms",
+      "name": "postTagSchema",
+      "timestamps": true,
+      "fields": [
+        {
+          "name": "_id",
+          "type": "mongooseStringRandomId"
+        },
+        {
+          "name": "clientPortalId",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "name",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "slug",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "createdUserId",
+          "type": "String"
+        },
+        {
+          "name": "colorCode",
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "file": "backend/plugins/content_api/src/modules/cms/db/definitions/postViews.ts",
+      "line": 8,
+      "module": "cms",
+      "name": "postViewSchema",
+      "timestamps": true,
+      "fields": [
+        {
+          "name": "_id",
+          "type": "mongooseStringRandomId"
+        },
+        {
+          "name": "postId",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "clientPortalId",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "viewedAt",
+          "type": "Date",
+          "required": true
+        },
+        {
+          "name": "count",
+          "type": "Number",
+          "default": true
+        }
+      ]
+    },
+    {
+      "file": "backend/plugins/content_api/src/modules/cms/db/definitions/translations.ts",
+      "line": 6,
+      "module": "cms",
+      "name": "translationSchema",
+      "timestamps": false,
+      "fields": [
+        {
+          "name": "_id",
+          "type": "mongooseStringRandomId"
+        },
+        {
+          "name": "objectId",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "language",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "title",
+          "type": "String",
+          "default": true
+        },
+        {
+          "name": "content",
+          "type": "String",
+          "default": true
+        },
+        {
+          "name": "excerpt",
+          "type": "String",
+          "default": true
+        },
+        {
+          "name": "customFieldsData",
+          "type": "[customFieldSchema]"
+        },
+        {
+          "name": "type",
+          "type": "String",
+          "required": true,
+          "default": true
+        }
+      ]
+    },
+    {
+      "file": "backend/plugins/content_api/src/modules/cms/postiz/model.ts",
+      "line": 25,
+      "module": "cms",
+      "name": "cmsShareSchema",
+      "timestamps": true,
+      "fields": [
+        {
+          "name": "_id",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "subdomain",
+          "type": "String"
+        },
+        {
+          "name": "postId",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "clientPortalId",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "userId",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "language",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "requestId",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "channelId",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "channelName",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "caption",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "media",
+          "type": "[String]"
+        },
+        {
+          "name": "fingerprint",
+          "type": "String",
+          "required": true
+        },
+        {
+          "name": "state",
+          "type": "String",
+          "default": true
+        },
+        {
+          "name": "remotePostId",
+          "type": "String"
+        },
+        {
+          "name": "url",
+          "type": "String"
+        },
+        {
+          "name": "message",
+          "type": "String"
+        },
+        {
+          "name": "nextCheck",
+          "type": "Date",
+          "default": true
+        },
+        {
+          "name": "leaseUntil",
+          "type": "Date",
+          "default": true
+        },
+        {
+          "name": "attempts",
+          "type": "Number",
+          "default": true
+        }
+      ]
+    }
+  ],
+  "collections": [
+    {
+      "file": "backend/plugins/content_api/src/connectionResolvers.ts",
+      "line": 79,
+      "collection": "cms_postiz_deliveries",
+      "model": "CmsShares",
+      "loader": "backend/plugins/content_api/src/modules/cms/postiz/model.ts#cmsShareSchema",
+      "schema": "backend/plugins/content_api/src/modules/cms/postiz/model.ts#cmsShareSchema",
+      "module": "cms"
+    },
+    {
+      "file": "backend/plugins/content_api/src/connectionResolvers.ts",
+      "line": 84,
+      "collection": "content_cms",
+      "model": "CMS",
+      "loader": "backend/plugins/content_api/src/modules/cms/db/models/Cms.ts#loadCmsClass",
+      "schema": "backend/plugins/content_api/src/modules/cms/db/definitions/cms.ts#cmsSchema",
+      "module": "cms"
+    },
+    {
+      "file": "backend/plugins/content_api/src/connectionResolvers.ts",
+      "line": 89,
+      "collection": "cms_posts",
+      "model": "Posts",
+      "loader": "backend/plugins/content_api/src/modules/cms/db/models/Posts.ts#loadPostClass",
+      "schema": "backend/plugins/content_api/src/modules/cms/db/definitions/posts.ts#postSchema",
+      "module": "cms"
+    },
+    {
+      "file": "backend/plugins/content_api/src/connectionResolvers.ts",
+      "line": 94,
+      "collection": "cms_post_views",
+      "model": "PostViews",
+      "loader": "backend/plugins/content_api/src/modules/cms/db/models/PostViews.ts#loadPostViewClass",
+      "schema": "backend/plugins/content_api/src/modules/cms/db/definitions/postViews.ts#postViewSchema",
+      "module": "cms"
+    },
+    {
+      "file": "backend/plugins/content_api/src/connectionResolvers.ts",
+      "line": 99,
+      "collection": "cms_translations",
+      "model": "Translations",
+      "loader": "backend/plugins/content_api/src/modules/cms/db/models/Translations.ts#loadTranslationClass",
+      "schema": "backend/plugins/content_api/src/modules/cms/db/definitions/translations.ts#translationSchema",
+      "module": "cms"
+    },
+    {
+      "file": "backend/plugins/content_api/src/connectionResolvers.ts",
+      "line": 104,
+      "collection": "cms_custom_post_types",
+      "model": "CustomPostTypes",
+      "loader": "backend/plugins/content_api/src/modules/cms/db/models/CustomPostType.ts#loadCustomPostTypeClass",
+      "schema": "backend/plugins/content_api/src/modules/cms/db/definitions/customPostType.ts#customPostTypeSchema",
+      "module": "cms"
+    },
+    {
+      "file": "backend/plugins/content_api/src/connectionResolvers.ts",
+      "line": 109,
+      "collection": "cms_custom_field_groups",
+      "model": "CustomFieldGroups",
+      "loader": "backend/plugins/content_api/src/modules/cms/db/models/FieldGroups.ts#loadCustomFieldGroupClass",
+      "schema": "backend/plugins/content_api/src/modules/cms/db/definitions/customPostType.ts#fieldGroupSchema",
+      "module": "cms"
+    },
+    {
+      "file": "backend/plugins/content_api/src/connectionResolvers.ts",
+      "line": 114,
+      "collection": "cms_categories",
+      "model": "Categories",
+      "loader": "backend/plugins/content_api/src/modules/cms/db/models/Categories.ts#loadCategoryClass",
+      "schema": "backend/plugins/content_api/src/modules/cms/db/definitions/posts.ts#postCategorySchema",
+      "module": "cms"
+    },
+    {
+      "file": "backend/plugins/content_api/src/connectionResolvers.ts",
+      "line": 119,
+      "collection": "cms_tags",
+      "model": "PostTags",
+      "loader": "backend/plugins/content_api/src/modules/cms/db/models/Tag.ts#loadPostTagClass",
+      "schema": "backend/plugins/content_api/src/modules/cms/db/definitions/posts.ts#postTagSchema",
+      "module": "cms"
+    },
+    {
+      "file": "backend/plugins/content_api/src/connectionResolvers.ts",
+      "line": 124,
+      "collection": "cms_menu_items",
+      "model": "MenuItems",
+      "loader": "backend/plugins/content_api/src/modules/cms/db/models/Menu.ts#loadMenuItemClass",
+      "schema": "backend/plugins/content_api/src/modules/cms/db/definitions/cms.ts#cmsMenuSchema",
+      "module": "cms"
+    },
+    {
+      "file": "backend/plugins/content_api/src/connectionResolvers.ts",
+      "line": 129,
+      "collection": "cms_pages",
+      "model": "Pages",
+      "loader": "backend/plugins/content_api/src/modules/cms/db/models/Page.ts#loadPageClass",
+      "schema": "backend/plugins/content_api/src/modules/cms/db/definitions/cms.ts#cmsPageSchema",
+      "module": "cms"
+    }
+  ],
+  "routes": [],
+  "uiRoutes": [
+    {
+      "file": "frontend/plugins/content_ui/src/modules/app/components/app.tsx",
+      "line": 21,
+      "path": "/",
+      "element": "KnowledgeBaseIndex"
+    },
+    {
+      "file": "frontend/plugins/content_ui/src/modules/app/components/app.tsx",
+      "line": 22,
+      "path": "/knowledgebase",
+      "element": "KnowledgeBaseIndex"
+    },
+    {
+      "file": "frontend/plugins/content_ui/src/modules/cms/Main.tsx",
+      "line": 117,
+      "path": "cms",
+      "element": "CmsIndex"
+    },
+    {
+      "file": "frontend/plugins/content_ui/src/modules/cms/Main.tsx",
+      "line": 119,
+      "path": "cms/:websiteId/posts",
+      "element": "PostsWrapper"
+    },
+    {
+      "file": "frontend/plugins/content_ui/src/modules/cms/Main.tsx",
+      "line": 120,
+      "path": "cms/:websiteId/posts/add",
+      "element": "PostsAddWrapper"
+    },
+    {
+      "file": "frontend/plugins/content_ui/src/modules/cms/Main.tsx",
+      "line": 121,
+      "path": "cms/:websiteId/posts/detail/:postId",
+      "element": "PostsDetailWrapper"
+    },
+    {
+      "file": "frontend/plugins/content_ui/src/modules/cms/Main.tsx",
+      "line": 125,
+      "path": "cms/:websiteId/categories",
+      "element": "Categories"
+    },
+    {
+      "file": "frontend/plugins/content_ui/src/modules/cms/Main.tsx",
+      "line": 126,
+      "path": "cms/:websiteId/tags",
+      "element": "Tags"
+    },
+    {
+      "file": "frontend/plugins/content_ui/src/modules/cms/Main.tsx",
+      "line": 127,
+      "path": "cms/:websiteId/pages",
+      "element": "Pages"
+    },
+    {
+      "file": "frontend/plugins/content_ui/src/modules/cms/Main.tsx",
+      "line": 128,
+      "path": "cms/:websiteId/pages/detail",
+      "element": "PagesDetailWrapper"
+    },
+    {
+      "file": "frontend/plugins/content_ui/src/modules/cms/Main.tsx",
+      "line": 129,
+      "path": "cms/:websiteId/pages/detail/:pageId",
+      "element": "PagesDetailWrapper"
+    },
+    {
+      "file": "frontend/plugins/content_ui/src/modules/cms/Main.tsx",
+      "line": 133,
+      "path": "cms/:websiteId/menus",
+      "element": "Menus"
+    },
+    {
+      "file": "frontend/plugins/content_ui/src/modules/cms/Main.tsx",
+      "line": 134,
+      "path": "cms/:websiteId/custom-types",
+      "element": "CustomTypes"
+    },
+    {
+      "file": "frontend/plugins/content_ui/src/modules/cms/Main.tsx",
+      "line": 135,
+      "path": "cms/:websiteId/custom-fields",
+      "element": "CustomFields"
+    },
+    {
+      "file": "frontend/plugins/content_ui/src/modules/cms/Main.tsx",
+      "line": 136,
+      "path": "cms/:websiteId/cmssettings",
+      "element": "Settings"
+    },
+    {
+      "file": "frontend/plugins/content_ui/src/modules/cms/Main.tsx",
+      "line": 137,
+      "path": "cms/:websiteId/records/:recordType/:recordId",
+      "element": "RecordDetail"
+    },
+    {
+      "file": "frontend/plugins/content_ui/src/modules/cms/Main.tsx",
+      "line": 142,
+      "path": "records/:recordType/:recordId",
+      "element": "RecordDetail"
+    }
+  ],
+  "trpcCalls": [
+    {
+      "file": "backend/plugins/content_api/src/modules/cms/graphql/customeResolvers/fieldGroup.ts",
+      "line": 20,
+      "module": "cms",
+      "pluginName": "core",
+      "target": "fields",
+      "action": "find",
+      "method": "query"
+    },
+    {
+      "file": "backend/plugins/content_api/src/modules/cms/postiz/bridge.ts",
+      "line": 47,
+      "module": "cms",
+      "pluginName": "agent",
+      "target": "postizCms",
+      "action": "execute",
+      "method": "mutation"
+    },
+    {
+      "file": "backend/plugins/content_api/src/modules/cms/postiz/worker.ts",
+      "line": 59,
+      "module": "cms",
+      "pluginName": "core",
+      "target": "users",
+      "action": "find"
+    },
+    {
+      "file": "backend/plugins/content_api/src/modules/cms/utils/common.ts",
+      "line": 47,
+      "module": "cms",
+      "pluginName": "core",
+      "target": "fields",
+      "action": "findOne",
+      "method": "query"
+    },
+    {
+      "file": "backend/plugins/content_api/src/modules/cms/utils/common.ts",
+      "line": 90,
+      "module": "cms",
+      "pluginName": "core",
+      "target": "fields",
+      "action": "find",
+      "method": "query"
+    },
+    {
+      "file": "backend/plugins/content_api/src/modules/cms/utils/common.ts",
+      "line": 123,
+      "module": "cms",
+      "pluginName": "core",
+      "target": "fields",
+      "action": "find",
+      "method": "query"
+    },
+    {
+      "file": "backend/plugins/content_api/src/modules/cms/utils/notifications.ts",
+      "line": 26,
+      "module": "cms",
+      "pluginName": "core",
+      "target": "cpUsers",
+      "action": "list",
+      "method": "query"
+    },
+    {
+      "file": "backend/plugins/content_api/src/modules/cms/utils/notifications.ts",
+      "line": 71,
+      "module": "cms",
+      "pluginName": "core",
+      "target": "cpNotifications",
+      "action": "create",
+      "method": "mutation"
+    },
+    {
+      "file": "backend/plugins/content_api/src/modules/cms/utils/permissions.ts",
+      "line": 101,
+      "module": "cms",
+      "pluginName": "core",
+      "target": "permissionGroups",
+      "action": "find",
+      "method": "query"
+    }
+  ],
+  "eventCalls": [
+    {
+      "file": "frontend/plugins/content_ui/src/modules/cms/posts/hooks/useSendPostNotification.tsx",
+      "line": 16,
+      "module": "cms",
+      "helper": "sendNotification"
+    }
+  ],
+  "uiModules": {
+    "files": 34,
+    "symbols": {
+      "ActivityLogs": 1,
+      "createFavoriteBreadcrumb": 8,
+      "currentUserState": 1,
+      "IOpenRecordOptions": 1,
+      "IRecordPanelProps": 1,
+      "IRecordSidePanelTab": 1,
+      "ISidePanelNavigator": 1,
+      "NEW_RECORD_ID": 1,
+      "PageHeader": 17,
+      "PANEL_INPUT_CLASS_NAME": 1,
+      "PanelField": 1,
+      "PanelFormLayout": 7,
+      "PanelFormRow": 1,
+      "RecordSidePanel": 1,
+      "SelectMember": 2,
+      "SelectProduct": 1,
+      "SidePanelNavigatorContext": 1,
+      "useSidePanel": 3,
+      "useSidePanelDraft": 1
+    }
+  },
+  "workerFiles": [
+    {
+      "file": "backend/plugins/content_api/src/modules/cms/postiz/worker.ts",
+      "evidence": ["path"]
+    },
+    {
+      "file": "backend/plugins/content_api/src/worker/index.ts",
+      "evidence": ["createMQWorkerWithListeners", "path", "upsertJobScheduler"]
+    },
+    {
+      "file": "backend/plugins/content_api/src/worker/scheduledPosts.ts",
+      "evidence": ["path"]
+    }
+  ],
+  "registrations": [
+    {
+      "kind": "permission",
+      "file": "backend/plugins/content_api/src/meta/permissions.ts",
+      "line": 65,
+      "id": "cmsPostsSharePostiz",
+      "group": "cmsPost"
+    },
+    {
+      "kind": "permission",
+      "file": "backend/plugins/content_api/src/meta/permissions.ts",
+      "line": 71,
+      "id": "cmsPostsRead",
+      "group": "cmsPost"
+    },
+    {
+      "kind": "permission",
+      "file": "backend/plugins/content_api/src/meta/permissions.ts",
+      "line": 77,
+      "id": "cmsPostsCreatePublished",
+      "group": "cmsPost"
+    },
+    {
+      "kind": "permission",
+      "file": "backend/plugins/content_api/src/meta/permissions.ts",
+      "line": 82,
+      "id": "cmsPostsCreateReview",
+      "group": "cmsPost"
+    },
+    {
+      "kind": "permission",
+      "file": "backend/plugins/content_api/src/meta/permissions.ts",
+      "line": 87,
+      "id": "cmsPostsUpdate",
+      "group": "cmsPost"
+    },
+    {
+      "kind": "permission",
+      "file": "backend/plugins/content_api/src/meta/permissions.ts",
+      "line": 92,
+      "id": "cmsPostsApprove",
+      "group": "cmsPost"
+    },
+    {
+      "kind": "permission",
+      "file": "backend/plugins/content_api/src/meta/permissions.ts",
+      "line": 97,
+      "id": "cmsPostsRemove",
+      "group": "cmsPost"
+    },
+    {
+      "kind": "permission",
+      "file": "backend/plugins/content_api/src/meta/permissions.ts",
+      "line": 102,
+      "id": "cmsPermissionsManage",
+      "group": "cmsPost"
+    },
+    {
+      "kind": "permission",
+      "file": "backend/plugins/content_api/src/meta/permissions.ts",
+      "line": 107,
+      "id": "cmsLanguageAll",
+      "group": "cmsPost"
+    },
+    {
+      "kind": "permission",
+      "file": "backend/plugins/content_api/src/meta/permissions.ts",
+      "line": 113,
+      "id": "cmsLanguageMn",
+      "group": "cmsPost"
+    },
+    {
+      "kind": "permission",
+      "file": "backend/plugins/content_api/src/meta/permissions.ts",
+      "line": 119,
+      "id": "cmsLanguageEn",
+      "group": "cmsPost"
+    },
+    {
+      "kind": "default role",
+      "file": "backend/plugins/content_api/src/meta/permissions.ts",
+      "line": 130,
+      "id": "content:cms-journalist-1"
+    },
+    {
+      "kind": "default role",
+      "file": "backend/plugins/content_api/src/meta/permissions.ts",
+      "line": 143,
+      "id": "content:cms-journalist-2"
+    },
+    {
+      "kind": "default role",
+      "file": "backend/plugins/content_api/src/meta/permissions.ts",
+      "line": 156,
+      "id": "content:cms-editor"
+    },
+    {
+      "kind": "default role",
+      "file": "backend/plugins/content_api/src/meta/permissions.ts",
+      "line": 169,
+      "id": "content:cms-admin"
+    },
+    {
+      "kind": "default role",
+      "file": "backend/plugins/content_api/src/meta/permissions.ts",
+      "line": 188,
+      "id": "content:viewer"
+    }
+  ],
+  "env": [
+    {
+      "name": "JWT_TOKEN_SECRET",
+      "file": "backend/plugins/content_api/src/modules/cms/postiz/worker.ts",
+      "line": 175
+    },
+    {
+      "name": "MONGO_URL",
+      "file": "backend/plugins/content_api/src/modules/cms/migrations/add-type-to-translations.ts",
+      "line": 6
+    },
+    {
+      "name": "NODE_ENV",
+      "file": "frontend/plugins/content_ui/src/modules/utils.ts",
+      "line": 2
+    },
+    {
+      "name": "VERSION",
+      "file": "backend/plugins/content_api/src/worker/scheduledPosts.ts",
+      "line": 14
+    }
+  ]
+}
