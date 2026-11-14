@@ -9,8 +9,8 @@ and renders `./content` (the `Content` export) under `/content/*`.
 - Build pages from `erxes-ui` components and its root export only. The host
   provides React, the router, the query client and erxes-ui; web's CSS
   styles them, so use Tailwind classes web already uses.
-- Data goes through `src/orpc.ts`: `useQuery(orpc.items.list.queryOptions(...))`,
-  `useMutation(orpc.items.create.mutationOptions(...))`. Types come from
+- Data goes through `src/orpc.ts`: `useQuery(orpc.posts.list.queryOptions(...))`,
+  `useMutation(orpc.posts.create.mutationOptions(...))`. Types come from
   `api/src/router.ts`; after a mutation, invalidate `orpc.<group>.key()`.
 - Text uses `t(key, 'English default')` from `react-i18next`.
 - Development: `pnpm dev:ui` serves `http://localhost:3099/remoteEntry.js`;

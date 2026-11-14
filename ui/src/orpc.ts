@@ -25,8 +25,8 @@ const link = new RPCLink({
   },
 });
 
-/** The API, typed from api/src/router.ts: `await client.items.list({})`. */
+/** The API, typed from api/src/router.ts: `await client.posts.list({ websiteId })`. */
 export const client: Client = createORPCClient(link);
 
-/** TanStack Query options per procedure: `useQuery(orpc.items.list.queryOptions({ input }))`. */
+/** TanStack Query options per procedure: `useQuery(orpc.posts.list.queryOptions({ input }))`. */
 export const orpc = createTanstackQueryUtils(client);

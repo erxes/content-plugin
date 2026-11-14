@@ -4,8 +4,8 @@ Websites, posts, pages and menus for your sites
 
 An erxes plugin for the new core (Postgres). `api/` is the API: Express 5,
 oRPC and Drizzle. `ui/` is the Module Federation remote web loads. Read the
-`AGENTS.md` in the folder you edit. `api/src/modules/items` and `ui/src/items`
-are the reference feature: copy their shape for a new one.
+`AGENTS.md` in the folder you edit. `api/src/modules/tags` and `ui/src/pages/tags`
+are the smallest full feature: copy their shape for a new one.
 
 <!-- quality:start -->
 
@@ -50,11 +50,22 @@ without line-by-line review.
 - The plugin reaches core only through `@erxes/plugin-sdk` (`api/src/core.ts`)
   and the UI's `pluginFetch`. It never reads `core_*` tables or imports core code.
 - Members are signed in by core: the UI sends a session token, the API checks it
-  with `verifyPluginSession`. There is no public route yet, because core can't
-  tell a public request's organisation.
+  with `verifyPluginSession`. Websites call `/public/v1` (`docs/public-api.md`)
+  with a website key, `ck_<org id>_<secret>`: the key names the organisation, so
+  even the key lookup runs under row-level security.
+- A website is the unit everything belongs to; tables point at it with
+  `(org_id, website_id)` foreign keys, so no row can name another
+  organisation's website. Slugs, numbers and codes are unique per website.
+- The default language is the row itself; other languages live in
+  `content_translations`. Changing a website's default language swaps them in SQL
+  (`translations/rehome.ts`). Scheduled and expiring posts settle when read, so
+  there is no worker.
 - Skills in `.agents/skills/`: `endpoint` for a procedure, `schema-change` for a
   table or column, `verify` before calling a change done.
-- This repo ports the old erxes `content` plugin. Work through
-  `MIGRATION.md` with the `plugin-migrate` skill.
+- This repo ports the old erxes `content` plugin's CMS. Work through
+  `MIGRATION.md` with the `plugin-migrate` skill. Webbuilder and knowledgebase
+  are out of scope; rerunning the inventory brings webbuilder back, so filter it.
+  Not ported yet: Postiz sharing (needs the agent plugin), notifications to
+  customers, default roles (core's), and the record-detail pages.
 - What core promises plugins, and what counts as a breaking change, is core's
   `plugin-contract` skill (erxes repo, branch `postgre`).
