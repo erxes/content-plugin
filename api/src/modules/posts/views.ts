@@ -1,0 +1,127 @@
+import { ORPCError } from '@orpc/server';
+import { and, desc, eq, gte, lt, sql, sum, type SQL } from 'drizzle-orm';
+import { z } from 'zod';
+import { PERMISSIONS } from '#/core.ts';
+import type { Tx } from '#/db/client.ts';
+import type { Reaction } from '#/db/enums.ts';
+import { postViews, posts } from '#/db/schema/posts.ts';
+import { reads } from '#/orpc.ts';
+import { openWebsite, readingLanguage, seesAllAuthors } from '../access.ts';
+import { Id, Language } from '../inputs.ts';
+import { inLanguage } from '../translations/fields.ts';
+import { postColumns, settleSchedule, typeIdOf } from './query.ts';
+
+/** Daily view counts older than this are deleted; "most viewed" looks back at most this far. */
+export const VIEW_RETENTION_DAYS = 30;
+
+const DAY = 24 * 60 * 60 * 1000;
+
+const utcDay = (date: Date) => date.toISOString().slice(0, 10);
+
+/** Counts a view: the post's total and today's count, and drops counts past retention. */
+export const countView = async (tx: Tx, post: { id: string; orgId: string }) => {
+  const today = utcDay(new Date());
+
+  await tx
+    .update(posts)
+    .set({ viewCount: sql`${posts.viewCount} + 1` })
+    .where(eq(posts.id, post.id));
+  await tx
+    .insert(postViews)
+    .values({ orgId: post.orgId, postId: post.id, day: today, count: 1 })
+    .onConflictDoUpdate({
+      target: [postViews.orgId, postViews.postId, postViews.day],
+      set: { count: sql`${postViews.count} + 1` },
+    });
+  await tx
+    .delete(postViews)
+    .where(
+      and(
+        eq(postViews.postId, post.id),
+        lt(postViews.day, utcDay(new Date(Date.now() - VIEW_RETENTION_DAYS * DAY))),
+      ),
+    );
+};
+
+/**
+ * Adds or takes back one reaction. Only the reactions the post turned on are
+ * accepted, and a count never goes below zero. One statement, so concurrent
+ * reactions all count.
+ */
+export const react = async (tx: Tx, postId: string, reaction: Reaction, add: boolean) => {
+  const [post] = await tx
+    .select({ reactions: posts.reactions })
+    .from(posts)
+    .where(eq(posts.id, postId));
+
+  if (!post) throw new ORPCError('NOT_FOUND', { message: 'No such post' });
+
+  if (!post.reactions.includes(reaction)) {
+    throw new ORPCError('BAD_REQUEST', { message: 'This post does not take that reaction' });
+  }
+
+  const next = add
+    ? sql`coalesce((${posts.reactionCounts} ->> ${reaction})::int, 0) + 1`
+    : sql`greatest(coalesce((${posts.reactionCounts} ->> ${reaction})::int, 0) - 1, 0)`;
+  const [updated] = await tx
+    .update(posts)
+    .set({
+      reactionCounts: sql`jsonb_strip_nulls(${posts.reactionCounts} || jsonb_build_object(${reaction}::text, nullif(${next}, 0)))`,
+    })
+    .where(eq(posts.id, postId))
+    .returning({ id: posts.id, reactionCounts: posts.reactionCounts });
+
+  return updated;
+};
+
+export const MostViewedInput = z.object({
+  websiteId: Id,
+  days: z.number().int().min(1).default(7),
+  limit: z.number().int().min(1).max(100).default(10),
+  language: Language.optional(),
+  type: z.string().trim().max(100).optional(),
+});
+export type MostViewedInput = z.infer<typeof MostViewedInput>;
+
+/** Posts by views over the last `days` (at most 30), with `recentViewCount`. */
+export const mostViewed = async (
+  tx: Tx,
+  input: MostViewedInput,
+  extra: (SQL | undefined)[] = [],
+) => {
+  await settleSchedule(tx, input.websiteId);
+
+  const days = Math.min(input.days, VIEW_RETENTION_DAYS);
+  const since = utcDay(new Date(Date.now() - (days - 1) * DAY));
+  const recent = sum(postViews.count).mapWith(Number);
+  const rows = await tx
+    .select({ ...postColumns, recentViewCount: recent })
+    .from(postViews)
+    .innerJoin(posts, and(eq(posts.orgId, postViews.orgId), eq(posts.id, postViews.postId)))
+    .where(
+      and(
+        eq(posts.websiteId, input.websiteId),
+        gte(postViews.day, since),
+        input.type ? eq(posts.type, await typeIdOf(tx, input.websiteId, input.type)) : undefined,
+        ...extra,
+      ),
+    )
+    .groupBy(posts.id)
+    .orderBy(desc(recent), desc(posts.id))
+    .limit(input.limit);
+
+  return rows;
+};
+
+const mostViewedForMembers = reads(PERMISSIONS.view)
+  .input(MostViewedInput)
+  .handler(async ({ input, context: { tx, member } }) => {
+    const website = await openWebsite(tx, member, input.websiteId);
+    const language = readingLanguage(member, website, input.language);
+    const own = seesAllAuthors(member) ? undefined : eq(posts.authorId, member.userId);
+    const rows = await mostViewed(tx, input, [own]);
+
+    return inLanguage(tx, 'post', rows, language, website.language);
+  });
+
+export const viewProcedures = { mostViewed: mostViewedForMembers };

@@ -1,0 +1,175 @@
+import { ORPCError } from '@orpc/server';
+import { and, asc, count, eq, getTableColumns, ilike, or, sql } from 'drizzle-orm';
+import { z } from 'zod';
+import { PERMISSIONS } from '#/core.ts';
+import type { Tx } from '#/db/client.ts';
+import { posts, tags } from '#/db/schema/posts.ts';
+import { reads, writes } from '#/orpc.ts';
+import { openWebsite, readingLanguage, workingLanguage, type Website } from '../access.ts';
+import { escapeLike, Id, Language, Name, Paging, SlugInput } from '../inputs.ts';
+import { createSlug, freeSlug } from '../slugs.ts';
+import {
+  inLanguage,
+  removeTranslations,
+  saveTranslations,
+  splitChange,
+  TranslationInput,
+  translationsOf,
+  upsertTranslation,
+} from '../translations/fields.ts';
+
+const { orgId: _orgId, ...columns } = getTableColumns(tags);
+
+export const tagColumns = columns;
+
+const TagFields = z.object({
+  name: Name.optional(),
+  slug: SlugInput.optional(),
+  colorCode: z.string().trim().max(50).optional(),
+  translations: z.array(TranslationInput).max(50).optional(),
+});
+
+const list = reads(PERMISSIONS.view)
+  .input(
+    Paging.extend({
+      websiteId: Id,
+      language: Language.optional(),
+      search: z.string().trim().max(200).optional(),
+      perPage: z.number().int().min(1).max(1000).default(200),
+    }),
+  )
+  .handler(async ({ input, context: { tx, member } }) => {
+    const website = await openWebsite(tx, member, input.websiteId);
+    const language = readingLanguage(member, website, input.language);
+    const pattern = input.search ? `%${escapeLike(input.search)}%` : undefined;
+    const where = and(
+      eq(tags.websiteId, website.id),
+      pattern ? or(ilike(tags.name, pattern), ilike(tags.slug, pattern)) : undefined,
+    );
+    const rows = await tx
+      .select(columns)
+      .from(tags)
+      .where(where)
+      .orderBy(asc(tags.name))
+      .limit(input.perPage)
+      .offset((input.page - 1) * input.perPage);
+    const [total] = await tx.select({ value: count() }).from(tags).where(where);
+
+    return {
+      tags: await inLanguage(tx, 'tag', rows, language, website.language),
+      totalCount: total?.value ?? 0,
+    };
+  });
+
+const openTag = async (tx: Tx, id: string) => {
+  const [tag] = await tx.select(columns).from(tags).where(eq(tags.id, id));
+
+  if (!tag) throw new ORPCError('NOT_FOUND', { message: 'No such tag' });
+
+  return tag;
+};
+
+const get = reads(PERMISSIONS.view)
+  .input(z.object({ id: Id, language: Language.optional() }))
+  .handler(async ({ input, context: { tx, member } }) => {
+    const found = await openTag(tx, input.id);
+    const website = await openWebsite(tx, member, found.websiteId);
+    const language = readingLanguage(member, website, input.language);
+    const [tag] = await inLanguage(tx, 'tag', [found], language, website.language);
+
+    return { tag, language, translations: await translationsOf(tx, 'tag', found.id) };
+  });
+
+export const NewTag = TagFields.extend({ name: Name });
+
+/** Creates a tag on a locked website; the slug is the first free one from the slug or name. */
+export const createTag = async (
+  tx: Tx,
+  website: Website,
+  { translations, ...fields }: z.infer<typeof NewTag>,
+  createdBy: string | null,
+) => {
+  const slug = await freeSlug(tx, tags, website.id, createSlug(fields.slug || fields.name));
+  const [tag] = await tx
+    .insert(tags)
+    .values({ ...fields, slug, orgId: website.orgId, websiteId: website.id, createdBy })
+    .returning(columns);
+
+  if (!tag) throw new ORPCError('INTERNAL_SERVER_ERROR');
+
+  await saveTranslations(
+    tx,
+    { orgId: website.orgId, websiteId: website.id, objectType: 'tag', objectId: tag.id },
+    translations ?? [],
+    website.language,
+  );
+
+  return tag;
+};
+
+const create = writes(PERMISSIONS.manage)
+  .input(NewTag.extend({ websiteId: Id }))
+  .handler(async ({ input: { websiteId, ...fields }, context: { tx, member } }) =>
+    createTag(tx, await openWebsite(tx, member, websiteId, { lock: true }), fields, member.userId),
+  );
+
+/** Renaming in the default language renames the slug too, unless a slug is given. */
+const update = writes(PERMISSIONS.manage)
+  .input(TagFields.extend({ id: Id, language: Language.optional() }))
+  .handler(
+    async ({
+      input: { id, language: asked, translations, ...fields },
+      context: { tx, member },
+    }) => {
+      const existing = await openTag(tx, id);
+      const website = await openWebsite(tx, member, existing.websiteId, { lock: true });
+      const language = workingLanguage(member, website, asked);
+      const target = {
+        orgId: member.orgId,
+        websiteId: website.id,
+        objectType: 'tag' as const,
+        objectId: id,
+      };
+      const { base, translated } = splitChange('tag', fields, language, website.language);
+
+      if (translated) await upsertTranslation(tx, target, { language, ...translated });
+
+      const slugFrom = base.slug || base.name;
+      const slug = slugFrom
+        ? await freeSlug(tx, tags, website.id, createSlug(slugFrom), id)
+        : undefined;
+      const [tag] = await tx
+        .update(tags)
+        .set({ ...base, ...(slug ? { slug } : {}), updatedAt: new Date() })
+        .where(eq(tags.id, id))
+        .returning(columns);
+
+      await saveTranslations(
+        tx,
+        target,
+        (translations ?? []).filter((t) => t.language !== language),
+        website.language,
+      );
+
+      return tag;
+    },
+  );
+
+/** Its posts lose the tag. */
+const remove = writes(PERMISSIONS.manage)
+  .input(z.object({ id: Id }))
+  .handler(async ({ input, context: { tx, member } }) => {
+    const existing = await openTag(tx, input.id);
+
+    await openWebsite(tx, member, existing.websiteId);
+    await tx
+      .update(posts)
+      .set({ tagIds: sql`array_remove(${posts.tagIds}, ${input.id})` })
+      .where(and(eq(posts.websiteId, existing.websiteId), sql`${input.id} = any(${posts.tagIds})`));
+    await removeTranslations(tx, 'tag', [input.id]);
+    await tx.delete(tags).where(eq(tags.id, input.id));
+
+    return { id: input.id };
+  });
+
+export const tagProcedures = { list, get, create, update, remove };

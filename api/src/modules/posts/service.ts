@@ -1,0 +1,194 @@
+import { ORPCError } from '@orpc/server';
+import { and, eq, inArray, max } from 'drizzle-orm';
+import { convert } from 'html-to-text';
+import { z } from 'zod';
+import type { Tx } from '#/db/client.ts';
+import { type AUTHOR_KINDS, POST_STATUSES, REACTIONS, type PostStatus } from '#/db/enums.ts';
+import { categories, posts, tags } from '#/db/schema/posts.ts';
+import type { Website } from '../access.ts';
+import { Ids, LongText, MediaInput, SlugInput } from '../inputs.ts';
+import { createSlug, freeSlug } from '../slugs.ts';
+import {
+  saveTranslations,
+  splitChange,
+  TranslationInput,
+  upsertTranslation,
+} from '../translations/fields.ts';
+import { postColumns, typeIdOf } from './query.ts';
+
+export const PostFields = MediaInput.extend({
+  /** `post`, or the code of one of the website's post types. */
+  type: z.string().trim().min(1).max(100).optional(),
+  title: z.string().trim().max(1000).optional(),
+  slug: SlugInput.optional(),
+  content: LongText.optional(),
+  excerpt: z.string().max(5000).optional(),
+  status: z.enum(POST_STATUSES).optional(),
+  categoryIds: Ids.optional(),
+  tagIds: Ids.optional(),
+  featured: z.boolean().optional(),
+  scheduledAt: z.coerce.date().nullable().optional(),
+  archiveAt: z.coerce.date().nullable().optional(),
+  seoTitle: z.string().max(1000).optional(),
+  seoDescription: z.string().max(5000).optional(),
+  reactions: z.array(z.enum(REACTIONS)).max(REACTIONS.length).optional(),
+  /** Other languages to save with the post. */
+  translations: z.array(TranslationInput).max(50).optional(),
+});
+export type PostFields = z.infer<typeof PostFields>;
+
+export interface Author {
+  kind: (typeof AUTHOR_KINDS)[number];
+  /** The member's or customer's id; null for the website itself. */
+  id: string | null;
+}
+
+const EXCERPT_LENGTH = 100;
+
+/** The first 100 characters of the content as plain text. */
+const excerptOf = (html: string) => {
+  const text = convert(html, { wordwrap: false }).replaceAll(/\s+/gu, ' ').trim();
+
+  return text.length > EXCERPT_LENGTH ? `${text.slice(0, EXCERPT_LENGTH)}...` : text;
+};
+
+/** Categories and tags must be the website's own. */
+const checkTerms = async (tx: Tx, websiteId: string, fields: PostFields) => {
+  for (const [table, ids, label] of [
+    [categories, fields.categoryIds, 'category'],
+    [tags, fields.tagIds, 'tag'],
+  ] as const) {
+    if (!ids?.length) continue;
+
+    const unique = [...new Set(ids)];
+    const found = await tx
+      .select({ id: table.id })
+      .from(table)
+      .where(and(eq(table.websiteId, websiteId), inArray(table.id, unique)));
+
+    if (found.length !== unique.length) {
+      throw new ORPCError('BAD_REQUEST', { message: `A ${label} is not on this website` });
+    }
+  }
+};
+
+const timestampsFor = (status: PostStatus | undefined, publishedAt: Date | null) =>
+  status === 'published' && !publishedAt ? { publishedAt: new Date() } : {};
+
+/**
+ * Creates a post on a locked website (`openWebsite(..., { lock: true })`):
+ * its number is the website's next, its slug the first free one from the slug
+ * or the title, and an empty excerpt is taken from the content.
+ */
+export const createPost = async (
+  tx: Tx,
+  website: Website,
+  { translations, type: _code, ...fields }: PostFields & { title: string; status: PostStatus },
+  author: Author,
+  /** `post`, or a post type's id from `typeIdOf`. */
+  typeId = 'post',
+) => {
+  await checkTerms(tx, website.id, fields);
+
+  const [last] = await tx
+    .select({ number: max(posts.number) })
+    .from(posts)
+    .where(eq(posts.websiteId, website.id));
+  const slug = await freeSlug(tx, posts, website.id, createSlug(fields.slug || fields.title));
+  const [post] = await tx
+    .insert(posts)
+    .values({
+      ...fields,
+      orgId: website.orgId,
+      websiteId: website.id,
+      type: typeId,
+      number: (last?.number ?? 0) + 1,
+      slug,
+      excerpt: fields.excerpt || (fields.content ? excerptOf(fields.content) : ''),
+      authorKind: author.kind,
+      authorId: author.id,
+      featuredAt: fields.featured ? new Date() : null,
+      ...timestampsFor(fields.status, null),
+    })
+    .returning(postColumns);
+
+  if (!post) throw new ORPCError('INTERNAL_SERVER_ERROR');
+
+  const target = {
+    orgId: website.orgId,
+    websiteId: website.id,
+    objectType: 'post' as const,
+    objectId: post.id,
+  };
+
+  await saveTranslations(tx, target, translations ?? [], website.language);
+
+  return post;
+};
+
+type Existing = Pick<typeof posts.$inferSelect, 'id' | 'excerpt' | 'publishedAt' | 'featured'>;
+
+/**
+ * Changes a post in `language`: in the default language the post itself,
+ * in another its translation, plus the columns that aren't translated.
+ */
+export const updatePost = async (
+  tx: Tx,
+  website: Website,
+  existing: Existing,
+  { translations, type, ...fields }: PostFields,
+  language: string,
+) => {
+  await checkTerms(tx, website.id, fields);
+
+  const { base, translated } = splitChange('post', fields, language, website.language);
+  const target = {
+    orgId: website.orgId,
+    websiteId: website.id,
+    objectType: 'post' as const,
+    objectId: existing.id,
+  };
+
+  if (translated) await upsertTranslation(tx, target, { language, ...translated });
+
+  const slug =
+    base.slug === undefined
+      ? undefined
+      : await freeSlug(
+          tx,
+          posts,
+          website.id,
+          createSlug(base.slug || base.title || 'untitled'),
+          existing.id,
+        );
+  const excerpt =
+    base.content && !base.excerpt && !existing.excerpt ? excerptOf(base.content) : base.excerpt;
+  const featured =
+    base.featured === undefined || base.featured === existing.featured
+      ? {}
+      : { featuredAt: base.featured ? new Date() : null };
+  const [post] = await tx
+    .update(posts)
+    .set({
+      ...base,
+      updatedAt: new Date(),
+      ...(type ? { type: await typeIdOf(tx, website.id, type) } : {}),
+      ...(slug ? { slug } : {}),
+      ...(excerpt === undefined ? {} : { excerpt }),
+      ...featured,
+      ...timestampsFor(base.status, existing.publishedAt),
+    })
+    .where(eq(posts.id, existing.id))
+    .returning(postColumns);
+
+  if (!post) throw new ORPCError('NOT_FOUND', { message: 'No such post' });
+
+  await saveTranslations(
+    tx,
+    target,
+    (translations ?? []).filter((t) => t.language !== language),
+    website.language,
+  );
+
+  return post;
+};

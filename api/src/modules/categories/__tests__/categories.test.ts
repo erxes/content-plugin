@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vite-plus/test';
+import { clientAs, newOrg } from '#/test/clients.ts';
+
+const setup = async () => {
+  const admin = clientAs(newOrg());
+  const site = await admin.websites.create({ name: 'Blog', languages: ['en'] });
+
+  return { admin, site };
+};
+
+describe('categories and tags', () => {
+  it('builds a tree and refuses a cycle', async () => {
+    const { admin, site } = await setup();
+    const news = await admin.categories.create({ websiteId: site.id, name: 'News' });
+    const sport = await admin.categories.create({
+      websiteId: site.id,
+      name: 'Sport',
+      parentId: news.id,
+    });
+
+    expect(sport).toMatchObject({ parentId: news.id, slug: 'sport' });
+    await expect(
+      admin.categories.update({ id: news.id, parentId: sport.id }),
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(admin.categories.update({ id: news.id, parentId: news.id })).rejects.toMatchObject(
+      { status: 400 },
+    );
+  });
+
+  it('refuses a parent from another website', async () => {
+    const { admin, site } = await setup();
+    const other = await admin.websites.create({ name: 'Other' });
+    const foreign = await admin.categories.create({ websiteId: other.id, name: 'Elsewhere' });
+
+    await expect(
+      admin.categories.create({ websiteId: site.id, name: 'Here', parentId: foreign.id }),
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it('takes a deleted category or tag off its posts', async () => {
+    const { admin, site } = await setup();
+    const category = await admin.categories.create({ websiteId: site.id, name: 'News' });
+    const tag = await admin.tags.create({ websiteId: site.id, name: 'Hot' });
+    const post = await admin.posts.create({
+      websiteId: site.id,
+      title: 'Story',
+      categoryIds: [category.id],
+      tagIds: [tag.id],
+    });
+
+    await admin.categories.remove({ id: category.id });
+    await admin.tags.remove({ id: tag.id });
+
+    await expect(admin.posts.get({ id: post.id })).resolves.toMatchObject({
+      post: { categoryIds: [], tagIds: [] },
+    });
+  });
+
+  it('keeps slugs unique per website, not per organisation', async () => {
+    const { admin, site } = await setup();
+    const other = await admin.websites.create({ name: 'Other' });
+
+    await expect(admin.tags.create({ websiteId: site.id, name: 'Hot' })).resolves.toMatchObject({
+      slug: 'hot',
+    });
+    await expect(admin.tags.create({ websiteId: site.id, name: 'Hot' })).resolves.toMatchObject({
+      slug: 'hot_2',
+    });
+    await expect(admin.tags.create({ websiteId: other.id, name: 'Hot' })).resolves.toMatchObject({
+      slug: 'hot',
+    });
+  });
+});

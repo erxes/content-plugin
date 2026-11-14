@@ -1,0 +1,163 @@
+import type { PluginMember } from '@erxes/plugin-sdk';
+import { ORPCError } from '@orpc/server';
+import { eq } from 'drizzle-orm';
+import { z } from 'zod';
+import { PERMISSIONS } from '#/core.ts';
+import type { Tx } from '#/db/client.ts';
+import type { PostStatus } from '#/db/enums.ts';
+import { posts } from '#/db/schema/posts.ts';
+import { reads, writes } from '#/orpc.ts';
+import {
+  canWriteIn,
+  openWebsite,
+  readingLanguage,
+  requireAny,
+  requireAuthorAccess,
+  requireLanguage,
+  seesAllAuthors,
+  workingLanguage,
+  type Website,
+} from '../access.ts';
+import { Id, Language } from '../inputs.ts';
+import { inLanguage, translationsOf, upsertTranslation } from '../translations/fields.ts';
+import { findPosts, PostFilter, postColumns, settleSchedule, typeIdOf } from './query.ts';
+import { createPost, PostFields, updatePost } from './service.ts';
+
+/** A post the member may work on, with its website. */
+export const openPost = async (tx: Tx, member: PluginMember, id: string, { lock = false } = {}) => {
+  const [post] = await tx.select(postColumns).from(posts).where(eq(posts.id, id));
+
+  if (!post) throw new ORPCError('NOT_FOUND', { message: 'No such post' });
+
+  const website = await openWebsite(tx, member, post.websiteId, { lock });
+
+  requireAuthorAccess(member, post);
+
+  return { post, website };
+};
+
+/** Publishing, scheduling or archiving is an approval; any other change is an edit. */
+export const requireStatusChange = (member: PluginMember, status: PostStatus | undefined) => {
+  if (status && status !== 'draft') requireAny(member, PERMISSIONS.approve);
+  else requireAny(member, PERMISSIONS.edit, PERMISSIONS.approve);
+};
+
+/**
+ * Who may write what: with `publish` alone a post goes live at once; with
+ * `approve` too the writer picks; with only `submit` it waits as a draft.
+ */
+const statusOnCreate = (member: PluginMember, website: Website, asked?: PostStatus): PostStatus => {
+  const canPublish = member.can(PERMISSIONS.publish) || member.role === 'owner';
+  const canApprove = member.can(PERMISSIONS.approve) || member.role === 'owner';
+
+  if (canPublish && !canApprove) return 'published';
+
+  if (canPublish) return asked ?? website.defaultPostStatus;
+
+  return 'draft';
+};
+
+const languagesOf = (fields: PostFields) => (fields.translations ?? []).map((t) => t.language);
+
+const list = reads(PERMISSIONS.view)
+  .input(PostFilter)
+  .handler(async ({ input, context: { tx, member } }) => {
+    const website = await openWebsite(tx, member, input.websiteId);
+    const language = readingLanguage(member, website, input.language);
+    const own = seesAllAuthors(member) ? undefined : eq(posts.authorId, member.userId);
+    const found = await findPosts(tx, { ...input, language }, [own]);
+
+    return {
+      ...found,
+      language,
+      posts: await inLanguage(tx, 'post', found.posts, language, website.language),
+    };
+  });
+
+/** One post in a language, with every translation the member may work in. */
+const get = reads(PERMISSIONS.view)
+  .input(z.object({ id: Id, language: Language.optional() }))
+  .handler(async ({ input, context: { tx, member } }) => {
+    const { post: found, website } = await openPost(tx, member, input.id);
+    const language = readingLanguage(member, website, input.language);
+
+    await settleSchedule(tx, website.id);
+
+    const [post] = await inLanguage(
+      tx,
+      'post',
+      await tx.select(postColumns).from(posts).where(eq(posts.id, found.id)),
+      language,
+      website.language,
+    );
+    const translations = await translationsOf(tx, 'post', found.id);
+
+    return {
+      post,
+      language,
+      translations: translations.filter((t) => canWriteIn(member, t.language)),
+    };
+  });
+
+/**
+ * A new post. Written in another language than the website's default, the
+ * text is kept both on the post (so it is never empty) and as that language.
+ */
+const create = writes(PERMISSIONS.view)
+  .input(
+    PostFields.extend({
+      websiteId: Id,
+      title: z.string().trim().min(1).max(1000),
+      language: Language.optional(),
+    }),
+  )
+  .handler(
+    async ({ input: { websiteId, language: asked, ...fields }, context: { tx, member } }) => {
+      requireAny(member, PERMISSIONS.publish, PERMISSIONS.submit);
+
+      const website = await openWebsite(tx, member, websiteId, { lock: true });
+      const language = workingLanguage(member, website, asked);
+
+      for (const other of languagesOf(fields)) requireLanguage(member, other);
+
+      const post = await createPost(
+        tx,
+        website,
+        { ...fields, status: statusOnCreate(member, website, fields.status) },
+        { kind: 'member', id: member.userId },
+        await typeIdOf(tx, websiteId, fields.type ?? 'post'),
+      );
+
+      if (language !== website.language) {
+        await upsertTranslation(
+          tx,
+          { orgId: website.orgId, websiteId, objectType: 'post', objectId: post.id },
+          {
+            language,
+            title: fields.title,
+            content: fields.content,
+            excerpt: post.excerpt,
+            customFieldsData: fields.customFieldsData,
+          },
+        );
+      }
+
+      return post;
+    },
+  );
+
+const update = writes(PERMISSIONS.view)
+  .input(PostFields.extend({ id: Id, language: Language.optional() }))
+  .handler(async ({ input: { id, language: asked, ...fields }, context: { tx, member } }) => {
+    const { post, website } = await openPost(tx, member, id, { lock: true });
+
+    requireStatusChange(member, fields.status);
+
+    const language = workingLanguage(member, website, asked);
+
+    for (const other of languagesOf(fields)) requireLanguage(member, other);
+
+    return updatePost(tx, website, post, fields, language);
+  });
+
+export const postProcedures = { list, get, create, update };

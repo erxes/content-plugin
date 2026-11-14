@@ -1,0 +1,175 @@
+import { ORPCError } from '@orpc/server';
+import { and, eq } from 'drizzle-orm';
+import { z } from 'zod';
+import { POST_URL_FIELDS, REACTIONS } from '#/db/enums.ts';
+import { posts } from '#/db/schema/posts.ts';
+import type { Tx } from '#/db/client.ts';
+import type { Website } from '../access.ts';
+import { Language } from '../inputs.ts';
+import { findPosts, PostFilter, postColumns, settleSchedule, typeIdOf } from '../posts/query.ts';
+import { createPost, PostFields } from '../posts/service.ts';
+import { countView, mostViewed, MostViewedInput, react } from '../posts/views.ts';
+import { inLanguage } from '../translations/fields.ts';
+import { presentPosts } from './present.ts';
+import { siteReads, siteWrites } from './site.ts';
+
+/** `a,b,c` in a query string. */
+const IdList = z
+  .string()
+  .max(5000)
+  .transform((value) =>
+    value
+      .split(',')
+      .map((id) => id.trim())
+      .filter(Boolean),
+  );
+
+const Flag = z.enum(['true', 'false']).transform((value) => value === 'true');
+
+/** The language asked for, or the website's default; it must be one the website offers. */
+export const siteLanguage = (website: Website, asked?: string) => {
+  const language = asked ?? website.language;
+
+  if (!website.languages.includes(language)) {
+    throw new ORPCError('BAD_REQUEST', { message: `This website has no ${language} version` });
+  }
+
+  return language;
+};
+
+const published = eq(posts.status, 'published');
+
+const list = siteReads
+  .route({ method: 'GET', path: '/posts', summary: 'Published posts' })
+  .input(
+    PostFilter.omit({ websiteId: true, status: true, authorId: true }).extend({
+      page: z.coerce.number().int().min(1).default(1),
+      perPage: z.coerce.number().int().min(1).max(100).default(20),
+      featured: Flag.optional(),
+      categoryIds: IdList.optional(),
+      tagIds: IdList.optional(),
+    }),
+  )
+  .handler(async ({ input, context: { tx, website } }) => {
+    const language = siteLanguage(website, input.language);
+    const found = await findPosts(tx, { ...input, websiteId: website.id, language }, [published]);
+    const translated = await inLanguage(tx, 'post', found.posts, language, website.language);
+
+    return {
+      posts: await presentPosts(tx, website.id, translated),
+      totalCount: found.totalCount,
+      language,
+    };
+  });
+
+const MostViewed = MostViewedInput.omit({ websiteId: true }).extend({
+  days: z.coerce.number().int().min(1).default(7),
+  limit: z.coerce.number().int().min(1).max(100).default(10),
+});
+
+const mostViewedPosts = siteReads
+  .route({ method: 'GET', path: '/posts/most-viewed', summary: 'Most viewed published posts' })
+  .input(MostViewed)
+  .handler(async ({ input, context: { tx, website } }) => {
+    const language = siteLanguage(website, input.language);
+    const rows = await mostViewed(tx, { ...input, websiteId: website.id }, [published]);
+
+    return presentPosts(
+      tx,
+      website.id,
+      await inLanguage(tx, 'post', rows, language, website.language),
+    );
+  });
+
+/** A published post by the website's address field, or by `by`. */
+const findPublished = async (tx: Tx, website: Website, key: string, by = website.postUrlField) => {
+  await settleSchedule(tx, website.id);
+
+  if (by === 'number' && !/^\d+$/u.test(key)) return undefined;
+
+  const match = {
+    id: eq(posts.id, key),
+    slug: eq(posts.slug, key),
+    number: eq(posts.number, Number(key)),
+  }[by];
+  const [post] = await tx
+    .select(postColumns)
+    .from(posts)
+    .where(and(eq(posts.websiteId, website.id), published, match));
+
+  return post;
+};
+
+const get = siteReads
+  .route({ method: 'GET', path: '/posts/{key}', summary: 'One published post' })
+  .input(
+    z.object({
+      key: z.string().min(1).max(500),
+      by: z.enum(POST_URL_FIELDS).optional(),
+      language: Language.optional(),
+    }),
+  )
+  .handler(async ({ input, context: { tx, website } }) => {
+    const language = siteLanguage(website, input.language);
+    const post = await findPublished(tx, website, input.key, input.by);
+
+    if (!post) throw new ORPCError('NOT_FOUND', { message: 'No such post' });
+
+    const [translated] = await inLanguage(tx, 'post', [post], language, website.language);
+    const [presented] = await presentPosts(tx, website.id, translated ? [translated] : []);
+
+    return presented;
+  });
+
+/** Call once per visit: the post's total and today's count go up by one. */
+const view = siteReads
+  .route({ method: 'POST', path: '/posts/{id}/views', summary: 'Count a view' })
+  .input(z.object({ id: z.string().min(1).max(100) }))
+  .handler(async ({ input, context: { tx, website } }) => {
+    const post = await findPublished(tx, website, input.id, 'id');
+
+    if (!post) throw new ORPCError('NOT_FOUND', { message: 'No such post' });
+
+    await countView(tx, { id: post.id, orgId: website.orgId });
+
+    return { id: post.id, viewCount: post.viewCount + 1 };
+  });
+
+const reaction = siteReads
+  .route({ method: 'POST', path: '/posts/{id}/reactions', summary: 'Add or take back a reaction' })
+  .input(
+    z.object({
+      id: z.string().min(1).max(100),
+      reaction: z.enum(REACTIONS),
+      action: z.enum(['add', 'remove']).default('add'),
+    }),
+  )
+  .handler(async ({ input, context: { tx, website } }) => {
+    const post = await findPublished(tx, website, input.id, 'id');
+
+    if (!post) throw new ORPCError('NOT_FOUND', { message: 'No such post' });
+
+    return react(tx, post.id, input.reaction, input.action === 'add');
+  });
+
+/**
+ * A post from the website's server. With a signed-in customer's token it is
+ * theirs; without, it has no author. Its status defaults to the website's.
+ */
+const create = siteWrites
+  .route({ method: 'POST', path: '/posts', summary: 'Add a post (write key)' })
+  .input(PostFields.extend({ title: z.string().trim().min(1).max(1000) }))
+  .handler(async ({ input, context: { tx, website, customer } }) => {
+    const post = await createPost(
+      tx,
+      website,
+      { ...input, status: input.status ?? website.defaultPostStatus },
+      customer ? { kind: 'customer', id: customer.customerId } : { kind: 'website', id: null },
+      await typeIdOf(tx, website.id, input.type ?? 'post'),
+    );
+    const [presented] = await presentPosts(tx, website.id, [post]);
+
+    return presented;
+  });
+
+export const publicPosts = { list, mostViewedPosts, get, view, reaction, create };

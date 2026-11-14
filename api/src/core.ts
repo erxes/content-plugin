@@ -15,9 +15,29 @@ export const core = createCoreClient({
 
 /** The actions members can be granted in core's roles. */
 export const PERMISSIONS = {
-  view: 'content.item.view',
-  manage: 'content.item.manage',
+  /** See websites and their posts, pages, menus and categories. */
+  view: 'content.post.view',
+  /** Write posts that go live at once. */
+  publish: 'content.post.publish',
+  /** Write posts that wait as drafts for someone with `approve`. */
+  submit: 'content.post.submit',
+  /** Change posts. */
+  edit: 'content.post.edit',
+  /** Publish, schedule or archive posts, and change published ones. */
+  approve: 'content.post.approve',
+  delete: 'content.post.delete',
+  /** Work on everyone's posts; without it a member sees and changes only their own. */
+  allAuthors: 'content.post.all_authors',
+  /** Websites, their settings and API keys, pages, menus, categories, tags, types and fields. */
+  manage: 'content.website.manage',
+  /** Write in every language; otherwise only the languages below. */
+  allLanguages: 'content.language.all',
 } as const;
+
+/** One permission per language a member can be limited to, besides `content.language.all`. */
+export const LANGUAGES = { mn: 'Mongolian', en: 'English' } as const;
+
+export const languagePermission = (language: string) => `content.language.${language}`;
 
 /**
  * What the plugin adds to core, sent on every start. Everything it names
@@ -31,7 +51,23 @@ export const manifest = {
   api: { url: `${config.publicUrl}/api` },
   scopes: [],
   permissions: [
-    { action: PERMISSIONS.view, label: 'View items', group: 'Content' },
-    { action: PERMISSIONS.manage, label: 'Create and change items', group: 'Content' },
+    { action: PERMISSIONS.view, label: 'View websites and posts', group: 'Content' },
+    { action: PERMISSIONS.publish, label: 'Write and publish posts', group: 'Content' },
+    { action: PERMISSIONS.submit, label: 'Write posts for review', group: 'Content' },
+    { action: PERMISSIONS.edit, label: 'Edit posts', group: 'Content' },
+    { action: PERMISSIONS.approve, label: 'Approve and publish posts', group: 'Content' },
+    { action: PERMISSIONS.delete, label: 'Delete posts', group: 'Content' },
+    { action: PERMISSIONS.allAuthors, label: "Work on everyone's posts", group: 'Content' },
+    {
+      action: PERMISSIONS.manage,
+      label: 'Manage websites, pages, menus and categories',
+      group: 'Content',
+    },
+    { action: PERMISSIONS.allLanguages, label: 'Write in every language', group: 'Content' },
+    ...Object.entries(LANGUAGES).map(([code, name]) => ({
+      action: languagePermission(code),
+      label: `Write in ${name}`,
+      group: 'Content',
+    })),
   ],
 } satisfies PluginManifest;

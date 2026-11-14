@@ -1,0 +1,128 @@
+import type { PluginMember } from '@erxes/plugin-sdk';
+import { ORPCError } from '@orpc/server';
+import { eq } from 'drizzle-orm';
+import { languagePermission, PERMISSIONS } from '#/core.ts';
+import type { Tx } from '#/db/client.ts';
+import { websites } from '#/db/schema/websites.ts';
+
+export type Website = typeof websites.$inferSelect;
+
+const isOwner = (member: PluginMember) => member.role === 'owner';
+
+/** Whether the member may open this website: open to all, or assigned to them. Owners always may. */
+export const canOpen = (
+  member: PluginMember,
+  website: Pick<Website, 'accessPolicy' | 'memberIds'>,
+) =>
+  isOwner(member) || website.accessPolicy === 'open' || website.memberIds.includes(member.userId);
+
+/**
+ * The website, if it exists in the member's organisation and they may open it.
+ * `lock` takes the row for the transaction, which serialises slug and number
+ * choices between concurrent writes to one website.
+ */
+export const openWebsite = async (
+  tx: Tx,
+  member: PluginMember,
+  websiteId: string,
+  { lock = false } = {},
+): Promise<Website> => {
+  const query = tx.select().from(websites).where(eq(websites.id, websiteId));
+  const [website] = await (lock ? query.for('update') : query);
+
+  if (!website) throw new ORPCError('NOT_FOUND', { message: 'No such website' });
+
+  if (!canOpen(member, website)) {
+    throw new ORPCError('FORBIDDEN', { message: 'You are not assigned to this website' });
+  }
+
+  return website;
+};
+
+/** Takes the website row for the rest of the transaction, without the member check. */
+export const lockWebsite = async (tx: Tx, websiteId: string) => {
+  const [website] = await tx
+    .select()
+    .from(websites)
+    .where(eq(websites.id, websiteId))
+    .for('update');
+
+  if (!website) throw new ORPCError('NOT_FOUND', { message: 'No such website' });
+
+  return website;
+};
+
+/** Throws FORBIDDEN unless the member holds one of the actions. */
+export const requireAny = (member: PluginMember, ...actions: string[]) => {
+  if (!actions.some((action) => member.can(action))) {
+    throw new ORPCError('FORBIDDEN', {
+      message: `You need the ${actions.join(' or ')} permission`,
+    });
+  }
+};
+
+/** Members without `all_authors` see and change only the posts they wrote. */
+export const seesAllAuthors = (member: PluginMember) =>
+  isOwner(member) || member.can(PERMISSIONS.allAuthors);
+
+export const requireAuthorAccess = (member: PluginMember, post: { authorId: string | null }) => {
+  if (!seesAllAuthors(member) && post.authorId !== member.userId) {
+    throw new ORPCError('FORBIDDEN', { message: 'You can only work on your own posts' });
+  }
+};
+
+/** Whether the member may write content in this language. */
+export const canWriteIn = (member: PluginMember, language: string) =>
+  isOwner(member) ||
+  member.can(PERMISSIONS.allLanguages) ||
+  member.can(languagePermission(language));
+
+export const requireLanguage = (member: PluginMember, language: string) => {
+  if (!canWriteIn(member, language)) {
+    throw new ORPCError('FORBIDDEN', { message: `You can't write in ${language}` });
+  }
+};
+
+/**
+ * The language to work in: the one asked for, or the website's default.
+ * It must be one the website offers and the member may write in.
+ */
+export const workingLanguage = (
+  member: PluginMember,
+  website: Pick<Website, 'language' | 'languages'>,
+  requested?: string,
+) => {
+  const language = requested ?? website.language;
+
+  if (!website.languages.includes(language)) {
+    throw new ORPCError('BAD_REQUEST', { message: `This website has no ${language} version` });
+  }
+
+  requireLanguage(member, language);
+
+  return language;
+};
+
+/**
+ * The language to read in: the one asked for; else the default if the member
+ * may work in it; else their only language on this website.
+ */
+export const readingLanguage = (
+  member: PluginMember,
+  website: Pick<Website, 'language' | 'languages'>,
+  requested?: string,
+) => {
+  if (requested || canWriteIn(member, website.language)) {
+    return workingLanguage(member, website, requested);
+  }
+
+  const theirs = website.languages.filter((language) => canWriteIn(member, language));
+
+  if (theirs.length === 1 && theirs[0]) return theirs[0];
+
+  if (!theirs.length) {
+    throw new ORPCError('FORBIDDEN', { message: "You can't work in this website's languages" });
+  }
+
+  throw new ORPCError('BAD_REQUEST', { message: 'Choose a language' });
+};

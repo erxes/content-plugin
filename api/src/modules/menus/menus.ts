@@ -1,0 +1,91 @@
+import { and, asc, eq } from 'drizzle-orm';
+import { z } from 'zod';
+import { PERMISSIONS } from '#/core.ts';
+import { menuItems } from '#/db/schema/pages.ts';
+import { reads, writes } from '#/orpc.ts';
+import { openWebsite, readingLanguage, workingLanguage } from '../access.ts';
+import { Id, Language } from '../inputs.ts';
+import { inLanguage, translationsOf } from '../translations/fields.ts';
+import { withLinks } from './links.ts';
+import {
+  createMenuItem,
+  menuColumns,
+  MenuFields,
+  NewMenuItem,
+  openMenuItem,
+  removeMenuItem,
+  updateMenuItem,
+} from './service.ts';
+
+const list = reads(PERMISSIONS.view)
+  .input(
+    z.object({
+      websiteId: Id,
+      kind: z.string().trim().max(100).optional(),
+      language: Language.optional(),
+    }),
+  )
+  .handler(async ({ input, context: { tx, member } }) => {
+    const website = await openWebsite(tx, member, input.websiteId);
+    const language = readingLanguage(member, website, input.language);
+    const rows = await tx
+      .select(menuColumns)
+      .from(menuItems)
+      .where(
+        and(
+          eq(menuItems.websiteId, website.id),
+          input.kind ? eq(menuItems.kind, input.kind) : undefined,
+        ),
+      )
+      .orderBy(asc(menuItems.order), asc(menuItems.createdAt));
+
+    return withLinks(tx, website, await inLanguage(tx, 'menu', rows, language, website.language));
+  });
+
+const get = reads(PERMISSIONS.view)
+  .input(z.object({ id: Id, language: Language.optional() }))
+  .handler(async ({ input, context: { tx, member } }) => {
+    const found = await openMenuItem(tx, input.id);
+    const website = await openWebsite(tx, member, found.websiteId);
+    const language = readingLanguage(member, website, input.language);
+    const [item] = await withLinks(
+      tx,
+      website,
+      await inLanguage(tx, 'menu', [found], language, website.language),
+    );
+
+    return { item, language, translations: await translationsOf(tx, 'menu', found.id) };
+  });
+
+const create = writes(PERMISSIONS.manage)
+  .input(NewMenuItem.extend({ websiteId: Id }))
+  .handler(async ({ input: { websiteId, ...fields }, context: { tx, member } }) =>
+    createMenuItem(tx, await openWebsite(tx, member, websiteId, { lock: true }), fields),
+  );
+
+const update = writes(PERMISSIONS.manage)
+  .input(MenuFields.extend({ id: Id, language: Language.optional() }))
+  .handler(async ({ input: { id, language, ...fields }, context: { tx, member } }) => {
+    const existing = await openMenuItem(tx, id);
+    const website = await openWebsite(tx, member, existing.websiteId, { lock: true });
+
+    return updateMenuItem(
+      tx,
+      website,
+      existing,
+      fields,
+      workingLanguage(member, website, language),
+    );
+  });
+
+const remove = writes(PERMISSIONS.manage)
+  .input(z.object({ id: Id }))
+  .handler(async ({ input, context: { tx, member } }) => {
+    const existing = await openMenuItem(tx, input.id);
+
+    await openWebsite(tx, member, existing.websiteId);
+
+    return removeMenuItem(tx, input.id);
+  });
+
+export const menuProcedures = { list, get, create, update, remove };

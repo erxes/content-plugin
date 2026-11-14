@@ -1,0 +1,183 @@
+import { and, eq, inArray } from 'drizzle-orm';
+import { z } from 'zod';
+import type { Tx } from '#/db/client.ts';
+import type { Translatable } from '#/db/enums.ts';
+import { translations } from '#/db/schema/translations.ts';
+import type { CustomFieldValue } from '#/db/schema/types.ts';
+
+/** The columns a translation holds. */
+export type TranslationField = 'title' | 'content' | 'excerpt' | 'customFieldsData';
+
+/** Which base column each translation column stands for, per kind of object. */
+export const FIELD_MAP: Record<Translatable, readonly (readonly [string, TranslationField])[]> = {
+  post: [
+    ['title', 'title'],
+    ['content', 'content'],
+    ['excerpt', 'excerpt'],
+    ['customFieldsData', 'customFieldsData'],
+  ],
+  category: [
+    ['name', 'title'],
+    ['description', 'content'],
+    ['customFieldsData', 'customFieldsData'],
+  ],
+  tag: [['name', 'title']],
+  page: [
+    ['name', 'title'],
+    ['description', 'content'],
+    ['customFieldsData', 'customFieldsData'],
+  ],
+  menu: [['label', 'title']],
+};
+
+export const CustomFieldsData = z
+  .array(z.object({ field: z.string().min(1), value: z.unknown() }))
+  .max(500)
+  .transform((values): CustomFieldValue[] => values.map(({ field, value }) => ({ field, value })));
+
+/** One language's version of an object, as a procedure takes it. */
+export const TranslationInput = z.object({
+  language: z.string().trim().min(2).max(20),
+  title: z.string().max(1000).optional(),
+  content: z.string().max(2_000_000).optional(),
+  excerpt: z.string().max(5000).optional(),
+  customFieldsData: CustomFieldsData.optional(),
+});
+export type TranslationInput = z.infer<typeof TranslationInput>;
+
+type Row = typeof translations.$inferSelect;
+
+const hasValue = (value: unknown) =>
+  Array.isArray(value)
+    ? value.length > 0
+    : typeof value === 'string'
+      ? value.trim() !== ''
+      : value != null;
+
+/**
+ * Each row in `language`: a translated column replaces the base one when it
+ * has a value, and `translated` says whether the row has that language at all.
+ * In the website's default language the rows come back as they are.
+ */
+export const inLanguage = async <T extends { id: string }>(
+  tx: Tx,
+  objectType: Translatable,
+  rows: T[],
+  language: string,
+  defaultLanguage: string,
+): Promise<(T & { translated: boolean })[]> => {
+  if (language === defaultLanguage || !rows.length) {
+    return rows.map((row) => ({ ...row, translated: true }));
+  }
+
+  const found = await tx
+    .select()
+    .from(translations)
+    .where(
+      and(
+        eq(translations.objectType, objectType),
+        eq(translations.language, language),
+        inArray(
+          translations.objectId,
+          rows.map((row) => row.id),
+        ),
+      ),
+    );
+  const byObject = new Map(found.map((row) => [row.objectId, row]));
+  return rows.map((row) => {
+    const translation = byObject.get(row.id);
+
+    if (!translation) return { ...row, translated: false };
+
+    const overlay = Object.fromEntries(
+      FIELD_MAP[objectType]
+        .filter(([, field]) => hasValue(translation[field]))
+        .map(([base, field]) => [base, translation[field]]),
+    );
+
+    return { ...row, ...overlay, translated: true };
+  });
+};
+
+/**
+ * Splits a change made in `language`: in the default language it all goes to
+ * the base row; in another, the translatable columns go to that language's
+ * translation and the rest to the base row.
+ */
+export const splitChange = <T extends Record<string, unknown>>(
+  objectType: Translatable,
+  change: T,
+  language: string,
+  defaultLanguage: string,
+): { base: Partial<T>; translated: Omit<TranslationInput, 'language'> | null } => {
+  if (language === defaultLanguage) return { base: change, translated: null };
+
+  const map = new Map(FIELD_MAP[objectType]);
+  const base: Partial<T> = { ...change };
+  const translated: Partial<Record<TranslationField, unknown>> = {};
+
+  for (const [key, field] of map) {
+    if (key in change) {
+      translated[field] = change[key];
+      delete base[key];
+    }
+  }
+
+  return { base, translated: TranslationInput.omit({ language: true }).parse(translated) };
+};
+
+interface Target {
+  orgId: string;
+  websiteId: string;
+  objectType: Translatable;
+  objectId: string;
+}
+
+/** Creates or changes one language's translation; columns left out keep their value. */
+export const upsertTranslation = async (
+  tx: Tx,
+  target: Target,
+  { language, ...fields }: TranslationInput,
+): Promise<Row> => {
+  const [row] = await tx
+    .insert(translations)
+    .values({ ...target, language, ...fields })
+    .onConflictDoUpdate({
+      target: [
+        translations.orgId,
+        translations.objectType,
+        translations.objectId,
+        translations.language,
+      ],
+      set: { ...fields, updatedAt: new Date() },
+    })
+    .returning();
+
+  if (!row) throw new Error('The translation upsert returned no row');
+
+  return row;
+};
+
+/** Saves the given languages, skipping the website's default (its text is the base row). */
+export const saveTranslations = async (
+  tx: Tx,
+  target: Target,
+  inputs: TranslationInput[],
+  defaultLanguage: string,
+) => {
+  for (const input of inputs) {
+    if (input.language !== defaultLanguage) await upsertTranslation(tx, target, input);
+  }
+};
+
+export const removeTranslations = (tx: Tx, objectType: Translatable, objectIds: string[]) =>
+  tx
+    .delete(translations)
+    .where(and(eq(translations.objectType, objectType), inArray(translations.objectId, objectIds)));
+
+export const translationsOf = (tx: Tx, objectType: Translatable, objectId: string) =>
+  tx
+    .select()
+    .from(translations)
+    .where(and(eq(translations.objectType, objectType), eq(translations.objectId, objectId)))
+    .orderBy(translations.language);

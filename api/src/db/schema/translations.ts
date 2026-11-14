@@ -1,0 +1,36 @@
+import { jsonb, text, uniqueIndex } from 'drizzle-orm/pg-core';
+import { createdAt, id, orgId, updatedAt, websiteId } from '../columns.ts';
+import { TRANSLATABLE } from '../enums.ts';
+import { table } from '../table.ts';
+import type { CustomFieldValue } from './types.ts';
+import { websiteRef } from './website-ref.ts';
+
+export const TRANSLATION_KEY = 'content_translations_object_language_key';
+
+/**
+ * A post, category, tag, page or menu entry in a language other than its
+ * website's default. `title` holds a post's title, a category's, tag's or
+ * page's name and a menu entry's label; `content` a post's content or a
+ * category's or page's description. Deleting the object deletes these.
+ */
+export const translations = table(
+  'translations',
+  {
+    id: id(),
+    orgId: orgId(),
+    websiteId: websiteId(),
+    objectType: text({ enum: TRANSLATABLE }).notNull(),
+    objectId: text().notNull(),
+    language: text().notNull(),
+    title: text().notNull().default(''),
+    content: text().notNull().default(''),
+    excerpt: text().notNull().default(''),
+    customFieldsData: jsonb().$type<CustomFieldValue[]>().notNull().default([]),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    websiteRef('content_translations_website_fkey', t),
+    uniqueIndex(TRANSLATION_KEY).on(t.orgId, t.objectType, t.objectId, t.language),
+  ],
+);

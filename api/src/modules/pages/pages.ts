@@ -1,0 +1,214 @@
+import { randomUUID } from 'node:crypto';
+import { ORPCError } from '@orpc/server';
+import { and, count, desc, eq, getTableColumns, ilike, or } from 'drizzle-orm';
+import { z } from 'zod';
+import { PERMISSIONS } from '#/core.ts';
+import type { Tx } from '#/db/client.ts';
+import { pages } from '#/db/schema/pages.ts';
+import { reads, writes } from '#/orpc.ts';
+import { openWebsite, readingLanguage, workingLanguage, type Website } from '../access.ts';
+import {
+  escapeLike,
+  Id,
+  Language,
+  LongText,
+  MediaInput,
+  Name,
+  Paging,
+  SlugInput,
+} from '../inputs.ts';
+import { createSlug, freeSlug } from '../slugs.ts';
+import {
+  inLanguage,
+  removeTranslations,
+  saveTranslations,
+  splitChange,
+  TranslationInput,
+  translationsOf,
+  upsertTranslation,
+} from '../translations/fields.ts';
+
+const { orgId: _orgId, ...columns } = getTableColumns(pages);
+
+export const pageColumns = columns;
+
+const PageItem = z.object({
+  id: z.string().max(100).optional(),
+  name: z.string().max(500).optional(),
+  type: z.string().trim().min(1).max(100),
+  content: z.unknown().optional(),
+  order: z.number().int(),
+  objectType: z.string().max(100).optional(),
+  objectId: z.string().max(100).optional(),
+  config: z.unknown().optional(),
+});
+
+const PageFields = MediaInput.extend({
+  name: Name.optional(),
+  slug: SlugInput.optional(),
+  description: z.string().max(100_000).optional(),
+  content: LongText.optional(),
+  layout: z.string().trim().max(200).optional(),
+  status: z.string().trim().max(50).optional(),
+  coverImage: z.string().trim().max(2000).optional(),
+  parentId: Id.nullable().optional(),
+  pageItems: z
+    .array(PageItem)
+    .max(500)
+    .transform((items) => items.map((item) => ({ ...item, id: item.id ?? randomUUID() })))
+    .optional(),
+  translations: z.array(TranslationInput).max(50).optional(),
+});
+
+const checkParent = async (tx: Tx, websiteId: string, parentId: string, selfId?: string) => {
+  const [parent] = await tx
+    .select({ id: pages.id })
+    .from(pages)
+    .where(and(eq(pages.id, parentId), eq(pages.websiteId, websiteId)));
+
+  if (!parent || parentId === selfId) {
+    throw new ORPCError('BAD_REQUEST', { message: 'The parent page is not on this website' });
+  }
+};
+
+const list = reads(PERMISSIONS.view)
+  .input(
+    Paging.extend({
+      websiteId: Id,
+      language: Language.optional(),
+      search: z.string().trim().max(200).optional(),
+    }),
+  )
+  .handler(async ({ input, context: { tx, member } }) => {
+    const website = await openWebsite(tx, member, input.websiteId);
+    const language = readingLanguage(member, website, input.language);
+    const pattern = input.search ? `%${escapeLike(input.search)}%` : undefined;
+    const where = and(
+      eq(pages.websiteId, website.id),
+      pattern ? or(ilike(pages.name, pattern), ilike(pages.slug, pattern)) : undefined,
+    );
+    const rows = await tx
+      .select(columns)
+      .from(pages)
+      .where(where)
+      .orderBy(desc(pages.createdAt), desc(pages.id))
+      .limit(input.perPage)
+      .offset((input.page - 1) * input.perPage);
+    const [total] = await tx.select({ value: count() }).from(pages).where(where);
+
+    return {
+      pages: await inLanguage(tx, 'page', rows, language, website.language),
+      totalCount: total?.value ?? 0,
+    };
+  });
+
+const openPage = async (tx: Tx, id: string) => {
+  const [page] = await tx.select(columns).from(pages).where(eq(pages.id, id));
+
+  if (!page) throw new ORPCError('NOT_FOUND', { message: 'No such page' });
+
+  return page;
+};
+
+const get = reads(PERMISSIONS.view)
+  .input(z.object({ id: Id, language: Language.optional() }))
+  .handler(async ({ input, context: { tx, member } }) => {
+    const found = await openPage(tx, input.id);
+    const website = await openWebsite(tx, member, found.websiteId);
+    const language = readingLanguage(member, website, input.language);
+    const [page] = await inLanguage(tx, 'page', [found], language, website.language);
+
+    return { page, language, translations: await translationsOf(tx, 'page', found.id) };
+  });
+
+export const NewPage = PageFields.extend({ name: Name });
+
+/** Creates a page on a locked website; the slug is the first free one from the slug or name. */
+export const createPage = async (
+  tx: Tx,
+  website: Website,
+  { translations, ...fields }: z.infer<typeof NewPage>,
+  createdBy: string | null,
+) => {
+  if (fields.parentId) await checkParent(tx, website.id, fields.parentId);
+
+  const slug = await freeSlug(tx, pages, website.id, createSlug(fields.slug || fields.name));
+  const [page] = await tx
+    .insert(pages)
+    .values({ ...fields, slug, orgId: website.orgId, websiteId: website.id, createdBy })
+    .returning(columns);
+
+  if (!page) throw new ORPCError('INTERNAL_SERVER_ERROR');
+
+  await saveTranslations(
+    tx,
+    { orgId: website.orgId, websiteId: website.id, objectType: 'page', objectId: page.id },
+    translations ?? [],
+    website.language,
+  );
+
+  return page;
+};
+
+const create = writes(PERMISSIONS.manage)
+  .input(NewPage.extend({ websiteId: Id }))
+  .handler(async ({ input: { websiteId, ...fields }, context: { tx, member } }) =>
+    createPage(tx, await openWebsite(tx, member, websiteId, { lock: true }), fields, member.userId),
+  );
+
+/** A page keeps its address when renamed; only a new slug changes it. */
+const update = writes(PERMISSIONS.manage)
+  .input(PageFields.extend({ id: Id, language: Language.optional() }))
+  .handler(
+    async ({
+      input: { id, language: asked, translations, ...fields },
+      context: { tx, member },
+    }) => {
+      const existing = await openPage(tx, id);
+      const website = await openWebsite(tx, member, existing.websiteId, { lock: true });
+      const language = workingLanguage(member, website, asked);
+      const target = {
+        orgId: member.orgId,
+        websiteId: website.id,
+        objectType: 'page' as const,
+        objectId: id,
+      };
+      const { base, translated } = splitChange('page', fields, language, website.language);
+
+      if (base.parentId) await checkParent(tx, website.id, base.parentId, id);
+
+      if (translated) await upsertTranslation(tx, target, { language, ...translated });
+
+      const slug = base.slug
+        ? await freeSlug(tx, pages, website.id, createSlug(base.slug), id)
+        : undefined;
+      const [page] = await tx
+        .update(pages)
+        .set({ ...base, slug, updatedAt: new Date() })
+        .where(eq(pages.id, id))
+        .returning(columns);
+
+      await saveTranslations(
+        tx,
+        target,
+        (translations ?? []).filter((t) => t.language !== language),
+        website.language,
+      );
+
+      return page;
+    },
+  );
+
+const remove = writes(PERMISSIONS.manage)
+  .input(z.object({ id: Id }))
+  .handler(async ({ input, context: { tx, member } }) => {
+    const existing = await openPage(tx, input.id);
+
+    await openWebsite(tx, member, existing.websiteId);
+    await removeTranslations(tx, 'page', [input.id]);
+    await tx.delete(pages).where(eq(pages.id, input.id));
+
+    return { id: input.id };
+  });
+
+export const pageProcedures = { list, get, create, update, remove };

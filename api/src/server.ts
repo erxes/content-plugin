@@ -6,6 +6,7 @@ import express from 'express';
 import { pinoHttp } from 'pino-http';
 import { config, PLUGIN } from '#/config.ts';
 import { logger } from '#/logger.ts';
+import { websiteApi } from '#/modules/public/http.ts';
 import { router } from '#/router.ts';
 
 const rpc = new RPCHandler(router, {
@@ -51,6 +52,9 @@ export const createApp = () => {
 
     if (!matched) next();
   });
+
+  // A website's own server or pages, with the website's API key.
+  app.use('/public/v1', websiteApi());
 
   if (config.uiDir) app.use('/ui', express.static(config.uiDir));
 
