@@ -18,3 +18,13 @@ export const dateTime = (value: Date | string) =>
 export const LANGUAGE_NAMES: Record<string, string> = { mn: 'Mongolian', en: 'English' };
 
 export const languageName = (code: string) => LANGUAGE_NAMES[code] ?? code.toUpperCase();
+
+/** Items typed one per line or comma separated, without blanks or repeats. */
+export const listOf = (text: string) => [
+  ...new Set(
+    text
+      .split(/[\s,]+/u)
+      .map((item) => item.trim())
+      .filter(Boolean),
+  ),
+];
