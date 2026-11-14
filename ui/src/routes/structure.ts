@@ -4,6 +4,7 @@ const categories = () => import('../pages/categories/CategoriesPage.tsx');
 const menus = () => import('../pages/menus/MenusPage.tsx');
 const pages = () => import('../pages/pages/PagesPage.tsx');
 const pageForm = () => import('../pages/pages/PageFormPage.tsx');
+const fieldGroups = () => import('../pages/field-groups/FieldGroupsPage.tsx');
 const tags = () => import('../pages/tags/TagsPage.tsx');
 const postTypes = () => import('../pages/post-types/PostTypesPage.tsx');
 
@@ -22,6 +23,11 @@ export const STRUCTURE_ROUTES: PageRoute[] = [
   {
     path: 'custom-types',
     Component: page(postTypes, 'PostTypesPage'),
+    action: 'website.manage',
+  },
+  {
+    path: 'custom-fields',
+    Component: page(fieldGroups, 'FieldGroupsPage'),
     action: 'website.manage',
   },
 ];

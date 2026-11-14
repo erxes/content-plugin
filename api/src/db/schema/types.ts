@@ -1,3 +1,4 @@
+import type { FieldType } from '../enums.ts';
 /** A file core stores, as the UI's upload returns it. */
 export interface Attachment {
   url: string;
@@ -24,7 +25,7 @@ export interface Field {
   id: string;
   label: string;
   code: string;
-  type: string;
+  type: FieldType;
   description?: string;
   isRequired: boolean;
   options: string[];

@@ -45,6 +45,7 @@ export const FIELD_TYPES = [
   'image',
   'richtext',
 ] as const;
+export type FieldType = (typeof FIELD_TYPES)[number];
 
 /** What a website's API key may do. */
 export const KEY_ACCESS = ['read', 'write'] as const;
