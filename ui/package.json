@@ -12,7 +12,7 @@
     "@orpc/tanstack-query": "1.16.2",
     "@tabler/icons-react": "3.34.0",
     "@tanstack/react-query": "^5.107.1",
-    "erxes-ui": "file:../.packs/erxes-ui-4.0.0-v2.0.tgz",
+    "erxes-ui": "npm:@erxes/ui@v2-next",
     "jotai": "^2.20.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
