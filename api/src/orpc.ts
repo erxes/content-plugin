@@ -18,6 +18,9 @@ const inOrg = (action: string, change: boolean) =>
     return withOrg(member.orgId, async (tx) => next({ context: { tx } }));
   });
 
+/** Any signed-in member, outside a transaction: for what needs no table. */
+export const signedIn = base;
+
 /** A read: the member holds `action`; `context.tx` is their organisation's transaction. */
 export const reads = (action: string) => base.use(inOrg(action, false));
 

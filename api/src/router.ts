@@ -1,6 +1,7 @@
 import type { RouterClient } from '@orpc/server';
 import { categoryProcedures } from '#/modules/categories/categories.ts';
 import { fieldGroupProcedures } from '#/modules/field-groups/field-groups.ts';
+import { me } from '#/modules/me.ts';
 import { menuProcedures } from '#/modules/menus/menus.ts';
 import { pageProcedures } from '#/modules/pages/pages.ts';
 import { postTypeProcedures } from '#/modules/post-types/post-types.ts';
@@ -14,6 +15,7 @@ import { websiteProcedures } from '#/modules/websites/websites.ts';
 
 /** Every procedure, served at `/api/rpc/<group>/<name>`. */
 export const router = {
+  me,
   websites: websiteProcedures,
   websiteKeys: keyProcedures,
   posts: { ...postProcedures, ...postActionProcedures, ...viewProcedures },

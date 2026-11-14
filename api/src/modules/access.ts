@@ -7,7 +7,7 @@ import { websites } from '#/db/schema/websites.ts';
 
 export type Website = typeof websites.$inferSelect;
 
-const isOwner = (member: PluginMember) => member.role === 'owner';
+export const isOwner = (member: PluginMember) => member.role === 'owner';
 
 /** Whether the member may open this website: open to all, or assigned to them. Owners always may. */
 export const canOpen = (

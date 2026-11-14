@@ -1,0 +1,4 @@
+import type { PageRoute } from './route.ts';
+
+/** What shapes a website: pages, categories, tags, menus, post types and custom fields. */
+export const STRUCTURE_ROUTES: PageRoute[] = [];
