@@ -62,7 +62,8 @@ without line-by-line review.
   (`translations/rehome.ts`). Scheduled and expiring posts settle when read, so
   there is no worker.
 - Skills in `.agents/skills/`: `endpoint` for a procedure, `schema-change` for a
-  table or column, `verify` before calling a change done.
+  table or column, `ui-patterns` for any page (lists, filters, forms, settings)
+  so it reads as core's own, `verify` before calling a change done.
 - This repo ports the old erxes `content` plugin's CMS. Work through
   `MIGRATION.md` with the `plugin-migrate` skill. Webbuilder is out of scope,
   and the knowledge base is frontline's; rerunning the inventory brings both
