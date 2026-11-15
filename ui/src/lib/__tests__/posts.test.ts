@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { draftProblem, emptyDraft, fieldsOf, toggle, toLocalInput } from '~/lib/posts.ts';
+import { draftProblems, emptyDraft, fieldsOf, toggle, toLocalInput } from '~/lib/posts.ts';
 
 describe('post drafts', () => {
   it('leaves an empty slug and excerpt for the API to derive', () => {
@@ -23,18 +23,21 @@ describe('post drafts', () => {
     expect(toLocalInput(null)).toBe('');
   });
 
-  it('names what blocks saving', () => {
-    expect(draftProblem(emptyDraft())).toBe('Give the post a title');
-    expect(draftProblem({ ...emptyDraft('scheduled'), title: 'A' })).toBe('Choose when to publish');
+  it('names what blocks saving, by field', () => {
+    expect(draftProblems(emptyDraft())).toEqual({ title: 'Give the post a title' });
+    expect(draftProblems(emptyDraft('scheduled'))).toEqual({
+      title: 'Give the post a title',
+      scheduledAt: 'Choose when to publish',
+    });
     expect(
-      draftProblem({
+      draftProblems({
         ...emptyDraft('scheduled'),
         title: 'A',
         scheduledAt: '2030-01-02T03:04',
         archiveAt: '2030-01-01T00:00',
       }),
-    ).toBe('Archive after the post goes live');
-    expect(draftProblem({ ...emptyDraft(), title: 'A' })).toBe('');
+    ).toEqual({ archiveAt: 'Archive after the post goes live' });
+    expect(draftProblems({ ...emptyDraft(), title: 'A' })).toEqual({});
   });
 
   it('toggles list items', () => {

@@ -1,7 +1,8 @@
-import { CheckList } from '~/components/CheckList.tsx';
+import { IconCategory, IconLayoutList, IconTags } from '@tabler/icons-react';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
 import { PageSection } from '~/components/ContentPage.tsx';
-import { Field } from '~/components/Field.tsx';
+import { FormRow } from '~/components/FormSheet.tsx';
+import { MultiPick } from '~/components/MultiPick.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { useTerms } from '~/lib/terms.ts';
 import type { PostForm } from './usePostForm.ts';
@@ -18,42 +19,34 @@ export const PostTermsPanel = ({ form }: { form: PostForm }) => {
 
   return (
     <PageSection title={t('Organise')}>
-      <div className="flex flex-col gap-4 p-4">
-        {types.length > 0 && (
-          <Field label="Type">
-            <ChoiceSelect
-              label="Type"
-              value={draft.type}
-              choices={typeChoices}
-              onChange={(type) => setDraft({ ...draft, type })}
-            />
-          </Field>
-        )}
-        <Field label="Categories">
-          {categories.length ? (
-            <CheckList
-              id="post-categories"
-              items={categories}
-              value={draft.categoryIds}
-              onChange={(categoryIds) => setDraft({ ...draft, categoryIds })}
-            />
-          ) : (
-            <p className="text-sm text-muted-foreground">{t('No categories yet')}</p>
-          )}
-        </Field>
-        <Field label="Tags">
-          {tags.length ? (
-            <CheckList
-              id="post-tags"
-              items={tags}
-              value={draft.tagIds}
-              onChange={(tagIds) => setDraft({ ...draft, tagIds })}
-            />
-          ) : (
-            <p className="text-sm text-muted-foreground">{t('No tags yet')}</p>
-          )}
-        </Field>
-      </div>
+      {types.length > 0 && (
+        <FormRow label="Type" icon={IconLayoutList}>
+          <ChoiceSelect
+            label="Type"
+            value={draft.type}
+            choices={typeChoices}
+            onChange={(type) => setDraft({ ...draft, type })}
+          />
+        </FormRow>
+      )}
+      <FormRow id="post-categories" label="Categories" icon={IconCategory}>
+        <MultiPick
+          id="post-categories"
+          items={categories.map((item) => ({ value: item.id, label: item.name }))}
+          value={draft.categoryIds}
+          onChange={(categoryIds) => setDraft({ ...draft, categoryIds })}
+          placeholder={categories.length ? 'Pick categories' : 'No categories yet'}
+        />
+      </FormRow>
+      <FormRow id="post-tags" label="Tags" icon={IconTags}>
+        <MultiPick
+          id="post-tags"
+          items={tags.map((item) => ({ value: item.id, label: item.name }))}
+          value={draft.tagIds}
+          onChange={(tagIds) => setDraft({ ...draft, tagIds })}
+          placeholder={tags.length ? 'Pick tags' : 'No tags yet'}
+        />
+      </FormRow>
     </PageSection>
   );
 };

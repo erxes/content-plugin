@@ -111,20 +111,23 @@ export const translatedFieldsOf = (draft: PostDraft) => ({
   excerpt: draft.excerpt.trim(),
 });
 
-/** Why the draft can't be saved yet, or an empty string. */
-export const draftProblem = (draft: PostDraft) => {
-  if (!draft.title.trim()) return 'Give the post a title';
-  if (draft.status === 'scheduled' && !draft.scheduledAt) return 'Choose when to publish';
-  if (
-    draft.scheduledAt &&
-    draft.archiveAt &&
-    draft.status === 'scheduled' &&
-    new Date(draft.archiveAt) <= new Date(draft.scheduledAt)
-  ) {
-    return 'Archive after the post goes live';
-  }
+/** The fields a draft can't be saved with, each with why (English source text). */
+export type DraftProblems = Partial<Record<'title' | 'scheduledAt' | 'archiveAt', string>>;
 
-  return '';
+/** Why the draft can't be saved yet, by field; empty when it can. */
+export const draftProblems = (draft: PostDraft): DraftProblems => {
+  const scheduled = draft.status === 'scheduled';
+
+  return {
+    ...(!draft.title.trim() && { title: 'Give the post a title' }),
+    ...(scheduled && !draft.scheduledAt && { scheduledAt: 'Choose when to publish' }),
+    ...(scheduled &&
+      draft.scheduledAt &&
+      draft.archiveAt &&
+      new Date(draft.archiveAt) <= new Date(draft.scheduledAt) && {
+        archiveAt: 'Archive after the post goes live',
+      }),
+  };
 };
 
 export const toggle = <T>(list: T[], item: T) =>
