@@ -263,5 +263,7 @@
   "No blocks yet": "Блок алга",
   "New block": "Шинэ блок",
   "Such as hero": "Жишээ нь hero",
-  "Nothing found": "Юу ч олдсонгүй"
+  "Nothing found": "Юу ч олдсонгүй",
+  "None yet": "Одоогоор алга",
+  "You don't have access to customers' posts.": "Танд харилцагчдын нийтлэлийг харах эрх алга."
 }

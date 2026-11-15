@@ -1,14 +1,12 @@
-import { addPluginStyles, AppLayout, Spinner } from 'erxes-ui';
+import { AppLayout, Spinner } from 'erxes-ui';
 import { type ComponentType, lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { ContentSidebar } from '~/components/Sidebar.tsx';
-import { registerTranslations, useT } from '~/i18n/i18n.ts';
+import { useT } from '~/i18n/i18n.ts';
 import { AccessGuard } from '~/lib/access.tsx';
-import { PLUGIN } from '~/orpc.ts';
-import css from '~/styles.css?inline';
+import { addContentStyles } from '~/pluginStyles.ts';
 
-registerTranslations();
-addPluginStyles(PLUGIN, css);
+addContentStyles();
 
 /** Loads a page's named export on first visit, so each page ships as its own chunk. */
 const page = <K extends string>(loader: () => Promise<Record<K, ComponentType>>, name: K) =>
