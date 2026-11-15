@@ -305,5 +305,10 @@
   "What search results show, and the post's media.": "Хайлтын үр дүнд харагдах зүйл ба нийтлэлийн медиа.",
   "Where the post is listed on the site.": "Сайтын аль хэсэгт нийтлэл жагсагдах.",
   "In every language": "Бүх хэлэнд",
-  "Delete post": "Нийтлэл устгах"
+  "Delete post": "Нийтлэл устгах",
+  "Save translations": "Орчуулга хадгалах",
+  "Give the page a name": "Хуудсанд нэр өгнө үү",
+  "Sections the website shows in this order; it decides how each type looks.": "Вэбсайт энэ дарааллаар харуулах хэсгүүд; төрөл бүр хэрхэн харагдахыг вэбсайт шийднэ.",
+  "Its name, address and place among the website's pages.": "Нэр, хаяг, вэбсайтын хуудсуудын дундах байршил.",
+  "The page's name and description in the website's other languages.": "Хуудасны нэр, тайлбар вэбсайтын бусад хэлээр."
 }

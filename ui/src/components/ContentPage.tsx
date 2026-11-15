@@ -81,29 +81,3 @@ export const ContentPage = ({
     </div>
   </PageContainer>
 );
-
-/**
- * A group of rows under a small heading, as core's side panel groups a
- * record's fields. Rows are `FormRow`s; `actions` sit beside the heading.
- */
-export const PageSection = ({
-  title,
-  actions,
-  children,
-  className,
-}: {
-  title?: ReactNode;
-  actions?: ReactNode;
-  children?: ReactNode;
-  className?: string;
-}) => (
-  <section className={cn('border-b pt-1 last:border-b-0', className)}>
-    {(title || actions) && (
-      <header className="flex h-10 items-center justify-between gap-3 px-3">
-        {title && <h3 className="text-xs font-medium">{title}</h3>}
-        {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
-      </header>
-    )}
-    {children != null && <div className="flex min-w-0 flex-col gap-1 px-3 pb-2">{children}</div>}
-  </section>
-);

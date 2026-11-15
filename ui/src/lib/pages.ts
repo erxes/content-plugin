@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { Outputs } from './types.ts';
 
 export type Page = Outputs['pages']['get']['page'];
@@ -68,4 +69,33 @@ export const pageFieldsOf = (draft: PageDraft) => ({
       content: block.content,
       order,
     })),
+});
+
+/** The parent picker's "no parent", which the form holds as text. */
+export const NO_PARENT = 'none';
+
+/** The editor's form values: a draft with its parent as the picker holds it. */
+export type PageValues = Omit<PageDraft, 'parentId'> & { parentId: string };
+
+export const pageValuesOf = (draft: PageDraft): PageValues => ({
+  ...draft,
+  parentId: draft.parentId ?? NO_PARENT,
+});
+
+/** The editor's form: a page needs a name; it saves as a draft. */
+export const PageDraftSchema: z.ZodType<PageDraft, PageValues> = z.object({
+  name: z.string().refine((name) => name.trim().length > 0, 'Give the page a name'),
+  slug: z.string(),
+  description: z.string(),
+  content: z.string(),
+  parentId: z.string().transform((parentId) => (parentId === NO_PARENT ? null : parentId)),
+  coverImage: z.string(),
+  blocks: z.array(
+    z.object({
+      id: z.string().optional(),
+      type: z.string(),
+      name: z.string(),
+      content: z.string(),
+    }),
+  ),
 });
