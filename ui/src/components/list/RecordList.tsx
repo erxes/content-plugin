@@ -78,7 +78,7 @@ export const RecordList = <T extends { id: string }>({
   onFetchMore?: () => void;
   stickyColumns?: string[];
   empty: ListEmpty;
-  /** Whether search or a filter narrows the list (`useFiltered`). */
+  /** Whether search or a filter narrows the list (`useListQuery().filtered`). */
   filtered?: boolean;
   children?: ReactNode;
 }) => {

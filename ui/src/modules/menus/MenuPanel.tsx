@@ -7,16 +7,29 @@ import {
   IconTarget,
   IconWorld,
 } from '@tabler/icons-react';
-import { useMutation } from '@tanstack/react-query';
-import { Input, Switch } from 'erxes-ui';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { Input, Switch, type TRecordDraftProps, type TRecordSlotProps } from 'erxes-ui';
 import { useState } from 'react';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
-import { FormRow, SheetForm, SideSheet } from '~/components/FormSheet.tsx';
+import { FormRow } from '~/components/FormRow.tsx';
+import { MoreMenu } from '~/components/list/RowMenu.tsx';
+import {
+  draftWebsiteId,
+  Loaded,
+  NoWebsite,
+  PanelTitle,
+  RecordForm,
+  Section,
+  useResetKey,
+} from '~/components/Panel.tsx';
+import { Translations } from '~/components/Translations.tsx';
+import { useAccess } from '~/lib/access.tsx';
 import { descendantsOf, flattenTree } from '~/lib/tree.ts';
 import type { Outputs } from '~/lib/types.ts';
 import { useCrud } from '~/lib/useCrud.ts';
 import { orpc } from '~/orpc.ts';
 import { LINK_TYPES, type LinkType, useLinkTargets } from './useLinkTargets.ts';
+import { useMenuActions } from './useMenuActions.ts';
 
 export type MenuItem = Outputs['menus']['list'][number];
 
@@ -104,36 +117,56 @@ const MenuLinkFields = ({
   );
 };
 
-interface MenuFormProps {
+/** The website's entries: the parents an entry can take and the siblings it moves among. */
+const useEntries = (websiteId: string) =>
+  useQuery(orpc.menus.list.queryOptions({ input: { websiteId } })).data ?? [];
+
+/** The entry the panel shows; its slots share this one query. */
+const useEntry = (id: string) => useQuery(orpc.menus.get.queryOptions({ input: { id } }));
+
+/**
+ * A new menu entry (`item` undefined) or a change to one, in core's form rows. A link to a
+ * page, post, category or tag keeps up with its address.
+ */
+const MenuForm = ({
+  websiteId,
+  item,
+  kind,
+  onSaved,
+  onCancel,
+}: {
   websiteId: string;
   item?: MenuItem;
-  items: MenuItem[];
+  /** The menu a new entry goes in. */
   kind: string;
-  onClose: () => void;
-}
-
-const MenuForm = ({ websiteId, item, items, kind, onClose }: MenuFormProps) => {
+  onSaved?: (id: string) => void;
+  onCancel: () => void;
+}) => {
+  const { can } = useAccess();
+  const items = useEntries(websiteId);
   const crud = useCrud(orpc.menus.key());
   const [draft, setDraft] = useState(() => draftOf(item, kind));
   const done = {
     onError: crud.onError,
-    onSuccess: async () => {
+    onSuccess: async (saved: { id: string }) => {
       await crud.onSuccess();
-      onClose();
+      onSaved?.(saved.id);
     },
   };
   const create = useMutation(orpc.menus.create.mutationOptions(done));
   const update = useMutation(orpc.menus.update.mutationOptions(done));
 
   return (
-    <SheetForm
+    <RecordForm
       busy={create.isPending || update.isPending}
+      readOnly={!can('website.manage')}
+      saveLabel={item ? undefined : 'Create entry'}
       onSubmit={() =>
         item
           ? update.mutate({ id: item.id, ...fieldsOf(draft) })
           : create.mutate({ websiteId, ...fieldsOf(draft) })
       }
-      onCancel={onClose}
+      onCancel={onCancel}
     >
       <FormRow id="menu-label" label="Label" icon={IconLetterCase} required>
         <Input
@@ -167,20 +200,66 @@ const MenuForm = ({ websiteId, item, items, kind, onClose }: MenuFormProps) => {
           onCheckedChange={(openInNewTab) => setDraft({ ...draft, openInNewTab })}
         />
       </FormRow>
-    </SheetForm>
+    </RecordForm>
   );
 };
 
-/**
- * Adds a menu entry (`item` undefined), or changes one, in the side panel. A
- * link to a page, post, category or tag keeps up with its address.
- */
-export const MenuSheet = ({ open, ...form }: MenuFormProps & { open: boolean }) => (
-  <SideSheet
-    open={open}
-    title={form.item ? 'Edit menu entry' : 'New menu entry'}
-    onClose={form.onClose}
-  >
-    <MenuForm key={form.item?.id ?? 'new'} {...form} />
-  </SideSheet>
+/** A new entry in core's side panel, in the menu its list passed (`kind`), else `main`. */
+export const MenuNew = (props: TRecordDraftProps) => {
+  const websiteId = draftWebsiteId(props);
+  const { kind } = props.defaults;
+
+  if (!websiteId) return <NoWebsite />;
+
+  return (
+    <MenuForm
+      websiteId={websiteId}
+      kind={typeof kind === 'string' ? kind : 'main'}
+      onSaved={props.onCreated}
+      onCancel={props.onCancel}
+    />
+  );
+};
+
+export const MenuTitle = ({ contentId }: TRecordSlotProps) => (
+  <PanelTitle query={useEntry(contentId)} title={({ item }) => item.label} />
+);
+
+const EntryMenu = ({ item }: { item: MenuItem }) => (
+  <MoreMenu ghost actions={useMenuActions(useEntries(item.websiteId))(item)} />
+);
+
+/** The header's menu: move up or down among its siblings, delete. */
+export const MenuActions = ({ contentId }: TRecordSlotProps) => {
+  const item = useEntry(contentId).data?.item;
+
+  return item ? <EntryMenu item={item} /> : null;
+};
+
+const MenuFields = ({ item }: { item: MenuItem }) => {
+  const reset = useResetKey(item.updatedAt);
+
+  return (
+    <Section title="Menu entry">
+      <MenuForm
+        key={reset.key}
+        websiteId={item.websiteId}
+        item={item}
+        kind={item.kind}
+        onCancel={reset.reset}
+      />
+    </Section>
+  );
+};
+
+/** The Detail tab: the entry's fields, changed in place and saved with Save. */
+export const MenuDetail = ({ contentId }: TRecordSlotProps) => (
+  <Loaded query={useEntry(contentId)}>{({ item }) => <MenuFields item={item} />}</Loaded>
+);
+
+/** The Translations tab: the entry's label in the website's other languages. */
+export const MenuTranslations = ({ contentId }: TRecordSlotProps) => (
+  <Loaded query={useEntry(contentId)}>
+    {({ item }) => <Translations objectType="menu" objectId={item.id} websiteId={item.websiteId} />}
+  </Loaded>
 );

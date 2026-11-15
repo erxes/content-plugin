@@ -10,8 +10,9 @@ import {
 import { Button, Input, Spinner, Textarea } from 'erxes-ui';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
 import { ContentPage, PageSection } from '~/components/ContentPage.tsx';
-import { FormRow } from '~/components/FormSheet.tsx';
+import { FormRow } from '~/components/FormRow.tsx';
 import { EmptyState } from '~/components/States.tsx';
+import { Translations } from '~/components/Translations.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { websitePath } from '~/lib/website.ts';
 import { BlocksEditor } from './BlocksEditor.tsx';
@@ -107,6 +108,14 @@ export const PageFormPage = () => {
             onChange={(blocks) => form.setDraft({ ...form.draft, blocks })}
           />
         </form>
+      )}
+      {ready && form.page && (form.website?.languages.length ?? 0) > 1 && (
+        // Its own form, saved apart from the page's: the page's Save is for the page.
+        <div className="mx-auto w-full max-w-3xl">
+          <PageSection title={t('Translations')}>
+            <Translations objectType="page" objectId={form.page.id} websiteId={form.websiteId} />
+          </PageSection>
+        </div>
       )}
     </ContentPage>
   );

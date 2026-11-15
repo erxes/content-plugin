@@ -1,32 +1,51 @@
-import { IconCode, IconLetterCase, IconListCheck } from '@tabler/icons-react';
-import { useMutation } from '@tanstack/react-query';
-import { Input } from 'erxes-ui';
+import { IconCode, IconLetterCase, IconListCheck, IconTrash } from '@tabler/icons-react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { Input, type TRecordDraftProps, type TRecordSlotProps } from 'erxes-ui';
 import { useState } from 'react';
-import { FormRow, FormSection, SheetForm, SideSheet } from '~/components/FormSheet.tsx';
+import { FormRow, FormSection } from '~/components/FormRow.tsx';
+import { MoreMenu, type RowAction } from '~/components/list/RowMenu.tsx';
 import { MultiPick } from '~/components/MultiPick.tsx';
-import { type FieldGroup, groupDraftOf, groupFieldsOf } from '~/lib/fieldGroups.ts';
+import {
+  draftWebsiteId,
+  Loaded,
+  NoWebsite,
+  PanelTitle,
+  RecordForm,
+  useResetKey,
+} from '~/components/Panel.tsx';
 import { useT } from '~/i18n/i18n.ts';
+import { useAccess } from '~/lib/access.tsx';
+import { type FieldGroup, groupDraftOf, groupFieldsOf } from '~/lib/fieldGroups.ts';
 import { useTerms } from '~/lib/terms.ts';
 import { useCrud } from '~/lib/useCrud.ts';
 import { orpc } from '~/orpc.ts';
 import { FieldsEditor } from './FieldsEditor.tsx';
 
-interface GroupFormProps {
+/** The group the panel shows; its slots share this one query. */
+const useGroup = (id: string) => useQuery(orpc.fieldGroups.get.queryOptions({ input: { id } }));
+
+/** A new group of custom fields (`group` undefined) or a change to one, and where it shows. */
+const GroupForm = ({
+  websiteId,
+  group,
+  onSaved,
+  onCancel,
+}: {
   websiteId: string;
   group?: FieldGroup;
-  onClose: () => void;
-}
-
-const GroupForm = ({ websiteId, group, onClose }: GroupFormProps) => {
+  onSaved?: (id: string) => void;
+  onCancel: () => void;
+}) => {
   const t = useT();
+  const { can } = useAccess();
   const { types } = useTerms(websiteId);
   const crud = useCrud(orpc.fieldGroups.key());
   const [draft, setDraft] = useState(() => groupDraftOf(group));
   const done = {
     onError: crud.onError,
-    onSuccess: async () => {
+    onSuccess: async (saved: { id: string }) => {
       await crud.onSuccess();
-      onClose();
+      onSaved?.(saved.id);
     },
   };
   const create = useMutation(orpc.fieldGroups.create.mutationOptions(done));
@@ -39,14 +58,16 @@ const GroupForm = ({ websiteId, group, onClose }: GroupFormProps) => {
   ];
 
   return (
-    <SheetForm
+    <RecordForm
       busy={create.isPending || update.isPending}
+      readOnly={!can('website.manage')}
+      saveLabel={group ? undefined : 'Create group'}
       onSubmit={() =>
         group
           ? update.mutate({ id: group.id, ...groupFieldsOf(draft) })
           : create.mutate({ websiteId, ...groupFieldsOf(draft) })
       }
-      onCancel={onClose}
+      onCancel={onCancel}
     >
       <FormSection title={t('Group')}>
         <FormRow id="group-label" label="Name" icon={IconLetterCase} required>
@@ -81,18 +102,63 @@ const GroupForm = ({ websiteId, group, onClose }: GroupFormProps) => {
         </FormRow>
       </FormSection>
       <FieldsEditor fields={draft.fields} onChange={(fields) => setDraft({ ...draft, fields })} />
-    </SheetForm>
+    </RecordForm>
   );
 };
 
-/** Adds a group of custom fields (`group` undefined), or changes one, and where it shows. */
-export const FieldGroupSheet = ({ open, ...form }: GroupFormProps & { open: boolean }) => (
-  <SideSheet
-    open={open}
-    size="lg"
-    title={form.group ? 'Edit custom fields' : 'New custom fields'}
-    onClose={form.onClose}
-  >
-    <GroupForm key={form.group?.id ?? 'new'} {...form} />
-  </SideSheet>
+/** A new group in core's side panel; Save puts the group in its place. */
+export const FieldGroupNew = (props: TRecordDraftProps) => {
+  const websiteId = draftWebsiteId(props);
+
+  if (!websiteId) return <NoWebsite />;
+
+  return <GroupForm websiteId={websiteId} onSaved={props.onCreated} onCancel={props.onCancel} />;
+};
+
+export const FieldGroupTitle = ({ contentId }: TRecordSlotProps) => (
+  <PanelTitle query={useGroup(contentId)} title={(group) => group.label} />
+);
+
+/** Delete, for its row menu and its panel's header. */
+export const useFieldGroupActions = () => {
+  const { can } = useAccess();
+  const crud = useCrud(orpc.fieldGroups.key());
+  const remove = useMutation(orpc.fieldGroups.remove.mutationOptions(crud));
+
+  return (group: Pick<FieldGroup, 'id' | 'label'>): RowAction[] =>
+    can('website.manage')
+      ? [
+          {
+            label: 'Delete',
+            icon: IconTrash,
+            destructive: true,
+            onClick: () =>
+              void crud
+                .confirmDelete(group.label, 'Values saved in these fields go too.')
+                .then(() => remove.mutate({ id: group.id })),
+          },
+        ]
+      : [];
+};
+
+export const FieldGroupActions = ({ contentId }: TRecordSlotProps) => {
+  const group = useGroup(contentId).data;
+  const actions = useFieldGroupActions();
+
+  return group ? <MoreMenu ghost actions={actions(group)} /> : null;
+};
+
+const GroupDetailForm = ({ group }: { group: FieldGroup }) => {
+  const reset = useResetKey(group.updatedAt);
+
+  return (
+    <div className="p-3">
+      <GroupForm key={reset.key} websiteId={group.websiteId} group={group} onCancel={reset.reset} />
+    </div>
+  );
+};
+
+/** The Detail tab: the group, its fields and where it shows, saved with Save. */
+export const FieldGroupDetail = ({ contentId }: TRecordSlotProps) => (
+  <Loaded query={useGroup(contentId)}>{(group) => <GroupDetailForm group={group} />}</Loaded>
 );

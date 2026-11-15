@@ -8,7 +8,7 @@ import {
 import { Input, Switch } from 'erxes-ui';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
 import { PageSection } from '~/components/ContentPage.tsx';
-import { FormRow } from '~/components/FormSheet.tsx';
+import { FormRow } from '~/components/FormRow.tsx';
 import { PostAuthor } from '~/components/PostAuthor.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';

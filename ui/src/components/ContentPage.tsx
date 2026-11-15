@@ -63,7 +63,7 @@ export const ContentPage = ({
   crumbs: Crumb[];
   /** The page's one primary action (and a `MoreMenu`, when it has others). */
   actions?: ReactNode;
-  /** A `ListFilter`. */
+  /** The list's `ListBar`. */
   filters?: ReactNode;
   children: ReactNode;
   className?: string;
@@ -75,7 +75,7 @@ export const ContentPage = ({
       </PageHeader.Start>
       <PageHeader.End>{actions}</PageHeader.End>
     </PageHeader>
-    {filters && <div className="flex min-h-10 items-center border-b px-3">{filters}</div>}
+    {filters}
     <div className={cn('relative flex min-h-0 flex-1 flex-col overflow-auto', className)}>
       {children}
     </div>

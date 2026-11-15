@@ -2,7 +2,7 @@ import { IconArchive, IconNews, IconPlus, IconSend, IconTrash } from '@tabler/ic
 import { Button } from 'erxes-ui';
 import { Link, useNavigate } from 'react-router-dom';
 import { ContentPage } from '~/components/ContentPage.tsx';
-import { useFiltered } from '~/components/list/ListFilter.tsx';
+import { ListBar } from '~/components/list/ListBar.tsx';
 import { RecordList, useSelectedRows } from '~/components/list/RecordList.tsx';
 import { type BulkAction, SelectionBar } from '~/components/list/SelectionBar.tsx';
 import { useAccess } from '~/lib/access.tsx';
@@ -10,7 +10,7 @@ import { useT } from '~/i18n/i18n.ts';
 import { useTerms } from '~/lib/terms.ts';
 import { useWebsite, websitePath } from '~/lib/website.ts';
 import { type PostRow, usePostColumns } from './postColumns.tsx';
-import { POST_FILTER_KEYS, PostsFilter } from './PostsFilter.tsx';
+import { usePostFields } from './postFields.ts';
 import { usePostActions } from './usePostActions.ts';
 import { usePosts } from './usePosts.ts';
 
@@ -55,7 +55,6 @@ export const PostsPage = () => {
   const actions = usePostActions(websiteId);
   const columns = usePostColumns(actions, new Map(types.map((item) => [item.id, item.label])));
   const navigate = useNavigate();
-  const filtered = useFiltered(POST_FILTER_KEYS);
   const canWrite = can('post.publish') || can('post.submit');
 
   return (
@@ -70,7 +69,14 @@ export const PostsPage = () => {
           </Button>
         )
       }
-      filters={<PostsFilter website={website} total={list.total} />}
+      filters={
+        <ListBar
+          id="posts"
+          allLabel="All posts"
+          fields={usePostFields(website)}
+          total={list.total}
+        />
+      }
     >
       <RecordList
         tableId="posts"
@@ -81,7 +87,7 @@ export const PostsPage = () => {
         hasNextPage={list.hasNextPage}
         onFetchMore={list.fetchMore}
         stickyColumns={['checkbox', 'more', 'title']}
-        filtered={filtered}
+        filtered={list.filtered}
         empty={{
           icon: IconNews,
           title: 'No posts yet',

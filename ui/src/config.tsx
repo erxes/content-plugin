@@ -1,23 +1,144 @@
-import { IconNews, IconWorld } from '@tabler/icons-react';
-import type { IUIConfig } from 'erxes-ui';
-import { lazy } from 'react';
+import {
+  IconCategory,
+  IconForms,
+  IconLanguage,
+  IconLayoutList,
+  IconMenu2,
+  IconNews,
+  IconTags,
+  IconWorld,
+} from '@tabler/icons-react';
+import type { IUIConfig, TRecordDraftProps, TRecordSlotProps, TRelationTabProps } from 'erxes-ui';
+import { type ComponentType, lazy } from 'react';
+import {
+  CATEGORY_TYPE,
+  FIELD_GROUP_TYPE,
+  MENU_TYPE,
+  POST_KIND_TYPE,
+  POST_TYPE,
+  postContacts,
+  postPath,
+  recordPath,
+  TAG_TYPE,
+  WEBSITE_TYPE,
+} from './lib/records.ts';
 import { PLUGIN } from './orpc.ts';
 
-// Loaded when web opens a customer, not with the config.
-const CustomerPosts = lazy(async () => ({
-  default: (await import('@/customers/CustomerPosts.tsx')).CustomerPosts,
-}));
+/** A component loaded on first use, not with the config: web loads `./config` for every page. */
+const later = <P, K extends string>(loader: () => Promise<Record<K, ComponentType<P>>>, name: K) =>
+  lazy(async () => ({ default: (await loader())[name] }));
+
+type Slot = TRecordSlotProps;
+type Draft = TRecordDraftProps;
+
+const postPanel = () => import('@/posts/PostPanel.tsx');
+const tagPanel = () => import('@/tags/TagPanel.tsx');
+const categoryPanel = () => import('@/categories/CategoryPanel.tsx');
+const menuPanel = () => import('@/menus/MenuPanel.tsx');
+const postTypePanel = () => import('@/post-types/PostTypePanel.tsx');
+const fieldGroupPanel = () => import('@/field-groups/FieldGroupPanel.tsx');
+const websitePanel = () => import('@/websites/WebsitePanel.tsx');
+const postsTab = () => import('@/customers/PostsTab.tsx');
+
+/** A record's text in the website's other languages, after its Detail tab. */
+const translationsTab = (component: ComponentType<Slot>) => [
+  { value: 'translations', label: 'Translations', icon: IconLanguage, component },
+];
 
 /**
- * What web reads from `./config`: the app tab, the page module under
- * `/content/*`, and the Posts section on core's customer panel.
+ * What web reads from `./config`: the app tab, the page module under `/content/*`, the records
+ * core's side panel opens (core draws the panel, these slots fill it), and the Posts tab on
+ * customers. Posts and pages are written in their own editors; a post's panel summarises it.
  */
 export const CONFIG: IUIConfig = {
   name: PLUGIN,
   path: PLUGIN,
   icon: IconWorld,
   modules: [{ name: PLUGIN, path: PLUGIN, icon: IconWorld }],
-  recordSections: [
-    { contentType: 'core:customer', title: 'Posts', icon: IconNews, component: CustomerPosts },
+  recordTypes: [
+    {
+      contentType: POST_TYPE,
+      title: 'Post',
+      icon: IconNews,
+      detailPath: postPath,
+      Title: later<Slot, 'PostTitle'>(postPanel, 'PostTitle'),
+      Actions: later<Slot, 'PostActions'>(postPanel, 'PostActions'),
+      Detail: later<Slot, 'PostDetail'>(postPanel, 'PostDetail'),
+      contacts: postContacts,
+    },
+    {
+      contentType: TAG_TYPE,
+      title: 'Tag',
+      icon: IconTags,
+      detailPath: recordPath('tag'),
+      Title: later<Slot, 'TagTitle'>(tagPanel, 'TagTitle'),
+      Actions: later<Slot, 'TagActions'>(tagPanel, 'TagActions'),
+      Detail: later<Slot, 'TagDetail'>(tagPanel, 'TagDetail'),
+      tabs: translationsTab(later<Slot, 'TagTranslations'>(tagPanel, 'TagTranslations')),
+      New: later<Draft, 'TagNew'>(tagPanel, 'TagNew'),
+    },
+    {
+      contentType: CATEGORY_TYPE,
+      title: 'Category',
+      icon: IconCategory,
+      detailPath: recordPath('category'),
+      Title: later<Slot, 'CategoryTitle'>(categoryPanel, 'CategoryTitle'),
+      Actions: later<Slot, 'CategoryActions'>(categoryPanel, 'CategoryActions'),
+      Detail: later<Slot, 'CategoryDetail'>(categoryPanel, 'CategoryDetail'),
+      tabs: translationsTab(
+        later<Slot, 'CategoryTranslations'>(categoryPanel, 'CategoryTranslations'),
+      ),
+      New: later<Draft, 'CategoryNew'>(categoryPanel, 'CategoryNew'),
+    },
+    {
+      contentType: MENU_TYPE,
+      title: 'Menu entry',
+      icon: IconMenu2,
+      detailPath: recordPath('menu'),
+      Title: later<Slot, 'MenuTitle'>(menuPanel, 'MenuTitle'),
+      Actions: later<Slot, 'MenuActions'>(menuPanel, 'MenuActions'),
+      Detail: later<Slot, 'MenuDetail'>(menuPanel, 'MenuDetail'),
+      tabs: translationsTab(later<Slot, 'MenuTranslations'>(menuPanel, 'MenuTranslations')),
+      New: later<Draft, 'MenuNew'>(menuPanel, 'MenuNew'),
+    },
+    {
+      contentType: POST_KIND_TYPE,
+      title: 'Post type',
+      icon: IconLayoutList,
+      detailPath: recordPath('post-type'),
+      Title: later<Slot, 'PostTypeTitle'>(postTypePanel, 'PostTypeTitle'),
+      Actions: later<Slot, 'PostTypeActions'>(postTypePanel, 'PostTypeActions'),
+      Detail: later<Slot, 'PostTypeDetail'>(postTypePanel, 'PostTypeDetail'),
+      New: later<Draft, 'PostTypeNew'>(postTypePanel, 'PostTypeNew'),
+    },
+    {
+      contentType: FIELD_GROUP_TYPE,
+      title: 'Custom fields',
+      icon: IconForms,
+      detailPath: recordPath('field-group'),
+      Title: later<Slot, 'FieldGroupTitle'>(fieldGroupPanel, 'FieldGroupTitle'),
+      Actions: later<Slot, 'FieldGroupActions'>(fieldGroupPanel, 'FieldGroupActions'),
+      Detail: later<Slot, 'FieldGroupDetail'>(fieldGroupPanel, 'FieldGroupDetail'),
+      New: later<Draft, 'FieldGroupNew'>(fieldGroupPanel, 'FieldGroupNew'),
+    },
+    {
+      contentType: WEBSITE_TYPE,
+      title: 'Website',
+      icon: IconWorld,
+      detailPath: recordPath('website'),
+      Title: later<Slot, 'WebsiteTitle'>(websitePanel, 'WebsiteTitle'),
+      Actions: later<Slot, 'WebsiteActions'>(websitePanel, 'WebsiteActions'),
+      Detail: later<Slot, 'WebsiteDetail'>(websitePanel, 'WebsiteDetail'),
+      New: later<Draft, 'WebsiteNew'>(websitePanel, 'WebsiteNew'),
+    },
+  ],
+  relationTabs: [
+    {
+      name: 'posts',
+      title: 'Posts',
+      icon: IconNews,
+      hosts: ['core:customer'],
+      component: later<TRelationTabProps, 'PostsTab'>(postsTab, 'PostsTab'),
+    },
   ],
 };

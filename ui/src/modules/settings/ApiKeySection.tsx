@@ -3,7 +3,7 @@ import { Button, CopyText } from 'erxes-ui';
 import { useState } from 'react';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
 import { PageSection } from '~/components/ContentPage.tsx';
-import { FormRow } from '~/components/FormSheet.tsx';
+import { FormRow } from '~/components/FormRow.tsx';
 import { dateTime } from '~/lib/format.ts';
 import { useT } from '~/i18n/i18n.ts';
 import { type KeyAccess, useApiKey } from './useApiKey.ts';

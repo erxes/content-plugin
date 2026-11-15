@@ -1,60 +1,76 @@
 import {
+  IconCalendar,
   IconCode,
   IconForms,
   IconLetterCase,
+  IconListCheck,
   IconListNumbers,
   IconPencil,
   IconPlus,
-  IconTrash,
 } from '@tabler/icons-react';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { Badge, Button, type RecordTableColumnDef, RecordTableInlineCell } from 'erxes-ui';
-import { ContentPage } from '~/components/ContentPage.tsx';
-import { useSheetParam } from '~/components/FormSheet.tsx';
-import { CodeCell, head, NameCell } from '~/components/list/cells.tsx';
+import { useQuery } from '@tanstack/react-query';
 import {
-  ListFilter,
-  matchesSearch,
-  useFiltered,
-  useSearchParam,
-} from '~/components/list/ListFilter.tsx';
+  Badge,
+  Button,
+  type RecordTableColumnDef,
+  RecordTableInlineCell,
+  useOpenRecord,
+} from 'erxes-ui';
+import { ContentPage } from '~/components/ContentPage.tsx';
+import { CodeCell, head, NameCell } from '~/components/list/cells.tsx';
+import { ListBar, type ListField, useListQuery } from '~/components/list/ListBar.tsx';
 import { RecordList } from '~/components/list/RecordList.tsx';
 import { moreColumn } from '~/components/list/RowMenu.tsx';
+import { useAccess } from '~/lib/access.tsx';
 import type { FieldGroup } from '~/lib/fieldGroups.ts';
 import { useT } from '~/i18n/i18n.ts';
-import { useCrud } from '~/lib/useCrud.ts';
+import { FIELD_GROUP_TYPE } from '~/lib/records.ts';
+import { useTerms } from '~/lib/terms.ts';
 import { useWebsite, websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
-import { FieldGroupSheet } from './FieldGroupSheet.tsx';
+import { useFieldGroupActions } from './FieldGroupPanel.tsx';
+
+/** What the bar narrows groups by; the API applies each (`fieldGroups.list`). */
+const useFields = (websiteId: string): ListField[] => {
+  const { types } = useTerms(websiteId);
+
+  return [
+    { path: 'subject.label', label: 'Name', type: 'text', icon: IconLetterCase },
+    { path: 'subject.code', label: 'Code', type: 'text', icon: IconCode },
+    {
+      path: 'subject.postTypeIds',
+      label: 'Shows on',
+      type: 'select',
+      icon: IconListCheck,
+      options: [
+        { value: 'post', label: 'Posts' },
+        { value: 'page', label: 'Pages' },
+        { value: 'category', label: 'Categories' },
+        ...types.map((type) => ({ value: type.id, label: type.pluralLabel })),
+      ],
+    },
+    { path: 'subject.createdAt', label: 'Created', type: 'date', icon: IconCalendar },
+  ];
+};
 
 const useGroupColumns = (): RecordTableColumnDef<FieldGroup>[] => {
   const t = useT();
-  const edit = useSheetParam('group');
-  const crud = useCrud(orpc.fieldGroups.key());
-  const remove = useMutation(orpc.fieldGroups.remove.mutationOptions(crud));
+  const { open } = useOpenRecord();
+  const actions = useFieldGroupActions();
+  const openOf = (group: FieldGroup) => () =>
+    open({ contentType: FIELD_GROUP_TYPE, contentId: group.id });
 
   return [
     moreColumn<FieldGroup>((group) => ({
       name: group.label,
-      actions: [
-        { label: 'Edit', icon: IconPencil, onClick: () => edit.open(group.id) },
-        {
-          label: 'Delete',
-          icon: IconTrash,
-          destructive: true,
-          onClick: () =>
-            void crud
-              .confirmDelete(group.label, 'Values saved in these fields go too.')
-              .then(() => remove.mutate({ id: group.id })),
-        },
-      ],
+      actions: [{ label: 'Open', icon: IconPencil, onClick: openOf(group) }, ...actions(group)],
     })),
     {
       id: 'name',
       header: head(IconLetterCase, 'Name'),
       size: 280,
       cell: ({ row }) => (
-        <NameCell onClick={() => edit.open(row.original.id)}>
+        <NameCell onClick={openOf(row.original)}>
           <span className="truncate">{row.original.label}</span>
         </NameCell>
       ),
@@ -83,18 +99,17 @@ const useGroupColumns = (): RecordTableColumnDef<FieldGroup>[] => {
 /** `cms/:websiteId/custom-fields`: extra fields posts, pages and categories carry. */
 export const FieldGroupsPage = () => {
   const t = useT();
+  const { can } = useAccess();
+  const { openNew } = useOpenRecord();
   const { websiteId, website } = useWebsite();
-  const search = useSearchParam();
-  const edit = useSheetParam('group');
+  const { filter, search, filtered } = useListQuery();
   const {
     data = [],
     isPending,
     error,
-  } = useQuery(orpc.fieldGroups.list.queryOptions({ input: { websiteId } }));
-  const groups = data.filter((group) => matchesSearch(search, group.label, group.code));
-  const editing = data.find((group) => group.id === edit.openId);
+  } = useQuery(orpc.fieldGroups.list.queryOptions({ input: { websiteId, search, filter } }));
   const columns = useGroupColumns();
-  const filtered = useFiltered();
+  const add = () => openNew(FIELD_GROUP_TYPE, { websiteId });
 
   return (
     <ContentPage
@@ -103,18 +118,27 @@ export const FieldGroupsPage = () => {
         { label: website?.name ?? 'Website', to: websitePath(websiteId, 'posts') },
         { label: 'Custom fields' },
       ]}
-      filters={<ListFilter id="field-groups" fields={[]} total={groups.length} />}
+      filters={
+        <ListBar
+          id="field-groups"
+          allLabel="All custom fields"
+          fields={useFields(websiteId)}
+          total={isPending ? undefined : data.length}
+        />
+      }
       actions={
-        <Button onClick={() => edit.open()}>
-          <IconPlus />
-          {t('New group')}
-        </Button>
+        can('website.manage') && (
+          <Button onClick={add}>
+            <IconPlus />
+            {t('New group')}
+          </Button>
+        )
       }
     >
       <RecordList
         tableId="field_groups"
         columns={columns}
-        rows={groups}
+        rows={data}
         loading={isPending}
         error={error}
         filtered={filtered}
@@ -122,14 +146,8 @@ export const FieldGroupsPage = () => {
           icon: IconForms,
           title: 'No custom fields yet',
           description: 'Add fields such as a venue or a price that posts fill in.',
-          action: { label: 'New group', icon: IconPlus, onClick: () => edit.open() },
+          action: can('website.manage') && { label: 'New group', icon: IconPlus, onClick: add },
         }}
-      />
-      <FieldGroupSheet
-        websiteId={websiteId}
-        open={edit.isNew || Boolean(editing)}
-        group={editing}
-        onClose={edit.close}
       />
     </ContentPage>
   );

@@ -1,73 +1,25 @@
-import {
-  IconCircleDashed,
-  IconLanguage,
-  IconLetterCase,
-  IconLink,
-  IconPencil,
-  IconToggleLeft,
-  IconTrash,
-} from '@tabler/icons-react';
-import { useMutation } from '@tanstack/react-query';
-import { type RecordTableColumnDef, RecordTableInlineCell } from 'erxes-ui';
-import { useSheetParam } from '~/components/FormSheet.tsx';
+import { IconCircleDashed, IconLetterCase, IconLink, IconPencil } from '@tabler/icons-react';
+import { type RecordTableColumnDef, RecordTableInlineCell, useOpenRecord } from 'erxes-ui';
 import { CodeCell, head, NameCell } from '~/components/list/cells.tsx';
 import { moreColumn, type RowAction } from '~/components/list/RowMenu.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
-import { useAccess } from '~/lib/access.tsx';
-import { useCrud } from '~/lib/useCrud.ts';
-import { orpc } from '~/orpc.ts';
-import type { Category } from './CategorySheet.tsx';
+import { CATEGORY_TYPE } from '~/lib/records.ts';
+import type { Outputs } from '~/lib/types.ts';
+import { useCategoryActions } from './CategoryPanel.tsx';
 
 /** A category with its place in the tree. */
-type CategoryRow = Category & { depth: number };
-
-const useRowActions = (translatable: boolean) => {
-  const { can } = useAccess();
-  const edit = useSheetParam('category');
-  const translate = useSheetParam('translate');
-  const crud = useCrud(orpc.categories.key());
-  const toggle = useMutation(orpc.categories.toggleStatus.mutationOptions(crud));
-  const remove = useMutation(orpc.categories.remove.mutationOptions(crud));
-
-  return (category: Category): RowAction[] =>
-    can('website.manage')
-      ? [
-          { label: 'Edit', icon: IconPencil, onClick: () => edit.open(category.id) },
-          ...(translatable
-            ? [
-                {
-                  label: 'Translations',
-                  icon: IconLanguage,
-                  onClick: () => translate.open(category.id),
-                },
-              ]
-            : []),
-          {
-            label: category.status === 'active' ? 'Deactivate' : 'Activate',
-            icon: IconToggleLeft,
-            onClick: () => toggle.mutate({ id: category.id }),
-          },
-          {
-            label: 'Delete',
-            icon: IconTrash,
-            destructive: true,
-            onClick: () =>
-              void crud
-                .confirmDelete(
-                  category.name,
-                  'Posts lose this category; the ones under it move to the top level.',
-                )
-                .then(() => remove.mutate({ id: category.id })),
-          },
-        ]
-      : [];
-};
+type CategoryRow = Outputs['categories']['list']['categories'][number] & { depth: number };
 
 /** The category tree as a table: each name sits indented under its parent. */
-export const useCategoryColumns = (translatable: boolean): RecordTableColumnDef<CategoryRow>[] => {
-  const { can } = useAccess();
-  const edit = useSheetParam('category');
-  const actions = useRowActions(translatable);
+export const useCategoryColumns = (): RecordTableColumnDef<CategoryRow>[] => {
+  const { open } = useOpenRecord();
+  const statusActions = useCategoryActions();
+  const openOf = (category: CategoryRow) => () =>
+    open({ contentType: CATEGORY_TYPE, contentId: category.id });
+  const actions = (category: CategoryRow): RowAction[] => [
+    { label: 'Open', icon: IconPencil, onClick: openOf(category) },
+    ...statusActions(category),
+  ];
 
   return [
     moreColumn<CategoryRow>((category) => ({ name: category.name, actions: actions(category) })),
@@ -76,10 +28,7 @@ export const useCategoryColumns = (translatable: boolean): RecordTableColumnDef<
       header: head(IconLetterCase, 'Name'),
       size: 320,
       cell: ({ row }) => (
-        <NameCell
-          depth={row.original.depth}
-          onClick={can('website.manage') ? () => edit.open(row.original.id) : undefined}
-        >
+        <NameCell depth={row.original.depth} onClick={openOf(row.original)}>
           <span className="truncate">{row.original.name}</span>
         </NameCell>
       ),

@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { memberName } from 'erxes-ui';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
 import { PageSection } from '~/components/ContentPage.tsx';
-import { FormRow } from '~/components/FormSheet.tsx';
+import { FormRow } from '~/components/FormRow.tsx';
 import { MultiPick } from '~/components/MultiPick.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import type { SettingsForm } from './useSettingsDraft.ts';

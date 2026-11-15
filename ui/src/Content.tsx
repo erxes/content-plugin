@@ -23,6 +23,8 @@ const PostTypesPage = page(() => import('@/post-types/PostTypesPage.tsx'), 'Post
 const FieldGroupsPage = page(() => import('@/field-groups/FieldGroupsPage.tsx'), 'FieldGroupsPage');
 const SettingsPage = page(() => import('@/settings/SettingsPage.tsx'), 'SettingsPage');
 const WebsitesPage = page(() => import('@/websites/WebsitesPage.tsx'), 'WebsitesPage');
+const RecordRoute = page(() => import('@/records/RecordRoutes.tsx'), 'RecordRoute');
+const PostRoute = page(() => import('@/records/RecordRoutes.tsx'), 'PostRoute');
 
 /**
  * A website's pages under `/content/cms/:websiteId/`, at the old addresses. `action` is the
@@ -84,6 +86,22 @@ export const Content = () => {
             }
           />
           <Route path="cms/:websiteId/*" element={<WebsitePages />} />
+          <Route
+            path="record/:kind/:id"
+            element={
+              <AccessGuard action="post.view">
+                <RecordRoute />
+              </AccessGuard>
+            }
+          />
+          <Route
+            path="post/:id"
+            element={
+              <AccessGuard action="post.view">
+                <PostRoute />
+              </AccessGuard>
+            }
+          />
           <Route path="*" element={<Navigate to="/content/cms" replace />} />
         </Routes>
       </Suspense>

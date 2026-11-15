@@ -1,33 +1,43 @@
 import {
-  IconLanguage,
+  IconCalendar,
   IconLetterCase,
   IconLink,
   IconPencil,
   IconPlus,
   IconTags,
   IconTrash,
+  IconUser,
 } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button, type RecordTableColumnDef } from 'erxes-ui';
+import { Button, type RecordTableColumnDef, useOpenRecord } from 'erxes-ui';
 import { ContentPage } from '~/components/ContentPage.tsx';
-import { useSheetParam } from '~/components/FormSheet.tsx';
 import { CodeCell, head, NameCell } from '~/components/list/cells.tsx';
-import { ListFilter, useFiltered, useSearchParam } from '~/components/list/ListFilter.tsx';
+import { ListBar, type ListField, useListQuery } from '~/components/list/ListBar.tsx';
 import { RecordList } from '~/components/list/RecordList.tsx';
 import { moreColumn, type RowAction } from '~/components/list/RowMenu.tsx';
-import { TranslationsSheet } from '~/components/TranslationsSheet.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { useT } from '~/i18n/i18n.ts';
+import { TAG_TYPE } from '~/lib/records.ts';
+import type { Outputs } from '~/lib/types.ts';
 import { useCrud } from '~/lib/useCrud.ts';
 import { useWebsite, websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
-import { type Tag, TagSheet } from './TagSheet.tsx';
+
+type Tag = Outputs['tags']['list']['tags'][number];
+
+/** What the bar narrows tags by; the API applies each (`tags.list`). */
+const FIELDS: ListField[] = [
+  { path: 'subject.name', label: 'Name', type: 'text', icon: IconLetterCase },
+  { path: 'subject.slug', label: 'Slug', type: 'text', icon: IconLink },
+  { path: 'subject.createdBy', label: 'Created by', type: 'member', icon: IconUser },
+  { path: 'subject.createdAt', label: 'Created', type: 'date', icon: IconCalendar },
+];
 
 const TagName = ({ tag }: { tag: Tag }) => {
-  const { open } = useSheetParam('tag');
+  const { open } = useOpenRecord();
 
   return (
-    <NameCell onClick={() => open(tag.id)}>
+    <NameCell onClick={() => open({ contentType: TAG_TYPE, contentId: tag.id })}>
       <span
         className="size-3 shrink-0 rounded-full border bg-(--tag-color)"
         style={{ '--tag-color': tag.colorCode || 'transparent' }}
@@ -37,19 +47,19 @@ const TagName = ({ tag }: { tag: Tag }) => {
   );
 };
 
-const useTagColumns = (translatable: boolean): RecordTableColumnDef<Tag>[] => {
+const useTagColumns = (): RecordTableColumnDef<Tag>[] => {
   const { can } = useAccess();
-  const edit = useSheetParam('tag');
-  const translate = useSheetParam('translate');
+  const { open } = useOpenRecord();
   const crud = useCrud(orpc.tags.key());
   const remove = useMutation(orpc.tags.remove.mutationOptions(crud));
   const actions = (tag: Tag): RowAction[] =>
     can('website.manage')
       ? [
-          { label: 'Edit', icon: IconPencil, onClick: () => edit.open(tag.id) },
-          ...(translatable
-            ? [{ label: 'Translations', icon: IconLanguage, onClick: () => translate.open(tag.id) }]
-            : []),
+          {
+            label: 'Open',
+            icon: IconPencil,
+            onClick: () => open({ contentType: TAG_TYPE, contentId: tag.id }),
+          },
           {
             label: 'Delete',
             icon: IconTrash,
@@ -79,20 +89,19 @@ const useTagColumns = (translatable: boolean): RecordTableColumnDef<Tag>[] => {
   ];
 };
 
-/** `cms/:websiteId/tags`: the website's tags; each opens in the side panel. */
+/** `cms/:websiteId/tags`: the website's tags under core's list bar; each opens in core's side panel. */
 export const TagsPage = () => {
   const t = useT();
   const { can } = useAccess();
+  const { openNew } = useOpenRecord();
   const { websiteId, website } = useWebsite();
-  const search = useSearchParam();
-  const edit = useSheetParam('tag');
-  const translate = useSheetParam('translate');
+  const { filter, search, filtered } = useListQuery();
   const { data, isPending, error } = useQuery(
-    orpc.tags.list.queryOptions({ input: { websiteId, perPage: 1000, search } }),
+    orpc.tags.list.queryOptions({ input: { websiteId, perPage: 1000, search, filter } }),
   );
   const tags = data?.tags ?? [];
-  const columns = useTagColumns((website?.languages.length ?? 0) > 1);
-  const filtered = useFiltered();
+  const columns = useTagColumns();
+  const add = () => openNew(TAG_TYPE, { websiteId });
 
   return (
     <ContentPage
@@ -101,10 +110,17 @@ export const TagsPage = () => {
         { label: website?.name ?? 'Website', to: websitePath(websiteId, 'posts') },
         { label: 'Tags' },
       ]}
-      filters={<ListFilter id="tags" fields={[]} total={tags.length} />}
+      filters={
+        <ListBar
+          id="tags"
+          allLabel="All tags"
+          fields={FIELDS}
+          total={isPending ? undefined : data?.totalCount}
+        />
+      }
       actions={
         can('website.manage') && (
-          <Button onClick={() => edit.open()}>
+          <Button onClick={add}>
             <IconPlus />
             {t('New tag')}
           </Button>
@@ -122,24 +138,8 @@ export const TagsPage = () => {
           icon: IconTags,
           title: 'No tags yet',
           description: 'Tags group posts across categories, such as a topic or a place.',
-          action: can('website.manage') && {
-            label: 'New tag',
-            icon: IconPlus,
-            onClick: () => edit.open(),
-          },
+          action: can('website.manage') && { label: 'New tag', icon: IconPlus, onClick: add },
         }}
-      />
-      <TagSheet
-        websiteId={websiteId}
-        open={edit.isNew || tags.some((tag) => tag.id === edit.openId)}
-        tag={tags.find((tag) => tag.id === edit.openId)}
-        onClose={edit.close}
-      />
-      <TranslationsSheet
-        objectType="tag"
-        objectId={translate.openId ?? undefined}
-        website={website}
-        onClose={translate.close}
       />
     </ContentPage>
   );

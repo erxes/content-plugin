@@ -14,7 +14,7 @@ import {
 import { Input, Switch, Textarea } from 'erxes-ui';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
 import { PageSection } from '~/components/ContentPage.tsx';
-import { FormRow } from '~/components/FormSheet.tsx';
+import { FormRow } from '~/components/FormRow.tsx';
 import { humanize } from '~/lib/format.ts';
 import { useT } from '~/i18n/i18n.ts';
 import { POST_STATUSES } from '~/lib/posts.ts';

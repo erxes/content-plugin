@@ -1,7 +1,7 @@
 import { IconLanguage, IconStar } from '@tabler/icons-react';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
 import { PageSection } from '~/components/ContentPage.tsx';
-import { FormRow } from '~/components/FormSheet.tsx';
+import { FormRow } from '~/components/FormRow.tsx';
 import { MultiPick } from '~/components/MultiPick.tsx';
 import { LANGUAGE_NAMES, languageName } from '~/lib/format.ts';
 import { useT } from '~/i18n/i18n.ts';

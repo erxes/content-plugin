@@ -4,10 +4,22 @@ import {
   IconLetterCase,
   IconStack2,
   IconToggleLeft,
+  IconTrash,
 } from '@tabler/icons-react';
-import { useMutation } from '@tanstack/react-query';
-import { Input, Switch, Textarea } from 'erxes-ui';
-import { FormRow, FormSheet } from '~/components/FormSheet.tsx';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { Input, Switch, Textarea, type TRecordDraftProps, type TRecordSlotProps } from 'erxes-ui';
+import { FormRow } from '~/components/FormRow.tsx';
+import { MoreMenu, type RowAction } from '~/components/list/RowMenu.tsx';
+import {
+  draftWebsiteId,
+  Loaded,
+  NoWebsite,
+  PanelTitle,
+  RecordForm,
+  Section,
+  useResetKey,
+} from '~/components/Panel.tsx';
+import { useAccess } from '~/lib/access.tsx';
 import { textOf } from '~/lib/format.ts';
 import type { Outputs } from '~/lib/types.ts';
 import { useCrud } from '~/lib/useCrud.ts';
@@ -58,24 +70,28 @@ const PostTypeFields = ({ type }: { type: PostType | undefined }) => (
   </>
 );
 
-/** Adds a post type (`type` undefined), or changes one, in the side panel. Websites ask for posts by its code. */
-export const PostTypeSheet = ({
+/** The post type the panel shows; its slots share this one query. */
+const usePostType = (id: string) => useQuery(orpc.postTypes.get.queryOptions({ input: { id } }));
+
+/** A new post type (`type` undefined) or a change to one. Websites ask for posts by its code. */
+const PostTypeForm = ({
   websiteId,
-  open,
   type,
-  onClose,
+  onSaved,
+  onCancel,
 }: {
   websiteId: string;
-  open: boolean;
   type?: PostType;
-  onClose: () => void;
+  onSaved?: (id: string) => void;
+  onCancel: () => void;
 }) => {
+  const { can } = useAccess();
   const crud = useCrud(orpc.postTypes.key());
   const done = {
     onError: crud.onError,
-    onSuccess: async () => {
+    onSuccess: async (saved: { id: string }) => {
       await crud.onSuccess();
-      onClose();
+      onSaved?.(saved.id);
     },
   };
   const create = useMutation(orpc.postTypes.create.mutationOptions(done));
@@ -94,15 +110,69 @@ export const PostTypeSheet = ({
   };
 
   return (
-    <FormSheet
-      key={type?.id ?? 'new'}
-      open={open}
-      title={type ? 'Edit post type' : 'New post type'}
+    <RecordForm
       busy={create.isPending || update.isPending}
+      readOnly={!can('website.manage')}
+      saveLabel={type ? undefined : 'Create post type'}
       onSubmit={save}
-      onClose={onClose}
+      onCancel={onCancel}
     >
       <PostTypeFields type={type} />
-    </FormSheet>
+    </RecordForm>
   );
 };
+
+/** A new post type in core's side panel; Save puts the type in its place. */
+export const PostTypeNew = (props: TRecordDraftProps) => {
+  const websiteId = draftWebsiteId(props);
+
+  if (!websiteId) return <NoWebsite />;
+
+  return <PostTypeForm websiteId={websiteId} onSaved={props.onCreated} onCancel={props.onCancel} />;
+};
+
+export const PostTypeTitle = ({ contentId }: TRecordSlotProps) => (
+  <PanelTitle query={usePostType(contentId)} title={(type) => type.pluralLabel} />
+);
+
+/** Delete, for its row menu and its panel's header. */
+export const usePostTypeActions = () => {
+  const { can } = useAccess();
+  const crud = useCrud(orpc.postTypes.key());
+  const remove = useMutation(orpc.postTypes.remove.mutationOptions(crud));
+
+  return (type: Pick<PostType, 'id' | 'label'>): RowAction[] =>
+    can('website.manage')
+      ? [
+          {
+            label: 'Delete',
+            icon: IconTrash,
+            destructive: true,
+            onClick: () =>
+              void crud.confirmDelete(type.label).then(() => remove.mutate({ id: type.id })),
+          },
+        ]
+      : [];
+};
+
+export const PostTypeActions = ({ contentId }: TRecordSlotProps) => {
+  const type = usePostType(contentId).data;
+  const actions = usePostTypeActions();
+
+  return type ? <MoreMenu ghost actions={actions(type)} /> : null;
+};
+
+const PostTypeDetailForm = ({ type }: { type: PostType }) => {
+  const reset = useResetKey(type.updatedAt);
+
+  return (
+    <Section title="Post type">
+      <PostTypeForm key={reset.key} websiteId={type.websiteId} type={type} onCancel={reset.reset} />
+    </Section>
+  );
+};
+
+/** The Detail tab: the type's fields, changed in place and saved with Save. */
+export const PostTypeDetail = ({ contentId }: TRecordSlotProps) => (
+  <Loaded query={usePostType(contentId)}>{(type) => <PostTypeDetailForm type={type} />}</Loaded>
+);

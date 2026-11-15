@@ -1,0 +1,149 @@
+import { IconLetterCase, IconLink, IconPalette, IconTrash } from '@tabler/icons-react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { Input, type TRecordDraftProps, type TRecordSlotProps } from 'erxes-ui';
+import { FormRow } from '~/components/FormRow.tsx';
+import { MoreMenu } from '~/components/list/RowMenu.tsx';
+import {
+  draftWebsiteId,
+  Loaded,
+  NoWebsite,
+  PanelTitle,
+  RecordForm,
+  Section,
+  useResetKey,
+} from '~/components/Panel.tsx';
+import { Translations } from '~/components/Translations.tsx';
+import { useAccess } from '~/lib/access.tsx';
+import { textOf } from '~/lib/format.ts';
+import type { Outputs } from '~/lib/types.ts';
+import { useCrud } from '~/lib/useCrud.ts';
+import { orpc } from '~/orpc.ts';
+
+export type Tag = Outputs['tags']['get']['tag'];
+
+/** The tag the panel shows; its slots share this one query. */
+const useTag = (id: string) => useQuery(orpc.tags.get.queryOptions({ input: { id } }));
+
+/** A new tag (`tag` undefined) or a change to one, in core's form rows. */
+const TagForm = ({
+  websiteId,
+  tag,
+  onSaved,
+  onCancel,
+}: {
+  websiteId: string;
+  tag?: Tag;
+  onSaved?: (id: string) => void;
+  onCancel: () => void;
+}) => {
+  const { can } = useAccess();
+  const crud = useCrud(orpc.tags.key());
+  const done = {
+    onError: crud.onError,
+    onSuccess: async (saved: { id: string }) => {
+      await crud.onSuccess();
+      onSaved?.(saved.id);
+    },
+  };
+  const create = useMutation(orpc.tags.create.mutationOptions(done));
+  const update = useMutation(orpc.tags.update.mutationOptions(done));
+  const save = (form: FormData) => {
+    const slug = textOf(form.get('slug')).trim();
+    const fields = {
+      name: textOf(form.get('name')),
+      colorCode: textOf(form.get('colorCode')),
+      ...(slug ? { slug } : {}),
+    };
+
+    if (tag) update.mutate({ id: tag.id, ...fields });
+    else create.mutate({ websiteId, ...fields });
+  };
+
+  return (
+    <RecordForm
+      busy={create.isPending || update.isPending}
+      readOnly={!can('website.manage')}
+      saveLabel={tag ? undefined : 'Create tag'}
+      onSubmit={save}
+      onCancel={onCancel}
+    >
+      <FormRow id="tag-name" label="Name" icon={IconLetterCase} required>
+        <Input id="tag-name" name="name" required defaultValue={tag?.name} />
+      </FormRow>
+      <FormRow id="tag-slug" label="Slug" icon={IconLink} hint="Left empty, it follows the name.">
+        <Input id="tag-slug" name="slug" defaultValue={tag?.slug} />
+      </FormRow>
+      <FormRow id="tag-color" label="Colour" icon={IconPalette}>
+        <Input
+          id="tag-color"
+          name="colorCode"
+          type="color"
+          className="w-20"
+          defaultValue={tag?.colorCode || '#888888'}
+        />
+      </FormRow>
+    </RecordForm>
+  );
+};
+
+/** A new tag in core's side panel; Save puts the tag in its place. */
+export const TagNew = (props: TRecordDraftProps) => {
+  const websiteId = draftWebsiteId(props);
+
+  if (!websiteId) return <NoWebsite />;
+
+  return <TagForm websiteId={websiteId} onSaved={props.onCreated} onCancel={props.onCancel} />;
+};
+
+export const TagTitle = ({ contentId }: TRecordSlotProps) => (
+  <PanelTitle query={useTag(contentId)} title={({ tag }) => tag.name} />
+);
+
+/** The header's menu: delete. */
+export const TagActions = ({ contentId }: TRecordSlotProps) => {
+  const { can } = useAccess();
+  const tag = useTag(contentId).data?.tag;
+  const crud = useCrud(orpc.tags.key());
+  const remove = useMutation(orpc.tags.remove.mutationOptions(crud));
+
+  if (!tag || !can('website.manage')) return null;
+
+  return (
+    <MoreMenu
+      ghost
+      actions={[
+        {
+          label: 'Delete',
+          icon: IconTrash,
+          destructive: true,
+          onClick: () =>
+            void crud
+              .confirmDelete(tag.name, 'Posts lose this tag.')
+              .then(() => remove.mutate({ id: tag.id })),
+        },
+      ]}
+    />
+  );
+};
+
+const TagFields = ({ tag }: { tag: Tag }) => {
+  const reset = useResetKey(tag.updatedAt);
+
+  return (
+    <Section title="Tag">
+      <TagForm key={reset.key} websiteId={tag.websiteId} tag={tag} onCancel={reset.reset} />
+    </Section>
+  );
+};
+
+/** The Detail tab: the tag's fields, changed in place and saved with Save. */
+export const TagDetail = ({ contentId }: TRecordSlotProps) => (
+  <Loaded query={useTag(contentId)}>{({ tag }) => <TagFields tag={tag} />}</Loaded>
+);
+
+/** The Translations tab: the tag's name in the website's other languages. */
+export const TagTranslations = ({ contentId }: TRecordSlotProps) => (
+  <Loaded query={useTag(contentId)}>
+    {({ tag }) => <Translations objectType="tag" objectId={tag.id} websiteId={tag.websiteId} />}
+  </Loaded>
+);

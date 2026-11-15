@@ -1,16 +1,11 @@
-import {
-  IconArrowDown,
-  IconArrowUp,
-  IconLanguage,
-  IconPencil,
-  IconTrash,
-} from '@tabler/icons-react';
+import { IconArrowDown, IconArrowUp, IconTrash } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
 import type { RowAction } from '~/components/list/RowMenu.tsx';
+import { useAccess } from '~/lib/access.tsx';
 import { siblingsOf } from '~/lib/menus.ts';
 import { useCrud } from '~/lib/useCrud.ts';
 import { client, orpc } from '~/orpc.ts';
-import type { MenuItem } from './MenuSheet.tsx';
+import type { MenuItem } from './MenuPanel.tsx';
 
 interface Move {
   item: MenuItem;
@@ -18,8 +13,12 @@ interface Move {
   delta: -1 | 1;
 }
 
-/** Each entry's actions: edit, translate, move among its siblings, delete with what is under it. */
-export const useMenuRowActions = (items: MenuItem[]) => {
+/**
+ * Each entry's actions, for its row menu and its panel's header: move among its siblings, and
+ * delete with what is under it. None when the member may not manage the website.
+ */
+export const useMenuActions = (items: MenuItem[]) => {
+  const { can } = useAccess();
   const crud = useCrud(orpc.menus.key());
   const remove = useMutation(orpc.menus.remove.mutationOptions(crud));
   const swap = useMutation({
@@ -53,22 +52,19 @@ export const useMenuRowActions = (items: MenuItem[]) => {
       : []),
   ];
 
-  /** The row menu of an entry; `onTranslate` only when the website has other languages. */
-  return (
-    item: MenuItem,
-    { onEdit, onTranslate }: { onEdit: () => void; onTranslate?: () => void },
-  ): RowAction[] => [
-    { label: 'Edit', icon: IconPencil, onClick: onEdit },
-    ...(onTranslate ? [{ label: 'Translations', icon: IconLanguage, onClick: onTranslate }] : []),
-    ...moves(item),
-    {
-      label: 'Delete',
-      icon: IconTrash,
-      destructive: true,
-      onClick: () =>
-        void crud
-          .confirmDelete(item.label, 'Entries under it go too.')
-          .then(() => remove.mutate({ id: item.id })),
-    },
-  ];
+  return (item: MenuItem): RowAction[] =>
+    can('website.manage')
+      ? [
+          ...moves(item),
+          {
+            label: 'Delete',
+            icon: IconTrash,
+            destructive: true,
+            onClick: () =>
+              void crud
+                .confirmDelete(item.label, 'Entries under it go too.')
+                .then(() => remove.mutate({ id: item.id })),
+          },
+        ]
+      : [];
 };

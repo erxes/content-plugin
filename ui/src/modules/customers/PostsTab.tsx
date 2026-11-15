@@ -1,50 +1,59 @@
 import { useQuery } from '@tanstack/react-query';
-import { Skeleton, type TRecordSectionProps } from 'erxes-ui';
-import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Skeleton, type TRelationTabProps, useOpenRecord } from 'erxes-ui';
+import { Muted } from '~/components/Panel.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { useAccess } from '~/lib/access.tsx';
 import { dateTime } from '~/lib/format.ts';
-import { websitePath } from '~/lib/website.ts';
+import { POST_TYPE } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
-import { addContentStyles } from '~/pluginStyles.ts';
 
-addContentStyles();
+/** The latest posts the tab shows; each website's posts page has the rest. */
+const LIMIT = 30;
 
-/** The latest posts the section shows; each website's posts page has the rest. */
-const LIMIT = 10;
-
-const Note = ({ children }: { children: ReactNode }) => (
-  <p className="px-2 py-1 text-xs text-muted-foreground">{children}</p>
-);
-
-/** "Posts" on a customer in core's panel: what they wrote on the websites, each opening in the editor. */
-export const CustomerPosts = ({ contentId }: TRecordSectionProps) => {
+/**
+ * "Posts" on a customer in core's side panel: what they wrote on the websites. A post opens on
+ * top in the same panel, and Back returns to the customer.
+ */
+export const PostsTab = ({ customerIds }: TRelationTabProps) => {
   const t = useT();
+  const { open } = useOpenRecord();
   const { can, loading } = useAccess();
   const allowed = can('post.view') && can('post.all_authors');
+  const [customerId] = customerIds;
 
   const posts = useQuery({
-    ...orpc.posts.ofCustomer.queryOptions({ input: { customerId: contentId, perPage: LIMIT } }),
-    enabled: allowed,
+    ...orpc.posts.ofCustomer.queryOptions({
+      input: { customerId: customerId ?? '', perPage: LIMIT },
+    }),
+    enabled: allowed && Boolean(customerId),
   });
 
-  if (!loading && !allowed) return <Note>{t("You don't have access to customers' posts.")}</Note>;
+  if (!loading && !allowed)
+    return <Muted inset text="You don't have access to customers' posts." />;
 
-  if (loading || posts.isPending) return <Skeleton className="mx-2 h-8" />;
+  if (!customerId) return <Muted inset text="None yet" />;
 
-  if (posts.error) return <Note>{posts.error.message}</Note>;
+  if (loading || posts.isPending) return <Skeleton className="m-3 h-8" />;
 
-  if (!posts.data.posts.length) return <Note>{t('None yet')}</Note>;
+  if (posts.error) {
+    return (
+      <p role="alert" className="p-3 text-xs text-destructive">
+        {posts.error.message}
+      </p>
+    );
+  }
+
+  if (!posts.data.posts.length) return <Muted inset text="None yet" />;
 
   return (
-    <ul className="flex flex-col">
+    <ul className="flex flex-col p-1">
       {posts.data.posts.map((post) => (
         <li key={post.id}>
-          <Link
-            to={websitePath(post.websiteId, `posts/detail/${post.id}`)}
-            className="flex flex-col gap-0.5 rounded-sm px-2 py-1.5 text-xs hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          <button
+            type="button"
+            onClick={() => open({ contentType: POST_TYPE, contentId: post.id })}
+            className="flex w-full flex-col gap-0.5 rounded-sm px-2 py-1.5 text-left text-xs hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <span className="flex min-w-0 items-center gap-2">
               <span className="truncate font-medium">{post.title || t('Untitled')}</span>
@@ -56,7 +65,7 @@ export const CustomerPosts = ({ contentId }: TRecordSectionProps) => {
                 {dateTime(post.publishedAt ?? post.createdAt)}
               </span>
             </span>
-          </Link>
+          </button>
         </li>
       ))}
     </ul>

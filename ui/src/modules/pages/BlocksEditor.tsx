@@ -9,7 +9,7 @@ import {
 } from '@tabler/icons-react';
 import { Button, Input, Textarea } from 'erxes-ui';
 import { PageSection } from '~/components/ContentPage.tsx';
-import { FormRow, FormRowGroup } from '~/components/FormSheet.tsx';
+import { FormRow, FormRowGroup } from '~/components/FormRow.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import type { BlockDraft } from '~/lib/pages.ts';
 import { move } from '~/lib/tree.ts';

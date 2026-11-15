@@ -1,33 +1,59 @@
 import {
+  IconCalendar,
+  IconInfoCircle,
   IconLanguage,
   IconLetterCase,
   IconLock,
   IconPlus,
-  IconSettings,
+  IconUser,
   IconWorld,
   IconWorldWww,
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Badge, Button, type RecordTableColumnDef, RecordTableInlineCell } from 'erxes-ui';
-import { useNavigate } from 'react-router-dom';
-import { ContentPage } from '~/components/ContentPage.tsx';
-import { useSheetParam } from '~/components/FormSheet.tsx';
-import { head, NameCell } from '~/components/list/cells.tsx';
 import {
-  ListFilter,
-  matchesSearch,
-  useFiltered,
-  useSearchParam,
-} from '~/components/list/ListFilter.tsx';
+  Badge,
+  Button,
+  type RecordTableColumnDef,
+  RecordTableInlineCell,
+  useOpenRecord,
+} from 'erxes-ui';
+import { ContentPage } from '~/components/ContentPage.tsx';
+import { head, NameCell } from '~/components/list/cells.tsx';
+import { ListBar, type ListField, useListQuery } from '~/components/list/ListBar.tsx';
 import { RecordList } from '~/components/list/RecordList.tsx';
 import { moreColumn } from '~/components/list/RowMenu.tsx';
 import { useAccess } from '~/lib/access.tsx';
-import { languageName } from '~/lib/format.ts';
+import { LANGUAGE_NAMES, languageName } from '~/lib/format.ts';
 import { useT } from '~/i18n/i18n.ts';
+import { WEBSITE_TYPE } from '~/lib/records.ts';
 import type { WebsiteSummary } from '~/lib/types.ts';
 import { websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
-import { NewWebsiteSheet } from './NewWebsiteSheet.tsx';
+import { useWebsiteActions } from './WebsitePanel.tsx';
+
+const LANGUAGES = Object.entries(LANGUAGE_NAMES).map(([value, label]) => ({ value, label }));
+
+/** What the bar narrows websites by; the API applies each (`websites.list`). */
+const FIELDS: ListField[] = [
+  { path: 'subject.name', label: 'Name', type: 'text', icon: IconLetterCase },
+  { path: 'subject.domain', label: 'Domain', type: 'text', icon: IconWorldWww },
+  {
+    path: 'subject.language',
+    label: 'Default language',
+    type: 'select',
+    icon: IconLanguage,
+    options: LANGUAGES,
+  },
+  {
+    path: 'subject.languages',
+    label: 'Languages',
+    type: 'select',
+    icon: IconLanguage,
+    options: LANGUAGES,
+  },
+  { path: 'subject.createdBy', label: 'Created by', type: 'member', icon: IconUser },
+  { path: 'subject.createdAt', label: 'Created', type: 'date', icon: IconCalendar },
+];
 
 const WebsiteName = ({ website }: { website: WebsiteSummary }) => {
   const t = useT();
@@ -53,22 +79,22 @@ const WebsiteName = ({ website }: { website: WebsiteSummary }) => {
 
 const useWebsiteColumns = (): RecordTableColumnDef<WebsiteSummary>[] => {
   const t = useT();
-  const navigate = useNavigate();
-  const { can } = useAccess();
+  const { open } = useOpenRecord();
+  const actions = useWebsiteActions();
 
   return [
     moreColumn<WebsiteSummary>((website) => ({
       name: website.name,
-      actions:
-        website.canOpen && can('website.manage')
-          ? [
-              {
-                label: 'Settings',
-                icon: IconSettings,
-                onClick: () => void navigate(websitePath(website.id, 'settings')),
-              },
-            ]
-          : [],
+      actions: website.canOpen
+        ? [
+            {
+              label: 'Details',
+              icon: IconInfoCircle,
+              onClick: () => open({ contentType: WEBSITE_TYPE, contentId: website.id }),
+            },
+            ...actions(website),
+          ]
+        : [],
     })),
     {
       id: 'name',
@@ -101,25 +127,35 @@ const useWebsiteColumns = (): RecordTableColumnDef<WebsiteSummary>[] => {
   ];
 };
 
-/** `/content/cms`: every website in the organisation. */
+/** `/content/cms`: every website in the organisation, under core's list bar. */
 export const WebsitesPage = () => {
   const t = useT();
   const { can } = useAccess();
-  const search = useSearchParam();
-  const create = useSheetParam('website');
-  const { data = [], isPending, error } = useQuery(orpc.websites.list.queryOptions());
-  const websites = data.filter((website) => matchesSearch(search, website.name, website.domain));
+  const { openNew } = useOpenRecord();
+  const { filter, search, filtered } = useListQuery();
+  const {
+    data = [],
+    isPending,
+    error,
+  } = useQuery(orpc.websites.list.queryOptions({ input: { search, filter } }));
   const columns = useWebsiteColumns();
-  const filtered = useFiltered();
+  const add = () => openNew(WEBSITE_TYPE);
 
   return (
     <ContentPage
       icon={IconWorld}
       crumbs={[{ label: 'Websites' }]}
-      filters={<ListFilter id="websites" fields={[]} total={websites.length} />}
+      filters={
+        <ListBar
+          id="websites"
+          allLabel="All websites"
+          fields={FIELDS}
+          total={isPending ? undefined : data.length}
+        />
+      }
       actions={
         can('website.manage') && (
-          <Button onClick={() => create.open()}>
+          <Button onClick={add}>
             <IconPlus />
             {t('New website')}
           </Button>
@@ -129,7 +165,7 @@ export const WebsitesPage = () => {
       <RecordList
         tableId="websites"
         columns={columns}
-        rows={websites}
+        rows={data}
         loading={isPending}
         error={error}
         filtered={filtered}
@@ -137,14 +173,9 @@ export const WebsitesPage = () => {
           icon: IconWorld,
           title: 'No websites yet',
           description: 'Create a website to write its posts and pages.',
-          action: can('website.manage') && {
-            label: 'New website',
-            icon: IconPlus,
-            onClick: () => create.open(),
-          },
+          action: can('website.manage') && { label: 'New website', icon: IconPlus, onClick: add },
         }}
       />
-      <NewWebsiteSheet open={create.isNew} onClose={create.close} />
     </ContentPage>
   );
 };

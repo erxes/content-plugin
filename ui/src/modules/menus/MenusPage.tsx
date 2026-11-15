@@ -1,41 +1,68 @@
-import { IconMenu2, IconPlus } from '@tabler/icons-react';
-import { useQuery } from '@tanstack/react-query';
-import { Button } from 'erxes-ui';
-import { useQueryState } from 'nuqs';
-import { ContentPage } from '~/components/ContentPage.tsx';
-import { useSheetParam } from '~/components/FormSheet.tsx';
 import {
-  ListFilter,
-  matchesSearch,
-  useFiltered,
-  useSearchParam,
-} from '~/components/list/ListFilter.tsx';
+  IconExternalLink,
+  IconLetterCase,
+  IconLink,
+  IconMenu2,
+  IconPlus,
+  IconWorld,
+} from '@tabler/icons-react';
+import { useQuery } from '@tanstack/react-query';
+import { Button, useOpenRecord } from 'erxes-ui';
+import { ContentPage } from '~/components/ContentPage.tsx';
+import { ListBar, type ListField, useListQuery } from '~/components/list/ListBar.tsx';
 import { RecordList } from '~/components/list/RecordList.tsx';
-import { TranslationsSheet } from '~/components/TranslationsSheet.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { groupMenus } from '~/lib/menus.ts';
+import { MENU_TYPE } from '~/lib/records.ts';
 import { useWebsite, websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
 import { useMenuColumns } from './menuColumns.tsx';
-import { MenuSheet } from './MenuSheet.tsx';
+import { LINK_TYPES } from './useLinkTargets.ts';
 
-/** Every entry, and the rows under the filter bar: one menu, or all menu by menu, searched by label and address. */
+/** What the bar narrows entries by; the API applies each (`menus.list`). */
+const fieldsOf = (kinds: string[]): ListField[] => [
+  { path: 'subject.label', label: 'Label', type: 'text', icon: IconLetterCase },
+  {
+    path: 'subject.kind',
+    label: 'Menu',
+    type: 'select',
+    icon: IconMenu2,
+    options: kinds.map((kind) => ({ value: kind, label: kind })),
+  },
+  {
+    path: 'subject.linkType',
+    label: 'Links to',
+    type: 'select',
+    icon: IconLink,
+    options: LINK_TYPES,
+  },
+  { path: 'subject.url', label: 'Address', type: 'text', icon: IconWorld },
+  {
+    path: 'subject.openInNewTab',
+    label: 'Open in a new tab',
+    type: 'boolean',
+    icon: IconExternalLink,
+  },
+];
+
+/**
+ * Every entry (for moving among siblings and the menus' names), and the rows the bar leaves,
+ * menu by menu.
+ */
 const useMenus = (websiteId: string) => {
-  const search = useSearchParam();
-  const [kind] = useQueryState('kind');
-  const query = useQuery(orpc.menus.list.queryOptions({ input: { websiteId } }));
-  const items = query.data ?? [];
-  const shown = items.filter(
-    (item) => (!kind || item.kind === kind) && matchesSearch(search, item.label, item.url),
-  );
+  const { filter, search, filtered } = useListQuery();
+  const all = useQuery(orpc.menus.list.queryOptions({ input: { websiteId } }));
+  const shown = useQuery(orpc.menus.list.queryOptions({ input: { websiteId, search, filter } }));
+  const items = all.data ?? [];
 
   return {
-    ...query,
     items,
-    kind,
+    filtered,
+    loading: shown.isPending,
+    error: shown.error,
     kinds: groupMenus(items).map((group) => group.kind),
-    rows: groupMenus(shown).flatMap((group) => group.items),
+    rows: groupMenus(shown.data ?? []).flatMap((group) => group.items),
   };
 };
 
@@ -43,13 +70,11 @@ const useMenus = (websiteId: string) => {
 export const MenusPage = () => {
   const t = useT();
   const { can } = useAccess();
+  const { openNew } = useOpenRecord();
   const { websiteId, website } = useWebsite();
-  const edit = useSheetParam('menu');
-  const translate = useSheetParam('translate');
   const menus = useMenus(websiteId);
-  const editing = menus.items.find((item) => item.id === edit.openId);
-  const columns = useMenuColumns(menus.items, (website?.languages.length ?? 0) > 1);
-  const filtered = useFiltered(['kind']);
+  const columns = useMenuColumns(menus.items);
+  const add = () => openNew(MENU_TYPE, { websiteId });
 
   return (
     <ContentPage
@@ -59,22 +84,16 @@ export const MenusPage = () => {
         { label: 'Menus' },
       ]}
       filters={
-        <ListFilter
+        <ListBar
           id="menus"
-          fields={[
-            {
-              key: 'kind',
-              label: 'Menu',
-              icon: IconMenu2,
-              options: menus.kinds.map((kind) => ({ value: kind, label: kind })),
-            },
-          ]}
-          total={menus.rows.length}
+          allLabel="All menus"
+          fields={fieldsOf(menus.kinds)}
+          total={menus.loading ? undefined : menus.rows.length}
         />
       }
       actions={
         can('website.manage') && (
-          <Button onClick={() => edit.open()}>
+          <Button onClick={add}>
             <IconPlus />
             {t('New entry')}
           </Button>
@@ -85,34 +104,16 @@ export const MenusPage = () => {
         tableId="menus"
         columns={columns}
         rows={menus.rows}
-        loading={menus.isPending}
+        loading={menus.loading}
         error={menus.error}
         stickyColumns={['more', 'label']}
-        filtered={filtered}
+        filtered={menus.filtered}
         empty={{
           icon: IconMenu2,
           title: 'No menus yet',
           description: 'Menus are the links a website shows, such as its main or footer menu.',
-          action: can('website.manage') && {
-            label: 'New entry',
-            icon: IconPlus,
-            onClick: () => edit.open(),
-          },
+          action: can('website.manage') && { label: 'New entry', icon: IconPlus, onClick: add },
         }}
-      />
-      <MenuSheet
-        open={edit.isNew || Boolean(editing)}
-        websiteId={websiteId}
-        item={editing}
-        items={menus.items}
-        kind={menus.kind ?? 'main'}
-        onClose={edit.close}
-      />
-      <TranslationsSheet
-        objectType="menu"
-        objectId={translate.openId ?? undefined}
-        website={website}
-        onClose={translate.close}
       />
     </ContentPage>
   );

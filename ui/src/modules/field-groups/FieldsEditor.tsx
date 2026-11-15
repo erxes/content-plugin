@@ -11,7 +11,7 @@ import {
 } from '@tabler/icons-react';
 import { Button, Input, Switch, Textarea } from 'erxes-ui';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
-import { FormRow, FormRowGroup, FormSection } from '~/components/FormSheet.tsx';
+import { FormRow, FormRowGroup, FormSection } from '~/components/FormRow.tsx';
 import { type FieldDraft, FIELD_TYPES, hasOptions } from '~/lib/fieldGroups.ts';
 import { humanize } from '~/lib/format.ts';
 import { useT } from '~/i18n/i18n.ts';

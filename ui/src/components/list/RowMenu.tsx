@@ -62,8 +62,11 @@ export const moreColumn = <T extends { id: string }>(
   cell: ({ row }: { row: { original: T } }) => <RowMenu {...menu(row.original)} />,
 });
 
-/** A page header's less frequent actions behind one "More" button, beside its primary action. */
-export const MoreMenu = ({ actions }: { actions: RowAction[] }) => {
+/**
+ * Less frequent actions behind one "More" button: beside a page header's primary action, or
+ * `ghost` in a record's header in core's side panel.
+ */
+export const MoreMenu = ({ actions, ghost = false }: { actions: RowAction[]; ghost?: boolean }) => {
   const t = useT();
 
   if (!actions.length) return null;
@@ -71,7 +74,7 @@ export const MoreMenu = ({ actions }: { actions: RowAction[] }) => {
   return (
     <DropdownMenu>
       <DropdownMenu.Trigger
-        render={<Button variant="outline" size="icon" aria-label={t('More')} />}
+        render={<Button variant={ghost ? 'ghost' : 'outline'} size="icon" aria-label={t('More')} />}
       >
         <IconDots />
       </DropdownMenu.Trigger>

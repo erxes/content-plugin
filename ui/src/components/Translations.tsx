@@ -8,7 +8,8 @@ import { languageName } from '~/lib/format.ts';
 import { useT } from '~/i18n/i18n.ts';
 import type { Website } from '~/lib/types.ts';
 import { client, orpc } from '~/orpc.ts';
-import { FormRow, FormSection, SheetForm, SideSheet } from './FormSheet.tsx';
+import { FormRow, FormSection } from './FormRow.tsx';
+import { Loaded, Muted, RecordForm } from './Panel.tsx';
 
 type ObjectType = 'category' | 'tag' | 'page' | 'menu';
 
@@ -26,7 +27,7 @@ interface Text {
 }
 
 /** The saved translations, edits on top, and saving them all: cleared ones are deleted. */
-const useTranslations = (objectType: ObjectType, objectId: string, onDone: () => void) => {
+const useTranslations = (objectType: ObjectType, objectId: string) => {
   const queryClient = useQueryClient();
   const target = { objectType, objectId };
   const existing = useQuery(orpc.translations.list.queryOptions({ input: target }));
@@ -47,8 +48,8 @@ const useTranslations = (objectType: ObjectType, objectId: string, onDone: () =>
       ),
     onError: useErrorToast(),
     onSuccess: async () => {
+      setEdits({});
       await queryClient.invalidateQueries();
-      onDone();
     },
   });
 
@@ -60,6 +61,7 @@ const useTranslations = (objectType: ObjectType, objectId: string, onDone: () =>
         content: rowOf(language)?.content ?? '',
       },
     set: (language: string, text: Text) => setEdits({ ...edits, [language]: text }),
+    reset: () => setEdits({}),
     save,
   };
 };
@@ -102,67 +104,65 @@ const LanguageFields = ({
 };
 
 /**
- * The object's text in each of the website's other languages the member
- * writes in, in the side panel. Open while `objectId` is set.
+ * The record's text in each of its website's other languages the member writes in: a tab of
+ * its panel in core's side panel, or a section of the page editor. Save writes them all; a
+ * cleared language is deleted.
  */
-export const TranslationsSheet = ({
+export const Translations = ({
   objectType,
   objectId,
-  website,
-  onClose,
+  websiteId,
 }: {
   objectType: ObjectType;
-  objectId: string | undefined;
-  website: Website | undefined;
-  onClose: () => void;
-}) => (
-  <SideSheet open={Boolean(objectId && website)} title="Translations" onClose={onClose}>
-    {objectId && website && (
-      <TranslationsForm
-        objectType={objectType}
-        objectId={objectId}
-        website={website}
-        onClose={onClose}
-      />
-    )}
-  </SideSheet>
-);
+  objectId: string;
+  websiteId: string;
+}) => {
+  const website = useQuery(orpc.websites.get.queryOptions({ input: { id: websiteId } }));
+
+  return (
+    <Loaded query={website}>
+      {(loaded) => (
+        <TranslationsForm objectType={objectType} objectId={objectId} website={loaded} />
+      )}
+    </Loaded>
+  );
+};
 
 const TranslationsForm = ({
   objectType,
   objectId,
   website,
-  onClose,
 }: {
   objectType: ObjectType;
   objectId: string;
   website: Website;
-  onClose: () => void;
 }) => {
-  const t = useT();
-  const { writesIn } = useAccess();
-  const translations = useTranslations(objectType, objectId, onClose);
+  const { writesIn, can } = useAccess();
+  const translations = useTranslations(objectType, objectId);
   const languages = website.languages.filter((code) => code !== website.language && writesIn(code));
 
+  if (translations.loading) return <Spinner area="lg" />;
+
+  if (!languages.length) return <Muted inset text="No other language to write in." />;
+
   return (
-    <SheetForm
-      busy={translations.save.isPending}
-      onSubmit={() => translations.save.mutate()}
-      onCancel={onClose}
-    >
-      {translations.loading && <Spinner />}
-      {!languages.length && (
-        <p className="text-xs text-muted-foreground">{t('No other language to write in.')}</p>
-      )}
-      {languages.map((language) => (
-        <LanguageFields
-          key={language}
-          language={language}
-          labels={LABELS[objectType]}
-          text={translations.textOf(language)}
-          onChange={(text) => translations.set(language, text)}
-        />
-      ))}
-    </SheetForm>
+    <div className="p-3">
+      <RecordForm
+        busy={translations.save.isPending}
+        readOnly={!can('website.manage')}
+        onSubmit={() => translations.save.mutate()}
+        onCancel={translations.reset}
+      >
+        {languages.map((language) => (
+          <LanguageFields
+            key={language}
+            language={language}
+            labels={LABELS[objectType]}
+            text={translations.textOf(language)}
+            onChange={(text) => translations.set(language, text)}
+          />
+        ))}
+      </RecordForm>
+    </div>
   );
 };

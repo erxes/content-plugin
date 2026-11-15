@@ -1,56 +1,67 @@
-import { IconCategory, IconCircleDashed, IconPlus } from '@tabler/icons-react';
+import {
+  IconCalendar,
+  IconCategory,
+  IconCircleDashed,
+  IconHierarchy,
+  IconLetterCase,
+  IconLink,
+  IconPlus,
+} from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Button } from 'erxes-ui';
-import { parseAsStringLiteral, useQueryState } from 'nuqs';
+import { Button, useOpenRecord } from 'erxes-ui';
 import { ContentPage } from '~/components/ContentPage.tsx';
-import { useSheetParam } from '~/components/FormSheet.tsx';
-import { ListFilter, useFiltered, useSearchParam } from '~/components/list/ListFilter.tsx';
+import { ListBar, type ListField, useListQuery } from '~/components/list/ListBar.tsx';
 import { RecordList } from '~/components/list/RecordList.tsx';
-import { TranslationsSheet } from '~/components/TranslationsSheet.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { humanize } from '~/lib/format.ts';
 import { useT } from '~/i18n/i18n.ts';
+import { CATEGORY_TYPE } from '~/lib/records.ts';
 import { useTerms } from '~/lib/terms.ts';
 import { flattenTree } from '~/lib/tree.ts';
 import { useWebsite, websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
 import { useCategoryColumns } from './categoryColumns.tsx';
-import { CategorySheet } from './CategorySheet.tsx';
 
-const STATUSES = ['active', 'inactive'] as const;
+const STATUSES = ['active', 'inactive'];
 
-const STATUS_FIELD = {
-  key: 'status',
-  label: 'Status',
-  icon: IconCircleDashed,
-  options: STATUSES.map((value) => ({ value, label: humanize(value) })),
+/** What the bar narrows categories by; the API applies each (`categories.list`). */
+const useFields = (websiteId: string): ListField[] => {
+  const { categories } = useTerms(websiteId);
+
+  return [
+    { path: 'subject.name', label: 'Name', type: 'text', icon: IconLetterCase },
+    { path: 'subject.slug', label: 'Slug', type: 'text', icon: IconLink },
+    {
+      path: 'subject.status',
+      label: 'Status',
+      type: 'select',
+      icon: IconCircleDashed,
+      options: STATUSES.map((value) => ({ value, label: humanize(value) })),
+    },
+    {
+      path: 'subject.parentId',
+      label: 'Parent',
+      type: 'select',
+      icon: IconHierarchy,
+      options: categories.map((item) => ({ value: item.id, label: item.name })),
+    },
+    { path: 'subject.createdAt', label: 'Created', type: 'date', icon: IconCalendar },
+  ];
 };
 
-/** The categories under the filter bar, in tree order. */
-const useCategories = (websiteId: string) => {
-  const search = useSearchParam();
-  const [status] = useQueryState('status', parseAsStringLiteral(STATUSES));
-  const query = useQuery(
-    orpc.categories.list.queryOptions({
-      input: { websiteId, perPage: 1000, search, status: status ?? undefined },
-    }),
-  );
-
-  return { ...query, rows: flattenTree(query.data?.categories ?? []) };
-};
-
-/** `cms/:websiteId/categories`: the website's categories as a tree; each opens in the side panel. */
+/** `cms/:websiteId/categories`: the website's categories as a tree; each opens in core's side panel. */
 export const CategoriesPage = () => {
   const t = useT();
   const { can } = useAccess();
+  const { openNew } = useOpenRecord();
   const { websiteId, website } = useWebsite();
-  const edit = useSheetParam('category');
-  const translate = useSheetParam('translate');
-  const list = useCategories(websiteId);
-  const { categories } = useTerms(websiteId);
-  const editing = categories.find((category) => category.id === edit.openId);
-  const columns = useCategoryColumns((website?.languages.length ?? 0) > 1);
-  const filtered = useFiltered(['status']);
+  const { filter, search, filtered } = useListQuery();
+  const list = useQuery(
+    orpc.categories.list.queryOptions({ input: { websiteId, perPage: 1000, search, filter } }),
+  );
+  const rows = flattenTree(list.data?.categories ?? []);
+  const columns = useCategoryColumns();
+  const add = () => openNew(CATEGORY_TYPE, { websiteId });
 
   return (
     <ContentPage
@@ -59,10 +70,17 @@ export const CategoriesPage = () => {
         { label: website?.name ?? 'Website', to: websitePath(websiteId, 'posts') },
         { label: 'Categories' },
       ]}
-      filters={<ListFilter id="categories" fields={[STATUS_FIELD]} total={list.rows.length} />}
+      filters={
+        <ListBar
+          id="categories"
+          allLabel="All categories"
+          fields={useFields(websiteId)}
+          total={list.isPending ? undefined : list.data?.totalCount}
+        />
+      }
       actions={
         can('website.manage') && (
-          <Button onClick={() => edit.open()}>
+          <Button onClick={add}>
             <IconPlus />
             {t('New category')}
           </Button>
@@ -72,7 +90,7 @@ export const CategoriesPage = () => {
       <RecordList
         tableId="categories"
         columns={columns}
-        rows={list.rows}
+        rows={rows}
         loading={list.isPending}
         error={list.error}
         stickyColumns={['more', 'name']}
@@ -81,25 +99,8 @@ export const CategoriesPage = () => {
           icon: IconCategory,
           title: 'No categories yet',
           description: 'Categories sort posts into sections, nested as deep as needed.',
-          action: can('website.manage') && {
-            label: 'New category',
-            icon: IconPlus,
-            onClick: () => edit.open(),
-          },
+          action: can('website.manage') && { label: 'New category', icon: IconPlus, onClick: add },
         }}
-      />
-      <CategorySheet
-        websiteId={websiteId}
-        open={edit.isNew || Boolean(editing)}
-        category={editing}
-        categories={categories}
-        onClose={edit.close}
-      />
-      <TranslationsSheet
-        objectType="category"
-        objectId={translate.openId ?? undefined}
-        website={website}
-        onClose={translate.close}
       />
     </ContentPage>
   );

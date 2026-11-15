@@ -1,7 +1,7 @@
 import { IconAlignLeft, IconLetterCase, IconLink } from '@tabler/icons-react';
 import { Input, Textarea } from 'erxes-ui';
 import { PageSection } from '~/components/ContentPage.tsx';
-import { FormRow } from '~/components/FormSheet.tsx';
+import { FormRow } from '~/components/FormRow.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import type { DraftProblems } from '~/lib/posts.ts';
 import type { PostForm } from './usePostForm.ts';

@@ -1,7 +1,7 @@
 import { IconCategory, IconLayoutList, IconTags } from '@tabler/icons-react';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
 import { PageSection } from '~/components/ContentPage.tsx';
-import { FormRow } from '~/components/FormSheet.tsx';
+import { FormRow } from '~/components/FormRow.tsx';
 import { MultiPick } from '~/components/MultiPick.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { useTerms } from '~/lib/terms.ts';
