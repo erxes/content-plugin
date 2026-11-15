@@ -15,11 +15,13 @@ import {
   FIELD_GROUP_TYPE,
   MENU_TYPE,
   POST_KIND_TYPE,
+  POST_TIMELINE,
   POST_TYPE,
   postContacts,
   postPath,
   recordPath,
   TAG_TYPE,
+  WEBSITE_TIMELINE,
   WEBSITE_TYPE,
 } from './lib/records.ts';
 import { PLUGIN } from './orpc.ts';
@@ -49,6 +51,7 @@ const translationsTab = (component: ComponentType<Slot>) => [
  * What web reads from `./config`: the app tab, the page module under `/content/*`, the records
  * core's side panel opens (core draws the panel, these slots fill it), and the Posts tab on
  * customers. Posts and pages are written in their own editors; a post's panel summarises it.
+ * Posts and websites show core's Activity tab; the post and page editors show the same timeline.
  */
 export const CONFIG: IUIConfig = {
   name: PLUGIN,
@@ -65,6 +68,7 @@ export const CONFIG: IUIConfig = {
       Actions: later<Slot, 'PostActions'>(postPanel, 'PostActions'),
       Detail: later<Slot, 'PostDetail'>(postPanel, 'PostDetail'),
       contacts: postContacts,
+      activity: POST_TIMELINE,
     },
     {
       contentType: TAG_TYPE,
@@ -130,6 +134,7 @@ export const CONFIG: IUIConfig = {
       Actions: later<Slot, 'WebsiteActions'>(websitePanel, 'WebsiteActions'),
       Detail: later<Slot, 'WebsiteDetail'>(websitePanel, 'WebsiteDetail'),
       New: later<Draft, 'WebsiteNew'>(websitePanel, 'WebsiteNew'),
+      activity: WEBSITE_TIMELINE,
     },
   ],
   relationTabs: [

@@ -310,5 +310,7 @@
   "Give the page a name": "Хуудсанд нэр өгнө үү",
   "Sections the website shows in this order; it decides how each type looks.": "Вэбсайт энэ дарааллаар харуулах хэсгүүд; төрөл бүр хэрхэн харагдахыг вэбсайт шийднэ.",
   "Its name, address and place among the website's pages.": "Нэр, хаяг, вэбсайтын хуудсуудын дундах байршил.",
-  "The page's name and description in the website's other languages.": "Хуудасны нэр, тайлбар вэбсайтын бусад хэлээр."
+  "The page's name and description in the website's other languages.": "Хуудасны нэр, тайлбар вэбсайтын бусад хэлээр.",
+  "Activity": "Үйл ажиллагаа",
+  "What happened to it, and notes on it.": "Юу болсон, түүн дээрх тэмдэглэлүүд."
 }

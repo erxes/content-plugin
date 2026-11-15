@@ -1,5 +1,6 @@
 import { IconFileText } from '@tabler/icons-react';
 import { Spinner } from 'erxes-ui';
+import { ActivityCard } from '~/components/ActivityCard.tsx';
 import { ChoiceField, TextareaField, TextField } from '~/components/FormFields.tsx';
 import { FormCard, FormGrid, FormPage, PageForm } from '~/components/FormPage.tsx';
 import { EmptyState } from '~/components/States.tsx';
@@ -7,6 +8,7 @@ import { Translations } from '~/components/Translations.tsx';
 import { useSaveForm } from '~/lib/useSaveForm.ts';
 import { useT } from '~/i18n/i18n.ts';
 import { PageDraftSchema } from '~/lib/pages.ts';
+import { PAGE_TIMELINE } from '~/lib/records.ts';
 import { websitePath } from '~/lib/website.ts';
 import { BlocksEditor } from './BlocksEditor.tsx';
 import { type PageForm as Loaded, usePageForm } from './usePageForm.ts';
@@ -77,6 +79,7 @@ export const PageFormPage = () => {
           />
         </FormCard>
       )}
+      {ready && form.page && <ActivityCard type={PAGE_TIMELINE} id={form.page.id} />}
     </FormPage>
   );
 };

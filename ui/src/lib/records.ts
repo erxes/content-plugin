@@ -13,6 +13,14 @@ export const POST_KIND_TYPE = `${PLUGIN}:post-type`;
 export const FIELD_GROUP_TYPE = `${PLUGIN}:field-group`;
 export const WEBSITE_TYPE = `${PLUGIN}:website`;
 
+/**
+ * The records' timelines in core: the manifest's `timelines` types, for the Activity tab
+ * (`activity`) and the editors' `ActivityCard`.
+ */
+export const POST_TIMELINE = `${PLUGIN}.post`;
+export const PAGE_TIMELINE = `${PLUGIN}.page`;
+export const WEBSITE_TIMELINE = `${PLUGIN}.website`;
+
 /** The part of `/content/record/<kind>/<id>` that names each type. */
 export const RECORD_KINDS = {
   tag: TAG_TYPE,

@@ -1,6 +1,7 @@
 import { IconNews, IconTrash } from '@tabler/icons-react';
 import { Button, Spinner } from 'erxes-ui';
 import { useNavigate } from 'react-router-dom';
+import { ActivityCard } from '~/components/ActivityCard.tsx';
 import { FormCard, FormColumns, FormPage, PageForm } from '~/components/FormPage.tsx';
 import { LanguageSelect } from '~/components/LanguageSelect.tsx';
 import { EmptyState } from '~/components/States.tsx';
@@ -8,6 +9,7 @@ import { useAccess } from '~/lib/access.tsx';
 import { useSaveForm } from '~/lib/useSaveForm.ts';
 import { useT } from '~/i18n/i18n.ts';
 import { type Post, PostDraftSchema } from '~/lib/posts.ts';
+import { POST_TIMELINE } from '~/lib/records.ts';
 import { websitePath } from '~/lib/website.ts';
 import { PostPublishPanel } from './PostPublishPanel.tsx';
 import { PostSeoPanel } from './PostSeoPanel.tsx';
@@ -91,6 +93,7 @@ const PostEditor = ({ form, crumbs }: { form: PostForm; crumbs: Crumbs }) => {
           <PostTextFields isDefault={form.isDefault} />
         </FormColumns>
       </PageForm>
+      {form.post && <ActivityCard type={POST_TIMELINE} id={form.post.id} />}
       {form.post && can('post.delete') && <DeletePostCard post={form.post} />}
     </FormPage>
   );

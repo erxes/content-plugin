@@ -74,6 +74,17 @@ fields, as `TAG_FIELDS` in `api/src/modules/tags/tags.ts` does).
   (the draft). `contacts`, given an id, gives the record's customers and companies as
   query options, so other plugins' relation tabs show on it; `activity` names
   a manifest `timelines` type for core's Activity tab.
+- Every record type has an Activity tab, as customers do: declare the type in
+  the manifest's `timelines`, set `activity`, and publish what happens to the
+  record (created, changed fields, moved, assigned) as events with
+  `core_publish_event()` in the change's transaction: a `summary`, a flat
+  payload, `entityType` (that `timelines` type) and `entityId` (the record's
+  id). Core puts each on the record's Activity tab, styled by the manifest's
+  `activityTypes`; `activities.create` is only for entries that are not
+  events. Notes come from core's tab itself. The panel opens on Detail; the record's own page opens on Activity, with
+  Detail beside it. Here: `api/src/modules/posts/activity.ts`; a record that
+  expands to its own editor (a post, a page) shows the same timeline in
+  `ActivityCard` (erxes-ui's `RecordTimeline`).
 - Each slot gets `contentType` and `contentId` and reads the record itself; the
   slots share one query (`ui/src/modules/tags/TagPanel.tsx`). The Detail
   tab is `PanelSection`s of `PanelField` rows. Never an erxes-ui `Sheet`, a
