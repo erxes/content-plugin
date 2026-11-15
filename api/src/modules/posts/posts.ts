@@ -27,6 +27,8 @@ import {
   translationsOf,
   upsertTranslation,
 } from '../translations/fields.ts';
+import { publishPostChanged, publishPostCreated } from './activity.ts';
+import { watchTranslations } from '../activity.ts';
 import { findPosts, Post, PostFilter, postColumns, settleSchedule, typeIdOf } from './query.ts';
 import { createPost, PostFields, updatePost } from './service.ts';
 
@@ -167,6 +169,8 @@ const create = writes(PERMISSIONS.view)
         await typeIdOf(tx, websiteId, fields.type ?? 'post'),
       );
 
+      await publishPostCreated(tx, member, post);
+
       if (language !== website.language) {
         await upsertTranslation(
           tx,
@@ -197,7 +201,12 @@ const update = writes(PERMISSIONS.view)
 
     for (const other of languagesOf(fields)) requireLanguage(member, other);
 
-    return updatePost(tx, website, post, fields, language);
+    const translations = await watchTranslations(tx, 'post', id);
+    const updated = await updatePost(tx, website, post, fields, language);
+
+    await publishPostChanged(tx, member, post, updated, await translations.changed());
+
+    return updated;
   });
 
 export const postProcedures = { list, get, create, update };

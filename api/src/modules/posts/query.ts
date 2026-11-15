@@ -21,6 +21,7 @@ import { postTypes, posts } from '#/db/schema/posts.ts';
 import { translations } from '#/db/schema/translations.ts';
 import { escapeLike, Id, Ids, Language, Paging } from '../inputs.ts';
 import { columnsOf } from '../outputs.ts';
+import { publishStatuses } from './activity.ts';
 
 const columns = columnsOf(posts);
 
@@ -66,8 +67,7 @@ export type PostFilter = z.infer<typeof PostFilter>;
  */
 export const settleSchedule = async (tx: Tx, websiteId: string) => {
   const now = new Date();
-
-  await tx
+  const published = await tx
     .update(posts)
     .set({
       status: 'published',
@@ -79,8 +79,9 @@ export const settleSchedule = async (tx: Tx, websiteId: string) => {
         eq(posts.status, 'scheduled'),
         lte(posts.scheduledAt, now),
       ),
-    );
-  await tx
+    )
+    .returning(columns);
+  const archived = await tx
     .update(posts)
     .set({ status: 'archived' })
     .where(
@@ -90,7 +91,14 @@ export const settleSchedule = async (tx: Tx, websiteId: string) => {
         isNotNull(posts.archiveAt),
         lte(posts.archiveAt, now),
       ),
-    );
+    )
+    .returning(columns);
+
+  // The schedule moved them: no member did.
+  await publishStatuses(tx, null, [
+    ...published.map((post) => ({ before: 'scheduled' as const, post })),
+    ...archived.map((post) => ({ before: 'published' as const, post })),
+  ]);
 };
 
 /** The value stored in `posts.type` for a type code: `post`, or the website's post type id. */

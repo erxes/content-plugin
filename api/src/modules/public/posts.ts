@@ -15,6 +15,7 @@ import {
   settleSchedule,
   typeIdOf,
 } from '../posts/query.ts';
+import { publishPostCreated } from '../posts/activity.ts';
 import { createPost, PostFields } from '../posts/service.ts';
 import { countView, mostViewed, MostViewedInput, react } from '../posts/views.ts';
 import { inLanguage, inLanguageOne } from '../translations/fields.ts';
@@ -189,6 +190,9 @@ const create = siteWrites
       customer ? { kind: 'customer', id: customer.customerId } : { kind: 'website', id: null },
       await typeIdOf(tx, website.id, input.type ?? 'post'),
     );
+
+    await publishPostCreated(tx, null, post);
+
     const [presented] = await presentPosts(tx, website.id, [post]);
 
     if (!presented) throw new ORPCError('INTERNAL_SERVER_ERROR');

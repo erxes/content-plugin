@@ -12,6 +12,12 @@ import { openWebsite, requireAny, requireAuthorAccess, requireLanguage } from '.
 import { Id } from '../inputs.ts';
 import { Removed } from '../outputs.ts';
 import { removeTranslations } from '../translations/fields.ts';
+import {
+  publishPostChanged,
+  publishPostCreated,
+  publishPostsDeleted,
+  publishStatuses,
+} from './activity.ts';
 import { openPost, requireStatusChange } from './posts.ts';
 import { Post, postColumns } from './query.ts';
 import { createPost } from './service.ts';
@@ -31,16 +37,18 @@ const openAll = async (tx: Tx, member: PluginMember, input: string[]) => {
 
   for (const post of found) requireAuthorAccess(member, post);
 
-  return { ids: found.map((post) => post.id), websites };
+  return { found, ids: found.map((post) => post.id), websites };
 };
 
 const remove = writes(PERMISSIONS.delete)
   .input(z.object({ id: Id }))
   .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {
-    await openPost(tx, member, input.id);
+    const { post } = await openPost(tx, member, input.id);
+
     await removeTranslations(tx, 'post', [input.id]);
     await tx.delete(posts).where(eq(posts.id, input.id));
+    await publishPostsDeleted(tx, member, [post]);
 
     return { id: input.id };
   });
@@ -50,10 +58,11 @@ const removeMany = writes(PERMISSIONS.delete)
   .input(z.object({ ids: z.array(Id).min(1).max(500) }))
   .output(z.object({ deletedCount: z.number() }))
   .handler(async ({ input, context: { tx, member } }) => {
-    const { ids } = await openAll(tx, member, input.ids);
+    const { found, ids } = await openAll(tx, member, input.ids);
 
     await removeTranslations(tx, 'post', ids);
     await tx.delete(posts).where(inArray(posts.id, ids));
+    await publishPostsDeleted(tx, member, found);
 
     return { deletedCount: ids.length };
   });
@@ -65,11 +74,11 @@ const setStatus = writes(PERMISSIONS.view)
   .handler(async ({ input, context: { tx, member } }) => {
     requireStatusChange(member, input.status);
 
-    const { ids, websites } = await openAll(tx, member, input.ids);
+    const { found, ids, websites } = await openAll(tx, member, input.ids);
 
     for (const website of websites) requireLanguage(member, website.language);
 
-    await tx
+    const moved = await tx
       .update(posts)
       .set({
         status: input.status,
@@ -77,7 +86,15 @@ const setStatus = writes(PERMISSIONS.view)
           ? { publishedAt: sql`coalesce(${posts.publishedAt}, now())` }
           : {}),
       })
-      .where(inArray(posts.id, ids));
+      .where(inArray(posts.id, ids))
+      .returning(postColumns);
+    const before = new Map(found.map((post) => [post.id, post.status]));
+
+    await publishStatuses(
+      tx,
+      member,
+      moved.map((post) => ({ before: before.get(post.id) ?? post.status, post })),
+    );
 
     return { ids };
   });
@@ -98,6 +115,8 @@ const toggleFeatured = writes(PERMISSIONS.view)
       .returning(postColumns);
 
     if (!updated) throw new ORPCError('NOT_FOUND', { message: 'No such post' });
+
+    await publishPostChanged(tx, member, post, updated);
 
     return updated;
   });
@@ -150,6 +169,7 @@ const duplicate = writes(PERMISSIONS.view)
         case when title = '' then '' else title || ' (Copy)' end, content, excerpt, custom_fields_data
       from ${translations}
       where ${and(eq(translations.objectType, 'post'), eq(translations.objectId, post.id))}`);
+    await publishPostCreated(tx, member, copy, post);
 
     return copy;
   });

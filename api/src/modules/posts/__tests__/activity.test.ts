@@ -1,0 +1,125 @@
+import { call } from '@orpc/server';
+import { describe, expect, it } from 'vite-plus/test';
+import { publicPosts } from '#/modules/public/posts.ts';
+import { websiteWithEvents as setup } from '#/test/clients.ts';
+
+describe("a post's timeline", () => {
+  it('publishes what happens to a post, on the post, by the member', async () => {
+    const { admin, site, since } = await setup();
+    const post = await admin.posts.create({ websiteId: site.id, title: 'Hello', status: 'draft' });
+
+    await admin.posts.update({ id: post.id, title: 'Hello world', seoTitle: 'Hi' });
+    // The same text again changes nothing.
+    await admin.posts.update({ id: post.id, title: 'Hello world' });
+    await admin.posts.update({ id: post.id, status: 'published' });
+    await admin.posts.update({ id: post.id, language: 'mn', title: 'Сайн уу' });
+    await admin.posts.update({ id: post.id, language: 'mn', title: 'Сайн уу' });
+    await admin.posts.toggleFeatured({ id: post.id });
+    await admin.posts.setStatus({ ids: [post.id], status: 'archived' });
+    await admin.posts.setStatus({ ids: [post.id], status: 'draft' });
+
+    const copy = await admin.posts.duplicate({ id: post.id });
+
+    await admin.posts.remove({ id: post.id });
+
+    const events = await since();
+
+    expect(events.map((event) => [event.type, event.summary])).toEqual([
+      ['content.post.created', 'Created post "Hello"'],
+      ['content.post.changed', 'Renamed "Hello" to "Hello world"'],
+      ['content.post.changed', 'Changed the SEO title of "Hello world"'],
+      ['content.post.published', 'Published "Hello world"'],
+      ['content.post.translated', 'Translated "Hello world" into mn'],
+      ['content.post.changed', 'Featured "Hello world"'],
+      ['content.post.archived', 'Archived "Hello world"'],
+      ['content.post.unpublished', 'Moved "Hello world" back to draft'],
+      ['content.post.copied', 'Copied from "Hello world"'],
+      ['content.post.deleted', 'Deleted post "Hello world"'],
+    ]);
+    expect(
+      events.every(
+        (event) =>
+          event.entityType === 'content.post' &&
+          event.entityId === (event.type === 'content.post.copied' ? copy.id : post.id) &&
+          event.actorUserId === 'ann' &&
+          event.subjectId === null,
+      ),
+    ).toBe(true);
+    expect(events[1]).toMatchObject({
+      link: `/content/post/${post.id}`,
+      payload: {
+        postId: post.id,
+        title: 'Hello world',
+        field: 'title',
+        before: 'Hello',
+        after: 'Hello world',
+      },
+    });
+    expect(events[3]?.payload).toMatchObject({ status: 'published', before: 'draft' });
+  });
+
+  it("puts a customer's post on the customer's timeline too", async () => {
+    const { orgId, admin, site, since } = await setup();
+    const post = await call(
+      publicPosts.create,
+      { title: 'My story' },
+      {
+        context: {
+          site: {
+            orgId,
+            websiteId: site.id,
+            access: 'write',
+            customer: { orgId, customerId: 'cus-1', clientId: 'content' },
+          },
+        },
+      },
+    );
+
+    await admin.posts.setStatus({ ids: [post.id], status: 'published' });
+    await admin.posts.update({ id: post.id, seoTitle: 'Story' });
+    await admin.posts.remove({ id: post.id });
+
+    const events = await since();
+
+    expect(events.map((event) => [event.type, event.actorUserId, event.subjectId])).toEqual([
+      ['content.post.created', null, 'cus-1'],
+      ['content.post.published', 'ann', 'cus-1'],
+      // An edit stays on the post.
+      ['content.post.changed', 'ann', null],
+      ['content.post.deleted', 'ann', 'cus-1'],
+    ]);
+    expect(events.every((event) => event.entityId === post.id)).toBe(true);
+    expect(events[0]).toMatchObject({
+      subjectType: 'customer',
+      payload: { authorKind: 'customer' },
+    });
+  });
+
+  it('publishes a scheduled post going live once, by nobody', async () => {
+    const { admin, site, since } = await setup();
+    const post = await admin.posts.create({
+      websiteId: site.id,
+      title: 'Later',
+      status: 'scheduled',
+      scheduledAt: new Date(Date.now() - 60_000),
+    });
+
+    await admin.posts.get({ id: post.id });
+    await admin.posts.get({ id: post.id });
+
+    expect((await since()).map((event) => [event.type, event.actorUserId])).toEqual([
+      ['content.post.created', 'ann'],
+      ['content.post.published', null],
+    ]);
+  });
+
+  it("keeps one organisation's post events from another", async () => {
+    const { admin, site, since } = await setup();
+    const other = await setup();
+
+    await admin.posts.create({ websiteId: site.id, title: 'Private' });
+
+    expect(await since()).toHaveLength(1);
+    expect(await other.since()).toEqual([]);
+  });
+});
