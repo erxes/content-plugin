@@ -3,6 +3,7 @@ import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import type { Tx } from '#/db/client.ts';
 import { TRANSLATABLE, type Translatable } from '#/db/enums.ts';
 import { menuItems, pages } from '#/db/schema/pages.ts';
+import { kbArticles, kbCategories, kbTopics } from '#/db/schema/kb.ts';
 import { categories, posts, tags } from '#/db/schema/posts.ts';
 import { translations } from '#/db/schema/translations.ts';
 import { FIELD_MAP, type TranslationField } from './fields.ts';
@@ -18,6 +19,9 @@ const SOURCES: Record<Translatable, Source> = {
   tag: { table: tags, columns: getTableColumns(tags) },
   page: { table: pages, columns: getTableColumns(pages) },
   menu: { table: menuItems, columns: getTableColumns(menuItems) },
+  kb_topic: { table: kbTopics, columns: getTableColumns(kbTopics) },
+  kb_category: { table: kbCategories, columns: getTableColumns(kbCategories) },
+  kb_article: { table: kbArticles, columns: getTableColumns(kbArticles) },
 };
 
 const TRANSLATION_COLUMNS: Record<TranslationField, PgColumn> = {

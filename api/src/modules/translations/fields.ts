@@ -29,6 +29,19 @@ export const FIELD_MAP: Record<Translatable, readonly (readonly [string, Transla
     ['customFieldsData', 'customFieldsData'],
   ],
   menu: [['label', 'title']],
+  kb_topic: [
+    ['title', 'title'],
+    ['description', 'content'],
+  ],
+  kb_category: [
+    ['title', 'title'],
+    ['description', 'content'],
+  ],
+  kb_article: [
+    ['title', 'title'],
+    ['content', 'content'],
+    ['summary', 'excerpt'],
+  ],
 };
 
 export const CustomFieldsData = z

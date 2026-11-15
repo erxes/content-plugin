@@ -1,6 +1,6 @@
 # Website API
 
-For a website that shows its posts, pages and menus from erxes. Lists show published posts only.
+For a website that shows its posts, pages, menus and help center from erxes. Lists show published posts and articles only.
 
 **Address:** `https://<plugin address>/public/v1`
 
@@ -36,3 +36,17 @@ Scheduled posts appear once their time comes, and posts with an archive time lea
 ## Customers
 
 A signed-in erxes customer's token goes in `Authorization: Bearer <token>` next to `x-api-key`. A post added with it is the customer's; one added without it belongs to the website. A token that is invalid or for another organisation answers 401.
+
+## Knowledge base
+
+A website's help center: topics hold a tree of categories, and categories hold articles.
+
+| Route                                                          | Purpose                                                                                         |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `GET /kb/topics`                                               | Topics in order                                                                                 |
+| `GET /kb/topics/{id or slug}`                                  | One topic with its `categories` (`parentId` builds the tree), each with its `articleCount`      |
+| `GET /kb/articles?topicId=&categoryId=&search=&page=&perPage=` | Published articles; `categoryId` includes the categories under it                               |
+| `GET /kb/articles/{id or slug}`                                | One article; each read counts a view                                                            |
+| `POST /kb/articles/{id}/reactions`                             | `{ "reaction": "like", "action": "add" \| "remove" }`, only the reactions the article turned on |
+
+A private article shows only with a signed-in customer's token (see Customers). Scheduled articles appear once their time comes.

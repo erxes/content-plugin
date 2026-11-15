@@ -32,6 +32,10 @@ export const PERMISSIONS = {
   manage: 'content.website.manage',
   /** Write in every language; otherwise only the languages below. */
   allLanguages: 'content.language.all',
+  /** See the knowledge base: topics, categories and articles. */
+  kbView: 'content.kb.view',
+  /** Write, publish and delete knowledge base topics, categories and articles. */
+  kbManage: 'content.kb.manage',
 } as const;
 
 /** One permission per language a member can be limited to, besides `content.language.all`. */
@@ -64,6 +68,8 @@ export const manifest = {
       group: 'Content',
     },
     { action: PERMISSIONS.allLanguages, label: 'Write in every language', group: 'Content' },
+    { action: PERMISSIONS.kbView, label: 'View the knowledge base', group: 'Content' },
+    { action: PERMISSIONS.kbManage, label: 'Manage the knowledge base', group: 'Content' },
     ...Object.entries(LANGUAGES).map(([code, name]) => ({
       action: languagePermission(code),
       label: `Write in ${name}`,

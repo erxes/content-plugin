@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
-import { TRANSLATABLE, type Translatable } from '#/db/enums.ts';
+import { KB_TRANSLATABLE, TRANSLATABLE, type Translatable } from '#/db/enums.ts';
 import { posts } from '#/db/schema/posts.ts';
 import { translations } from '#/db/schema/translations.ts';
 import { reads, writes } from '#/orpc.ts';
@@ -46,12 +46,16 @@ const openObject = async (
     requireAuthorAccess(member, { authorId: post?.authorId ?? null });
 
     if (change) requireAny(member, PERMISSIONS.edit, PERMISSIONS.approve);
+  } else if (isKb(objectType)) {
+    requireAny(member, change ? PERMISSIONS.kbManage : PERMISSIONS.kbView, PERMISSIONS.kbManage);
   } else if (change) {
     requireAny(member, PERMISSIONS.manage);
   }
 
   return website;
 };
+
+const isKb = (objectType: Translatable) => KB_TRANSLATABLE.some((kind) => kind === objectType);
 
 const Target = z.object({ objectType: z.enum(TRANSLATABLE), objectId: Id });
 
