@@ -11,6 +11,7 @@ import { Attachment, escapeLike, Id, Language, Name } from '../inputs.ts';
 import { type FilterFields, filterSql, ListFilterParam } from '../list-filter.ts';
 import { columnsOf, Removed } from '../outputs.ts';
 import { rehomeContent } from '../translations/rehome.ts';
+import { publishWebsiteChanged, publishWebsiteCreated } from './activity.ts';
 
 const columns = columnsOf(websites);
 
@@ -114,6 +115,8 @@ const create = writes(PERMISSIONS.manage)
 
     if (!website) throw new ORPCError('INTERNAL_SERVER_ERROR');
 
+    await publishWebsiteCreated(tx, member, website);
+
     return website;
   });
 
@@ -139,6 +142,8 @@ const update = writes(PERMISSIONS.manage)
       .returning(columns);
 
     if (!website) throw new ORPCError('NOT_FOUND', { message: 'No such website' });
+
+    await publishWebsiteChanged(tx, member, current, website);
 
     return website;
   });

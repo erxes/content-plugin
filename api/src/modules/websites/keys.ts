@@ -9,6 +9,7 @@ import type { Tx } from '#/db/client.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite } from '../access.ts';
 import { Id } from '../inputs.ts';
+import { publishKeyCreated, publishKeyDeleted } from './activity.ts';
 
 /** Only a hash is kept, so a database leak gives no working key. */
 export const hashKey = (key: string) => createHash('sha256').update(key).digest('hex');
@@ -47,12 +48,14 @@ const replace = writes(PERMISSIONS.manage)
   .input(z.object({ websiteId: Id, access: z.enum(KEY_ACCESS).default('read') }))
   .output(Key.pick({ preview: true, access: true }).extend({ key: z.string() }))
   .handler(async ({ input, context: { tx, member } }) => {
-    await openWebsite(tx, member, input.websiteId, { lock: true });
+    const website = await openWebsite(tx, member, input.websiteId, { lock: true });
 
     const key = `ck_${member.orgId}_${randomBytes(32).toString('hex')}`;
     const preview = `ck_…${key.slice(-4)}`;
-
-    await tx.delete(websiteKeys).where(eq(websiteKeys.websiteId, input.websiteId));
+    const replaced = await tx
+      .delete(websiteKeys)
+      .where(eq(websiteKeys.websiteId, input.websiteId))
+      .returning({ websiteId: websiteKeys.websiteId });
     await tx.insert(websiteKeys).values({
       keyHash: hashKey(key),
       orgId: member.orgId,
@@ -61,6 +64,7 @@ const replace = writes(PERMISSIONS.manage)
       preview,
       createdBy: member.userId,
     });
+    await publishKeyCreated(tx, member, website, input.access, replaced.length > 0);
 
     return { key, preview, access: input.access };
   });
@@ -69,8 +73,13 @@ const remove = writes(PERMISSIONS.manage)
   .input(z.object({ websiteId: Id }))
   .output(Key.pick({ websiteId: true }))
   .handler(async ({ input, context: { tx, member } }) => {
-    await openWebsite(tx, member, input.websiteId, { lock: true });
-    await tx.delete(websiteKeys).where(eq(websiteKeys.websiteId, input.websiteId));
+    const website = await openWebsite(tx, member, input.websiteId, { lock: true });
+    const [deleted] = await tx
+      .delete(websiteKeys)
+      .where(eq(websiteKeys.websiteId, input.websiteId))
+      .returning({ access: websiteKeys.access });
+
+    if (deleted) await publishKeyDeleted(tx, member, website, deleted.access);
 
     return { websiteId: input.websiteId };
   });
