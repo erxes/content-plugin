@@ -20,6 +20,7 @@ import { Removed } from '../outputs.ts';
 import { createPage, NewPage, Page } from '../pages/pages.ts';
 import { createPostType, NewPostType, PostType } from '../post-types/post-types.ts';
 import { createTag, NewTag, Tag } from '../tags/tags.ts';
+import { translating } from '../translations/activity.ts';
 import { TranslationInput, upsertTranslation } from '../translations/fields.ts';
 import { websiteOfObject } from '../translations/owner.ts';
 import { siteLanguage } from './posts.ts';
@@ -125,10 +126,12 @@ const translate = siteWrites
         });
       }
 
-      return upsertTranslation(
-        tx,
-        { orgId: website.orgId, websiteId: website.id, objectType, objectId },
-        translation,
+      return translating(tx, null, objectType, objectId, () =>
+        upsertTranslation(
+          tx,
+          { orgId: website.orgId, websiteId: website.id, objectType, objectId },
+          translation,
+        ),
       );
     },
   );

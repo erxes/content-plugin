@@ -20,6 +20,7 @@ import {
 } from '../inputs.ts';
 import { type FilterFields, filterSql, ListFilterParam, takeLanguage } from '../list-filter.ts';
 import { columnsOf, InLanguage, Removed, Translated } from '../outputs.ts';
+import { type Actor, watchTranslations } from '../activity.ts';
 import { createSlug, freeSlug } from '../slugs.ts';
 import {
   inLanguage,
@@ -31,6 +32,7 @@ import {
   translationsOf,
   upsertTranslation,
 } from '../translations/fields.ts';
+import { publishPageChanged, publishPageCreated, publishPageDeleted } from './activity.ts';
 
 const columns = columnsOf(pages);
 
@@ -144,13 +146,18 @@ const get = reads(PERMISSIONS.view)
 
 export const NewPage = PageFields.extend({ name: Name });
 
-/** Creates a page on a locked website; the slug is the first free one from the slug or name. */
+/**
+ * Creates a page on a locked website; the slug is the first free one from the slug or name.
+ * `actor` is the member, or null for the website's server.
+ */
 export const createPage = async (
   tx: Tx,
   website: Website,
   { translations, ...fields }: z.infer<typeof NewPage>,
-  createdBy: string | null,
+  actor: Actor,
 ) => {
+  const createdBy = actor?.userId ?? null;
+
   if (fields.parentId) await checkParent(tx, website.id, fields.parentId);
 
   const slug = await freeSlug(tx, pages, website.id, createSlug(fields.slug || fields.name));
@@ -167,6 +174,7 @@ export const createPage = async (
     translations ?? [],
     website.language,
   );
+  await publishPageCreated(tx, actor, page);
 
   return page;
 };
@@ -175,7 +183,7 @@ const create = writes(PERMISSIONS.manage)
   .input(NewPage.extend({ websiteId: Id }))
   .output(Page)
   .handler(async ({ input: { websiteId, ...fields }, context: { tx, member } }) =>
-    createPage(tx, await openWebsite(tx, member, websiteId, { lock: true }), fields, member.userId),
+    createPage(tx, await openWebsite(tx, member, websiteId, { lock: true }), fields, member),
   );
 
 /** A page keeps its address when renamed; only a new slug changes it. */
@@ -197,6 +205,7 @@ const update = writes(PERMISSIONS.manage)
         objectId: id,
       };
       const { base, translated } = splitChange('page', fields, language, website.language);
+      const watched = await watchTranslations(tx, 'page', id);
 
       if (base.parentId) await checkParent(tx, website.id, base.parentId, id);
 
@@ -219,6 +228,7 @@ const update = writes(PERMISSIONS.manage)
         (translations ?? []).filter((t) => t.language !== language),
         website.language,
       );
+      await publishPageChanged(tx, member, existing, page, await watched.changed());
 
       return page;
     },
@@ -233,6 +243,7 @@ const remove = writes(PERMISSIONS.manage)
     await openWebsite(tx, member, existing.websiteId);
     await removeTranslations(tx, 'page', [input.id]);
     await tx.delete(pages).where(eq(pages.id, input.id));
+    await publishPageDeleted(tx, member, existing);
 
     return { id: input.id };
   });

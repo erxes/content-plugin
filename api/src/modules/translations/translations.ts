@@ -17,6 +17,7 @@ import {
 } from '../access.ts';
 import { Id } from '../inputs.ts';
 import { Removed, Translation } from '../outputs.ts';
+import { translating } from './activity.ts';
 import { TranslationInput, translationsOf, upsertTranslation } from './fields.ts';
 import { websiteOfObject } from './owner.ts';
 
@@ -87,10 +88,12 @@ const upsert = writes(PERMISSIONS.view)
       });
     }
 
-    return upsertTranslation(
-      tx,
-      { orgId: member.orgId, websiteId: website.id, objectType, objectId },
-      translation,
+    return translating(tx, member, objectType, objectId, () =>
+      upsertTranslation(
+        tx,
+        { orgId: member.orgId, websiteId: website.id, objectType, objectId },
+        translation,
+      ),
     );
   });
 
