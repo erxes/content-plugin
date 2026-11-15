@@ -1,6 +1,7 @@
 import { IconLetterCase, IconLink, IconPalette, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Input, type TRecordDraftProps, type TRecordSlotProps } from 'erxes-ui';
+import { ColorPicker, Input, type TRecordDraftProps, type TRecordSlotProps } from 'erxes-ui';
+import { useState } from 'react';
 import { FormRow } from '~/components/FormRow.tsx';
 import { MoreMenu } from '~/components/list/RowMenu.tsx';
 import {
@@ -8,10 +9,10 @@ import {
   Loaded,
   NoWebsite,
   PanelTitle,
-  RecordForm,
   Section,
   useResetKey,
 } from '~/components/Panel.tsx';
+import { RecordForm } from '~/components/RecordForm.tsx';
 import { Translations } from '~/components/Translations.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { textOf } from '~/lib/format.ts';
@@ -23,6 +24,18 @@ export type Tag = Outputs['tags']['get']['tag'];
 
 /** The tag the panel shows; its slots share this one query. */
 const useTag = (id: string) => useQuery(orpc.tags.get.queryOptions({ input: { id } }));
+
+/** Core's colour picker, sent with the form as `colorCode`. */
+const TagColor = ({ initial }: { initial: string }) => {
+  const [color, setColor] = useState(initial);
+
+  return (
+    <>
+      <input type="hidden" name="colorCode" value={color} />
+      <ColorPicker id="tag-color" className="w-14" value={color} onValueChange={setColor} />
+    </>
+  );
+};
 
 /** A new tag (`tag` undefined) or a change to one, in core's form rows. */
 const TagForm = ({
@@ -74,13 +87,7 @@ const TagForm = ({
         <Input id="tag-slug" name="slug" defaultValue={tag?.slug} />
       </FormRow>
       <FormRow id="tag-color" label="Colour" icon={IconPalette}>
-        <Input
-          id="tag-color"
-          name="colorCode"
-          type="color"
-          className="w-20"
-          defaultValue={tag?.colorCode || '#888888'}
-        />
+        <TagColor initial={tag?.colorCode || '#2563eb'} />
       </FormRow>
     </RecordForm>
   );
