@@ -10,7 +10,7 @@ import type { Website } from '../lib/types.ts';
 import { client, orpc } from '../orpc.ts';
 import { FormRow, SheetForm, SideSheet } from './FormSheet.tsx';
 
-type ObjectType = 'category' | 'tag' | 'page' | 'menu' | 'kb_topic' | 'kb_category';
+type ObjectType = 'category' | 'tag' | 'page' | 'menu';
 
 /** What each type calls its translated text; types without a second field have no `content`. */
 const LABELS: Record<ObjectType, { title: string; content?: string }> = {
@@ -18,8 +18,6 @@ const LABELS: Record<ObjectType, { title: string; content?: string }> = {
   tag: { title: 'Name' },
   page: { title: 'Name', content: 'Description' },
   menu: { title: 'Label' },
-  kb_topic: { title: 'Title', content: 'Description' },
-  kb_category: { title: 'Title', content: 'Description' },
 };
 
 interface Text {

@@ -64,8 +64,9 @@ without line-by-line review.
 - Skills in `.agents/skills/`: `endpoint` for a procedure, `schema-change` for a
   table or column, `verify` before calling a change done.
 - This repo ports the old erxes `content` plugin's CMS. Work through
-  `MIGRATION.md` with the `plugin-migrate` skill. Webbuilder and knowledgebase
-  are out of scope; rerunning the inventory brings webbuilder back, so filter it.
+  `MIGRATION.md` with the `plugin-migrate` skill. Webbuilder is out of scope,
+  and the knowledge base is frontline's; rerunning the inventory brings both
+  back, so filter them.
   Not ported yet: Postiz sharing (needs the agent plugin), notifications to
   customers, default roles (core's), and the record-detail pages.
 - What core promises plugins, and what counts as a breaking change, is core's
