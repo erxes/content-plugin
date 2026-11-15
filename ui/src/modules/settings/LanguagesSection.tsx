@@ -1,43 +1,41 @@
-import { IconLanguage, IconStar } from '@tabler/icons-react';
-import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
-import { PageSection } from '~/components/ContentPage.tsx';
-import { FormRow } from '~/components/FormRow.tsx';
-import { MultiPick } from '~/components/MultiPick.tsx';
+import { useWatch } from 'react-hook-form';
+import { ChoiceField, PickField } from '~/components/SettingsFields.tsx';
+import { SettingsGrid, SettingsSection } from '~/components/SettingsPage.tsx';
 import { LANGUAGE_NAMES, languageName } from '~/lib/format.ts';
 import { useT } from '~/i18n/i18n.ts';
-import type { SettingsForm } from './useSettingsDraft.ts';
+import { withDefault, type WebsiteSettingsValues } from './websiteSettings.ts';
 
 /** The languages a website is written in; the default one is the posts themselves. */
-export const LanguagesSection = ({ form }: { form: SettingsForm }) => {
+export const LanguagesSection = () => {
   const t = useT();
+  const [language, languages] = useWatch<WebsiteSettingsValues, ['language', 'languages']>({
+    name: ['language', 'languages'],
+  });
   const items = Object.keys(LANGUAGE_NAMES).map((value) => ({
     value,
     label: t(languageName(value)),
   }));
 
   return (
-    <PageSection title={t('Languages')}>
-      <FormRow
-        label="Default language"
-        icon={IconStar}
-        hint="Changing it makes the translations in that language the posts' own text."
-      >
-        <ChoiceSelect
+    <SettingsSection title="Languages" description="The languages posts are written in.">
+      <SettingsGrid>
+        <ChoiceField
+          name="language"
           label="Default language"
-          value={form.draft.language}
-          choices={form.languages.map((value) => ({ value, label: languageName(value) }))}
-          onChange={(language) => form.set({ language })}
+          hint="Changing it makes the translations in that language the posts' own text."
+          choices={withDefault(language, languages).map((value) => ({
+            value,
+            label: languageName(value),
+          }))}
         />
-      </FormRow>
-      <FormRow id="website-languages" label="Languages" icon={IconLanguage}>
-        <MultiPick
-          id="website-languages"
+        <PickField
+          name="languages"
+          label="Languages"
           items={items}
-          value={form.languages}
-          onChange={(languages) => form.set({ languages })}
           placeholder="Pick languages"
+          shown={(value) => withDefault(language, value)}
         />
-      </FormRow>
-    </PageSection>
+      </SettingsGrid>
+    </SettingsSection>
   );
 };

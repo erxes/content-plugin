@@ -1,9 +1,9 @@
-import { IconKey, IconPlus, IconRefresh, IconShieldLock, IconTrash } from '@tabler/icons-react';
+import { IconPlus, IconRefresh, IconTrash } from '@tabler/icons-react';
 import { Button, CopyText } from 'erxes-ui';
 import { useState } from 'react';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
-import { PageSection } from '~/components/ContentPage.tsx';
-import { FormRow } from '~/components/FormRow.tsx';
+import { SettingsValue } from '~/components/SettingsFields.tsx';
+import { SettingsGrid, SettingsSection } from '~/components/SettingsPage.tsx';
 import { dateTime } from '~/lib/format.ts';
 import { useT } from '~/i18n/i18n.ts';
 import { type KeyAccess, useApiKey } from './useApiKey.ts';
@@ -15,7 +15,8 @@ const ACCESS: { value: KeyAccess; label: string }[] = [
 
 /**
  * The key a website's code calls `/public/v1` with. Only its preview is kept
- * after it is shown. It saves on its own buttons, apart from the page's Save.
+ * after it is shown. Its buttons act at once, after a confirmation, apart
+ * from the form's Save.
  */
 export const ApiKeySection = ({ websiteId }: { websiteId: string }) => {
   const t = useT();
@@ -24,18 +25,26 @@ export const ApiKeySection = ({ websiteId }: { websiteId: string }) => {
   const [access, setAccess] = useState<KeyAccess>('read');
 
   return (
-    <PageSection
-      title={t('API key')}
+    <SettingsSection
+      title="API key"
+      description="What the website's code calls the content API with."
       actions={
         <>
           {key && (
-            <Button variant="ghost" size="sm" disabled={apiKey.busy} onClick={apiKey.remove}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={apiKey.busy}
+              onClick={apiKey.remove}
+            >
               <IconTrash />
               {t('Delete key')}
             </Button>
           )}
           <Button
-            variant="secondary"
+            type="button"
+            variant="outline"
             size="sm"
             disabled={apiKey.busy}
             onClick={() => apiKey.replace(access)}
@@ -46,31 +55,35 @@ export const ApiKeySection = ({ websiteId }: { websiteId: string }) => {
         </>
       }
     >
-      <FormRow label="Key" icon={IconKey}>
-        {key ? (
-          <span className="flex flex-wrap items-center gap-2">
-            <span className="font-mono">{key.preview}</span>
-            <span className="text-muted-foreground">
-              {t('{{access}} access, made {{date}}', {
-                access: t(key.access === 'write' ? 'Write' : 'Read'),
-                date: dateTime(key.createdAt),
-              })}
+      <SettingsGrid>
+        <SettingsValue label="Key">
+          {key ? (
+            <span className="flex flex-col gap-1">
+              <span className="font-mono">{key.preview}</span>
+              <span className="text-muted-foreground">
+                {t('{{access}} access, made {{date}}', {
+                  access: t(key.access === 'write' ? 'Write' : 'Read'),
+                  date: dateTime(key.createdAt),
+                })}
+              </span>
             </span>
-          </span>
-        ) : (
-          <span className="text-muted-foreground">{t('This website has no API key.')}</span>
-        )}
-      </FormRow>
+          ) : (
+            <span className="text-muted-foreground">{t('This website has no API key.')}</span>
+          )}
+        </SettingsValue>
+        <SettingsValue label="Access">
+          <ChoiceSelect label="Access" value={access} choices={ACCESS} onChange={setAccess} />
+          <p className="mt-1.5 text-muted-foreground">{t('For the next key you create.')}</p>
+        </SettingsValue>
+      </SettingsGrid>
       {shown && (
-        <FormRow label="New key" icon={IconKey} hint="Copy the key now: it is not shown again.">
-          <CopyText value={shown} className="font-mono break-all">
-            {shown}
+        <output className="flex flex-col gap-2 text-sm">
+          <span>{t('Copy the key now: it is not shown again.')}</span>
+          <CopyText value={shown}>
+            <code className="break-all">{shown}</code>
           </CopyText>
-        </FormRow>
+        </output>
       )}
-      <FormRow label="Access" icon={IconShieldLock} hint="For the next key you create.">
-        <ChoiceSelect label="Access" value={access} choices={ACCESS} onChange={setAccess} />
-      </FormRow>
-    </PageSection>
+    </SettingsSection>
   );
 };

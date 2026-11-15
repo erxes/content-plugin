@@ -2,21 +2,46 @@ import { IconSettings, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button, Spinner, useConfirm } from 'erxes-ui';
 import { useNavigate } from 'react-router-dom';
-import { ContentPage } from '~/components/ContentPage.tsx';
-import { MoreMenu } from '~/components/list/RowMenu.tsx';
+import { SettingsForm, SettingsPage as Page, SettingsSection } from '~/components/SettingsPage.tsx';
 import { useErrorToast } from '~/lib/errors.ts';
+import { useSettingsForm } from '~/lib/useSettingsForm.ts';
 import { useT } from '~/i18n/i18n.ts';
 import type { Website } from '~/lib/types.ts';
 import { useWebsite, websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
 import { AccessSection } from './AccessSection.tsx';
 import { ApiKeySection } from './ApiKeySection.tsx';
-import { GeneralSection, PostsSection } from './GeneralSection.tsx';
+import { GeneralSection, PostsSection, SearchEnginesSection } from './GeneralSection.tsx';
 import { LanguagesSection } from './LanguagesSection.tsx';
-import { type SettingsForm, useSettingsDraft } from './useSettingsDraft.ts';
+import { settingsOf, WebsiteSettings } from './websiteSettings.ts';
 
-/** Deleting the website, after a confirmation, behind the header's More. */
-const useDeleteWebsite = (website: Website) => {
+/** The website's settings in one form, saved by the bar at the bottom. */
+const WebsiteSettingsForm = ({ website }: { website: Website }) => {
+  const queryClient = useQueryClient();
+  const update = useMutation(
+    orpc.websites.update.mutationOptions({
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: orpc.websites.key() }),
+    }),
+  );
+  const { form, saving, onSubmit } = useSettingsForm({
+    schema: WebsiteSettings,
+    defaults: settingsOf(website),
+    save: (values) => update.mutateAsync({ id: website.id, ...values }),
+  });
+
+  return (
+    <SettingsForm form={form} onSubmit={onSubmit} saving={saving}>
+      <GeneralSection />
+      <SearchEnginesSection />
+      <PostsSection />
+      <LanguagesSection />
+      <AccessSection />
+    </SettingsForm>
+  );
+};
+
+/** Deleting the website, after a confirmation: its own card, apart from Save. */
+const DeleteWebsiteSection = ({ website }: { website: Website }) => {
   const t = useT();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -30,8 +55,7 @@ const useDeleteWebsite = (website: Website) => {
       },
     }),
   );
-
-  return () =>
+  const ask = () =>
     void confirm({
       message: t('Delete “{{name}}”?', { name: website.name }),
       options: {
@@ -40,46 +64,24 @@ const useDeleteWebsite = (website: Website) => {
         variants: { ok: 'destructive' },
       },
     }).then(() => remove.mutate({ id: website.id }));
-};
-
-const Actions = ({ website, form }: { website: Website; form: SettingsForm }) => {
-  const t = useT();
-  const remove = useDeleteWebsite(website);
 
   return (
-    <>
-      <MoreMenu
-        actions={[{ label: 'Delete website', icon: IconTrash, destructive: true, onClick: remove }]}
-      />
-      <Button disabled={!form.changed || form.saving} onClick={form.save}>
-        {form.saving && <Spinner size="sm" />}
-        {t('Save')}
-      </Button>
-    </>
-  );
-};
-
-/** The settings, as rows in flat sections, saved together; the API key saves on its own. */
-const SettingsBody = ({ website }: { website: Website }) => {
-  const form = useSettingsDraft(website);
-
-  return (
-    <ContentPage
-      icon={IconSettings}
-      crumbs={[
-        { label: website.name, to: websitePath(website.id, 'posts') },
-        { label: 'Settings' },
-      ]}
-      actions={<Actions website={website} form={form} />}
-    >
-      <div className="mx-auto flex w-full max-w-3xl flex-col">
-        <GeneralSection form={form} />
-        <PostsSection form={form} />
-        <LanguagesSection form={form} />
-        <AccessSection form={form} />
-        <ApiKeySection websiteId={website.id} />
-      </div>
-    </ContentPage>
+    <SettingsSection
+      title="Delete website"
+      description="Its posts, pages, menus and API key go too. This cannot be undone."
+      actions={
+        <Button
+          type="button"
+          variant="destructive"
+          size="sm"
+          disabled={remove.isPending}
+          onClick={ask}
+        >
+          {remove.isPending ? <Spinner size="sm" /> : <IconTrash />}
+          {t('Delete website')}
+        </Button>
+      }
+    />
   );
 };
 
@@ -89,5 +91,18 @@ export const SettingsPage = () => {
 
   if (!website) return <Spinner className="m-6" />;
 
-  return <SettingsBody key={website.updatedAt.toString()} website={website} />;
+  return (
+    <Page
+      icon={IconSettings}
+      crumbs={[
+        { label: website.name, to: websitePath(website.id, 'posts') },
+        { label: 'Settings' },
+      ]}
+    >
+      {/* Saved settings come back with a new `updatedAt`, and the form starts from them. */}
+      <WebsiteSettingsForm key={website.updatedAt.toString()} website={website} />
+      <ApiKeySection websiteId={website.id} />
+      <DeleteWebsiteSection website={website} />
+    </Page>
+  );
 };

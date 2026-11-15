@@ -286,5 +286,17 @@
   "Created": "Үүсгэсэн",
   "Created by": "Үүсгэсэн хүн",
   "Assigned": "Томилогдсон",
-  "Open it from one of a website's lists.": "Вэбсайтын жагсаалтаас нээнэ үү."
+  "Open it from one of a website's lists.": "Вэбсайтын жагсаалтаас нээнэ үү.",
+  "The website's name and where it is read.": "Вэбсайтын нэр ба уншигдах хаяг.",
+  "What search results show for the website.": "Хайлтын үр дүнд вэбсайтын тухай харагдах зүйл.",
+  "How new posts start and where they are read.": "Шинэ нийтлэл ямар төлөвтэй эхлэх ба хаана уншигдах.",
+  "Readers can comment on posts.": "Уншигчид нийтлэлд сэтгэгдэл бичих боломжтой.",
+  "The languages posts are written in.": "Нийтлэлүүд бичигдэх хэлнүүд.",
+  "Who can open the website. Owners always can.": "Вэбсайтыг хэн нээж болох. Эзэмшигчид үргэлж нээж болно.",
+  "What the website's code calls the content API with.": "Вэбсайтын код контентын API-г дуудахад ашиглах түлхүүр.",
+  "Discard": "Болих",
+  "Name is required": "Нэр оруулна уу",
+  "Too long": "Хэт урт байна",
+  "Pick a language": "Хэл сонгоно уу",
+  "Too many languages": "Хэл хэт олон байна"
 }
