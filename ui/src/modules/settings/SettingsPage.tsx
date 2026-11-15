@@ -72,7 +72,7 @@ const SettingsBody = ({ website }: { website: Website }) => {
       ]}
       actions={<Actions website={website} form={form} />}
     >
-      <div className="flex max-w-3xl flex-col">
+      <div className="mx-auto flex w-full max-w-3xl flex-col">
         <GeneralSection form={form} />
         <PostsSection form={form} />
         <LanguagesSection form={form} />

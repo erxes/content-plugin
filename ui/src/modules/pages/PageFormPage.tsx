@@ -100,7 +100,7 @@ export const PageFormPage = () => {
       {form.loading && <Spinner className="m-6" />}
       {form.notFound && <EmptyState icon={IconFileText} title={t('This page was not found')} />}
       {ready && (
-        <form id="page-form" action={form.save} className="flex max-w-3xl flex-col">
+        <form id="page-form" action={form.save} className="mx-auto flex w-full max-w-3xl flex-col">
           <PageFields form={form} />
           <BlocksEditor
             blocks={form.draft.blocks}
