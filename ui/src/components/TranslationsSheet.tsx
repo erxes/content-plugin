@@ -8,7 +8,7 @@ import { languageName } from '~/lib/format.ts';
 import { useT } from '~/i18n/i18n.ts';
 import type { Website } from '~/lib/types.ts';
 import { client, orpc } from '~/orpc.ts';
-import { FormRow, SheetForm, SideSheet } from './FormSheet.tsx';
+import { FormRow, FormSection, SheetForm, SideSheet } from './FormSheet.tsx';
 
 type ObjectType = 'category' | 'tag' | 'page' | 'menu';
 
@@ -79,8 +79,7 @@ const LanguageFields = ({
   const id = `translation-${language}`;
 
   return (
-    <fieldset className="flex flex-col gap-1 border-b pb-3 last:border-b-0">
-      <legend className="pb-1 text-sm font-medium">{t(languageName(language))}</legend>
+    <FormSection title={t(languageName(language))}>
       <FormRow id={`${id}-title`} label={labels.title} icon={IconLetterCase}>
         <Input
           id={`${id}-title`}
@@ -98,7 +97,7 @@ const LanguageFields = ({
           />
         </FormRow>
       )}
-    </fieldset>
+    </FormSection>
   );
 };
 
@@ -153,7 +152,7 @@ const TranslationsForm = ({
     >
       {translations.loading && <Spinner />}
       {!languages.length && (
-        <p className="text-sm text-muted-foreground">{t('No other language to write in.')}</p>
+        <p className="text-xs text-muted-foreground">{t('No other language to write in.')}</p>
       )}
       {languages.map((language) => (
         <LanguageFields

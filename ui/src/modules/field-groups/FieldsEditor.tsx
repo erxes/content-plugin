@@ -1,6 +1,17 @@
-import { IconArrowDown, IconArrowUp, IconPlus, IconTrash } from '@tabler/icons-react';
+import {
+  IconArrowDown,
+  IconArrowUp,
+  IconAsterisk,
+  IconCode,
+  IconLetterCase,
+  IconList,
+  IconPlus,
+  IconTrash,
+  IconTypography,
+} from '@tabler/icons-react';
 import { Button, Input, Switch, Textarea } from 'erxes-ui';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
+import { FormRow, FormRowGroup, FormSection } from '~/components/FormSheet.tsx';
 import { type FieldDraft, FIELD_TYPES, hasOptions } from '~/lib/fieldGroups.ts';
 import { humanize } from '~/lib/format.ts';
 import { useT } from '~/i18n/i18n.ts';
@@ -56,72 +67,73 @@ const RowButtons = ({
   );
 };
 
-const FieldRow = ({
+/** One field of the group: its label as the sub-heading, then a row per setting. */
+const FieldEntry = ({
+  index,
   field,
   onChange,
-  onMove,
-  onRemove,
-  first,
-  last,
+  buttons,
 }: {
+  index: number;
   field: FieldDraft;
   onChange: (field: FieldDraft) => void;
-  onMove: (delta: -1 | 1) => void;
-  onRemove: () => void;
-  first: boolean;
-  last: boolean;
+  buttons: React.ReactNode;
 }) => {
   const t = useT();
+  const id = `group-field-${index}`;
 
   return (
-    <div className="flex flex-col gap-2 rounded-md border p-3">
-      <div className="flex flex-wrap items-center gap-2">
+    <FormRowGroup title={field.label || t('New field')} actions={buttons}>
+      <FormRow id={`${id}-label`} label="Label" icon={IconLetterCase} required>
         <Input
-          aria-label={t('Field label')}
-          placeholder={t('Label')}
-          className="w-44"
+          id={`${id}-label`}
           value={field.label}
           onChange={(event) => onChange({ ...field, label: event.target.value })}
         />
+      </FormRow>
+      <FormRow
+        id={`${id}-code`}
+        label="Code"
+        icon={IconCode}
+        hint="Left empty, it follows the label."
+      >
         <Input
-          aria-label={t('Field code')}
-          placeholder={t('Code')}
-          className="w-36 font-mono"
+          id={`${id}-code`}
+          className="font-mono"
           value={field.code}
           onChange={(event) => onChange({ ...field, code: event.target.value })}
         />
-        <div className="w-36">
-          <ChoiceSelect
-            label="Field type"
-            value={field.type}
-            choices={TYPE_CHOICES}
-            onChange={(type) => onChange({ ...field, type })}
-          />
-        </div>
-        <label className="flex items-center gap-2 text-sm">
-          <Switch
-            checked={field.isRequired}
-            onCheckedChange={(isRequired) => onChange({ ...field, isRequired })}
-          />
-          {t('Required')}
-        </label>
-        <span className="flex-1" />
-        <RowButtons first={first} last={last} onMove={onMove} onRemove={onRemove} />
-      </div>
-      {hasOptions(field.type) && (
-        <Textarea
-          aria-label={t('Options')}
-          placeholder={t('One option per line')}
-          rows={3}
-          value={field.options}
-          onChange={(event) => onChange({ ...field, options: event.target.value })}
+      </FormRow>
+      <FormRow label="Field type" icon={IconTypography}>
+        <ChoiceSelect
+          label="Field type"
+          value={field.type}
+          choices={TYPE_CHOICES}
+          onChange={(type) => onChange({ ...field, type })}
         />
+      </FormRow>
+      <FormRow id={`${id}-required`} label="Required" icon={IconAsterisk}>
+        <Switch
+          id={`${id}-required`}
+          checked={field.isRequired}
+          onCheckedChange={(isRequired) => onChange({ ...field, isRequired })}
+        />
+      </FormRow>
+      {hasOptions(field.type) && (
+        <FormRow id={`${id}-options`} label="Options" icon={IconList} hint="One option per line">
+          <Textarea
+            id={`${id}-options`}
+            rows={3}
+            value={field.options}
+            onChange={(event) => onChange({ ...field, options: event.target.value })}
+          />
+        </FormRow>
       )}
-    </div>
+    </FormRowGroup>
   );
 };
 
-/** A group's fields in order; codes left empty follow the labels. */
+/** A group's fields in order, under their own heading; codes left empty follow the labels. */
 export const FieldsEditor = ({
   fields,
   onChange,
@@ -132,32 +144,42 @@ export const FieldsEditor = ({
   const t = useT();
 
   return (
-    <div className="flex flex-col gap-2">
+    <FormSection
+      title={t('Fields')}
+      actions={
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() =>
+            onChange([
+              ...fields,
+              { label: '', code: '', type: 'text', isRequired: false, options: '' },
+            ])
+          }
+        >
+          <IconPlus />
+          {t('Add field')}
+        </Button>
+      }
+    >
+      {!fields.length && <p className="text-xs text-muted-foreground">{t('No fields yet')}</p>}
       {fields.map((field, index) => (
-        <FieldRow
+        <FieldEntry
           key={field.id ?? `new-${index}`}
+          index={index}
           field={field}
-          first={index === 0}
-          last={index === fields.length - 1}
           onChange={(next) => onChange(fields.map((row, at) => (at === index ? next : row)))}
-          onMove={(delta) => onChange(move(fields, index, delta))}
-          onRemove={() => onChange(fields.filter((_, at) => at !== index))}
+          buttons={
+            <RowButtons
+              first={index === 0}
+              last={index === fields.length - 1}
+              onMove={(delta) => onChange(move(fields, index, delta))}
+              onRemove={() => onChange(fields.filter((_, at) => at !== index))}
+            />
+          }
         />
       ))}
-      <Button
-        type="button"
-        variant="outline"
-        className="self-start"
-        onClick={() =>
-          onChange([
-            ...fields,
-            { label: '', code: '', type: 'text', isRequired: false, options: '' },
-          ])
-        }
-      >
-        <IconPlus />
-        {t('Add field')}
-      </Button>
-    </div>
+    </FormSection>
   );
 };

@@ -1,9 +1,9 @@
-import { IconCode, IconForms, IconLetterCase, IconListCheck } from '@tabler/icons-react';
+import { IconCode, IconLetterCase, IconListCheck } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
 import { Input } from 'erxes-ui';
 import { useState } from 'react';
-import { CheckList } from '~/components/CheckList.tsx';
-import { FormRow, SheetForm, SideSheet } from '~/components/FormSheet.tsx';
+import { FormRow, FormSection, SheetForm, SideSheet } from '~/components/FormSheet.tsx';
+import { MultiPick } from '~/components/MultiPick.tsx';
 import { type FieldGroup, groupDraftOf, groupFieldsOf } from '~/lib/fieldGroups.ts';
 import { useT } from '~/i18n/i18n.ts';
 import { useTerms } from '~/lib/terms.ts';
@@ -32,10 +32,10 @@ const GroupForm = ({ websiteId, group, onClose }: GroupFormProps) => {
   const create = useMutation(orpc.fieldGroups.create.mutationOptions(done));
   const update = useMutation(orpc.fieldGroups.update.mutationOptions(done));
   const places = [
-    { id: 'post', name: t('Posts') },
-    { id: 'page', name: t('Pages') },
-    { id: 'category', name: t('Categories') },
-    ...types.map((type) => ({ id: type.id, name: type.pluralLabel })),
+    { value: 'post', label: t('Posts') },
+    { value: 'page', label: t('Pages') },
+    { value: 'category', label: t('Categories') },
+    ...types.map((type) => ({ value: type.id, label: type.pluralLabel })),
   ];
 
   return (
@@ -48,33 +48,39 @@ const GroupForm = ({ websiteId, group, onClose }: GroupFormProps) => {
       }
       onCancel={onClose}
     >
-      <FormRow id="group-label" label="Name" icon={IconLetterCase} required>
-        <Input
-          id="group-label"
-          required
-          value={draft.label}
-          onChange={(event) => setDraft({ ...draft, label: event.target.value })}
-        />
-      </FormRow>
-      <FormRow id="group-code" label="Code" icon={IconCode} hint="Left empty, it follows the name.">
-        <Input
+      <FormSection title={t('Group')}>
+        <FormRow id="group-label" label="Name" icon={IconLetterCase} required>
+          <Input
+            id="group-label"
+            required
+            value={draft.label}
+            onChange={(event) => setDraft({ ...draft, label: event.target.value })}
+          />
+        </FormRow>
+        <FormRow
           id="group-code"
-          className="font-mono"
-          value={draft.code}
-          onChange={(event) => setDraft({ ...draft, code: event.target.value })}
-        />
-      </FormRow>
-      <FormRow label="Shows on" icon={IconListCheck}>
-        <CheckList
-          id="group-places"
-          items={places}
-          value={draft.postTypeIds}
-          onChange={(postTypeIds) => setDraft({ ...draft, postTypeIds })}
-        />
-      </FormRow>
-      <FormRow label="Fields" icon={IconForms}>
-        <FieldsEditor fields={draft.fields} onChange={(fields) => setDraft({ ...draft, fields })} />
-      </FormRow>
+          label="Code"
+          icon={IconCode}
+          hint="Left empty, it follows the name."
+        >
+          <Input
+            id="group-code"
+            className="font-mono"
+            value={draft.code}
+            onChange={(event) => setDraft({ ...draft, code: event.target.value })}
+          />
+        </FormRow>
+        <FormRow id="group-places" label="Shows on" icon={IconListCheck}>
+          <MultiPick
+            id="group-places"
+            items={places}
+            value={draft.postTypeIds}
+            onChange={(postTypeIds) => setDraft({ ...draft, postTypeIds })}
+            placeholder="Posts, pages or categories"
+          />
+        </FormRow>
+      </FormSection>
+      <FieldsEditor fields={draft.fields} onChange={(fields) => setDraft({ ...draft, fields })} />
     </SheetForm>
   );
 };
