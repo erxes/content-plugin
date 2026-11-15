@@ -89,7 +89,7 @@ const LanguageFields = ({
         />
       </FormRow>
       {labels.content && (
-        <FormRow id={`${id}-content`} label={labels.content} icon={IconAlignLeft} stacked>
+        <FormRow id={`${id}-content`} label={labels.content} icon={IconAlignLeft}>
           <Textarea
             id={`${id}-content`}
             rows={3}

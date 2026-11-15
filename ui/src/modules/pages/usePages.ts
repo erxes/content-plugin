@@ -26,6 +26,7 @@ export const usePages = (websiteId: string) => {
 
   return {
     pages: query.data?.pages.flatMap((page) => page.pages) ?? [],
+    total: query.data?.pages[0]?.totalCount,
     loading: query.isPending,
     error: query.error,
     hasNextPage: query.hasNextPage,

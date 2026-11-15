@@ -1,10 +1,23 @@
-import { IconForms, IconPencil, IconPlus, IconTrash } from '@tabler/icons-react';
+import {
+  IconCode,
+  IconForms,
+  IconLetterCase,
+  IconListNumbers,
+  IconPencil,
+  IconPlus,
+  IconTrash,
+} from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Badge, Button, type RecordTableColumnDef, RecordTableInlineCell } from 'erxes-ui';
 import { ContentPage } from '~/components/ContentPage.tsx';
 import { useSheetParam } from '~/components/FormSheet.tsx';
-import { CodeCell, NameCell } from '~/components/list/cells.tsx';
-import { ListFilter, matchesSearch, useSearchParam } from '~/components/list/ListFilter.tsx';
+import { CodeCell, head, NameCell } from '~/components/list/cells.tsx';
+import {
+  ListFilter,
+  matchesSearch,
+  useFiltered,
+  useSearchParam,
+} from '~/components/list/ListFilter.tsx';
 import { RecordList } from '~/components/list/RecordList.tsx';
 import { moreColumn } from '~/components/list/RowMenu.tsx';
 import type { FieldGroup } from '~/lib/fieldGroups.ts';
@@ -38,7 +51,7 @@ const useGroupColumns = (): RecordTableColumnDef<FieldGroup>[] => {
     })),
     {
       id: 'name',
-      header: t('Name'),
+      header: head(IconLetterCase, 'Name'),
       size: 280,
       cell: ({ row }) => (
         <NameCell onClick={() => edit.open(row.original.id)}>
@@ -48,13 +61,13 @@ const useGroupColumns = (): RecordTableColumnDef<FieldGroup>[] => {
     },
     {
       id: 'code',
-      header: t('Code'),
+      header: head(IconCode, 'Code'),
       size: 200,
       cell: ({ row }) => <CodeCell>{row.original.code}</CodeCell>,
     },
     {
       id: 'fields',
-      header: t('Fields'),
+      header: head(IconListNumbers, 'Fields'),
       size: 120,
       cell: ({ row }) => (
         <RecordTableInlineCell>
@@ -81,6 +94,7 @@ export const FieldGroupsPage = () => {
   const groups = data.filter((group) => matchesSearch(search, group.label, group.code));
   const editing = data.find((group) => group.id === edit.openId);
   const columns = useGroupColumns();
+  const filtered = useFiltered();
 
   return (
     <ContentPage
@@ -89,7 +103,7 @@ export const FieldGroupsPage = () => {
         { label: website?.name ?? 'Website', to: websitePath(websiteId, 'posts') },
         { label: 'Custom fields' },
       ]}
-      filters={<ListFilter id="field-groups" fields={[]} />}
+      filters={<ListFilter id="field-groups" fields={[]} total={groups.length} />}
       actions={
         <Button onClick={() => edit.open()}>
           <IconPlus />
@@ -103,12 +117,13 @@ export const FieldGroupsPage = () => {
         rows={groups}
         loading={isPending}
         error={error}
-        {...(data.length
-          ? { empty: 'No custom fields found' }
-          : {
-              empty: 'No custom fields yet',
-              emptyHint: 'Add fields such as a venue or a price that posts fill in.',
-            })}
+        filtered={filtered}
+        empty={{
+          icon: IconForms,
+          title: 'No custom fields yet',
+          description: 'Add fields such as a venue or a price that posts fill in.',
+          action: { label: 'New group', icon: IconPlus, onClick: () => edit.open() },
+        }}
       />
       <FieldGroupSheet
         websiteId={websiteId}

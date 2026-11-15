@@ -1,7 +1,7 @@
-import { IconExternalLink } from '@tabler/icons-react';
+import { IconExternalLink, IconLetterCase, IconLink, IconMenu2 } from '@tabler/icons-react';
 import { Badge, type RecordTableColumnDef, RecordTableInlineCell } from 'erxes-ui';
 import { useSheetParam } from '~/components/FormSheet.tsx';
-import { CodeCell, NameCell } from '~/components/list/cells.tsx';
+import { CodeCell, head, NameCell } from '~/components/list/cells.tsx';
 import { moreColumn } from '~/components/list/RowMenu.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { useT } from '~/i18n/i18n.ts';
@@ -11,7 +11,7 @@ import { useMenuRowActions } from './useMenuActions.ts';
 /** A menu entry with its place in the menu's tree. */
 type MenuRow = MenuItem & { depth: number };
 
-/** A menu's entries as a table: each label sits indented under its parent. */
+/** Menu entries as a table, menu by menu: each label sits indented under its parent. */
 export const useMenuColumns = (
   items: MenuItem[],
   translatable: boolean,
@@ -33,7 +33,7 @@ export const useMenuColumns = (
     moreColumn<MenuRow>((item) => ({ name: item.label, actions: actionsOf(item) })),
     {
       id: 'label',
-      header: t('Label'),
+      header: head(IconLetterCase, 'Label'),
       size: 300,
       cell: ({ row }) => (
         <NameCell
@@ -51,8 +51,14 @@ export const useMenuColumns = (
       ),
     },
     {
+      id: 'kind',
+      header: head(IconMenu2, 'Menu'),
+      size: 140,
+      cell: ({ row }) => <span className="truncate px-2">{row.original.kind}</span>,
+    },
+    {
       id: 'url',
-      header: t('Address'),
+      header: head(IconLink, 'Address'),
       size: 300,
       cell: ({ row }) =>
         row.original.linkType !== 'url' && !row.original.linked ? (

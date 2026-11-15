@@ -1,10 +1,23 @@
-import { IconLayoutList, IconPencil, IconPlus, IconTrash } from '@tabler/icons-react';
+import {
+  IconCircleDashed,
+  IconCode,
+  IconLayoutList,
+  IconLetterCase,
+  IconPencil,
+  IconPlus,
+  IconTrash,
+} from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, type RecordTableColumnDef, RecordTableInlineCell } from 'erxes-ui';
 import { ContentPage } from '~/components/ContentPage.tsx';
 import { useSheetParam } from '~/components/FormSheet.tsx';
-import { CodeCell, NameCell } from '~/components/list/cells.tsx';
-import { ListFilter, matchesSearch, useSearchParam } from '~/components/list/ListFilter.tsx';
+import { CodeCell, head, NameCell } from '~/components/list/cells.tsx';
+import {
+  ListFilter,
+  matchesSearch,
+  useFiltered,
+  useSearchParam,
+} from '~/components/list/ListFilter.tsx';
 import { RecordList } from '~/components/list/RecordList.tsx';
 import { moreColumn } from '~/components/list/RowMenu.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
@@ -15,7 +28,6 @@ import { orpc } from '~/orpc.ts';
 import { type PostType, PostTypeSheet } from './PostTypeSheet.tsx';
 
 const usePostTypeColumns = (): RecordTableColumnDef<PostType>[] => {
-  const t = useT();
   const edit = useSheetParam('type');
   const crud = useCrud(orpc.postTypes.key());
   const remove = useMutation(orpc.postTypes.remove.mutationOptions(crud));
@@ -36,7 +48,7 @@ const usePostTypeColumns = (): RecordTableColumnDef<PostType>[] => {
     })),
     {
       id: 'name',
-      header: t('Name'),
+      header: head(IconLetterCase, 'Name'),
       size: 280,
       cell: ({ row }) => (
         <NameCell onClick={() => edit.open(row.original.id)}>
@@ -46,13 +58,13 @@ const usePostTypeColumns = (): RecordTableColumnDef<PostType>[] => {
     },
     {
       id: 'code',
-      header: t('Code'),
+      header: head(IconCode, 'Code'),
       size: 200,
       cell: ({ row }) => <CodeCell>{row.original.code}</CodeCell>,
     },
     {
       id: 'status',
-      header: t('Status'),
+      header: head(IconCircleDashed, 'Status'),
       size: 120,
       cell: ({ row }) => (
         <RecordTableInlineCell>
@@ -79,6 +91,7 @@ export const PostTypesPage = () => {
   );
   const editing = data.find((type) => type.id === edit.openId);
   const columns = usePostTypeColumns();
+  const filtered = useFiltered();
 
   return (
     <ContentPage
@@ -87,7 +100,7 @@ export const PostTypesPage = () => {
         { label: website?.name ?? 'Website', to: websitePath(websiteId, 'posts') },
         { label: 'Post types' },
       ]}
-      filters={<ListFilter id="post-types" fields={[]} />}
+      filters={<ListFilter id="post-types" fields={[]} total={types.length} />}
       actions={
         <Button onClick={() => edit.open()}>
           <IconPlus />
@@ -101,12 +114,13 @@ export const PostTypesPage = () => {
         rows={types}
         loading={isPending}
         error={error}
-        empty={data.length ? 'No post types found' : 'No post types yet'}
-        emptyHint={
-          data.length
-            ? undefined
-            : 'Add one for posts that are not articles, such as events or jobs.'
-        }
+        filtered={filtered}
+        empty={{
+          icon: IconLayoutList,
+          title: 'No post types yet',
+          description: 'Add one for posts that are not articles, such as events or jobs.',
+          action: { label: 'New post type', icon: IconPlus, onClick: () => edit.open() },
+        }}
       />
       <PostTypeSheet
         websiteId={websiteId}

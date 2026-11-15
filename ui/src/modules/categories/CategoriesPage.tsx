@@ -4,7 +4,7 @@ import { Button } from 'erxes-ui';
 import { parseAsStringLiteral, useQueryState } from 'nuqs';
 import { ContentPage } from '~/components/ContentPage.tsx';
 import { useSheetParam } from '~/components/FormSheet.tsx';
-import { ListFilter, useSearchParam } from '~/components/list/ListFilter.tsx';
+import { ListFilter, useFiltered, useSearchParam } from '~/components/list/ListFilter.tsx';
 import { RecordList } from '~/components/list/RecordList.tsx';
 import { TranslationsSheet } from '~/components/TranslationsSheet.tsx';
 import { useAccess } from '~/lib/access.tsx';
@@ -50,6 +50,7 @@ export const CategoriesPage = () => {
   const { categories } = useTerms(websiteId);
   const editing = categories.find((category) => category.id === edit.openId);
   const columns = useCategoryColumns((website?.languages.length ?? 0) > 1);
+  const filtered = useFiltered(['status']);
 
   return (
     <ContentPage
@@ -58,7 +59,7 @@ export const CategoriesPage = () => {
         { label: website?.name ?? 'Website', to: websitePath(websiteId, 'posts') },
         { label: 'Categories' },
       ]}
-      filters={<ListFilter id="categories" fields={[STATUS_FIELD]} />}
+      filters={<ListFilter id="categories" fields={[STATUS_FIELD]} total={list.rows.length} />}
       actions={
         can('website.manage') && (
           <Button onClick={() => edit.open()}>
@@ -75,7 +76,17 @@ export const CategoriesPage = () => {
         loading={list.isPending}
         error={list.error}
         stickyColumns={['more', 'name']}
-        empty="No categories yet"
+        filtered={filtered}
+        empty={{
+          icon: IconCategory,
+          title: 'No categories yet',
+          description: 'Categories sort posts into sections, nested as deep as needed.',
+          action: can('website.manage') && {
+            label: 'New category',
+            icon: IconPlus,
+            onClick: () => edit.open(),
+          },
+        }}
       />
       <CategorySheet
         websiteId={websiteId}

@@ -1,5 +1,6 @@
-import type { Icon } from '@tabler/icons-react';
-import { Combobox, Command, Popover, RecordTable } from 'erxes-ui';
+import { type Icon, IconDots } from '@tabler/icons-react';
+import { Button, Combobox, Command, DropdownMenu, Popover, RecordTable } from 'erxes-ui';
+import { useState } from 'react';
 import { useT } from '~/i18n/i18n.ts';
 
 export interface RowAction {
@@ -13,11 +14,12 @@ export interface RowAction {
 /** The "…" column of a record table: the row's actions. */
 export const RowMenu = ({ name, actions }: { name: string; actions: RowAction[] }) => {
   const t = useT();
+  const [open, setOpen] = useState(false);
 
   if (!actions.length) return null;
 
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <Popover.Trigger
         render={
           <RecordTable.MoreButton
@@ -34,7 +36,10 @@ export const RowMenu = ({ name, actions }: { name: string; actions: RowAction[] 
                 key={label}
                 value={label}
                 variant={destructive ? 'destructive' : 'default'}
-                onSelect={onClick}
+                onSelect={() => {
+                  setOpen(false);
+                  onClick();
+                }}
               >
                 <ActionIcon />
                 {t(label)}
@@ -47,12 +52,41 @@ export const RowMenu = ({ name, actions }: { name: string; actions: RowAction[] 
   );
 };
 
-/** The column holding each row's `RowMenu`, first as on core's lists. */
+/** The column holding each row's `RowMenu`, first as on core's lists; its head picks the columns. */
 export const moreColumn = <T extends { id: string }>(
   menu: (row: T) => { name: string; actions: RowAction[] },
 ) => ({
   id: 'more',
-  header: '',
+  header: () => <RecordTable.ColumnSelector />,
   size: 33,
   cell: ({ row }: { row: { original: T } }) => <RowMenu {...menu(row.original)} />,
 });
+
+/** A page header's less frequent actions behind one "More" button, beside its primary action. */
+export const MoreMenu = ({ actions }: { actions: RowAction[] }) => {
+  const t = useT();
+
+  if (!actions.length) return null;
+
+  return (
+    <DropdownMenu>
+      <DropdownMenu.Trigger
+        render={<Button variant="outline" size="icon" aria-label={t('More')} />}
+      >
+        <IconDots />
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Content align="end">
+        {actions.map(({ label, icon: ActionIcon, onClick, destructive }) => (
+          <DropdownMenu.Item
+            key={label}
+            variant={destructive ? 'destructive' : 'default'}
+            onClick={onClick}
+          >
+            <ActionIcon />
+            {t(label)}
+          </DropdownMenu.Item>
+        ))}
+      </DropdownMenu.Content>
+    </DropdownMenu>
+  );
+};

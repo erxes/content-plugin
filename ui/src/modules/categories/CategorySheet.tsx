@@ -102,7 +102,7 @@ export const CategorySheet = ({
         <Input id="category-slug" name="slug" defaultValue={category?.slug} />
       </FormRow>
       <ParentField categories={categories} self={category} />
-      <FormRow id="category-description" label="Description" icon={IconAlignLeft} stacked>
+      <FormRow id="category-description" label="Description" icon={IconAlignLeft}>
         <Textarea
           id="category-description"
           name="description"

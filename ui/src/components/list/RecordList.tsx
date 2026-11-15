@@ -1,4 +1,5 @@
-import { Empty, RecordTable, type RecordTableColumnDef } from 'erxes-ui';
+import type { Icon } from '@tabler/icons-react';
+import { Button, Empty, RecordTable, type RecordTableColumnDef } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useT } from '~/i18n/i18n.ts';
 
@@ -15,6 +16,41 @@ export const useSelectedRows = <T extends { id: string }>(rows: T[]) => {
   return rows.filter((row) => selection[row.id]);
 };
 
+/** What an empty list says: what it is for and its add button, or, when filters hide every row, that nothing matches. */
+export interface ListEmpty {
+  icon: Icon;
+  /** English source text. */
+  title: string;
+  /** English source text. */
+  description?: string;
+  /** The list's add button, shown while nothing filters it. */
+  action?: { label: string; icon: Icon; onClick: () => void } | false;
+}
+
+const EmptyList = ({ empty, filtered }: { empty: ListEmpty; filtered: boolean }) => {
+  const t = useT();
+  const { icon: EmptyIcon, action } = empty;
+  const description = filtered ? 'Change the filters or search.' : empty.description;
+
+  return (
+    <Empty className="absolute inset-x-0 top-1/4">
+      <Empty.Header>
+        <Empty.Media variant="icon">
+          <EmptyIcon />
+        </Empty.Media>
+        <Empty.Title>{t(filtered ? 'Nothing matches' : empty.title)}</Empty.Title>
+        {description && <Empty.Description>{t(description)}</Empty.Description>}
+      </Empty.Header>
+      {!filtered && action && (
+        <Button onClick={action.onClick}>
+          <action.icon />
+          {t(action.label)}
+        </Button>
+      )}
+    </Empty>
+  );
+};
+
 /**
  * A list as core's record table: rows load as the table scrolls, `empty` shows
  * when there are none, and `children` (a selection bar) sit over it.
@@ -28,8 +64,8 @@ export const RecordList = <T extends { id: string }>({
   hasNextPage,
   onFetchMore,
   stickyColumns,
-  empty = 'Nothing here yet',
-  emptyHint,
+  empty,
+  filtered = false,
   children,
 }: {
   /** Where the table keeps its column layout. */
@@ -41,14 +77,11 @@ export const RecordList = <T extends { id: string }>({
   hasNextPage?: boolean;
   onFetchMore?: () => void;
   stickyColumns?: string[];
-  /** English source text. */
-  empty?: string;
-  /** English source text under `empty`. */
-  emptyHint?: string;
+  empty: ListEmpty;
+  /** Whether search or a filter narrows the list (`useFiltered`). */
+  filtered?: boolean;
   children?: ReactNode;
 }) => {
-  const t = useT();
-
   if (error) return <p className="m-3 text-sm text-destructive">{error.message}</p>;
 
   return (
@@ -56,7 +89,7 @@ export const RecordList = <T extends { id: string }>({
       columns={columns}
       data={rows}
       stickyColumns={stickyColumns}
-      className="m-3"
+      className="relative m-3"
       tableId={`content_${tableId}`}
     >
       <RecordTable.CursorProvider dataLength={rows.length} hasNextPage={Boolean(hasNextPage)}>
@@ -68,14 +101,7 @@ export const RecordList = <T extends { id: string }>({
           </RecordTable.Body>
         </RecordTable>
       </RecordTable.CursorProvider>
-      {!loading && !rows.length && (
-        <Empty className="absolute inset-x-0 top-1/4">
-          <Empty.Header>
-            <Empty.Title>{t(empty)}</Empty.Title>
-            {emptyHint && <Empty.Description>{t(emptyHint)}</Empty.Description>}
-          </Empty.Header>
-        </Empty>
-      )}
+      {!loading && !rows.length && <EmptyList empty={empty} filtered={filtered} />}
       {children}
     </RecordTable.Provider>
   );

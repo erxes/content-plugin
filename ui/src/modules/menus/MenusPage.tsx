@@ -4,7 +4,12 @@ import { Button } from 'erxes-ui';
 import { useQueryState } from 'nuqs';
 import { ContentPage } from '~/components/ContentPage.tsx';
 import { useSheetParam } from '~/components/FormSheet.tsx';
-import { ListFilter, matchesSearch, useSearchParam } from '~/components/list/ListFilter.tsx';
+import {
+  ListFilter,
+  matchesSearch,
+  useFiltered,
+  useSearchParam,
+} from '~/components/list/ListFilter.tsx';
 import { RecordList } from '~/components/list/RecordList.tsx';
 import { TranslationsSheet } from '~/components/TranslationsSheet.tsx';
 import { useAccess } from '~/lib/access.tsx';
@@ -15,7 +20,7 @@ import { orpc } from '~/orpc.ts';
 import { useMenuColumns } from './menuColumns.tsx';
 import { MenuSheet } from './MenuSheet.tsx';
 
-/** Every entry, and the menus to show under the filter bar: one kind, or all, searched by label and address. */
+/** Every entry, and the rows under the filter bar: one menu, or all menu by menu, searched by label and address. */
 const useMenus = (websiteId: string) => {
   const search = useSearchParam();
   const [kind] = useQueryState('kind');
@@ -30,7 +35,7 @@ const useMenus = (websiteId: string) => {
     items,
     kind,
     kinds: groupMenus(items).map((group) => group.kind),
-    groups: groupMenus(shown),
+    rows: groupMenus(shown).flatMap((group) => group.items),
   };
 };
 
@@ -44,6 +49,7 @@ export const MenusPage = () => {
   const menus = useMenus(websiteId);
   const editing = menus.items.find((item) => item.id === edit.openId);
   const columns = useMenuColumns(menus.items, (website?.languages.length ?? 0) > 1);
+  const filtered = useFiltered(['kind']);
 
   return (
     <ContentPage
@@ -63,6 +69,7 @@ export const MenusPage = () => {
               options: menus.kinds.map((kind) => ({ value: kind, label: kind })),
             },
           ]}
+          total={menus.rows.length}
         />
       }
       actions={
@@ -74,29 +81,25 @@ export const MenusPage = () => {
         )
       }
     >
-      {menus.groups.length ? (
-        menus.groups.map((group) => (
-          <section key={group.kind}>
-            <h2 className="px-4 pt-3 text-sm font-semibold">{group.kind}</h2>
-            <RecordList
-              tableId="menus"
-              columns={columns}
-              rows={group.items}
-              loading={false}
-              stickyColumns={['more', 'label']}
-            />
-          </section>
-        ))
-      ) : (
-        <RecordList
-          tableId="menus"
-          columns={columns}
-          rows={[]}
-          loading={menus.isPending}
-          error={menus.error}
-          empty={menus.items.length ? 'No entries found' : 'No menus yet'}
-        />
-      )}
+      <RecordList
+        tableId="menus"
+        columns={columns}
+        rows={menus.rows}
+        loading={menus.isPending}
+        error={menus.error}
+        stickyColumns={['more', 'label']}
+        filtered={filtered}
+        empty={{
+          icon: IconMenu2,
+          title: 'No menus yet',
+          description: 'Menus are the links a website shows, such as its main or footer menu.',
+          action: can('website.manage') && {
+            label: 'New entry',
+            icon: IconPlus,
+            onClick: () => edit.open(),
+          },
+        }}
+      />
       <MenuSheet
         open={edit.isNew || Boolean(editing)}
         websiteId={websiteId}

@@ -1,10 +1,18 @@
-import { IconLanguage, IconPencil, IconPlus, IconTags, IconTrash } from '@tabler/icons-react';
+import {
+  IconLanguage,
+  IconLetterCase,
+  IconLink,
+  IconPencil,
+  IconPlus,
+  IconTags,
+  IconTrash,
+} from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, type RecordTableColumnDef } from 'erxes-ui';
 import { ContentPage } from '~/components/ContentPage.tsx';
 import { useSheetParam } from '~/components/FormSheet.tsx';
-import { CodeCell, NameCell } from '~/components/list/cells.tsx';
-import { ListFilter, useSearchParam } from '~/components/list/ListFilter.tsx';
+import { CodeCell, head, NameCell } from '~/components/list/cells.tsx';
+import { ListFilter, useFiltered, useSearchParam } from '~/components/list/ListFilter.tsx';
 import { RecordList } from '~/components/list/RecordList.tsx';
 import { moreColumn, type RowAction } from '~/components/list/RowMenu.tsx';
 import { TranslationsSheet } from '~/components/TranslationsSheet.tsx';
@@ -30,7 +38,6 @@ const TagName = ({ tag }: { tag: Tag }) => {
 };
 
 const useTagColumns = (translatable: boolean): RecordTableColumnDef<Tag>[] => {
-  const t = useT();
   const { can } = useAccess();
   const edit = useSheetParam('tag');
   const translate = useSheetParam('translate');
@@ -59,13 +66,13 @@ const useTagColumns = (translatable: boolean): RecordTableColumnDef<Tag>[] => {
     moreColumn<Tag>((tag) => ({ name: tag.name, actions: actions(tag) })),
     {
       id: 'name',
-      header: t('Name'),
+      header: head(IconLetterCase, 'Name'),
       size: 280,
       cell: ({ row }) => <TagName tag={row.original} />,
     },
     {
       id: 'slug',
-      header: t('Slug'),
+      header: head(IconLink, 'Slug'),
       size: 240,
       cell: ({ row }) => <CodeCell>{row.original.slug}</CodeCell>,
     },
@@ -85,6 +92,7 @@ export const TagsPage = () => {
   );
   const tags = data?.tags ?? [];
   const columns = useTagColumns((website?.languages.length ?? 0) > 1);
+  const filtered = useFiltered();
 
   return (
     <ContentPage
@@ -93,7 +101,7 @@ export const TagsPage = () => {
         { label: website?.name ?? 'Website', to: websitePath(websiteId, 'posts') },
         { label: 'Tags' },
       ]}
-      filters={<ListFilter id="tags" fields={[]} />}
+      filters={<ListFilter id="tags" fields={[]} total={tags.length} />}
       actions={
         can('website.manage') && (
           <Button onClick={() => edit.open()}>
@@ -109,7 +117,17 @@ export const TagsPage = () => {
         rows={tags}
         loading={isPending}
         error={error}
-        empty="No tags yet"
+        filtered={filtered}
+        empty={{
+          icon: IconTags,
+          title: 'No tags yet',
+          description: 'Tags group posts across categories, such as a topic or a place.',
+          action: can('website.manage') && {
+            label: 'New tag',
+            icon: IconPlus,
+            onClick: () => edit.open(),
+          },
+        }}
       />
       <TagSheet
         websiteId={websiteId}

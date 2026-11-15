@@ -12,8 +12,25 @@ import { POST_STATUSES } from '~/lib/posts.ts';
 import { useTerms } from '~/lib/terms.ts';
 import type { Website } from '~/lib/types.ts';
 
+/** The filter keys besides search, so the list knows when it is narrowed. */
+export const POST_FILTER_KEYS = [
+  'status',
+  'type',
+  'category',
+  'tag',
+  'author',
+  'featured',
+  'language',
+];
+
 /** Search, status, type, category, tag, author, featured and language. */
-export const PostsFilter = ({ website }: { website: Website | undefined }) => {
+export const PostsFilter = ({
+  website,
+  total,
+}: {
+  website: Website | undefined;
+  total?: number;
+}) => {
   const { types, categories, tags } = useTerms(website?.id ?? '');
   const fields: FilterField[] = [
     {
@@ -56,5 +73,5 @@ export const PostsFilter = ({ website }: { website: Website | undefined }) => {
     ...languageField(website),
   ];
 
-  return <ListFilter id="posts" fields={fields} />;
+  return <ListFilter id="posts" fields={fields} total={total} />;
 };

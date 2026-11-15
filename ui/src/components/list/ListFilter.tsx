@@ -155,34 +155,51 @@ const SearchChip = () => {
 };
 
 /** How many of the fields, search included, have a value in the address. */
-const useAppliedCount = (fields: FilterField[]) => {
+const useAppliedCount = (keys: string[]) => {
   const [values] = useQueryStates(
-    Object.fromEntries(
-      ['searchValue', ...fields.map((field) => field.key)].map((key) => [key, parseAsString]),
-    ),
+    Object.fromEntries(['searchValue', ...keys].map((key) => [key, parseAsString])),
   );
 
   return Object.values(values).filter(Boolean).length;
 };
 
+/** Whether search or any of these filters narrows the list, so an empty list says nothing matches. */
+export const useFiltered = (keys: string[] = []) => useAppliedCount(keys) > 0;
+
 /**
  * A list's filter bar, as core's lists show it: each applied filter is a chip,
- * then the filter button, whose menu offers search and every field. Values live
- * in the address, so links and reloads keep them.
+ * the row count, then the filter button, whose menu offers search and every
+ * field. Values live in the address, so links and reloads keep them.
  */
-export const ListFilter = ({ id, fields }: { id: string; fields: FilterField[] }) => {
+export const ListFilter = ({
+  id,
+  fields,
+  total,
+}: {
+  /** Unique per list. */
+  id: string;
+  fields: FilterField[];
+  /** Rows the list holds after filtering. */
+  total?: number;
+}) => {
   const t = useT();
-  const applied = useAppliedCount(fields);
+  const applied = useAppliedCount(fields.map((field) => field.key));
 
   return (
     <Filter id={`content-${id}-filter`}>
       <Filter.Bar className="min-w-0 flex-1 flex-nowrap justify-end">
-        <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-1">
+        <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-1 hide-scroll">
           <SearchChip />
           {fields.map((field) => (
             <FieldChip key={field.key} field={field} />
           ))}
         </div>
+        {total !== undefined && (
+          <span className="hidden shrink-0 whitespace-nowrap px-1 text-xs tabular-nums text-muted-foreground md:inline">
+            {t('{{total}} records', { total })}
+          </span>
+        )}
+        <div aria-hidden className="mx-1 h-4 w-px shrink-0 bg-border" />
         <Filter.Popover scope={`content-${id}`}>
           <Popover.Trigger
             render={
@@ -190,25 +207,31 @@ export const ListFilter = ({ id, fields }: { id: string; fields: FilterField[] }
                 size="sm"
                 aria-label={t('Filter')}
                 variant={applied ? 'secondary' : 'ghost'}
+                className="h-7 min-w-7"
               />
             }
           >
-            <IconFilter2 />
+            <IconFilter2 className="size-4" />
             {applied > 0 && <span className="text-xs tabular-nums">{applied}</span>}
           </Popover.Trigger>
           <Combobox.Content align="end" className="w-72">
             <Filter.View>
               <Command>
-                <Filter.CommandInput placeholder={t('Filter by…')} focusOnMount />
-                <Command.List>
-                  <Filter.Item value="searchValue" inDialog>
+                <Filter.CommandInput
+                  placeholder={t('Filter by…')}
+                  variant="secondary"
+                  focusOnMount
+                />
+                <Command.List className="max-h-popup">
+                  <Command.Empty>{t('No match')}</Command.Empty>
+                  <Filter.Item value="searchValue" keywords={[t('Search')]} inDialog>
                     <IconSearch />
                     {t('Search')}
                   </Filter.Item>
                   {fields.map(({ key, label, icon: FieldIcon }) => (
-                    <Filter.Item key={key} value={key}>
+                    <Filter.Item key={key} value={key} keywords={[t(label)]}>
                       <FieldIcon />
-                      {t(label)}
+                      <span className="truncate">{t(label)}</span>
                     </Filter.Item>
                   ))}
                 </Command.List>

@@ -1,11 +1,20 @@
-import { IconFileText, IconLanguage, IconPencil, IconPlus, IconTrash } from '@tabler/icons-react';
+import {
+  IconCalendar,
+  IconFileText,
+  IconLanguage,
+  IconLetterCase,
+  IconLink,
+  IconPencil,
+  IconPlus,
+  IconTrash,
+} from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
 import { Button, type RecordTableColumnDef } from 'erxes-ui';
 import { Link, useNavigate } from 'react-router-dom';
 import { ContentPage } from '~/components/ContentPage.tsx';
 import { useSheetParam } from '~/components/FormSheet.tsx';
-import { CodeCell, DateCell, NameCell } from '~/components/list/cells.tsx';
-import { languageField, ListFilter } from '~/components/list/ListFilter.tsx';
+import { CodeCell, DateCell, head, NameCell } from '~/components/list/cells.tsx';
+import { languageField, ListFilter, useFiltered } from '~/components/list/ListFilter.tsx';
 import { RecordList } from '~/components/list/RecordList.tsx';
 import { moreColumn, type RowAction } from '~/components/list/RowMenu.tsx';
 import { TranslationsSheet } from '~/components/TranslationsSheet.tsx';
@@ -54,7 +63,7 @@ const usePageColumns = (translatable: boolean): RecordTableColumnDef<PageRow>[] 
     moreColumn<PageRow>((page) => ({ name: page.name, actions: actions(page) })),
     {
       id: 'name',
-      header: t('Name'),
+      header: head(IconLetterCase, 'Name'),
       size: 320,
       cell: ({ row }) => (
         <NameCell to={editorOf(row.original)}>
@@ -67,13 +76,13 @@ const usePageColumns = (translatable: boolean): RecordTableColumnDef<PageRow>[] 
     },
     {
       id: 'slug',
-      header: t('Address'),
+      header: head(IconLink, 'Address'),
       size: 240,
       cell: ({ row }) => <CodeCell>/{row.original.slug}</CodeCell>,
     },
     {
       id: 'updatedAt',
-      header: t('Updated'),
+      header: head(IconCalendar, 'Updated'),
       size: 160,
       cell: ({ row }) => <DateCell value={row.original.updatedAt} />,
     },
@@ -88,6 +97,8 @@ export const PagesPage = () => {
   const translate = useSheetParam('translate');
   const list = usePages(websiteId);
   const columns = usePageColumns((website?.languages.length ?? 0) > 1);
+  const navigate = useNavigate();
+  const filtered = useFiltered(['language']);
 
   return (
     <ContentPage
@@ -96,7 +107,7 @@ export const PagesPage = () => {
         { label: website?.name ?? 'Website', to: websitePath(websiteId, 'posts') },
         { label: 'Pages' },
       ]}
-      filters={<ListFilter id="pages" fields={languageField(website)} />}
+      filters={<ListFilter id="pages" fields={languageField(website)} total={list.total} />}
       actions={
         can('website.manage') && (
           <Button render={<Link to={websitePath(websiteId, 'pages/detail')} />}>
@@ -115,7 +126,17 @@ export const PagesPage = () => {
         hasNextPage={list.hasNextPage}
         onFetchMore={list.fetchMore}
         stickyColumns={['more', 'name']}
-        empty="No pages yet"
+        filtered={filtered}
+        empty={{
+          icon: IconFileText,
+          title: 'No pages yet',
+          description: 'Pages are fixed parts of the website, such as About or Contact.',
+          action: can('website.manage') && {
+            label: 'New page',
+            icon: IconPlus,
+            onClick: () => void navigate(websitePath(websiteId, 'pages/detail')),
+          },
+        }}
       />
       <TranslationsSheet
         objectType="page"

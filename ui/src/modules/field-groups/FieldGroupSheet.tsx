@@ -64,7 +64,7 @@ const GroupForm = ({ websiteId, group, onClose }: GroupFormProps) => {
           onChange={(event) => setDraft({ ...draft, code: event.target.value })}
         />
       </FormRow>
-      <FormRow label="Shows on" icon={IconListCheck} stacked>
+      <FormRow label="Shows on" icon={IconListCheck}>
         <CheckList
           id="group-places"
           items={places}
@@ -72,7 +72,7 @@ const GroupForm = ({ websiteId, group, onClose }: GroupFormProps) => {
           onChange={(postTypeIds) => setDraft({ ...draft, postTypeIds })}
         />
       </FormRow>
-      <FormRow label="Fields" icon={IconForms} stacked>
+      <FormRow label="Fields" icon={IconForms}>
         <FieldsEditor fields={draft.fields} onChange={(fields) => setDraft({ ...draft, fields })} />
       </FormRow>
     </SheetForm>

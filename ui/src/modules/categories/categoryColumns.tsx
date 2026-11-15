@@ -1,12 +1,19 @@
-import { IconLanguage, IconPencil, IconToggleLeft, IconTrash } from '@tabler/icons-react';
+import {
+  IconCircleDashed,
+  IconLanguage,
+  IconLetterCase,
+  IconLink,
+  IconPencil,
+  IconToggleLeft,
+  IconTrash,
+} from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
 import { type RecordTableColumnDef, RecordTableInlineCell } from 'erxes-ui';
 import { useSheetParam } from '~/components/FormSheet.tsx';
-import { CodeCell, NameCell } from '~/components/list/cells.tsx';
+import { CodeCell, head, NameCell } from '~/components/list/cells.tsx';
 import { moreColumn, type RowAction } from '~/components/list/RowMenu.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
-import { useT } from '~/i18n/i18n.ts';
 import { useCrud } from '~/lib/useCrud.ts';
 import { orpc } from '~/orpc.ts';
 import type { Category } from './CategorySheet.tsx';
@@ -58,7 +65,6 @@ const useRowActions = (translatable: boolean) => {
 
 /** The category tree as a table: each name sits indented under its parent. */
 export const useCategoryColumns = (translatable: boolean): RecordTableColumnDef<CategoryRow>[] => {
-  const t = useT();
   const { can } = useAccess();
   const edit = useSheetParam('category');
   const actions = useRowActions(translatable);
@@ -67,7 +73,7 @@ export const useCategoryColumns = (translatable: boolean): RecordTableColumnDef<
     moreColumn<CategoryRow>((category) => ({ name: category.name, actions: actions(category) })),
     {
       id: 'name',
-      header: t('Name'),
+      header: head(IconLetterCase, 'Name'),
       size: 320,
       cell: ({ row }) => (
         <NameCell
@@ -80,13 +86,13 @@ export const useCategoryColumns = (translatable: boolean): RecordTableColumnDef<
     },
     {
       id: 'slug',
-      header: t('Slug'),
+      header: head(IconLink, 'Slug'),
       size: 240,
       cell: ({ row }) => <CodeCell>{row.original.slug}</CodeCell>,
     },
     {
       id: 'status',
-      header: t('Status'),
+      header: head(IconCircleDashed, 'Status'),
       size: 120,
       cell: ({ row }) => (
         <RecordTableInlineCell>

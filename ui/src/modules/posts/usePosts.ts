@@ -45,6 +45,7 @@ export const usePosts = (websiteId: string) => {
   return {
     posts: query.data?.pages.flatMap((page) => page.posts) ?? [],
     language: first?.language,
+    total: first?.totalCount,
     loading: query.isPending,
     error: query.error,
     hasNextPage: query.hasNextPage,

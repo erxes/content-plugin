@@ -39,7 +39,7 @@ const PostTypeFields = ({ type }: { type: PostType | undefined }) => (
     <FormRow id="type-plural" label="Plural name" icon={IconStack2} required hint="Such as Events.">
       <Input id="type-plural" name="pluralLabel" required defaultValue={type?.pluralLabel} />
     </FormRow>
-    <FormRow id="type-description" label="Description" icon={IconAlignLeft} stacked>
+    <FormRow id="type-description" label="Description" icon={IconAlignLeft}>
       <Textarea
         id="type-description"
         name="description"

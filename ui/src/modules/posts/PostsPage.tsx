@@ -1,7 +1,8 @@
 import { IconArchive, IconNews, IconPlus, IconSend, IconTrash } from '@tabler/icons-react';
 import { Button } from 'erxes-ui';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ContentPage } from '~/components/ContentPage.tsx';
+import { useFiltered } from '~/components/list/ListFilter.tsx';
 import { RecordList, useSelectedRows } from '~/components/list/RecordList.tsx';
 import { type BulkAction, SelectionBar } from '~/components/list/SelectionBar.tsx';
 import { useAccess } from '~/lib/access.tsx';
@@ -9,7 +10,7 @@ import { useT } from '~/i18n/i18n.ts';
 import { useTerms } from '~/lib/terms.ts';
 import { useWebsite, websitePath } from '~/lib/website.ts';
 import { type PostRow, usePostColumns } from './postColumns.tsx';
-import { PostsFilter } from './PostsFilter.tsx';
+import { POST_FILTER_KEYS, PostsFilter } from './PostsFilter.tsx';
 import { usePostActions } from './usePostActions.ts';
 import { usePosts } from './usePosts.ts';
 
@@ -53,20 +54,23 @@ export const PostsPage = () => {
   const list = usePosts(websiteId);
   const actions = usePostActions(websiteId);
   const columns = usePostColumns(actions, new Map(types.map((item) => [item.id, item.label])));
+  const navigate = useNavigate();
+  const filtered = useFiltered(POST_FILTER_KEYS);
+  const canWrite = can('post.publish') || can('post.submit');
 
   return (
     <ContentPage
       icon={IconNews}
       crumbs={[{ label: website?.name ?? 'Website', to: '/content/cms' }, { label: 'Posts' }]}
       actions={
-        (can('post.publish') || can('post.submit')) && (
+        canWrite && (
           <Button render={<Link to={websitePath(websiteId, 'posts/add')} />}>
             <IconPlus />
             {t('New post')}
           </Button>
         )
       }
-      filters={<PostsFilter website={website} />}
+      filters={<PostsFilter website={website} total={list.total} />}
     >
       <RecordList
         tableId="posts"
@@ -77,7 +81,17 @@ export const PostsPage = () => {
         hasNextPage={list.hasNextPage}
         onFetchMore={list.fetchMore}
         stickyColumns={['checkbox', 'more', 'title']}
-        empty="No posts found"
+        filtered={filtered}
+        empty={{
+          icon: IconNews,
+          title: 'No posts yet',
+          description: 'Posts are the articles and news the website shows.',
+          action: canWrite && {
+            label: 'New post',
+            icon: IconPlus,
+            onClick: () => void navigate(websitePath(websiteId, 'posts/add')),
+          },
+        }}
       >
         <PostsSelectionBar posts={list.posts} actions={actions} />
       </RecordList>

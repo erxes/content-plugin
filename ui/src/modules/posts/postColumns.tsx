@@ -1,11 +1,17 @@
 import { memberQueries } from '@erxes/core-contract/client';
 import {
   IconArchive,
+  IconCalendar,
+  IconCalendarCheck,
+  IconCircleDashed,
   IconCopy,
+  IconLayoutList,
+  IconLetterCase,
   IconSend,
   IconStar,
   IconStarFilled,
   IconTrash,
+  IconUser,
 } from '@tabler/icons-react';
 import {
   Button,
@@ -15,7 +21,7 @@ import {
   RecordTableInlineCell,
 } from 'erxes-ui';
 import { Link } from 'react-router-dom';
-import { DateCell } from '~/components/list/cells.tsx';
+import { DateCell, head } from '~/components/list/cells.tsx';
 import { moreColumn, type RowAction } from '~/components/list/RowMenu.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
@@ -96,13 +102,13 @@ export const usePostColumns = (
     moreColumn<PostRow>((post) => ({ name: post.title, actions: rowActions(post) })),
     {
       id: 'title',
-      header: t('Title'),
+      header: head(IconLetterCase, 'Title'),
       size: 360,
       cell: ({ row }) => <TitleCell post={row.original} />,
     },
     {
       id: 'status',
-      header: t('Status'),
+      header: head(IconCircleDashed, 'Status'),
       size: 120,
       cell: ({ row }) => (
         <RecordTableInlineCell>
@@ -112,7 +118,7 @@ export const usePostColumns = (
     },
     {
       id: 'type',
-      header: t('Type'),
+      header: head(IconLayoutList, 'Type'),
       size: 140,
       cell: ({ row }) => (
         <span className="truncate px-2">{typeLabels.get(row.original.type) ?? t('Post')}</span>
@@ -120,7 +126,7 @@ export const usePostColumns = (
     },
     {
       id: 'author',
-      header: t('Author'),
+      header: head(IconUser, 'Author'),
       size: 200,
       cell: ({ row }) => (
         <RecordTableInlineCell>
@@ -134,13 +140,13 @@ export const usePostColumns = (
     },
     {
       id: 'publishedAt',
-      header: t('Published'),
+      header: head(IconCalendarCheck, 'Published'),
       size: 160,
       cell: ({ row }) => <DateCell value={row.original.publishedAt} />,
     },
     {
       id: 'updatedAt',
-      header: t('Updated'),
+      header: head(IconCalendar, 'Updated'),
       size: 160,
       cell: ({ row }) => <DateCell value={row.original.updatedAt} />,
     },

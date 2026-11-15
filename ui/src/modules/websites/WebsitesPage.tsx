@@ -1,11 +1,24 @@
-import { IconLock, IconPlus, IconSettings, IconWorld } from '@tabler/icons-react';
+import {
+  IconLanguage,
+  IconLetterCase,
+  IconLock,
+  IconPlus,
+  IconSettings,
+  IconWorld,
+  IconWorldWww,
+} from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { Badge, Button, type RecordTableColumnDef, RecordTableInlineCell } from 'erxes-ui';
 import { useNavigate } from 'react-router-dom';
 import { ContentPage } from '~/components/ContentPage.tsx';
 import { useSheetParam } from '~/components/FormSheet.tsx';
-import { NameCell } from '~/components/list/cells.tsx';
-import { ListFilter, matchesSearch, useSearchParam } from '~/components/list/ListFilter.tsx';
+import { head, NameCell } from '~/components/list/cells.tsx';
+import {
+  ListFilter,
+  matchesSearch,
+  useFiltered,
+  useSearchParam,
+} from '~/components/list/ListFilter.tsx';
 import { RecordList } from '~/components/list/RecordList.tsx';
 import { moreColumn } from '~/components/list/RowMenu.tsx';
 import { useAccess } from '~/lib/access.tsx';
@@ -59,13 +72,13 @@ const useWebsiteColumns = (): RecordTableColumnDef<WebsiteSummary>[] => {
     })),
     {
       id: 'name',
-      header: t('Name'),
+      header: head(IconLetterCase, 'Name'),
       size: 280,
       cell: ({ row }) => <WebsiteName website={row.original} />,
     },
     {
       id: 'domain',
-      header: t('Domain'),
+      header: head(IconWorldWww, 'Domain'),
       size: 240,
       cell: ({ row }) => (
         <span className="truncate px-2">{row.original.domain || t('No domain')}</span>
@@ -73,7 +86,7 @@ const useWebsiteColumns = (): RecordTableColumnDef<WebsiteSummary>[] => {
     },
     {
       id: 'languages',
-      header: t('Languages'),
+      header: head(IconLanguage, 'Languages'),
       size: 240,
       cell: ({ row }) => (
         <RecordTableInlineCell>
@@ -97,12 +110,13 @@ export const WebsitesPage = () => {
   const { data = [], isPending, error } = useQuery(orpc.websites.list.queryOptions());
   const websites = data.filter((website) => matchesSearch(search, website.name, website.domain));
   const columns = useWebsiteColumns();
+  const filtered = useFiltered();
 
   return (
     <ContentPage
       icon={IconWorld}
       crumbs={[{ label: 'Websites' }]}
-      filters={<ListFilter id="websites" fields={[]} />}
+      filters={<ListFilter id="websites" fields={[]} total={websites.length} />}
       actions={
         can('website.manage') && (
           <Button onClick={() => create.open()}>
@@ -118,12 +132,17 @@ export const WebsitesPage = () => {
         rows={websites}
         loading={isPending}
         error={error}
-        {...(data.length
-          ? { empty: 'No websites found' }
-          : {
-              empty: 'No websites yet',
-              emptyHint: 'Create a website to write its posts and pages.',
-            })}
+        filtered={filtered}
+        empty={{
+          icon: IconWorld,
+          title: 'No websites yet',
+          description: 'Create a website to write its posts and pages.',
+          action: can('website.manage') && {
+            label: 'New website',
+            icon: IconPlus,
+            onClick: () => create.open(),
+          },
+        }}
       />
       <NewWebsiteSheet open={create.isNew} onClose={create.close} />
     </ContentPage>
