@@ -2,9 +2,9 @@ import { IconSettings, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button, Spinner, useConfirm } from 'erxes-ui';
 import { useNavigate } from 'react-router-dom';
-import { SettingsForm, SettingsPage as Page, SettingsSection } from '~/components/SettingsPage.tsx';
+import { PageForm, FormPage as Page, FormCard } from '~/components/FormPage.tsx';
 import { useErrorToast } from '~/lib/errors.ts';
-import { useSettingsForm } from '~/lib/useSettingsForm.ts';
+import { useSaveForm } from '~/lib/useSaveForm.ts';
 import { useT } from '~/i18n/i18n.ts';
 import type { Website } from '~/lib/types.ts';
 import { useWebsite, websitePath } from '~/lib/website.ts';
@@ -23,20 +23,20 @@ const WebsiteSettingsForm = ({ website }: { website: Website }) => {
       onSuccess: () => queryClient.invalidateQueries({ queryKey: orpc.websites.key() }),
     }),
   );
-  const { form, saving, onSubmit } = useSettingsForm({
+  const { form, saving, onSubmit } = useSaveForm({
     schema: WebsiteSettings,
     defaults: settingsOf(website),
     save: (values) => update.mutateAsync({ id: website.id, ...values }),
   });
 
   return (
-    <SettingsForm form={form} onSubmit={onSubmit} saving={saving}>
+    <PageForm form={form} onSubmit={onSubmit} saving={saving}>
       <GeneralSection />
       <SearchEnginesSection />
       <PostsSection />
       <LanguagesSection />
       <AccessSection />
-    </SettingsForm>
+    </PageForm>
   );
 };
 
@@ -66,7 +66,7 @@ const DeleteWebsiteSection = ({ website }: { website: Website }) => {
     }).then(() => remove.mutate({ id: website.id }));
 
   return (
-    <SettingsSection
+    <FormCard
       title="Delete website"
       description="Its posts, pages, menus and API key go too. This cannot be undone."
       actions={

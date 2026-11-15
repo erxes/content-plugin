@@ -30,10 +30,10 @@ const translated =
   };
 
 /**
- * A settings page's one form: the zod schema checks it, `save` sends it, a toast
+ * A settings page's or a record page's one form: the zod schema checks it, `save` sends it, a toast
  * says it saved and a failure shows as a toast too. Only Save sends anything.
  */
-export const useSettingsForm = <I extends FieldValues, O>({
+export const useSaveForm = <I extends FieldValues, O>({
   schema,
   defaults,
   save,

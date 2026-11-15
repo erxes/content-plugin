@@ -2,8 +2,8 @@ import { IconPlus, IconRefresh, IconTrash } from '@tabler/icons-react';
 import { Button, CopyText } from 'erxes-ui';
 import { useState } from 'react';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
-import { SettingsValue } from '~/components/SettingsFields.tsx';
-import { SettingsGrid, SettingsSection } from '~/components/SettingsPage.tsx';
+import { FormValue } from '~/components/FormFields.tsx';
+import { FormGrid, FormCard } from '~/components/FormPage.tsx';
 import { dateTime } from '~/lib/format.ts';
 import { useT } from '~/i18n/i18n.ts';
 import { type KeyAccess, useApiKey } from './useApiKey.ts';
@@ -25,7 +25,7 @@ export const ApiKeySection = ({ websiteId }: { websiteId: string }) => {
   const [access, setAccess] = useState<KeyAccess>('read');
 
   return (
-    <SettingsSection
+    <FormCard
       title="API key"
       description="What the website's code calls the content API with."
       actions={
@@ -55,8 +55,8 @@ export const ApiKeySection = ({ websiteId }: { websiteId: string }) => {
         </>
       }
     >
-      <SettingsGrid>
-        <SettingsValue label="Key">
+      <FormGrid>
+        <FormValue label="Key">
           {key ? (
             <span className="flex flex-col gap-1">
               <span className="font-mono">{key.preview}</span>
@@ -70,12 +70,12 @@ export const ApiKeySection = ({ websiteId }: { websiteId: string }) => {
           ) : (
             <span className="text-muted-foreground">{t('This website has no API key.')}</span>
           )}
-        </SettingsValue>
-        <SettingsValue label="Access">
+        </FormValue>
+        <FormValue label="Access">
           <ChoiceSelect label="Access" value={access} choices={ACCESS} onChange={setAccess} />
           <p className="mt-1.5 text-muted-foreground">{t('For the next key you create.')}</p>
-        </SettingsValue>
-      </SettingsGrid>
+        </FormValue>
+      </FormGrid>
       {shown && (
         <output className="flex flex-col gap-2 text-sm">
           <span>{t('Copy the key now: it is not shown again.')}</span>
@@ -84,6 +84,6 @@ export const ApiKeySection = ({ websiteId }: { websiteId: string }) => {
           </CopyText>
         </output>
       )}
-    </SettingsSection>
+    </FormCard>
   );
 };

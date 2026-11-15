@@ -1,10 +1,5 @@
-import {
-  ChoiceField,
-  SwitchField,
-  TextareaField,
-  TextField,
-} from '~/components/SettingsFields.tsx';
-import { SettingsGrid, SettingsSection } from '~/components/SettingsPage.tsx';
+import { ChoiceField, SwitchField, TextareaField, TextField } from '~/components/FormFields.tsx';
+import { FormGrid, FormCard } from '~/components/FormPage.tsx';
 import { humanize } from '~/lib/format.ts';
 import { POST_STATUSES } from '~/lib/posts.ts';
 
@@ -17,11 +12,11 @@ const URL_FIELDS = [
 
 /** Name and addresses. */
 export const GeneralSection = () => (
-  <SettingsSection title="General" description="The website's name and where it is read.">
-    <SettingsGrid>
+  <FormCard title="General" description="The website's name and where it is read.">
+    <FormGrid>
       <TextField name="name" label="Name" />
       <TextField name="domain" label="Domain" />
-    </SettingsGrid>
+    </FormGrid>
     <TextField
       name="publicUrl"
       label="Public URL"
@@ -29,21 +24,21 @@ export const GeneralSection = () => (
       hint="Where the site is read, for links to posts."
     />
     <TextareaField name="description" label="Description" rows={2} />
-  </SettingsSection>
+  </FormCard>
 );
 
 /** What search engines show. */
 export const SearchEnginesSection = () => (
-  <SettingsSection title="Search engines" description="What search results show for the website.">
+  <FormCard title="Search engines" description="What search results show for the website.">
     <TextField name="metaTitle" label="SEO title" />
     <TextareaField name="metaDescription" label="SEO description" rows={2} />
-  </SettingsSection>
+  </FormCard>
 );
 
 /** How posts are published and addressed. */
 export const PostsSection = () => (
-  <SettingsSection title="Posts" description="How new posts start and where they are read.">
-    <SettingsGrid columns={3}>
+  <FormCard title="Posts" description="How new posts start and where they are read.">
+    <FormGrid columns={3}>
       <ChoiceField
         name="defaultPostStatus"
         label="Status of new posts"
@@ -52,7 +47,7 @@ export const PostsSection = () => (
       />
       <ChoiceField name="postUrlField" label="Post addresses use" choices={URL_FIELDS} />
       <TextField name="postUrlPrefix" label="Post address prefix" hint="Such as /posts or /news." />
-    </SettingsGrid>
+    </FormGrid>
     <SwitchField name="allowComments" label="Allow comments" hint="Readers can comment on posts." />
-  </SettingsSection>
+  </FormCard>
 );

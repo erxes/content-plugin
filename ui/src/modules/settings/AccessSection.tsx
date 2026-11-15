@@ -2,8 +2,8 @@ import { memberQueries } from '@erxes/core-contract/client';
 import { useQuery } from '@tanstack/react-query';
 import { memberName } from 'erxes-ui';
 import { useWatch } from 'react-hook-form';
-import { ChoiceField, PickField } from '~/components/SettingsFields.tsx';
-import { SettingsSection } from '~/components/SettingsPage.tsx';
+import { ChoiceField, PickField } from '~/components/FormFields.tsx';
+import { FormCard } from '~/components/FormPage.tsx';
 import type { WebsiteSettingsValues } from './websiteSettings.ts';
 
 const POLICIES = [
@@ -21,7 +21,7 @@ export const AccessSection = () => {
   }));
 
   return (
-    <SettingsSection title="Access" description="Who can open the website. Owners always can.">
+    <FormCard title="Access" description="Who can open the website. Owners always can.">
       <ChoiceField name="accessPolicy" label="Who can open it" choices={POLICIES} />
       {policy === 'assigned' && (
         <PickField
@@ -32,6 +32,6 @@ export const AccessSection = () => {
           placeholder="Pick members"
         />
       )}
-    </SettingsSection>
+    </FormCard>
   );
 };

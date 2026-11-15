@@ -1,33 +1,54 @@
 import { IconDeviceFloppy } from '@tabler/icons-react';
-import { Button, Form, ScrollArea, Spinner } from 'erxes-ui';
+import { Button, cn, Form, ScrollArea, Spinner } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import type { FieldValues, UseFormReturn } from 'react-hook-form';
 import { ContentPage } from './ContentPage.tsx';
 import { useT } from '~/i18n/i18n.ts';
 
 /**
- * A settings page, as core's Settings › Profile draws one: the breadcrumb in
- * the header, then one centered column of `SettingsSection` cards. Settings
- * are not records, so they never use the side panel's rows.
+ * A settings page or a record's own page, as core's Settings › Profile draws
+ * one: the breadcrumb in the header, then a centered column of `FormCard`s.
+ * `wide` makes room for `FormColumns`' column beside the cards. These pages
+ * never use the side panel's rows.
  */
-export const SettingsPage = ({
+export const FormPage = ({
   icon,
   crumbs,
+  actions,
+  wide = false,
   children,
 }: {
   icon: React.ElementType;
   crumbs: { label: string; to?: string }[];
+  /** In the header: what the page shows rather than does, such as the language edited. */
+  actions?: ReactNode;
+  wide?: boolean;
   children: ReactNode;
 }) => (
-  <ContentPage icon={icon} crumbs={crumbs} className="overflow-hidden">
+  <ContentPage icon={icon} crumbs={crumbs} actions={actions} className="overflow-hidden">
     <ScrollArea className="min-h-0 flex-1">
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-6">{children}</div>
+      <div
+        className={cn('mx-auto flex w-full flex-col gap-4 p-6', wide ? 'max-w-6xl' : 'max-w-3xl')}
+      >
+        {children}
+      </div>
     </ScrollArea>
   </ContentPage>
 );
 
-/** A card of settings on one topic: its title, a line saying what it is for, its fields. */
-export const SettingsSection = ({
+/**
+ * The cards, and beside them on wide screens a narrower column: a live
+ * preview, or a summary such as publishing and search settings.
+ */
+export const FormColumns = ({ aside, children }: { aside: ReactNode; children: ReactNode }) => (
+  <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="flex min-w-0 flex-col gap-4">{children}</div>
+    <aside className="flex min-w-0 flex-col gap-4">{aside}</aside>
+  </div>
+);
+
+/** A card on one topic: its title, a line saying what it is for, its fields. */
+export const FormCard = ({
   title,
   description,
   actions,
@@ -57,13 +78,7 @@ export const SettingsSection = ({
 };
 
 /** Fields side by side on wider screens; `3` for short ones. */
-export const SettingsGrid = ({
-  columns = 2,
-  children,
-}: {
-  columns?: 2 | 3;
-  children: ReactNode;
-}) => (
+export const FormGrid = ({ columns = 2, children }: { columns?: 2 | 3; children: ReactNode }) => (
   <div
     className={
       columns === 3
@@ -79,7 +94,7 @@ export const SettingsGrid = ({
  * The page's one form, saved by the sticky bar at the bottom: Discard (off
  * until something changed) and Save. Not a Save per card, nor in the header.
  */
-export const SettingsForm = <V extends FieldValues, O>({
+export const PageForm = <V extends FieldValues, O>({
   form,
   onSubmit,
   saving,

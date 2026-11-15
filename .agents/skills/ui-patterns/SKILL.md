@@ -99,9 +99,14 @@ fields, as `TAG_FIELDS` in `api/src/modules/tags/tags.ts` does).
   under that field. Call `onCreated(id)` after Save, and the record takes the
   draft's place.
 - A form gets its own page only when it has several sections or a live
-  preview (a product editor, a page builder). That page keeps the same
-  header and breadcrumb, puts sections in one column of the same rows, and
-  has Save in `PageHeader.End`. A settings page is not this: see Settings.
+  preview (a product editor, a page builder). That page is laid out like a
+  settings page (below), not with the side panel's rows: cards with a title
+  and a line about them, labels above the fields in responsive grids, one
+  form, and the sticky Discard / Save bar at the bottom. A live preview or a
+  summary sits in a narrower column beside the cards (`lg:grid-cols-[1fr_20rem]`);
+  a body editor (rich text, blocks) takes a card's full width.
+- The side panel's rows (`PanelFormRow`, `PanelField`) are only for the side
+  panel: a record's `New` and `Detail`.
 - `Dialog` is for confirming (`useConfirm`) and nothing else. Never a form in
   a dialog.
 
@@ -130,8 +135,10 @@ page looks like core's Settings › Profile (`apps/web/src/modules/settings/prof
   sidebar, not tabs.
 - An action that takes effect at once (create or replace an API key, delete
   the website) is not a field: it is a button in its card, or after the form,
-  and asks first with `useConfirm`. This repo's `ui/src/components/SettingsPage.tsx`
-  and `SettingsFields.tsx` draw all of this; `ui/src/modules/settings` uses them.
+  and asks first with `useConfirm`. This repo's `ui/src/components/FormPage.tsx`
+  (`FormPage`, `FormCard`, `FormGrid`, `FormColumns`, `PageForm`),
+  `FormFields.tsx` and `lib/useSaveForm.ts` draw all of this;
+  `ui/src/modules/settings`, the post editor and the page editor use them.
 
 ## Record detail
 

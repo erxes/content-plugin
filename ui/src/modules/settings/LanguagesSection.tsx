@@ -1,6 +1,6 @@
 import { useWatch } from 'react-hook-form';
-import { ChoiceField, PickField } from '~/components/SettingsFields.tsx';
-import { SettingsGrid, SettingsSection } from '~/components/SettingsPage.tsx';
+import { ChoiceField, PickField } from '~/components/FormFields.tsx';
+import { FormGrid, FormCard } from '~/components/FormPage.tsx';
 import { LANGUAGE_NAMES, languageName } from '~/lib/format.ts';
 import { useT } from '~/i18n/i18n.ts';
 import { withDefault, type WebsiteSettingsValues } from './websiteSettings.ts';
@@ -17,8 +17,8 @@ export const LanguagesSection = () => {
   }));
 
   return (
-    <SettingsSection title="Languages" description="The languages posts are written in.">
-      <SettingsGrid>
+    <FormCard title="Languages" description="The languages posts are written in.">
+      <FormGrid>
         <ChoiceField
           name="language"
           label="Default language"
@@ -35,7 +35,7 @@ export const LanguagesSection = () => {
           placeholder="Pick languages"
           shown={(value) => withDefault(language, value)}
         />
-      </SettingsGrid>
-    </SettingsSection>
+      </FormGrid>
+    </FormCard>
   );
 };

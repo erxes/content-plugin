@@ -1,4 +1,4 @@
-import { Form, Input, Select, Switch, Textarea } from 'erxes-ui';
+import { cn, Form, Input, Select, Switch, Textarea } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useFormContext } from 'react-hook-form';
 import type { Choice } from './ChoiceSelect.tsx';
@@ -11,13 +11,16 @@ interface FieldProps {
   /** English source text, as `hint`. */
   label: string;
   hint?: string;
+  /** For a card whose title already names its one field, such as a body editor. */
+  hideLabel?: boolean;
 }
 
 /** A field's label above its control, the hint and then the error under it. */
-export const SettingsField = ({
+export const FormField = ({
   name,
   label,
   hint,
+  hideLabel = false,
   render,
 }: FieldProps & {
   render: (field: { value: unknown; onChange: (value: unknown) => void }) => ReactNode;
@@ -31,7 +34,7 @@ export const SettingsField = ({
       name={name}
       render={({ field }) => (
         <Form.Item>
-          <Form.Label>{t(label)}</Form.Label>
+          <Form.Label className={cn(hideLabel && 'sr-only')}>{t(label)}</Form.Label>
           {render(field)}
           {hint && <Form.Description>{t(hint)}</Form.Description>}
           <Form.Message />
@@ -51,7 +54,7 @@ export const TextField = ({
   ...props
 }: FieldProps & {
   suffix?: string;
-  type?: 'text' | 'password' | 'email' | 'url';
+  type?: 'text' | 'password' | 'email' | 'url' | 'datetime-local';
   inputMode?: 'decimal' | 'numeric';
   autoComplete?: string;
   placeholder?: string;
@@ -59,7 +62,7 @@ export const TextField = ({
   const t = useT();
 
   return (
-    <SettingsField
+    <FormField
       {...props}
       render={(field) => (
         <div className="flex items-center gap-2">
@@ -80,13 +83,18 @@ export const TextField = ({
   );
 };
 
-export const TextareaField = ({ rows = 3, ...props }: FieldProps & { rows?: number }) => (
-  <SettingsField
+export const TextareaField = ({
+  rows = 3,
+  className,
+  ...props
+}: FieldProps & { rows?: number; className?: string }) => (
+  <FormField
     {...props}
     render={(field) => (
       <Form.Control>
         <Textarea
           rows={rows}
+          className={className}
           value={typeof field.value === 'string' ? field.value : ''}
           onChange={(event) => field.onChange(event.target.value)}
         />
@@ -100,7 +108,7 @@ export const ChoiceField = ({ choices, ...props }: FieldProps & { choices: Choic
   const t = useT();
 
   return (
-    <SettingsField
+    <FormField
       {...props}
       render={(field) => (
         <Select
@@ -141,7 +149,7 @@ export const PickField = ({
   placeholder: string;
   shown?: (value: string[]) => string[];
 }) => (
-  <SettingsField
+  <FormField
     {...props}
     render={(field) => {
       const value = Array.isArray(field.value)
@@ -192,7 +200,7 @@ export const SwitchField = ({ name, label, hint }: FieldProps) => {
 };
 
 /** A value shown, not edited, laid out as a field: its label above it. */
-export const SettingsValue = ({ label, children }: { label: string; children: ReactNode }) => {
+export const FormValue = ({ label, children }: { label: string; children: ReactNode }) => {
   const t = useT();
 
   return (
