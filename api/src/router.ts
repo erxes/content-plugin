@@ -6,6 +6,7 @@ import { menuProcedures } from '#/modules/menus/menus.ts';
 import { pageProcedures } from '#/modules/pages/pages.ts';
 import { postTypeProcedures } from '#/modules/post-types/post-types.ts';
 import { postActionProcedures } from '#/modules/posts/actions.ts';
+import { customerPostProcedures } from '#/modules/posts/customers.ts';
 import { postProcedures } from '#/modules/posts/posts.ts';
 import { viewProcedures } from '#/modules/posts/views.ts';
 import { tagProcedures } from '#/modules/tags/tags.ts';
@@ -18,7 +19,12 @@ export const router = {
   me,
   websites: websiteProcedures,
   websiteKeys: keyProcedures,
-  posts: { ...postProcedures, ...postActionProcedures, ...viewProcedures },
+  posts: {
+    ...postProcedures,
+    ...postActionProcedures,
+    ...viewProcedures,
+    ...customerPostProcedures,
+  },
   categories: categoryProcedures,
   tags: tagProcedures,
   pages: pageProcedures,

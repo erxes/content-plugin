@@ -87,6 +87,10 @@ export const posts = table(
       t.createdAt.desc(),
       t.id.desc(),
     ),
+    /** A customer's posts, for the section on core's customer panel. */
+    index('content_posts_author_idx')
+      .on(t.orgId, t.authorId, t.createdAt.desc(), t.id.desc())
+      .where(sql`${t.authorKind} = 'customer'`),
     index('content_posts_categories_idx').using('gin', t.categoryIds),
     index('content_posts_tags_idx').using('gin', t.tagIds),
     index('content_posts_due_idx')
