@@ -28,6 +28,11 @@ and renders `./content` (the `Content` export) under `/content/*`.
   or `?<key>=new` opens it, one `FormRow` per field, Cancel and Save at the
   bottom. A form gets its own page only when it has sections, as the post and
   page editors do. Dialogs are for confirmations.
+- Settings are not records and never use `FormRow`s: a settings page is
+  `src/components/SettingsPage.tsx` (`SettingsPage`, `SettingsSection` cards,
+  `SettingsForm` with the sticky Discard and Save) with the fields in
+  `src/components/SettingsFields.tsx`, one react-hook-form and zod form
+  (`src/lib/useSettingsForm.ts`), as core's Settings › Profile.
 - Members show through erxes-ui's `MemberInline` and `EntityPicker`, given
   `memberQueries` from `@erxes/core-contract/client`.
 - Text goes through `useT()` (`src/i18n/i18n.ts`) with the English text as the
