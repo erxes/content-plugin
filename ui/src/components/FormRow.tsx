@@ -1,15 +1,16 @@
 import type { Icon } from '@tabler/icons-react';
+import { PanelFormRow } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useT } from '~/i18n/i18n.ts';
 
 /**
- * One field, as core's side panel lays it out: icon and label on the left, the
- * control (or, without `id`, the value) on the right, its error or hint under it.
+ * One field: core's `PanelFormRow` with its label, hint and error translated. Icon and label on
+ * the left, the control on the right; a long label wraps instead of being cut.
  */
 export const FormRow = ({
   id,
   label,
-  icon: RowIcon,
+  icon,
   required,
   hint,
   error,
@@ -28,36 +29,18 @@ export const FormRow = ({
   children: ReactNode;
 }) => {
   const t = useT();
-  const name = (
-    <>
-      <RowIcon className="size-3.5 shrink-0" aria-hidden />
-      <span className="truncate">
-        {t(label)}
-        {required && <span className="text-destructive"> *</span>}
-      </span>
-    </>
-  );
-  const labelClass = 'flex min-w-0 items-center gap-1.5 text-xs font-medium text-accent-foreground';
 
   return (
-    <div className="grid min-h-7 grid-cols-field items-center gap-x-2 gap-y-0.5">
-      {/* A row that shows a value, not a control, names it with plain text. */}
-      {id ? (
-        <label htmlFor={id} className={labelClass}>
-          {name}
-        </label>
-      ) : (
-        <span className={labelClass}>{name}</span>
-      )}
-      <div className="min-w-0 text-xs">{children}</div>
-      {error ? (
-        <span role="alert" className="col-start-2 text-xs text-destructive">
-          {t(error)}
-        </span>
-      ) : (
-        hint && <span className="col-start-2 text-xs text-muted-foreground">{t(hint)}</span>
-      )}
-    </div>
+    <PanelFormRow
+      label={t(label)}
+      icon={icon}
+      required={required}
+      htmlFor={id}
+      hint={hint && t(hint)}
+      error={error && t(error)}
+    >
+      {children}
+    </PanelFormRow>
   );
 };
 
