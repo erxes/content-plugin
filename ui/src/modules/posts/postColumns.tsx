@@ -1,4 +1,3 @@
-import { memberQueries } from '@erxes/core-contract/client';
 import {
   IconArchive,
   IconCalendar,
@@ -13,15 +12,10 @@ import {
   IconTrash,
   IconUser,
 } from '@tabler/icons-react';
-import {
-  Button,
-  MemberInline,
-  RecordTable,
-  type RecordTableColumnDef,
-  RecordTableInlineCell,
-} from 'erxes-ui';
+import { Button, RecordTable, type RecordTableColumnDef, RecordTableInlineCell } from 'erxes-ui';
 import { Link } from 'react-router-dom';
 import { DateCell, head } from '~/components/list/cells.tsx';
+import { PostAuthor } from '~/components/PostAuthor.tsx';
 import { moreColumn, type RowAction } from '~/components/list/RowMenu.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
@@ -130,11 +124,7 @@ export const usePostColumns = (
       size: 200,
       cell: ({ row }) => (
         <RecordTableInlineCell>
-          {row.original.authorKind === 'member' ? (
-            <MemberInline memberId={row.original.authorId} members={memberQueries} />
-          ) : (
-            t(row.original.authorKind === 'customer' ? 'Customer' : 'Website')
-          )}
+          <PostAuthor post={row.original} />
         </RecordTableInlineCell>
       ),
     },

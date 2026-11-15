@@ -1,8 +1,15 @@
-import { IconArchive, IconCalendarTime, IconCircleDashed, IconStar } from '@tabler/icons-react';
+import {
+  IconArchive,
+  IconCalendarTime,
+  IconCircleDashed,
+  IconStar,
+  IconUser,
+} from '@tabler/icons-react';
 import { Input, Switch } from 'erxes-ui';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
 import { PageSection } from '~/components/ContentPage.tsx';
 import { FormRow } from '~/components/FormSheet.tsx';
+import { PostAuthor } from '~/components/PostAuthor.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { humanize } from '~/lib/format.ts';
@@ -46,7 +53,7 @@ const StatusRow = ({ form }: { form: PostForm }) => {
   );
 };
 
-/** Status, schedule, archive and featured. */
+/** Author, status, schedule, archive and featured. */
 export const PostPublishPanel = ({
   form,
   problems,
@@ -59,6 +66,11 @@ export const PostPublishPanel = ({
 
   return (
     <PageSection title={t('Publishing')}>
+      {form.post && (
+        <FormRow label="Author" icon={IconUser}>
+          <PostAuthor post={form.post} />
+        </FormRow>
+      )}
       <StatusRow form={form} />
       {draft.status === 'scheduled' && (
         <FormRow
