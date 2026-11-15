@@ -19,6 +19,7 @@ import {
   type Website,
 } from '../access.ts';
 import { Id, Language } from '../inputs.ts';
+import { type FilterFields, filterSql, ListFilterParam, takeLanguage } from '../list-filter.ts';
 import { InLanguage, Translated } from '../outputs.ts';
 import {
   inLanguage,
@@ -65,8 +66,28 @@ const statusOnCreate = (member: PluginMember, website: Website, asked?: PostStat
 
 const languagesOf = (fields: PostFields) => (fields.translations ?? []).map((t) => t.language);
 
+/** What the posts list's filter bar narrows by, at `subject.<field>`. */
+const POST_FIELDS: FilterFields = {
+  'subject.title': { column: posts.title, type: 'text' },
+  'subject.slug': { column: posts.slug, type: 'text' },
+  'subject.status': { column: posts.status, type: 'select' },
+  'subject.type': { column: posts.type, type: 'select' },
+  'subject.categoryIds': { column: posts.categoryIds, type: 'select', array: true },
+  'subject.tagIds': { column: posts.tagIds, type: 'select', array: true },
+  'subject.authorId': { column: posts.authorId, type: 'member' },
+  'subject.featured': { column: posts.featured, type: 'boolean' },
+  'subject.publishedAt': { column: posts.publishedAt, type: 'date' },
+  'subject.scheduledAt': { column: posts.scheduledAt, type: 'date' },
+  'subject.createdAt': { column: posts.createdAt, type: 'date' },
+  'subject.updatedAt': { column: posts.updatedAt, type: 'date' },
+};
+
+/**
+ * A website's posts. `filter` is the filter bar's condition group on `POST_FIELDS` (a member's
+ * `me` is the asker); its `subject.language` picks the language the rows are read in.
+ */
 const list = reads(PERMISSIONS.view)
-  .input(PostFilter)
+  .input(PostFilter.extend({ filter: ListFilterParam.optional() }))
   .output(
     z.object({
       posts: z.array(Post.extend(Translated)),
@@ -75,10 +96,15 @@ const list = reads(PERMISSIONS.view)
     }),
   )
   .handler(async ({ input, context: { tx, member } }) => {
+    const { filter, ...rest } = input;
     const website = await openWebsite(tx, member, input.websiteId);
-    const language = readingLanguage(member, website, input.language);
+    const picked = takeLanguage(filter);
+    const language = readingLanguage(member, website, input.language ?? picked.language);
     const own = seesAllAuthors(member) ? undefined : eq(posts.authorId, member.userId);
-    const found = await findPosts(tx, { ...input, language }, [own]);
+    const found = await findPosts(tx, { ...rest, language }, [
+      own,
+      picked.rest ? filterSql(picked.rest, POST_FIELDS, member.userId) : undefined,
+    ]);
 
     return {
       ...found,

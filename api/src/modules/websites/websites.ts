@@ -1,5 +1,5 @@
 import { ORPCError } from '@orpc/server';
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq, ilike, or } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
@@ -7,7 +7,8 @@ import { ACCESS_POLICIES, POST_STATUSES, POST_URL_FIELDS } from '#/db/enums.ts';
 import { websites } from '#/db/schema/websites.ts';
 import { reads, writes } from '#/orpc.ts';
 import { canOpen, openWebsite, type Website } from '../access.ts';
-import { Attachment, Id, Language, Name } from '../inputs.ts';
+import { Attachment, escapeLike, Id, Language, Name } from '../inputs.ts';
+import { type FilterFields, filterSql, ListFilterParam } from '../list-filter.ts';
 import { columnsOf, Removed } from '../outputs.ts';
 import { rehomeContent } from '../translations/rehome.ts';
 
@@ -58,15 +59,44 @@ const withLanguages = <T extends { language?: string; languages?: string[] }>(
   return { ...input, language, languages };
 };
 
-/** Every website, so members see what exists; `canOpen` says whether they may open it. */
+/** What the websites list's filter bar narrows by. */
+const WEBSITE_FIELDS: FilterFields = {
+  'subject.name': { column: websites.name, type: 'text' },
+  'subject.domain': { column: websites.domain, type: 'text' },
+  'subject.language': { column: websites.language, type: 'select' },
+  'subject.languages': { column: websites.languages, type: 'select', array: true },
+  'subject.createdBy': { column: websites.createdBy, type: 'member' },
+  'subject.createdAt': { column: websites.createdAt, type: 'date' },
+};
+
+/**
+ * Every website, so members see what exists; `canOpen` says whether they may open it. `search`
+ * matches the name and domain, `filter` is the list's filter bar on `WEBSITE_FIELDS`.
+ */
 const list = reads(PERMISSIONS.view)
+  .input(
+    z
+      .object({
+        search: z.string().trim().max(200).optional(),
+        filter: ListFilterParam.optional(),
+      })
+      .optional(),
+  )
   .output(z.array(WebsiteRow.extend({ canOpen: z.boolean() })))
-  .handler(async ({ context: { tx, member } }) =>
-    tx
+  .handler(async ({ input = {}, context: { tx, member } }) => {
+    const pattern = input.search ? `%${escapeLike(input.search)}%` : undefined;
+
+    return tx
       .select({ ...columns, canOpen: canOpen(member) })
       .from(websites)
-      .orderBy(asc(websites.name)),
-  );
+      .where(
+        and(
+          pattern ? or(ilike(websites.name, pattern), ilike(websites.domain, pattern)) : undefined,
+          input.filter ? filterSql(input.filter, WEBSITE_FIELDS, member.userId) : undefined,
+        ),
+      )
+      .orderBy(asc(websites.name));
+  });
 
 const get = reads(PERMISSIONS.view)
   .input(z.object({ id: Id }))

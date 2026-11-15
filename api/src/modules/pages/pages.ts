@@ -18,6 +18,7 @@ import {
   Paging,
   SlugInput,
 } from '../inputs.ts';
+import { type FilterFields, filterSql, ListFilterParam, takeLanguage } from '../list-filter.ts';
 import { columnsOf, InLanguage, Removed, Translated } from '../outputs.ts';
 import { createSlug, freeSlug } from '../slugs.ts';
 import {
@@ -76,22 +77,35 @@ const checkParent = async (tx: Tx, websiteId: string, parentId: string, selfId?:
   }
 };
 
+/** What the pages list's filter bar narrows by. */
+const PAGE_FIELDS: FilterFields = {
+  'subject.name': { column: pages.name, type: 'text' },
+  'subject.slug': { column: pages.slug, type: 'text' },
+  'subject.createdBy': { column: pages.createdBy, type: 'member' },
+  'subject.createdAt': { column: pages.createdAt, type: 'date' },
+  'subject.updatedAt': { column: pages.updatedAt, type: 'date' },
+};
+
+/** A website's pages, newest first; `filter`'s `subject.language` picks the reading language. */
 const list = reads(PERMISSIONS.view)
   .input(
     Paging.extend({
       websiteId: Id,
       language: Language.optional(),
       search: z.string().trim().max(200).optional(),
+      filter: ListFilterParam.optional(),
     }),
   )
   .output(z.object({ pages: z.array(Page.extend(Translated)), totalCount: z.number() }))
   .handler(async ({ input, context: { tx, member } }) => {
     const website = await openWebsite(tx, member, input.websiteId);
-    const language = readingLanguage(member, website, input.language);
+    const picked = takeLanguage(input.filter);
+    const language = readingLanguage(member, website, input.language ?? picked.language);
     const pattern = input.search ? `%${escapeLike(input.search)}%` : undefined;
     const where = and(
       eq(pages.websiteId, website.id),
       pattern ? or(ilike(pages.name, pattern), ilike(pages.slug, pattern)) : undefined,
+      picked.rest ? filterSql(picked.rest, PAGE_FIELDS, member.userId) : undefined,
     );
     const rows = await tx
       .select(columns)

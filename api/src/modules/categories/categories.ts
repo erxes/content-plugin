@@ -9,6 +9,7 @@ import { categories, posts } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, readingLanguage, workingLanguage, type Website } from '../access.ts';
 import { escapeLike, Id, Language, Name, Paging, SlugInput } from '../inputs.ts';
+import { type FilterFields, filterSql, ListFilterParam } from '../list-filter.ts';
 import { columnsOf, InLanguage, Removed, Translated } from '../outputs.ts';
 import { createSlug, freeSlug } from '../slugs.ts';
 import {
@@ -63,9 +64,19 @@ const checkParent = async (tx: Tx, websiteId: string, parentId: string, selfId?:
     throw new ORPCError('BAD_REQUEST', { message: 'A category cannot sit under itself' });
 };
 
+/** What the categories list's filter bar narrows by. */
+const CATEGORY_FIELDS: FilterFields = {
+  'subject.name': { column: categories.name, type: 'text' },
+  'subject.slug': { column: categories.slug, type: 'text' },
+  'subject.status': { column: categories.status, type: 'select' },
+  'subject.parentId': { column: categories.parentId, type: 'select' },
+  'subject.createdAt': { column: categories.createdAt, type: 'date' },
+};
+
 const list = reads(PERMISSIONS.view)
   .input(
     Paging.extend({
+      filter: ListFilterParam.optional(),
       websiteId: Id,
       language: Language.optional(),
       search: z.string().trim().max(200).optional(),
@@ -82,6 +93,7 @@ const list = reads(PERMISSIONS.view)
       eq(categories.websiteId, website.id),
       pattern ? or(ilike(categories.name, pattern), ilike(categories.slug, pattern)) : undefined,
       input.status ? eq(categories.status, input.status) : undefined,
+      input.filter ? filterSql(input.filter, CATEGORY_FIELDS, member.userId) : undefined,
     );
     const rows = await tx
       .select(columns)

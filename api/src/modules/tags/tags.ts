@@ -8,6 +8,7 @@ import { posts, tags } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, readingLanguage, workingLanguage, type Website } from '../access.ts';
 import { escapeLike, Id, Language, Name, Paging, SlugInput } from '../inputs.ts';
+import { type FilterFields, filterSql, ListFilterParam } from '../list-filter.ts';
 import { columnsOf, InLanguage, Removed, Translated } from '../outputs.ts';
 import { createSlug, freeSlug } from '../slugs.ts';
 import {
@@ -34,12 +35,21 @@ const TagFields = z.object({
   translations: z.array(TranslationInput).max(50).optional(),
 });
 
+/** What the tags list's filter bar narrows by. */
+const TAG_FIELDS: FilterFields = {
+  'subject.name': { column: tags.name, type: 'text' },
+  'subject.slug': { column: tags.slug, type: 'text' },
+  'subject.createdBy': { column: tags.createdBy, type: 'member' },
+  'subject.createdAt': { column: tags.createdAt, type: 'date' },
+};
+
 const list = reads(PERMISSIONS.view)
   .input(
     Paging.extend({
       websiteId: Id,
       language: Language.optional(),
       search: z.string().trim().max(200).optional(),
+      filter: ListFilterParam.optional(),
       perPage: z.number().int().min(1).max(1000).default(200),
     }),
   )
@@ -51,6 +61,7 @@ const list = reads(PERMISSIONS.view)
     const where = and(
       eq(tags.websiteId, website.id),
       pattern ? or(ilike(tags.name, pattern), ilike(tags.slug, pattern)) : undefined,
+      input.filter ? filterSql(input.filter, TAG_FIELDS, member.userId) : undefined,
     );
     const rows = await tx
       .select(columns)

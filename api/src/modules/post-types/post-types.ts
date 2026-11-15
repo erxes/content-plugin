@@ -9,6 +9,7 @@ import { POST_TYPE_CODE_INDEX, postTypes, posts } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, type Website } from '../access.ts';
 import { escapeLike, Id, Name } from '../inputs.ts';
+import { type FilterFields, filterSql, ListFilterParam } from '../list-filter.ts';
 import { columnsOf, Removed } from '../outputs.ts';
 
 const columns = columnsOf(postTypes);
@@ -49,8 +50,22 @@ const codeTaken =
     throw error;
   };
 
+/** What the post types list's filter bar narrows by. */
+const POST_TYPE_FIELDS: FilterFields = {
+  'subject.label': { column: postTypes.label, type: 'text' },
+  'subject.code': { column: postTypes.code, type: 'text' },
+  'subject.isActive': { column: postTypes.isActive, type: 'boolean' },
+  'subject.createdAt': { column: postTypes.createdAt, type: 'date' },
+};
+
 const list = reads(PERMISSIONS.view)
-  .input(z.object({ websiteId: Id, search: z.string().trim().max(200).optional() }))
+  .input(
+    z.object({
+      websiteId: Id,
+      search: z.string().trim().max(200).optional(),
+      filter: ListFilterParam.optional(),
+    }),
+  )
   .output(z.array(PostType))
   .handler(async ({ input, context: { tx, member } }) => {
     await openWebsite(tx, member, input.websiteId);
@@ -63,7 +78,14 @@ const list = reads(PERMISSIONS.view)
       .where(
         and(
           eq(postTypes.websiteId, input.websiteId),
-          pattern ? or(ilike(postTypes.code, pattern), ilike(postTypes.label, pattern)) : undefined,
+          pattern
+            ? or(
+                ilike(postTypes.code, pattern),
+                ilike(postTypes.label, pattern),
+                ilike(postTypes.pluralLabel, pattern),
+              )
+            : undefined,
+          input.filter ? filterSql(input.filter, POST_TYPE_FIELDS, member.userId) : undefined,
         ),
       )
       .orderBy(desc(postTypes.createdAt));
