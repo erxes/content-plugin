@@ -4,7 +4,7 @@ import { Button, Spinner } from 'erxes-ui';
 import { useState } from 'react';
 import { ContentPage, PageSection } from '../../components/ContentPage.tsx';
 import { SearchInput } from '../../components/SearchInput.tsx';
-import { TranslationsDialog } from '../../components/TranslationsDialog.tsx';
+import { TranslationsSheet } from '../../components/TranslationsSheet.tsx';
 import { useAccess } from '../../lib/access.tsx';
 import { useT } from '../../lib/i18n.ts';
 import { useWebsite, websitePath } from '../../lib/website.ts';
@@ -37,7 +37,7 @@ export const CategoriesPage = () => {
         { label: 'Categories' },
       ]}
       className="p-4"
-      toolbar={<SearchInput value={search} onChange={setSearch} className="w-56" />}
+      filters={<SearchInput value={search} onChange={setSearch} className="w-56" />}
       actions={
         can('website.manage') && (
           <Button onClick={() => setOpen({ kind: 'edit' })}>
@@ -68,7 +68,7 @@ export const CategoriesPage = () => {
         />
       )}
       {open?.kind === 'translate' && website && (
-        <TranslationsDialog
+        <TranslationsSheet
           objectType="category"
           objectId={open.category.id}
           website={website}

@@ -1,4 +1,4 @@
-import { Breadcrumb, Button, buttonVariants, cn, PageHeader } from 'erxes-ui';
+import { Breadcrumb, Button, buttonVariants, cn, PageContainer, PageHeader } from 'erxes-ui';
 import { Fragment, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useT } from '../lib/i18n.ts';
@@ -8,29 +8,30 @@ interface Crumb {
   to?: string;
 }
 
-/** Standard page: breadcrumb header with actions, then scrollable content. */
+/**
+ * Standard page: breadcrumb header with actions, the filter bar under it as on
+ * core's lists, then the content.
+ */
 export const ContentPage = ({
   icon: Icon,
   crumbs,
   actions,
-  tabs,
-  toolbar,
+  filters,
   children,
   className,
 }: {
   icon?: React.ElementType;
   crumbs: Crumb[];
   actions?: ReactNode;
-  /** Sections that share this menu item, see `SectionTabs`. */
-  tabs?: ReactNode;
-  toolbar?: ReactNode;
+  /** A `ListFilter`. */
+  filters?: ReactNode;
   children: ReactNode;
   className?: string;
 }) => {
   const t = useT();
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden">
+    <PageContainer>
       <PageHeader>
         <PageHeader.Start>
           <Breadcrumb>
@@ -62,14 +63,9 @@ export const ContentPage = ({
         </PageHeader.Start>
         <PageHeader.End>{actions}</PageHeader.End>
       </PageHeader>
-      {tabs}
-      {toolbar && (
-        <div className="flex flex-wrap items-center gap-2 border-b bg-background px-3 py-2">
-          {toolbar}
-        </div>
-      )}
-      <div className={cn('min-h-0 flex-1 overflow-auto', className)}>{children}</div>
-    </div>
+      {filters && <div className="flex min-h-10 items-center border-b px-3">{filters}</div>}
+      <div className={cn('relative min-h-0 flex-1 overflow-auto', className)}>{children}</div>
+    </PageContainer>
   );
 };
 

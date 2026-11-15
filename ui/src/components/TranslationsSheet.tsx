@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { IconAlignLeft, IconLetterCase } from '@tabler/icons-react';
 import { Input, Spinner, Textarea } from 'erxes-ui';
 import { useState } from 'react';
 import { useAccess } from '../lib/access.tsx';
@@ -7,10 +8,9 @@ import { languageName } from '../lib/format.ts';
 import { useT } from '../lib/i18n.ts';
 import type { Website } from '../lib/types.ts';
 import { client, orpc } from '../orpc.ts';
-import { Field } from './Field.tsx';
-import { FormDialog } from './FormDialog.tsx';
+import { FormRow, SheetForm, SideSheet } from './FormSheet.tsx';
 
-type ObjectType = 'category' | 'tag' | 'page' | 'menu';
+type ObjectType = 'category' | 'tag' | 'page' | 'menu' | 'kb_topic' | 'kb_category';
 
 /** What each type calls its translated text; types without a second field have no `content`. */
 const LABELS: Record<ObjectType, { title: string; content?: string }> = {
@@ -18,6 +18,8 @@ const LABELS: Record<ObjectType, { title: string; content?: string }> = {
   tag: { title: 'Name' },
   page: { title: 'Name', content: 'Description' },
   menu: { title: 'Label' },
+  kb_topic: { title: 'Title', content: 'Description' },
+  kb_category: { title: 'Title', content: 'Description' },
 };
 
 interface Text {
@@ -79,31 +81,57 @@ const LanguageFields = ({
   const id = `translation-${language}`;
 
   return (
-    <fieldset className="flex flex-col gap-2 rounded-md border p-3">
-      <legend className="px-1 text-sm font-medium">{t(languageName(language))}</legend>
-      <Field id={`${id}-title`} label={labels.title}>
+    <fieldset className="flex flex-col gap-1 border-b pb-3 last:border-b-0">
+      <legend className="pb-1 text-sm font-medium">{t(languageName(language))}</legend>
+      <FormRow id={`${id}-title`} label={labels.title} icon={IconLetterCase}>
         <Input
           id={`${id}-title`}
           value={text.title}
           onChange={(event) => onChange({ ...text, title: event.target.value })}
         />
-      </Field>
+      </FormRow>
       {labels.content && (
-        <Field id={`${id}-content`} label={labels.content}>
+        <FormRow id={`${id}-content`} label={labels.content} icon={IconAlignLeft} stacked>
           <Textarea
             id={`${id}-content`}
             rows={3}
             value={text.content}
             onChange={(event) => onChange({ ...text, content: event.target.value })}
           />
-        </Field>
+        </FormRow>
       )}
     </fieldset>
   );
 };
 
-/** The object's text in each of the website's other languages the member writes in. */
-export const TranslationsDialog = ({
+/**
+ * The object's text in each of the website's other languages the member
+ * writes in, in the side panel. Open while `objectId` is set.
+ */
+export const TranslationsSheet = ({
+  objectType,
+  objectId,
+  website,
+  onClose,
+}: {
+  objectType: ObjectType;
+  objectId: string | undefined;
+  website: Website | undefined;
+  onClose: () => void;
+}) => (
+  <SideSheet open={Boolean(objectId && website)} title="Translations" onClose={onClose}>
+    {objectId && website && (
+      <TranslationsForm
+        objectType={objectType}
+        objectId={objectId}
+        website={website}
+        onClose={onClose}
+      />
+    )}
+  </SideSheet>
+);
+
+const TranslationsForm = ({
   objectType,
   objectId,
   website,
@@ -120,11 +148,10 @@ export const TranslationsDialog = ({
   const languages = website.languages.filter((code) => code !== website.language && writesIn(code));
 
   return (
-    <FormDialog
-      title="Translations"
+    <SheetForm
       busy={translations.save.isPending}
       onSubmit={() => translations.save.mutate()}
-      onClose={onClose}
+      onCancel={onClose}
     >
       {translations.loading && <Spinner />}
       {!languages.length && (
@@ -139,6 +166,6 @@ export const TranslationsDialog = ({
           onChange={(text) => translations.set(language, text)}
         />
       ))}
-    </FormDialog>
+    </SheetForm>
   );
 };

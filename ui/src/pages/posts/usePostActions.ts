@@ -18,7 +18,6 @@ export const usePostActions = (websiteId: string) => {
   const onSuccess = () => queryClient.invalidateQueries({ queryKey: orpc.posts.key() });
   const featured = useMutation(orpc.posts.toggleFeatured.mutationOptions({ onError, onSuccess }));
   const status = useMutation(orpc.posts.setStatus.mutationOptions({ onError, onSuccess }));
-  const remove = useMutation(orpc.posts.remove.mutationOptions({ onError, onSuccess }));
   const removeMany = useMutation(orpc.posts.removeMany.mutationOptions({ onError, onSuccess }));
   const duplicate = useMutation(
     orpc.posts.duplicate.mutationOptions({
@@ -29,8 +28,8 @@ export const usePostActions = (websiteId: string) => {
       },
     }),
   );
-  const askDelete = (message: string) =>
-    confirm({
+  const remove = async (ids: string[], message: string) => {
+    await confirm({
       message,
       options: {
         description: t('Its translations go too. This cannot be undone.'),
@@ -39,25 +38,17 @@ export const usePostActions = (websiteId: string) => {
       },
     });
 
+    const { deletedCount } = await removeMany.mutateAsync({ ids });
+
+    toast({ title: t('Deleted {{total}} posts', { total: deletedCount }) });
+  };
+
   return {
     toggleFeatured: (post: Post) => featured.mutate({ id: post.id }),
-    setStatus: (post: Post, next: Post['status']) => status.mutate({ id: post.id, status: next }),
+    setStatus: (ids: string[], next: Post['status']) => status.mutateAsync({ ids, status: next }),
     duplicate: (post: Post) => duplicate.mutate({ id: post.id }),
     remove: (post: Post, after?: () => void) =>
-      void askDelete(t('Delete “{{name}}”?', { name: post.title })).then(() =>
-        remove.mutate({ id: post.id }, { onSuccess: after }),
-      ),
-    removeMany: (ids: string[], after: () => void) =>
-      void askDelete(t('Delete {{total}} posts?', { total: ids.length })).then(() =>
-        removeMany.mutate(
-          { ids },
-          {
-            onSuccess: ({ deletedCount }) => {
-              toast({ title: t('Deleted {{total}} posts', { total: deletedCount }) });
-              after();
-            },
-          },
-        ),
-      ),
+      void remove([post.id], t('Delete “{{name}}”?', { name: post.title })).then(after),
+    removeMany: (ids: string[]) => remove(ids, t('Delete {{total}} posts?', { total: ids.length })),
   };
 };

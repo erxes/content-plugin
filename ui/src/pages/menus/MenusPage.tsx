@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { ContentPage, PageSection } from '../../components/ContentPage.tsx';
 import { type RowAction, RowMenu } from '../../components/RowMenu.tsx';
 import { EmptyState } from '../../components/States.tsx';
-import { TranslationsDialog } from '../../components/TranslationsDialog.tsx';
+import { TranslationsSheet } from '../../components/TranslationsSheet.tsx';
 import { useAccess } from '../../lib/access.tsx';
 import { useT } from '../../lib/i18n.ts';
 import { groupMenus } from '../../lib/menus.ts';
@@ -104,7 +104,7 @@ export const MenusPage = () => {
         />
       )}
       {open?.kind === 'translate' && website && (
-        <TranslationsDialog
+        <TranslationsSheet
           objectType="menu"
           objectId={open.item.id}
           website={website}

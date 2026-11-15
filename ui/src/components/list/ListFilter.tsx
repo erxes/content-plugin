@@ -1,0 +1,213 @@
+import { memberQueries } from '@erxes/core-contract/client';
+import { type Icon, IconFilter2, IconSearch } from '@tabler/icons-react';
+import { useQuery } from '@tanstack/react-query';
+import {
+  Button,
+  Combobox,
+  Command,
+  EntityPicker,
+  Filter,
+  MemberInline,
+  memberName,
+  Popover,
+  useFilterContext,
+} from 'erxes-ui';
+import { parseAsString, useQueryState, useQueryStates } from 'nuqs';
+import { useT } from '../../lib/i18n.ts';
+
+export interface FilterOption {
+  value: string;
+  /** English source text. */
+  label: string;
+  count?: number;
+}
+
+/** One field the filter menu offers; its value lives in the address under `key`. */
+export interface FilterField {
+  key: string;
+  /** English source text. */
+  label: string;
+  icon: Icon;
+  /** A pick from these. Without options, the field is a team member. */
+  options?: FilterOption[];
+}
+
+/** The search text, under core's `searchValue`. */
+export const useSearchParam = () => useQueryState('searchValue')[0] ?? undefined;
+
+const OptionsMenu = ({ field }: { field: FilterField }) => {
+  const t = useT();
+  const { resetFilterState } = useFilterContext();
+  const [value, setValue] = useQueryState(field.key);
+
+  return (
+    <Command>
+      <Filter.CommandInput placeholder={t('Search')} focusOnMount />
+      <Command.List>
+        {(field.options ?? []).map((option) => (
+          <Command.Item
+            key={option.value}
+            value={`${option.value} ${t(option.label)}`}
+            checked={option.value === value}
+            onSelect={() => {
+              void setValue(option.value);
+              resetFilterState();
+            }}
+          >
+            {t(option.label)}
+            {option.count !== undefined && (
+              <span className="ml-auto text-xs tabular-nums text-muted-foreground">
+                {option.count}
+              </span>
+            )}
+          </Command.Item>
+        ))}
+      </Command.List>
+    </Command>
+  );
+};
+
+const MemberMenu = ({ field }: { field: FilterField }) => {
+  const { resetFilterState } = useFilterContext();
+  const [value, setValue] = useQueryState(field.key);
+  const team = useQuery(memberQueries.team);
+
+  return (
+    <EntityPicker
+      items={team.data?.data ?? []}
+      itemKey={(member) => ({ id: member.id, label: `${memberName(member)} ${member.email}` })}
+      renderItem={(member) => <MemberInline memberId={member.id} members={memberQueries} />}
+      value={value ? [value] : []}
+      onValueChange={([id]) => {
+        void setValue(id ?? null);
+        resetFilterState();
+      }}
+      loading={team.isPending}
+      error={team.error}
+    />
+  );
+};
+
+/** An applied field as a chip: its value reopens the field's menu, ✕ clears it. */
+const FieldChip = ({ field }: { field: FilterField }) => {
+  const t = useT();
+  const { setOpen, setView } = useFilterContext();
+  const [value] = useQueryState(field.key);
+  const option = field.options?.find((candidate) => candidate.value === value);
+  const FieldIcon = field.icon;
+
+  return (
+    <Filter.BarItem queryKey={field.key}>
+      <Filter.BarName>
+        <FieldIcon />
+        {t(field.label)}
+      </Filter.BarName>
+      <Filter.BarButton
+        onClick={() => {
+          setView(field.key);
+          setOpen(true);
+        }}
+      >
+        {field.options ? (
+          t(option?.label ?? value ?? '')
+        ) : (
+          <MemberInline memberId={value} members={memberQueries} />
+        )}
+      </Filter.BarButton>
+    </Filter.BarItem>
+  );
+};
+
+const SearchChip = () => {
+  const t = useT();
+  const search = useSearchParam();
+
+  return (
+    <Filter.BarItem queryKey="searchValue">
+      <Filter.BarName>
+        <IconSearch />
+        {t('Search')}
+      </Filter.BarName>
+      <Filter.BarButton filterKey="searchValue" inDialog>
+        {search}
+      </Filter.BarButton>
+    </Filter.BarItem>
+  );
+};
+
+/** How many of the fields, search included, have a value in the address. */
+const useAppliedCount = (fields: FilterField[]) => {
+  const [values] = useQueryStates(
+    Object.fromEntries(
+      ['searchValue', ...fields.map((field) => field.key)].map((key) => [key, parseAsString]),
+    ),
+  );
+
+  return Object.values(values).filter(Boolean).length;
+};
+
+/**
+ * A list's filter bar, as core's lists show it: each applied filter is a chip,
+ * then the filter button, whose menu offers search and every field. Values live
+ * in the address, so links and reloads keep them.
+ */
+export const ListFilter = ({ id, fields }: { id: string; fields: FilterField[] }) => {
+  const t = useT();
+  const applied = useAppliedCount(fields);
+
+  return (
+    <Filter id={`content-${id}-filter`}>
+      <Filter.Bar className="min-w-0 flex-1 flex-nowrap justify-end">
+        <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-1">
+          <SearchChip />
+          {fields.map((field) => (
+            <FieldChip key={field.key} field={field} />
+          ))}
+        </div>
+        <Filter.Popover scope={`content-${id}`}>
+          <Popover.Trigger
+            render={
+              <Button
+                size="sm"
+                aria-label={t('Filter')}
+                variant={applied ? 'secondary' : 'ghost'}
+              />
+            }
+          >
+            <IconFilter2 />
+            {applied > 0 && <span className="text-xs tabular-nums">{applied}</span>}
+          </Popover.Trigger>
+          <Combobox.Content align="end" className="w-72">
+            <Filter.View>
+              <Command>
+                <Filter.CommandInput placeholder={t('Filter by…')} focusOnMount />
+                <Command.List>
+                  <Filter.Item value="searchValue" inDialog>
+                    <IconSearch />
+                    {t('Search')}
+                  </Filter.Item>
+                  {fields.map(({ key, label, icon: FieldIcon }) => (
+                    <Filter.Item key={key} value={key}>
+                      <FieldIcon />
+                      {t(label)}
+                    </Filter.Item>
+                  ))}
+                </Command.List>
+              </Command>
+            </Filter.View>
+            {fields.map((field) => (
+              <Filter.View key={field.key} filterKey={field.key}>
+                {field.options ? <OptionsMenu field={field} /> : <MemberMenu field={field} />}
+              </Filter.View>
+            ))}
+          </Combobox.Content>
+        </Filter.Popover>
+        <Filter.Dialog>
+          <Filter.View filterKey="searchValue" inDialog>
+            <Filter.DialogStringView filterKey="searchValue" />
+          </Filter.View>
+        </Filter.Dialog>
+      </Filter.Bar>
+    </Filter>
+  );
+};

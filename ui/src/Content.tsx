@@ -1,4 +1,4 @@
-import { AppLayout, Spinner } from 'erxes-ui';
+import { addPluginStyles, AppLayout, Spinner } from 'erxes-ui';
 import { type ReactNode, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { ContentSidebar } from './layout/Sidebar.tsx';
@@ -8,8 +8,11 @@ import { POST_ROUTES } from './routes/posts.ts';
 import type { PageRoute } from './routes/route.ts';
 import { SETTINGS_ROUTES, WEBSITES_ROUTE } from './routes/settings.ts';
 import { STRUCTURE_ROUTES } from './routes/structure.ts';
+import { PLUGIN } from './orpc.ts';
+import css from './styles.css?inline';
 
 registerTranslations();
+addPluginStyles(PLUGIN, css);
 
 const Loading = () => (
   <div className="flex h-full items-center justify-center">

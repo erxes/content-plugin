@@ -9,7 +9,7 @@ import { Pager } from '../../components/Pager.tsx';
 import { type RowAction, RowMenu } from '../../components/RowMenu.tsx';
 import { SearchInput } from '../../components/SearchInput.tsx';
 import { EmptyState } from '../../components/States.tsx';
-import { TranslationsDialog } from '../../components/TranslationsDialog.tsx';
+import { TranslationsSheet } from '../../components/TranslationsSheet.tsx';
 import { useAccess } from '../../lib/access.tsx';
 import { dateTime } from '../../lib/format.ts';
 import { useT } from '../../lib/i18n.ts';
@@ -93,7 +93,7 @@ export const PagesPage = () => {
         { label: website?.name ?? 'Website', to: websitePath(websiteId, 'posts') },
         { label: 'Pages' },
       ]}
-      toolbar={
+      filters={
         <SearchInput
           value={search}
           onChange={(value) => {
@@ -124,7 +124,7 @@ export const PagesPage = () => {
       )}
       <Pager page={page} perPage={PER_PAGE} total={data?.totalCount ?? 0} onPage={setPage} />
       {translating && website && (
-        <TranslationsDialog
+        <TranslationsSheet
           objectType="page"
           objectId={translating.id}
           website={website}

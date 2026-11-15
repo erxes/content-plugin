@@ -1,7 +1,9 @@
 import { ORPCError } from '@orpc/server';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
+import type { PluginMember } from '@erxes/plugin-sdk';
 import { PERMISSIONS } from '#/core.ts';
+import type { Tx } from '#/db/client.ts';
 import { POST_STATUSES } from '#/db/enums.ts';
 import { posts } from '#/db/schema/posts.ts';
 import { translations } from '#/db/schema/translations.ts';
@@ -13,6 +15,24 @@ import { removeTranslations } from '../translations/fields.ts';
 import { openPost, requireStatusChange } from './posts.ts';
 import { Post, postColumns } from './query.ts';
 import { createPost } from './service.ts';
+
+/** Opens each of the posts the member may change, or refuses them all; with their websites. */
+const openAll = async (tx: Tx, member: PluginMember, input: string[]) => {
+  const ids = [...new Set(input)];
+  const found = await tx.select(postColumns).from(posts).where(inArray(posts.id, ids));
+
+  if (found.length !== ids.length) throw new ORPCError('NOT_FOUND', { message: 'No such post' });
+
+  const websites = [];
+
+  for (const websiteId of new Set(found.map((post) => post.websiteId))) {
+    websites.push(await openWebsite(tx, member, websiteId));
+  }
+
+  for (const post of found) requireAuthorAccess(member, post);
+
+  return { ids: found.map((post) => post.id), websites };
+};
 
 const remove = writes(PERMISSIONS.delete)
   .input(z.object({ id: Id }))
@@ -30,16 +50,7 @@ const removeMany = writes(PERMISSIONS.delete)
   .input(z.object({ ids: z.array(Id).min(1).max(500) }))
   .output(z.object({ deletedCount: z.number() }))
   .handler(async ({ input, context: { tx, member } }) => {
-    const ids = [...new Set(input.ids)];
-    const found = await tx.select(postColumns).from(posts).where(inArray(posts.id, ids));
-
-    if (found.length !== ids.length) throw new ORPCError('NOT_FOUND', { message: 'No such post' });
-
-    for (const websiteId of new Set(found.map((post) => post.websiteId))) {
-      await openWebsite(tx, member, websiteId);
-    }
-
-    for (const post of found) requireAuthorAccess(member, post);
+    const { ids } = await openAll(tx, member, input.ids);
 
     await removeTranslations(tx, 'post', ids);
     await tx.delete(posts).where(inArray(posts.id, ids));
@@ -47,27 +58,28 @@ const removeMany = writes(PERMISSIONS.delete)
     return { deletedCount: ids.length };
   });
 
+/** Sets the status of all the posts or none; publishing stamps the first publish time. */
 const setStatus = writes(PERMISSIONS.view)
-  .input(z.object({ id: Id, status: z.enum(POST_STATUSES) }))
-  .output(Post)
+  .input(z.object({ ids: z.array(Id).min(1).max(500), status: z.enum(POST_STATUSES) }))
+  .output(z.object({ ids: z.array(z.string()) }))
   .handler(async ({ input, context: { tx, member } }) => {
-    const { post, website } = await openPost(tx, member, input.id);
-
     requireStatusChange(member, input.status);
-    requireLanguage(member, website.language);
 
-    const [updated] = await tx
+    const { ids, websites } = await openAll(tx, member, input.ids);
+
+    for (const website of websites) requireLanguage(member, website.language);
+
+    await tx
       .update(posts)
       .set({
         status: input.status,
-        ...(input.status === 'published' && !post.publishedAt ? { publishedAt: new Date() } : {}),
+        ...(input.status === 'published'
+          ? { publishedAt: sql`coalesce(${posts.publishedAt}, now())` }
+          : {}),
       })
-      .where(eq(posts.id, post.id))
-      .returning(postColumns);
+      .where(inArray(posts.id, ids));
 
-    if (!updated) throw new ORPCError('NOT_FOUND', { message: 'No such post' });
-
-    return updated;
+    return { ids };
   });
 
 const toggleFeatured = writes(PERMISSIONS.view)

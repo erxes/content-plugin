@@ -75,12 +75,12 @@ describe('posts', () => {
       status: 403,
     });
     await expect(
-      editor.posts.setStatus({ id: post.id, status: 'scheduled' }),
+      editor.posts.setStatus({ ids: [post.id], status: 'scheduled' }),
     ).rejects.toMatchObject({ status: 403 });
 
-    const published = await admin.posts.setStatus({ id: post.id, status: 'published' });
+    await admin.posts.setStatus({ ids: [post.id], status: 'published' });
 
-    expect(published?.publishedAt).toBeInstanceOf(Date);
+    expect((await admin.posts.get({ id: post.id })).post.publishedAt).toBeInstanceOf(Date);
   });
 
   it('limits members without all_authors to their own posts', async () => {
