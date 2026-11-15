@@ -10,13 +10,12 @@ import { withOrg } from '#/db/client.ts';
 import { websiteKeys } from '#/db/schema/websites.ts';
 import { logger } from '#/logger.ts';
 import { hashKey, orgOfKey } from '../websites/keys.ts';
-import { publicKb } from './kb.ts';
 import { publicPosts } from './posts.ts';
 import type { Site } from './site.ts';
 import { publicStructure } from './structure.ts';
 import { publicWrites } from './writes.ts';
 
-export const websiteRouter = { ...publicPosts, ...publicStructure, ...publicWrites, ...publicKb };
+export const websiteRouter = { ...publicPosts, ...publicStructure, ...publicWrites };
 
 const fail = (res: Response, status: 401 | 403, message: string) => {
   res.status(status).json({ code: status === 401 ? 'UNAUTHORIZED' : 'FORBIDDEN', status, message });

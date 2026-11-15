@@ -22,20 +22,8 @@ export const MENU_LINK_TYPES = ['url', 'page', 'post', 'category', 'tag'] as con
 export type MenuLinkType = (typeof MENU_LINK_TYPES)[number];
 
 /** What a translation belongs to. */
-export const TRANSLATABLE = [
-  'post',
-  'category',
-  'tag',
-  'page',
-  'menu',
-  'kb_topic',
-  'kb_category',
-  'kb_article',
-] as const;
+export const TRANSLATABLE = ['post', 'category', 'tag', 'page', 'menu'] as const;
 export type Translatable = (typeof TRANSLATABLE)[number];
-
-/** The knowledge base's translatable kinds, which `content.kb.manage` changes. */
-export const KB_TRANSLATABLE = ['kb_topic', 'kb_category', 'kb_article'] as const;
 
 /** The built-in post types a field group can attach to, besides a website's own types. */
 export const SYSTEM_POST_TYPES = ['post', 'page', 'category'] as const;
