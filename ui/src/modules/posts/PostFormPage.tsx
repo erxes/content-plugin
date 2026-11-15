@@ -70,8 +70,17 @@ export const PostFormPage = () => {
     { label: form.post ? form.post.title || 'Untitled' : 'New post' },
   ];
 
-  if (form.loading) return <Spinner className="m-6" />;
-  if (form.notFound) return <EmptyState icon={IconNews} title={t('This post was not found')} />;
+  if (form.loading || form.notFound) {
+    return (
+      <ContentPage icon={IconNews} crumbs={crumbs}>
+        {form.loading ? (
+          <Spinner className="m-6" />
+        ) : (
+          <EmptyState icon={IconNews} title={t('This post was not found')} />
+        )}
+      </ContentPage>
+    );
+  }
 
   return (
     <ContentPage
