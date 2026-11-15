@@ -1,4 +1,4 @@
-import { languageName } from '../lib/format.ts';
+import { languageName } from '~/lib/format.ts';
 import { ChoiceSelect } from './ChoiceSelect.tsx';
 
 /** Which of the website's languages to show; hidden when it has one. */

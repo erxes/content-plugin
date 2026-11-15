@@ -1,6 +1,6 @@
 import type { Icon } from '@tabler/icons-react';
 import { Combobox, Command, Popover, RecordTable } from 'erxes-ui';
-import { useT } from '../../lib/i18n.ts';
+import { useT } from '~/i18n/i18n.ts';
 
 export interface RowAction {
   /** English source text. */

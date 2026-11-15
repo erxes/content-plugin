@@ -1,7 +1,7 @@
 import type { Icon } from '@tabler/icons-react';
 import { Button, CommandBar, RecordTable, Separator } from 'erxes-ui';
 import { Fragment } from 'react';
-import { useT } from '../../lib/i18n.ts';
+import { useT } from '~/i18n/i18n.ts';
 
 export interface BulkAction {
   /** English source text. */

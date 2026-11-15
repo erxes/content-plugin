@@ -1,7 +1,7 @@
 import { Breadcrumb, Button, buttonVariants, cn, PageContainer, PageHeader } from 'erxes-ui';
 import { Fragment, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { useT } from '../lib/i18n.ts';
+import { useT } from '~/i18n/i18n.ts';
 
 interface Crumb {
   label: string;

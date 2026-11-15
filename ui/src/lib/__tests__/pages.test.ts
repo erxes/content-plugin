@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { emptyPage, pageFieldsOf } from '../pages.ts';
+import { emptyPage, pageFieldsOf } from '~/lib/pages.ts';
 
 describe('page drafts', () => {
   it('numbers blocks in order and drops ones without a type', () => {

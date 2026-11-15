@@ -1,9 +1,9 @@
 import { IconLock } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { EmptyState } from '../components/States.tsx';
-import { orpc } from '../orpc.ts';
-import { useT } from './i18n.ts';
+import { EmptyState } from '~/components/States.tsx';
+import { orpc } from '~/orpc.ts';
+import { useT } from '~/i18n/i18n.ts';
 
 /** An action as the API names it, without the `content.` prefix: `post.view`. */
 export type Action = string;

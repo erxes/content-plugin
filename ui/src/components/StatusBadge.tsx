@@ -1,6 +1,6 @@
 import { Badge } from 'erxes-ui';
-import { humanize } from '../lib/format.ts';
-import { useT } from '../lib/i18n.ts';
+import { humanize } from '~/lib/format.ts';
+import { useT } from '~/i18n/i18n.ts';
 
 type Variant = 'secondary' | 'success' | 'warning' | 'destructive' | 'info';
 

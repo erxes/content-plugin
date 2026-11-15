@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
-import { orpc } from '../orpc.ts';
+import { orpc } from '~/orpc.ts';
 
 /** `/content/cms/<website>/…`: the website a page belongs to. */
 export const websitePath = (websiteId: string, path = '') =>

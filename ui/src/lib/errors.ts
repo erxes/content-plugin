@@ -1,5 +1,5 @@
 import { useToast } from 'erxes-ui';
-import { useT } from './i18n.ts';
+import { useT } from '~/i18n/i18n.ts';
 
 export const errorMessage = (error: unknown) =>
   error instanceof Error ? error.message : 'Something went wrong. Try again.';

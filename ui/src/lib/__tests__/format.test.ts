@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { humanize, languageName, listOf } from '../format.ts';
+import { humanize, languageName, listOf } from '~/lib/format.ts';
 
 describe('format', () => {
   it('splits typed lists', () => {

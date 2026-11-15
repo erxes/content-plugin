@@ -1,6 +1,6 @@
 import { cn, Label } from 'erxes-ui';
 import type { ReactNode } from 'react';
-import { useT } from '../lib/i18n.ts';
+import { useT } from '~/i18n/i18n.ts';
 
 /** A labelled control with its hint or error underneath. The label and messages are English source text. */
 export const Field = ({

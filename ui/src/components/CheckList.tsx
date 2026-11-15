@@ -1,5 +1,5 @@
 import { Checkbox, Label } from 'erxes-ui';
-import { toggle } from '../lib/posts.ts';
+import { toggle } from '~/lib/posts.ts';
 
 /** Pick several from a short list, such as a post's categories. */
 export const CheckList = ({

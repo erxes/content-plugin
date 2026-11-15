@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { codeOf, groupDraftOf, groupFieldsOf } from '../fieldGroups.ts';
+import { codeOf, groupDraftOf, groupFieldsOf } from '~/lib/fieldGroups.ts';
 
 describe('field groups', () => {
   it('makes codes from labels', () => {

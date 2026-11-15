@@ -2,12 +2,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { IconAlignLeft, IconLetterCase } from '@tabler/icons-react';
 import { Input, Spinner, Textarea } from 'erxes-ui';
 import { useState } from 'react';
-import { useAccess } from '../lib/access.tsx';
-import { useErrorToast } from '../lib/errors.ts';
-import { languageName } from '../lib/format.ts';
-import { useT } from '../lib/i18n.ts';
-import type { Website } from '../lib/types.ts';
-import { client, orpc } from '../orpc.ts';
+import { useAccess } from '~/lib/access.tsx';
+import { useErrorToast } from '~/lib/errors.ts';
+import { languageName } from '~/lib/format.ts';
+import { useT } from '~/i18n/i18n.ts';
+import type { Website } from '~/lib/types.ts';
+import { client, orpc } from '~/orpc.ts';
 import { FormRow, SheetForm, SideSheet } from './FormSheet.tsx';
 
 type ObjectType = 'category' | 'tag' | 'page' | 'menu';

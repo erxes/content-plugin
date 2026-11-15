@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { draftProblem, emptyDraft, fieldsOf, toggle, toLocalInput } from '../posts.ts';
+import { draftProblem, emptyDraft, fieldsOf, toggle, toLocalInput } from '~/lib/posts.ts';
 
 describe('post drafts', () => {
   it('leaves an empty slug and excerpt for the API to derive', () => {

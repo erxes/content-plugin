@@ -1,5 +1,5 @@
 import { Select } from 'erxes-ui';
-import { useT } from '../lib/i18n.ts';
+import { useT } from '~/i18n/i18n.ts';
 
 export interface Choice<T extends string> {
   value: T;

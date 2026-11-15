@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { descendantsOf, flattenTree, move } from '../tree.ts';
+import { descendantsOf, flattenTree, move } from '~/lib/tree.ts';
 
 const rows = [
   { id: 'b', parentId: 'a' },

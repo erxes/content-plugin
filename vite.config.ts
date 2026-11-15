@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { configDefaults, defineConfig } from 'vite-plus';
 import { budgetOverrides, budgetRules } from './tools/config/budgets.ts';
 import { browserRules, lintBase, rules } from './tools/config/rules.ts';
@@ -128,6 +129,13 @@ export default defineConfig({
       },
       {
         root: 'ui',
+        // The UI's aliases, as ui/rsbuild.config.ts sets them.
+        resolve: {
+          alias: {
+            '~': resolve(import.meta.dirname, 'ui/src'),
+            '@': resolve(import.meta.dirname, 'ui/src/modules'),
+          },
+        },
         test: { name: 'ui', include: ['src/**/*.test.ts'], environment: 'node' },
       },
     ],

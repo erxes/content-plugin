@@ -2,7 +2,7 @@ import type { Icon } from '@tabler/icons-react';
 import { Button, cn, Sheet } from 'erxes-ui';
 import { useQueryState } from 'nuqs';
 import type { ReactNode } from 'react';
-import { useT } from '../lib/i18n.ts';
+import { useT } from '~/i18n/i18n.ts';
 
 /**
  * `?<key>=<id>` opens that record in the side panel, `?<key>=new` a blank one.

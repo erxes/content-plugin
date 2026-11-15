@@ -13,9 +13,9 @@ import {
   useFilterContext,
 } from 'erxes-ui';
 import { parseAsString, useQueryState, useQueryStates } from 'nuqs';
-import { languageName } from '../../lib/format.ts';
-import { useT } from '../../lib/i18n.ts';
-import type { Website } from '../../lib/types.ts';
+import { languageName } from '~/lib/format.ts';
+import { useT } from '~/i18n/i18n.ts';
+import type { Website } from '~/lib/types.ts';
 
 export interface FilterOption {
   value: string;

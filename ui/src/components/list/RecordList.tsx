@@ -1,6 +1,6 @@
 import { Empty, RecordTable, type RecordTableColumnDef } from 'erxes-ui';
 import type { ReactNode } from 'react';
-import { useT } from '../../lib/i18n.ts';
+import { useT } from '~/i18n/i18n.ts';
 
 /** The next page number while pages loaded so far hold fewer rows than the total. */
 export const nextPage =
