@@ -16,8 +16,10 @@ if (!adminUrl) {
 const ROLE = 'content_test';
 const database = `content_test_${randomBytes(4).toString('hex')}`;
 
-// Core's tenant functions, which plugin migrations call.
+// Core's tenant functions, which plugin migrations call, and stand-ins for its
+// event function, which record what the plugin published.
 const CORE_FUNCTIONS = readFileSync(new URL('./core-functions.sql', import.meta.url), 'utf8');
+const CORE_STAND_INS = readFileSync(new URL('./core-stand-ins.sql', import.meta.url), 'utf8');
 
 const urlOf = (name: string, role?: string) => {
   const url = new URL(adminUrl);
@@ -51,6 +53,12 @@ await run(
 );
 await run(adminUrl, `CREATE DATABASE ${database} OWNER ${ROLE}`);
 await run(urlOf(database), CORE_FUNCTIONS);
+await run(
+  urlOf(database),
+  `${CORE_STAND_INS}
+   GRANT SELECT, INSERT ON test_core_events TO ${ROLE};
+   GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO ${ROLE};`,
+);
 
 process.env.DATA_URL = urlOf(database, ROLE);
 
