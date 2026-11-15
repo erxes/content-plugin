@@ -1,45 +1,25 @@
-import {
-  IconArchive,
-  IconCalendarTime,
-  IconCircleDashed,
-  IconStar,
-  IconUser,
-} from '@tabler/icons-react';
-import { Input, Switch } from 'erxes-ui';
-import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
-import { PageSection } from '~/components/ContentPage.tsx';
-import { FormRow } from '~/components/FormRow.tsx';
+import { useWatch } from 'react-hook-form';
+import { ChoiceField, FormValue, SwitchField, TextField } from '~/components/FormFields.tsx';
+import { FormCard } from '~/components/FormPage.tsx';
 import { PostAuthor } from '~/components/PostAuthor.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { humanize } from '~/lib/format.ts';
 import { useT } from '~/i18n/i18n.ts';
-import { type DraftProblems, POST_STATUSES } from '~/lib/posts.ts';
-import type { PostForm } from './usePostForm.ts';
+import { type Post, POST_STATUSES, type PostDraft } from '~/lib/posts.ts';
 
 const STATUS_CHOICES = POST_STATUSES.map((value) => ({ value, label: humanize(value) }));
 
 /** The status, picked by members who approve; others see it, or what saving a new post does. */
-const StatusRow = ({ form }: { form: PostForm }) => {
+const StatusField = ({ post }: { post?: Post }) => {
   const t = useT();
   const { can } = useAccess();
-  const { draft, setDraft, post } = form;
 
-  if (can('post.approve')) {
-    return (
-      <FormRow label="Status" icon={IconCircleDashed}>
-        <ChoiceSelect
-          label="Status"
-          value={draft.status}
-          choices={STATUS_CHOICES}
-          onChange={(status) => setDraft({ ...draft, status })}
-        />
-      </FormRow>
-    );
-  }
+  if (can('post.approve'))
+    return <ChoiceField name="status" label="Status" choices={STATUS_CHOICES} />;
 
   return (
-    <FormRow label="Status" icon={IconCircleDashed}>
+    <FormValue label="Status">
       {post ? (
         <StatusBadge status={post.status} />
       ) : (
@@ -49,66 +29,39 @@ const StatusRow = ({ form }: { form: PostForm }) => {
             : t('Saved as a draft for an editor to publish.')}
         </span>
       )}
-    </FormRow>
+    </FormValue>
   );
 };
 
 /** Author, status, schedule, archive and featured. */
-export const PostPublishPanel = ({
-  form,
-  problems,
-}: {
-  form: PostForm;
-  problems: DraftProblems;
-}) => {
-  const t = useT();
-  const { draft, setDraft } = form;
+export const PostPublishPanel = ({ post }: { post?: Post }) => {
+  const status = useWatch<PostDraft, 'status'>({ name: 'status' });
 
   return (
-    <PageSection title={t('Publishing')}>
-      {form.post && (
-        <FormRow label="Author" icon={IconUser}>
-          <PostAuthor post={form.post} />
-        </FormRow>
+    <FormCard
+      title="Publishing"
+      description="Who wrote it, when it shows and whether it is featured."
+    >
+      {post && (
+        <FormValue label="Author">
+          <PostAuthor post={post} />
+        </FormValue>
       )}
-      <StatusRow form={form} />
-      {draft.status === 'scheduled' && (
-        <FormRow
-          id="post-scheduled"
-          label="Publish at"
-          icon={IconCalendarTime}
-          required
-          error={problems.scheduledAt}
-        >
-          <Input
-            id="post-scheduled"
-            type="datetime-local"
-            value={draft.scheduledAt}
-            onChange={(event) => setDraft({ ...draft, scheduledAt: event.target.value })}
-          />
-        </FormRow>
+      <StatusField post={post} />
+      {status === 'scheduled' && (
+        <TextField name="scheduledAt" label="Publish at" type="datetime-local" />
       )}
-      <FormRow
-        id="post-archive"
+      <TextField
+        name="archiveAt"
         label="Archive at"
-        icon={IconArchive}
-        error={problems.archiveAt}
+        type="datetime-local"
         hint="Optional: it leaves the site then."
-      >
-        <Input
-          id="post-archive"
-          type="datetime-local"
-          value={draft.archiveAt}
-          onChange={(event) => setDraft({ ...draft, archiveAt: event.target.value })}
-        />
-      </FormRow>
-      <FormRow id="post-featured" label="Featured" icon={IconStar}>
-        <Switch
-          id="post-featured"
-          checked={draft.featured}
-          onCheckedChange={(featured) => setDraft({ ...draft, featured })}
-        />
-      </FormRow>
-    </PageSection>
+      />
+      <SwitchField
+        name="featured"
+        label="Featured"
+        hint="Shown first where the site lists posts."
+      />
+    </FormCard>
   );
 };

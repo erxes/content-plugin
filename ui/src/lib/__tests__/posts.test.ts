@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { draftProblems, emptyDraft, fieldsOf, toLocalInput } from '~/lib/posts.ts';
+import { draftProblems, emptyDraft, fieldsOf, PostDraftSchema, toLocalInput } from '~/lib/posts.ts';
 
 describe('post drafts', () => {
   it('leaves an empty slug and excerpt for the API to derive', () => {
@@ -38,5 +38,19 @@ describe('post drafts', () => {
       }),
     ).toEqual({ archiveAt: 'Archive after the post goes live' });
     expect(draftProblems({ ...emptyDraft(), title: 'A' })).toEqual({});
+  });
+
+  it('puts each problem under its field in the form', () => {
+    const result = PostDraftSchema.safeParse(emptyDraft('scheduled'));
+
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.map((issue) => [issue.path.join('.'), issue.message])).toEqual([
+      ['title', 'Give the post a title'],
+      ['scheduledAt', 'Choose when to publish'],
+    ]);
+    expect(PostDraftSchema.safeParse({ ...emptyDraft(), title: 'A' }).success).toBe(true);
+    expect(PostDraftSchema.safeParse({ ...emptyDraft(), title: 'A', status: 'gone' }).success).toBe(
+      false,
+    );
   });
 });

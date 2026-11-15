@@ -1,14 +1,13 @@
 import { IconNews, IconTrash } from '@tabler/icons-react';
 import { Button, Spinner } from 'erxes-ui';
-import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ContentPage, PageSection } from '~/components/ContentPage.tsx';
-import { MoreMenu } from '~/components/list/RowMenu.tsx';
+import { FormCard, FormColumns, FormPage, PageForm } from '~/components/FormPage.tsx';
 import { LanguageSelect } from '~/components/LanguageSelect.tsx';
 import { EmptyState } from '~/components/States.tsx';
 import { useAccess } from '~/lib/access.tsx';
+import { useSaveForm } from '~/lib/useSaveForm.ts';
 import { useT } from '~/i18n/i18n.ts';
-import { draftProblems } from '~/lib/posts.ts';
+import { type Post, PostDraftSchema } from '~/lib/posts.ts';
 import { websitePath } from '~/lib/website.ts';
 import { PostPublishPanel } from './PostPublishPanel.tsx';
 import { PostSeoPanel } from './PostSeoPanel.tsx';
@@ -17,53 +16,90 @@ import { PostTextFields } from './PostTextFields.tsx';
 import { usePostActions } from './usePostActions.ts';
 import { type PostForm, usePostForm } from './usePostForm.ts';
 
-const FORM_ID = 'post-form';
+type Crumbs = { label: string; to?: string }[];
 
-/** The language shown, Delete behind More, and Save. */
-const Actions = ({ form, onTry }: { form: PostForm; onTry: () => void }) => {
+/** Deleting the post, after a confirmation: its own card, apart from Save. */
+const DeletePostCard = ({ post }: { post: Post }) => {
   const t = useT();
   const navigate = useNavigate();
-  const { can } = useAccess();
-  const actions = usePostActions(form.websiteId);
-  const { post } = form;
+  const actions = usePostActions(post.websiteId);
 
   return (
-    <>
-      <LanguageSelect
-        languages={form.languages}
-        value={form.language}
-        onChange={form.setLanguage}
-      />
-      <MoreMenu
-        actions={
-          post && can('post.delete')
-            ? [
-                {
-                  label: 'Delete',
-                  icon: IconTrash,
-                  destructive: true,
-                  onClick: () =>
-                    actions.remove(post, () => void navigate(websitePath(form.websiteId, 'posts'))),
-                },
-              ]
-            : []
-        }
-      />
-      <Button type="submit" form={FORM_ID} disabled={form.saving} onClick={onTry}>
-        {form.saving && <Spinner size="sm" />}
-        {t('Save')}
-      </Button>
-    </>
+    <FormCard
+      title="Delete post"
+      description="Its translations go too. This cannot be undone."
+      actions={
+        <Button
+          type="button"
+          variant="destructive"
+          size="sm"
+          onClick={() =>
+            actions.remove(post, () => void navigate(websitePath(post.websiteId, 'posts')))
+          }
+        >
+          <IconTrash />
+          {t('Delete post')}
+        </Button>
+      }
+    />
   );
 };
 
-/** `posts/add` and `posts/detail/:postId`: one form for writing and editing. */
+/** One language's form: the text in the main column, what the post shares beside it. */
+const PostEditor = ({ form, crumbs }: { form: PostForm; crumbs: Crumbs }) => {
+  const { can } = useAccess();
+  const saving = useSaveForm({
+    schema: PostDraftSchema,
+    defaults: form.saved,
+    changes: form.stashed,
+    save: form.save,
+  });
+  const values = saving.form;
+
+  return (
+    <FormPage
+      icon={IconNews}
+      crumbs={crumbs}
+      wide
+      actions={
+        <LanguageSelect
+          languages={form.languages}
+          value={form.language}
+          onChange={(next) =>
+            form.setLanguage(next, values.formState.isDirty ? values.getValues() : undefined)
+          }
+        />
+      }
+    >
+      <PageForm form={values} onSubmit={saving.onSubmit} saving={saving.saving}>
+        <FormColumns
+          aside={
+            form.isDefault ? (
+              <>
+                <PostPublishPanel post={form.post} />
+                <PostTermsPanel websiteId={form.websiteId} />
+                <PostSeoPanel />
+              </>
+            ) : (
+              <FormCard
+                title="In every language"
+                description="Status, categories and media are the same in every language."
+              />
+            )
+          }
+        >
+          <PostTextFields isDefault={form.isDefault} />
+        </FormColumns>
+      </PageForm>
+      {form.post && can('post.delete') && <DeletePostCard post={form.post} />}
+    </FormPage>
+  );
+};
+
+/** `posts/add` and `posts/detail/:postId`: one form for writing and editing, per language. */
 export const PostFormPage = () => {
   const t = useT();
   const form = usePostForm();
-  const [tried, setTried] = useState(false);
-  const problems = draftProblems(form.draft);
-  const shown = tried ? problems : {};
   const crumbs = [
     { label: form.website?.name ?? 'Website', to: '/content/cms' },
     { label: 'Posts', to: websitePath(form.websiteId, 'posts') },
@@ -72,50 +108,17 @@ export const PostFormPage = () => {
 
   if (form.loading || form.notFound) {
     return (
-      <ContentPage icon={IconNews} crumbs={crumbs}>
+      <FormPage icon={IconNews} crumbs={crumbs}>
         {form.loading ? (
           <Spinner className="m-6" />
         ) : (
           <EmptyState icon={IconNews} title={t('This post was not found')} />
         )}
-      </ContentPage>
+      </FormPage>
     );
   }
 
   return (
-    <ContentPage
-      icon={IconNews}
-      crumbs={crumbs}
-      actions={<Actions form={form} onTry={() => setTried(true)} />}
-    >
-      {/* A long body beside its settings, as a product editor keeps its rows beside the preview. */}
-      <form
-        id={FORM_ID}
-        action={() => {
-          if (!Object.keys(problems).length) form.save();
-        }}
-        noValidate
-        className="grid grid-cols-1 items-start lg:grid-cols-[minmax(0,1fr)_24rem]"
-      >
-        <div className="flex min-w-0 flex-col">
-          <PostTextFields form={form} problems={shown} />
-        </div>
-        <aside className="flex flex-col border-l">
-          {form.isDefault ? (
-            <>
-              <PostPublishPanel form={form} problems={shown} />
-              <PostTermsPanel form={form} />
-              <PostSeoPanel form={form} />
-            </>
-          ) : (
-            <PageSection>
-              <p className="py-2 text-xs text-muted-foreground">
-                {t('Status, categories and media are the same in every language.')}
-              </p>
-            </PageSection>
-          )}
-        </aside>
-      </form>
-    </ContentPage>
+    <PostEditor key={`${form.post?.id ?? 'new'}-${form.language}`} form={form} crumbs={crumbs} />
   );
 };

@@ -36,10 +36,14 @@ const translated =
 export const useSaveForm = <I extends FieldValues, O>({
   schema,
   defaults,
+  changes,
   save,
 }: {
   schema: z.ZodType<O, I>;
+  /** The saved values: where the form starts, and where Discard returns. */
   defaults: DefaultValues<I>;
+  /** Unsaved changes to start from instead, kept from an earlier visit. */
+  changes?: I;
   save: (values: O) => Promise<unknown>;
 }) => {
   const t = useT();
@@ -47,6 +51,8 @@ export const useSaveForm = <I extends FieldValues, O>({
   const form = useForm<I, unknown, O>({
     resolver: translated(zodResolver(schema), t),
     defaultValues: defaults,
+    values: changes,
+    resetOptions: { keepDefaultValues: true },
   });
   const mutation = useMutation({
     mutationFn: save,

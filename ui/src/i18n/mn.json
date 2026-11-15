@@ -298,5 +298,12 @@
   "Name is required": "Нэр оруулна уу",
   "Too long": "Хэт урт байна",
   "Pick a language": "Хэл сонгоно уу",
-  "Too many languages": "Хэл хэт олон байна"
+  "Too many languages": "Хэл хэт олон байна",
+  "The title, address and summary readers see.": "Уншигчид харах гарчиг, хаяг, товч агуулга.",
+  "Who wrote it, when it shows and whether it is featured.": "Хэн бичсэн, хэзээ гарах, онцлох эсэх.",
+  "Shown first where the site lists posts.": "Сайт нийтлэлүүдийг жагсаахдаа эхэнд харуулна.",
+  "What search results show, and the post's media.": "Хайлтын үр дүнд харагдах зүйл ба нийтлэлийн медиа.",
+  "Where the post is listed on the site.": "Сайтын аль хэсэгт нийтлэл жагсагдах.",
+  "In every language": "Бүх хэлэнд",
+  "Delete post": "Нийтлэл устгах"
 }

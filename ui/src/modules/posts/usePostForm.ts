@@ -1,10 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useToast } from 'erxes-ui';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAccess } from '~/lib/access.tsx';
-import { useErrorToast } from '~/lib/errors.ts';
-import { useT } from '~/i18n/i18n.ts';
 import {
   draftOf,
   emptyDraft,
@@ -41,16 +38,17 @@ const draftIn = (
   };
 };
 
-/** Loads a post (or starts one) and saves it in the language being edited. */
+/**
+ * Loads a post (or starts one) and saves it in the language being edited. Each
+ * language is its own form; unsaved changes wait in `stash` while another
+ * language is shown, and come back when it is picked again.
+ */
 export const usePostForm = () => {
-  const t = useT();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { toast } = useToast();
-  const onError = useErrorToast();
   const { writesIn } = useAccess();
   const { postId } = useParams<{ postId: string }>();
-  const { websiteId, website } = useWebsite();
+  const { websiteId, website, loading: websiteLoading } = useWebsite();
   const types = useQuery(orpc.postTypes.list.queryOptions({ input: { websiteId } }));
   const loaded = useQuery({
     ...orpc.posts.get.queryOptions({ input: { id: postId ?? '' } }),
@@ -61,54 +59,56 @@ export const usePostForm = () => {
   const [chosen, setChosen] = useState<string>();
   const language =
     chosen ?? (languages.includes(defaultLanguage) ? defaultLanguage : languages[0]) ?? '';
-  const [edits, setEdits] = useState<Record<string, PostDraft>>({});
+  const [stash, setStash] = useState<Record<string, PostDraft>>({});
   const post = loaded.data?.post;
   const typeCode = types.data?.find((type) => type.id === post?.type)?.code ?? 'post';
-  const draft =
-    edits[language] ??
-    (post
-      ? draftIn(post, typeCode, loaded.data?.translations ?? [], language, defaultLanguage)
-      : emptyDraft(website?.defaultPostStatus));
-  const setDraft = (next: PostDraft) => setEdits({ ...edits, [language]: next });
-  const done = async () => {
-    setEdits({});
-    await queryClient.invalidateQueries({ queryKey: orpc.posts.key() });
-    toast({ title: t('Saved') });
-  };
-  const create = useMutation(
-    orpc.posts.create.mutationOptions({
-      onError,
-      onSuccess: async (created) => {
-        await done();
-        void navigate(websitePath(websiteId, `posts/detail/${created.id}`), { replace: true });
-      },
-    }),
-  );
-  const update = useMutation(orpc.posts.update.mutationOptions({ onError, onSuccess: done }));
+  const saved = post
+    ? draftIn(post, typeCode, loaded.data?.translations ?? [], language, defaultLanguage)
+    : emptyDraft(website?.defaultPostStatus);
+  const create = useMutation(orpc.posts.create.mutationOptions());
+  const update = useMutation(orpc.posts.update.mutationOptions());
   const isDefault = language === defaultLanguage;
-  const save = () => {
-    if (!post) return create.mutate({ websiteId, language, ...fieldsOf(draft) });
-    if (isDefault) return update.mutate({ id: post.id, ...fieldsOf(draft) });
+  const save = async (draft: PostDraft) => {
+    if (!post) {
+      const created = await create.mutateAsync({ websiteId, language, ...fieldsOf(draft) });
 
-    return update.mutate({ id: post.id, language, ...translatedFieldsOf(draft) });
+      setStash({});
+      await queryClient.invalidateQueries({ queryKey: orpc.posts.key() });
+      void navigate(websitePath(websiteId, `posts/detail/${created.id}`), { replace: true });
+
+      return;
+    }
+
+    await (isDefault
+      ? update.mutateAsync({ id: post.id, ...fieldsOf(draft) })
+      : update.mutateAsync({ id: post.id, language, ...translatedFieldsOf(draft) }));
+    setStash(({ [language]: _saved, ...others }) => others);
+    await queryClient.invalidateQueries({ queryKey: orpc.posts.key() });
   };
 
   return {
     websiteId,
     website,
     post,
-    loading: Boolean(postId) && loaded.isPending,
+    /** The form starts from these, so it waits for all of them. */
+    loading: websiteLoading || types.isPending || (Boolean(postId) && loaded.isPending),
     notFound: Boolean(postId) && loaded.isError,
-    draft,
-    setDraft,
-    dirty: Boolean(edits[language]),
+    /** The saved draft in this language, where the form starts and Discard returns. */
+    saved,
+    /** Unsaved changes in this language, left when another language was picked. */
+    stashed: stash[language],
     language,
     languages,
-    setLanguage: setChosen,
+    /** Shows another language, keeping this one's unsaved `changes`. */
+    setLanguage: (next: string, changes?: PostDraft) => {
+      setStash(({ [language]: _left, ...others }) =>
+        changes ? { ...others, [language]: changes } : others,
+      );
+      setChosen(next);
+    },
     /** Fields other than the text belong to the post, so they change in the default language. */
     isDefault: isDefault || !post,
     save,
-    saving: create.isPending || update.isPending,
   };
 };
 

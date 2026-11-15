@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { Inputs, Outputs } from './types.ts';
 
 export type Post = Outputs['posts']['get']['post'];
@@ -129,3 +130,32 @@ export const draftProblems = (draft: PostDraft): DraftProblems => {
       }),
   };
 };
+
+const oneOf = <T extends string>(values: readonly T[]) =>
+  z.custom<T>((value) => values.some((item) => item === value));
+
+/** The editor's form: each of `draftProblems` shows under its field. */
+export const PostDraftSchema: z.ZodType<PostDraft, PostDraft> = z
+  .object({
+    title: z.string(),
+    slug: z.string(),
+    content: z.string(),
+    excerpt: z.string(),
+    status: oneOf(POST_STATUSES),
+    type: z.string(),
+    categoryIds: z.array(z.string()),
+    tagIds: z.array(z.string()),
+    featured: z.boolean(),
+    scheduledAt: z.string(),
+    archiveAt: z.string(),
+    seoTitle: z.string(),
+    seoDescription: z.string(),
+    thumbnailUrl: z.string(),
+    videoUrl: z.string(),
+    reactions: z.array(oneOf(REACTIONS)),
+  })
+  .superRefine((draft, ctx) => {
+    for (const [path, message] of Object.entries(draftProblems(draft))) {
+      ctx.addIssue({ code: 'custom', path: [path], message });
+    }
+  });
