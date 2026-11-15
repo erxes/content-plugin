@@ -3,6 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, type RecordTableColumnDef } from 'erxes-ui';
 import { ContentPage } from '../../components/ContentPage.tsx';
 import { useSheetParam } from '../../components/FormSheet.tsx';
+import { CodeCell, NameCell } from '../../components/list/cells.tsx';
 import { ListFilter, useSearchParam } from '../../components/list/ListFilter.tsx';
 import { RecordList } from '../../components/list/RecordList.tsx';
 import { moreColumn, type RowAction } from '../../components/list/RowMenu.tsx';
@@ -14,17 +15,17 @@ import { useWebsite, websitePath } from '../../lib/website.ts';
 import { orpc } from '../../orpc.ts';
 import { type Tag, TagSheet } from './TagSheet.tsx';
 
-const NameCell = ({ tag }: { tag: Tag }) => {
+const TagName = ({ tag }: { tag: Tag }) => {
   const { open } = useSheetParam('tag');
 
   return (
-    <Button variant="ghost" className="w-full justify-start" onClick={() => open(tag.id)}>
+    <NameCell onClick={() => open(tag.id)}>
       <span
         className="size-3 shrink-0 rounded-full border bg-(--tag-color)"
         style={{ '--tag-color': tag.colorCode || 'transparent' }}
       />
       <span className="truncate">{tag.name}</span>
-    </Button>
+    </NameCell>
   );
 };
 
@@ -60,15 +61,13 @@ const useTagColumns = (translatable: boolean): RecordTableColumnDef<Tag>[] => {
       id: 'name',
       header: t('Name'),
       size: 280,
-      cell: ({ row }) => <NameCell tag={row.original} />,
+      cell: ({ row }) => <TagName tag={row.original} />,
     },
     {
       id: 'slug',
       header: t('Slug'),
       size: 240,
-      cell: ({ row }) => (
-        <span className="truncate px-2 font-mono text-xs">{row.original.slug}</span>
-      ),
+      cell: ({ row }) => <CodeCell>{row.original.slug}</CodeCell>,
     },
   ];
 };

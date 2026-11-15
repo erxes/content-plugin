@@ -69,9 +69,7 @@ const PageFields = ({ form }: { form: Form }) => {
 export const PageFormPage = () => {
   const t = useT();
   const form = usePageForm();
-
-  if (form.loading) return <Spinner className="m-6" />;
-  if (form.notFound) return <EmptyState icon={IconFileText} title={t('This page was not found')} />;
+  const ready = !form.loading && !form.notFound;
 
   return (
     <ContentPage
@@ -79,29 +77,35 @@ export const PageFormPage = () => {
       crumbs={[
         { label: form.website?.name ?? 'Website', to: websitePath(form.websiteId, 'posts') },
         { label: 'Pages', to: websitePath(form.websiteId, 'pages') },
-        { label: form.page?.name ?? 'New page' },
+        { label: form.page?.name ?? (form.loading ? 'Page' : 'New page') },
       ]}
       className="p-4"
       actions={
-        <Button type="submit" form="page-form" disabled={form.saving || !form.draft.name.trim()}>
-          <IconDeviceFloppy />
-          {t('Save')}
-        </Button>
+        ready && (
+          <Button type="submit" form="page-form" disabled={form.saving || !form.draft.name.trim()}>
+            <IconDeviceFloppy />
+            {t('Save')}
+          </Button>
+        )
       }
     >
-      <form id="page-form" action={form.save} className="flex max-w-4xl flex-col gap-4">
-        <PageSection title={t('Page')}>
-          <PageFields form={form} />
-        </PageSection>
-        <PageSection title={t('Blocks')}>
-          <div className="p-4">
-            <BlocksEditor
-              blocks={form.draft.blocks}
-              onChange={(blocks) => form.setDraft({ ...form.draft, blocks })}
-            />
-          </div>
-        </PageSection>
-      </form>
+      {form.loading && <Spinner className="m-6" />}
+      {form.notFound && <EmptyState icon={IconFileText} title={t('This page was not found')} />}
+      {ready && (
+        <form id="page-form" action={form.save} className="flex max-w-4xl flex-col gap-4">
+          <PageSection title={t('Page')}>
+            <PageFields form={form} />
+          </PageSection>
+          <PageSection title={t('Blocks')}>
+            <div className="p-4">
+              <BlocksEditor
+                blocks={form.draft.blocks}
+                onChange={(blocks) => form.setDraft({ ...form.draft, blocks })}
+              />
+            </div>
+          </PageSection>
+        </form>
+      )}
     </ContentPage>
   );
 };

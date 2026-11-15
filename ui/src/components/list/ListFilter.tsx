@@ -1,5 +1,5 @@
 import { memberQueries } from '@erxes/core-contract/client';
-import { type Icon, IconFilter2, IconSearch } from '@tabler/icons-react';
+import { type Icon, IconFilter2, IconLanguage, IconSearch } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Button,
@@ -13,7 +13,9 @@ import {
   useFilterContext,
 } from 'erxes-ui';
 import { parseAsString, useQueryState, useQueryStates } from 'nuqs';
+import { languageName } from '../../lib/format.ts';
 import { useT } from '../../lib/i18n.ts';
+import type { Website } from '../../lib/types.ts';
 
 export interface FilterOption {
   value: string;
@@ -32,8 +34,25 @@ export interface FilterField {
   options?: FilterOption[];
 }
 
+/** The website's languages as a field, or none for a single-language website. */
+export const languageField = (website: Website | undefined): FilterField[] =>
+  website && website.languages.length > 1
+    ? [
+        {
+          key: 'language',
+          label: 'Language',
+          icon: IconLanguage,
+          options: website.languages.map((code) => ({ value: code, label: languageName(code) })),
+        },
+      ]
+    : [];
+
 /** The search text, under core's `searchValue`. */
 export const useSearchParam = () => useQueryState('searchValue')[0] ?? undefined;
+
+/** For lists loaded whole: whether any of `values` holds the search text. */
+export const matchesSearch = (search: string | undefined, ...values: string[]) =>
+  !search || values.some((value) => value.toLowerCase().includes(search.toLowerCase()));
 
 const OptionsMenu = ({ field }: { field: FilterField }) => {
   const t = useT();

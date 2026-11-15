@@ -2,13 +2,12 @@ import { IconLink, IconLetterCase, IconPalette } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
 import { Input } from 'erxes-ui';
 import { FormRow, FormSheet } from '../../components/FormSheet.tsx';
+import { textOf } from '../../lib/format.ts';
 import type { Outputs } from '../../lib/types.ts';
 import { useCrud } from '../../lib/useCrud.ts';
 import { orpc } from '../../orpc.ts';
 
 export type Tag = Outputs['tags']['list']['tags'][number];
-
-const textOf = (value: FormDataEntryValue | null) => (typeof value === 'string' ? value : '');
 
 /** Adds a tag (`tag` undefined), or changes one, in the side panel. */
 export const TagSheet = ({

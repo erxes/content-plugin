@@ -1,10 +1,17 @@
+import {
+  IconExternalLink,
+  IconHierarchy,
+  IconLetterCase,
+  IconLink,
+  IconMenu2,
+  IconTarget,
+  IconWorld,
+} from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
 import { Input, Switch } from 'erxes-ui';
 import { useState } from 'react';
 import { ChoiceSelect } from '../../components/ChoiceSelect.tsx';
-import { Field } from '../../components/Field.tsx';
-import { FormDialog } from '../../components/FormDialog.tsx';
-import { useT } from '../../lib/i18n.ts';
+import { FormRow, SheetForm, SideSheet } from '../../components/FormSheet.tsx';
 import { descendantsOf, flattenTree } from '../../lib/tree.ts';
 import type { Outputs } from '../../lib/types.ts';
 import { useCrud } from '../../lib/useCrud.ts';
@@ -62,51 +69,50 @@ const MenuLinkFields = ({
 
   return (
     <>
-      <Field label="Links to">
+      <FormRow label="Links to" icon={IconLink}>
         <ChoiceSelect
           label="Links to"
           value={draft.linkType}
           choices={LINK_TYPES}
           onChange={(linkType) => setDraft({ ...draft, linkType, target: '' })}
         />
-      </Field>
+      </FormRow>
       {draft.linkType === 'url' ? (
-        <Field id="menu-url" label="Address" description="Left empty, it follows the label.">
+        <FormRow
+          id="menu-url"
+          label="Address"
+          icon={IconWorld}
+          hint="Left empty, it follows the label."
+        >
           <Input
             id="menu-url"
             value={draft.url}
             onChange={(event) => setDraft({ ...draft, url: event.target.value })}
           />
-        </Field>
+        </FormRow>
       ) : (
-        <Field label="Target">
+        <FormRow label="Target" icon={IconTarget}>
           <ChoiceSelect
             label="Target"
             value={draft.target}
             choices={targets}
             onChange={(target) => setDraft({ ...draft, target })}
           />
-        </Field>
+        </FormRow>
       )}
     </>
   );
 };
 
-/** Adds a menu entry, or changes one. A link to a page, post, category or tag keeps up with its address. */
-export const MenuDialog = ({
-  websiteId,
-  item,
-  items,
-  kind,
-  onClose,
-}: {
+interface MenuFormProps {
   websiteId: string;
   item?: MenuItem;
   items: MenuItem[];
   kind: string;
   onClose: () => void;
-}) => {
-  const t = useT();
+}
+
+const MenuForm = ({ websiteId, item, items, kind, onClose }: MenuFormProps) => {
   const crud = useCrud(orpc.menus.key());
   const [draft, setDraft] = useState(() => draftOf(item, kind));
   const done = {
@@ -120,47 +126,61 @@ export const MenuDialog = ({
   const update = useMutation(orpc.menus.update.mutationOptions(done));
 
   return (
-    <FormDialog
-      title={item ? 'Edit menu entry' : 'New menu entry'}
+    <SheetForm
       busy={create.isPending || update.isPending}
       onSubmit={() =>
         item
           ? update.mutate({ id: item.id, ...fieldsOf(draft) })
           : create.mutate({ websiteId, ...fieldsOf(draft) })
       }
-      onClose={onClose}
+      onCancel={onClose}
     >
-      <Field id="menu-label" label="Label">
+      <FormRow id="menu-label" label="Label" icon={IconLetterCase} required>
         <Input
           id="menu-label"
           required
           value={draft.label}
           onChange={(event) => setDraft({ ...draft, label: event.target.value })}
         />
-      </Field>
-      <Field id="menu-kind" label="Menu" description="Such as main or footer.">
+      </FormRow>
+      <FormRow id="menu-kind" label="Menu" icon={IconMenu2} hint="Such as main or footer.">
         <Input
           id="menu-kind"
           value={draft.kind}
           onChange={(event) => setDraft({ ...draft, kind: event.target.value, parentId: NONE })}
         />
-      </Field>
+      </FormRow>
       <MenuLinkFields websiteId={websiteId} draft={draft} setDraft={setDraft} />
-      <Field label="Parent">
+      <FormRow label="Parent" icon={IconHierarchy}>
         <ChoiceSelect
           label="Parent"
           value={draft.parentId}
           choices={parentChoices(items, draft, item)}
           onChange={(parentId) => setDraft({ ...draft, parentId })}
         />
-      </Field>
-      <label className="flex items-center justify-between gap-3 text-sm font-medium">
-        {t('Open in a new tab')}
+      </FormRow>
+      <FormRow id="menu-new-tab" label="Open in a new tab" icon={IconExternalLink}>
         <Switch
+          id="menu-new-tab"
+          className="justify-self-start"
           checked={draft.openInNewTab}
           onCheckedChange={(openInNewTab) => setDraft({ ...draft, openInNewTab })}
         />
-      </label>
-    </FormDialog>
+      </FormRow>
+    </SheetForm>
   );
 };
+
+/**
+ * Adds a menu entry (`item` undefined), or changes one, in the side panel. A
+ * link to a page, post, category or tag keeps up with its address.
+ */
+export const MenuSheet = ({ open, ...form }: MenuFormProps & { open: boolean }) => (
+  <SideSheet
+    open={open}
+    title={form.item ? 'Edit menu entry' : 'New menu entry'}
+    onClose={form.onClose}
+  >
+    <MenuForm key={form.item?.id ?? 'new'} {...form} />
+  </SideSheet>
+);

@@ -19,6 +19,10 @@ export const LANGUAGE_NAMES: Record<string, string> = { mn: 'Mongolian', en: 'En
 
 export const languageName = (code: string) => LANGUAGE_NAMES[code] ?? code.toUpperCase();
 
+/** A form field's text; a file or a missing field reads as empty. */
+export const textOf = (value: FormDataEntryValue | null) =>
+  typeof value === 'string' ? value : '';
+
 /** Items typed one per line or comma separated, without blanks or repeats. */
 export const listOf = (text: string) => [
   ...new Set(

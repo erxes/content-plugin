@@ -1,46 +1,37 @@
-import { IconExternalLink, IconMenu2, IconPlus } from '@tabler/icons-react';
+import { IconMenu2, IconPlus } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Badge, Button, Spinner } from 'erxes-ui';
-import { useState } from 'react';
-import { ContentPage, PageSection } from '../../components/ContentPage.tsx';
-import { type RowAction, RowMenu } from '../../components/RowMenu.tsx';
-import { EmptyState } from '../../components/States.tsx';
+import { Button } from 'erxes-ui';
+import { useQueryState } from 'nuqs';
+import { ContentPage } from '../../components/ContentPage.tsx';
+import { useSheetParam } from '../../components/FormSheet.tsx';
+import { ListFilter, matchesSearch, useSearchParam } from '../../components/list/ListFilter.tsx';
+import { RecordList } from '../../components/list/RecordList.tsx';
 import { TranslationsSheet } from '../../components/TranslationsSheet.tsx';
 import { useAccess } from '../../lib/access.tsx';
 import { useT } from '../../lib/i18n.ts';
 import { groupMenus } from '../../lib/menus.ts';
 import { useWebsite, websitePath } from '../../lib/website.ts';
 import { orpc } from '../../orpc.ts';
-import { type MenuItem, MenuDialog } from './MenuDialog.tsx';
-import { useMenuRowActions } from './useMenuActions.ts';
+import { useMenuColumns } from './menuColumns.tsx';
+import { MenuSheet } from './MenuSheet.tsx';
 
-type Open = { kind: 'edit'; item?: MenuItem; menu: string } | { kind: 'translate'; item: MenuItem };
-
-const MenuRow = ({
-  item,
-  depth,
-  actions,
-}: {
-  item: MenuItem;
-  depth: number;
-  actions?: RowAction[];
-}) => {
-  const t = useT();
-
-  return (
-    <li className="flex items-center gap-3 px-3 py-2">
-      {actions && <RowMenu name={item.label} actions={actions} />}
-      <span className="flex-1 font-medium" style={{ paddingLeft: `${depth * 1.25}rem` }}>
-        {item.label}
-      </span>
-      {item.linkType !== 'url' && !item.linked ? (
-        <Badge variant="destructive">{t('Target deleted')}</Badge>
-      ) : (
-        <span className="font-mono text-xs text-muted-foreground">{item.url}</span>
-      )}
-      {item.openInNewTab && <IconExternalLink className="size-4 text-muted-foreground" />}
-    </li>
+/** Every entry, and the menus to show under the filter bar: one kind, or all, searched by label and address. */
+const useMenus = (websiteId: string) => {
+  const search = useSearchParam();
+  const [kind] = useQueryState('kind');
+  const query = useQuery(orpc.menus.list.queryOptions({ input: { websiteId } }));
+  const items = query.data ?? [];
+  const shown = items.filter(
+    (item) => (!kind || item.kind === kind) && matchesSearch(search, item.label, item.url),
   );
+
+  return {
+    ...query,
+    items,
+    kind,
+    kinds: groupMenus(items).map((group) => group.kind),
+    groups: groupMenus(shown),
+  };
 };
 
 /** `cms/:websiteId/menus`: every menu of the website, entries nested and ordered. */
@@ -48,18 +39,11 @@ export const MenusPage = () => {
   const t = useT();
   const { can } = useAccess();
   const { websiteId, website } = useWebsite();
-  const [open, setOpen] = useState<Open>();
-  const close = () => setOpen(undefined);
-  const { data: items = [], isPending } = useQuery(
-    orpc.menus.list.queryOptions({ input: { websiteId } }),
-  );
-  const rowActions = useMenuRowActions(items);
-  const translatable = (website?.languages.length ?? 0) > 1;
-  const actionsOf = (item: MenuItem) =>
-    rowActions(item, {
-      onEdit: () => setOpen({ kind: 'edit', item, menu: item.kind }),
-      ...(translatable ? { onTranslate: () => setOpen({ kind: 'translate', item }) } : {}),
-    });
+  const edit = useSheetParam('menu');
+  const translate = useSheetParam('translate');
+  const menus = useMenus(websiteId);
+  const editing = menus.items.find((item) => item.id === edit.openId);
+  const columns = useMenuColumns(menus.items, (website?.languages.length ?? 0) > 1);
 
   return (
     <ContentPage
@@ -68,49 +52,65 @@ export const MenusPage = () => {
         { label: website?.name ?? 'Website', to: websitePath(websiteId, 'posts') },
         { label: 'Menus' },
       ]}
-      className="flex flex-col gap-4 p-4"
+      filters={
+        <ListFilter
+          id="menus"
+          fields={[
+            {
+              key: 'kind',
+              label: 'Menu',
+              icon: IconMenu2,
+              options: menus.kinds.map((kind) => ({ value: kind, label: kind })),
+            },
+          ]}
+        />
+      }
       actions={
         can('website.manage') && (
-          <Button onClick={() => setOpen({ kind: 'edit', menu: 'main' })}>
+          <Button onClick={() => edit.open()}>
             <IconPlus />
             {t('New entry')}
           </Button>
         )
       }
     >
-      {isPending && <Spinner className="m-6" />}
-      {!isPending && !items.length && <EmptyState icon={IconMenu2} title={t('No menus yet')} />}
-      {groupMenus(items).map((group) => (
-        <PageSection key={group.kind} className="max-w-3xl" title={group.kind}>
-          <ul className="divide-y text-sm">
-            {group.items.map((item) => (
-              <MenuRow
-                key={item.id}
-                item={item}
-                depth={item.depth}
-                actions={can('website.manage') ? actionsOf(item) : undefined}
-              />
-            ))}
-          </ul>
-        </PageSection>
-      ))}
-      {open?.kind === 'edit' && (
-        <MenuDialog
-          websiteId={websiteId}
-          item={open.item}
-          items={items}
-          kind={open.menu}
-          onClose={close}
+      {menus.groups.length ? (
+        menus.groups.map((group) => (
+          <section key={group.kind}>
+            <h2 className="px-4 pt-3 text-sm font-semibold">{group.kind}</h2>
+            <RecordList
+              tableId="menus"
+              columns={columns}
+              rows={group.items}
+              loading={false}
+              stickyColumns={['more', 'label']}
+            />
+          </section>
+        ))
+      ) : (
+        <RecordList
+          tableId="menus"
+          columns={columns}
+          rows={[]}
+          loading={menus.isPending}
+          error={menus.error}
+          empty={menus.items.length ? 'No entries found' : 'No menus yet'}
         />
       )}
-      {open?.kind === 'translate' && website && (
-        <TranslationsSheet
-          objectType="menu"
-          objectId={open.item.id}
-          website={website}
-          onClose={close}
-        />
-      )}
+      <MenuSheet
+        open={edit.isNew || Boolean(editing)}
+        websiteId={websiteId}
+        item={editing}
+        items={menus.items}
+        kind={menus.kind ?? 'main'}
+        onClose={edit.close}
+      />
+      <TranslationsSheet
+        objectType="menu"
+        objectId={translate.openId ?? undefined}
+        website={website}
+        onClose={translate.close}
+      />
     </ContentPage>
   );
 };

@@ -13,9 +13,9 @@ import {
   RecordTable,
   type RecordTableColumnDef,
   RecordTableInlineCell,
-  useFormat,
 } from 'erxes-ui';
 import { Link } from 'react-router-dom';
+import { DateCell } from '../../components/list/cells.tsx';
 import { moreColumn, type RowAction } from '../../components/list/RowMenu.tsx';
 import { StatusBadge } from '../../components/StatusBadge.tsx';
 import { useAccess } from '../../lib/access.tsx';
@@ -81,12 +81,6 @@ const TitleCell = ({ post }: { post: PostRow }) => {
       )}
     </Button>
   );
-};
-
-const DateCell = ({ value }: { value: Date | null }) => {
-  const format = useFormat();
-
-  return <span className="truncate px-2">{value ? format.dateTime(value) : ''}</span>;
 };
 
 /** The posts table: select, actions, title, status, type, author and dates. */

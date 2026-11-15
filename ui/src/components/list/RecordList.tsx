@@ -29,6 +29,7 @@ export const RecordList = <T extends { id: string }>({
   onFetchMore,
   stickyColumns,
   empty = 'Nothing here yet',
+  emptyHint,
   children,
 }: {
   /** Where the table keeps its column layout. */
@@ -42,6 +43,8 @@ export const RecordList = <T extends { id: string }>({
   stickyColumns?: string[];
   /** English source text. */
   empty?: string;
+  /** English source text under `empty`. */
+  emptyHint?: string;
   children?: ReactNode;
 }) => {
   const t = useT();
@@ -69,6 +72,7 @@ export const RecordList = <T extends { id: string }>({
         <Empty className="absolute inset-x-0 top-1/4">
           <Empty.Header>
             <Empty.Title>{t(empty)}</Empty.Title>
+            {emptyHint && <Empty.Description>{t(emptyHint)}</Empty.Description>}
           </Empty.Header>
         </Empty>
       )}

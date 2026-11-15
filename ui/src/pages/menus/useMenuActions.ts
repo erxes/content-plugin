@@ -6,11 +6,11 @@ import {
   IconTrash,
 } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
-import type { RowAction } from '../../components/RowMenu.tsx';
+import type { RowAction } from '../../components/list/RowMenu.tsx';
 import { siblingsOf } from '../../lib/menus.ts';
 import { useCrud } from '../../lib/useCrud.ts';
 import { client, orpc } from '../../orpc.ts';
-import type { MenuItem } from './MenuDialog.tsx';
+import type { MenuItem } from './MenuSheet.tsx';
 
 interface Move {
   item: MenuItem;

@@ -1,27 +1,86 @@
 import { IconForms, IconPencil, IconPlus, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Badge, Button, Spinner } from 'erxes-ui';
-import { useState } from 'react';
-import { ContentPage, PageSection } from '../../components/ContentPage.tsx';
-import { RowMenu } from '../../components/RowMenu.tsx';
-import { EmptyState } from '../../components/States.tsx';
+import { Badge, Button, type RecordTableColumnDef, RecordTableInlineCell } from 'erxes-ui';
+import { ContentPage } from '../../components/ContentPage.tsx';
+import { useSheetParam } from '../../components/FormSheet.tsx';
+import { CodeCell, NameCell } from '../../components/list/cells.tsx';
+import { ListFilter, matchesSearch, useSearchParam } from '../../components/list/ListFilter.tsx';
+import { RecordList } from '../../components/list/RecordList.tsx';
+import { moreColumn } from '../../components/list/RowMenu.tsx';
 import type { FieldGroup } from '../../lib/fieldGroups.ts';
 import { useT } from '../../lib/i18n.ts';
 import { useCrud } from '../../lib/useCrud.ts';
 import { useWebsite, websitePath } from '../../lib/website.ts';
 import { orpc } from '../../orpc.ts';
-import { FieldGroupDialog } from './FieldGroupDialog.tsx';
+import { FieldGroupSheet } from './FieldGroupSheet.tsx';
+
+const useGroupColumns = (): RecordTableColumnDef<FieldGroup>[] => {
+  const t = useT();
+  const edit = useSheetParam('group');
+  const crud = useCrud(orpc.fieldGroups.key());
+  const remove = useMutation(orpc.fieldGroups.remove.mutationOptions(crud));
+
+  return [
+    moreColumn<FieldGroup>((group) => ({
+      name: group.label,
+      actions: [
+        { label: 'Edit', icon: IconPencil, onClick: () => edit.open(group.id) },
+        {
+          label: 'Delete',
+          icon: IconTrash,
+          destructive: true,
+          onClick: () =>
+            void crud
+              .confirmDelete(group.label, 'Values saved in these fields go too.')
+              .then(() => remove.mutate({ id: group.id })),
+        },
+      ],
+    })),
+    {
+      id: 'name',
+      header: t('Name'),
+      size: 280,
+      cell: ({ row }) => (
+        <NameCell onClick={() => edit.open(row.original.id)}>
+          <span className="truncate">{row.original.label}</span>
+        </NameCell>
+      ),
+    },
+    {
+      id: 'code',
+      header: t('Code'),
+      size: 200,
+      cell: ({ row }) => <CodeCell>{row.original.code}</CodeCell>,
+    },
+    {
+      id: 'fields',
+      header: t('Fields'),
+      size: 120,
+      cell: ({ row }) => (
+        <RecordTableInlineCell>
+          <Badge variant="secondary">
+            {t('Fields: {{total}}', { total: row.original.fields.length })}
+          </Badge>
+        </RecordTableInlineCell>
+      ),
+    },
+  ];
+};
 
 /** `cms/:websiteId/custom-fields`: extra fields posts, pages and categories carry. */
 export const FieldGroupsPage = () => {
   const t = useT();
   const { websiteId, website } = useWebsite();
-  const [open, setOpen] = useState<{ group?: FieldGroup }>();
-  const crud = useCrud(orpc.fieldGroups.key());
-  const remove = useMutation(orpc.fieldGroups.remove.mutationOptions(crud));
-  const { data: groups = [], isPending } = useQuery(
-    orpc.fieldGroups.list.queryOptions({ input: { websiteId } }),
-  );
+  const search = useSearchParam();
+  const edit = useSheetParam('group');
+  const {
+    data = [],
+    isPending,
+    error,
+  } = useQuery(orpc.fieldGroups.list.queryOptions({ input: { websiteId } }));
+  const groups = data.filter((group) => matchesSearch(search, group.label, group.code));
+  const editing = data.find((group) => group.id === edit.openId);
+  const columns = useGroupColumns();
 
   return (
     <ContentPage
@@ -30,57 +89,33 @@ export const FieldGroupsPage = () => {
         { label: website?.name ?? 'Website', to: websitePath(websiteId, 'posts') },
         { label: 'Custom fields' },
       ]}
-      className="p-4"
+      filters={<ListFilter id="field-groups" fields={[]} />}
       actions={
-        <Button onClick={() => setOpen({})}>
+        <Button onClick={() => edit.open()}>
           <IconPlus />
           {t('New group')}
         </Button>
       }
     >
-      <PageSection className="max-w-3xl">
-        {isPending && <Spinner className="m-6" />}
-        {!isPending && !groups.length && (
-          <EmptyState
-            icon={IconForms}
-            title={t('No custom fields yet')}
-            description={t('Add fields such as a venue or a price that posts fill in.')}
-          />
-        )}
-        <ul className="divide-y text-sm">
-          {groups.map((group) => (
-            <li key={group.id} className="flex items-center gap-3 px-3 py-2">
-              <RowMenu
-                name={group.label}
-                actions={[
-                  { label: 'Edit', icon: IconPencil, onClick: () => setOpen({ group }) },
-                  {
-                    label: 'Delete',
-                    icon: IconTrash,
-                    destructive: true,
-                    onClick: () =>
-                      void crud
-                        .confirmDelete(group.label, 'Values saved in these fields go too.')
-                        .then(() => remove.mutate({ id: group.id })),
-                  },
-                ]}
-              />
-              <span className="flex-1 font-medium">{group.label}</span>
-              <span className="font-mono text-xs text-muted-foreground">{group.code}</span>
-              <Badge variant="secondary">
-                {t('Fields: {{total}}', { total: group.fields.length })}
-              </Badge>
-            </li>
-          ))}
-        </ul>
-      </PageSection>
-      {open && (
-        <FieldGroupDialog
-          websiteId={websiteId}
-          group={open.group}
-          onClose={() => setOpen(undefined)}
-        />
-      )}
+      <RecordList
+        tableId="field_groups"
+        columns={columns}
+        rows={groups}
+        loading={isPending}
+        error={error}
+        {...(data.length
+          ? { empty: 'No custom fields found' }
+          : {
+              empty: 'No custom fields yet',
+              emptyHint: 'Add fields such as a venue or a price that posts fill in.',
+            })}
+      />
+      <FieldGroupSheet
+        websiteId={websiteId}
+        open={edit.isNew || Boolean(editing)}
+        group={editing}
+        onClose={edit.close}
+      />
     </ContentPage>
   );
 };
