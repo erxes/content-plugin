@@ -1,13 +1,13 @@
-import { Textarea } from 'erxes-ui';
-import { useState } from 'react';
+import { memberQueries } from '@erxes/core-contract/client';
+import { IconLock, IconUsers } from '@tabler/icons-react';
+import { useQuery } from '@tanstack/react-query';
+import { memberName } from 'erxes-ui';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
 import { PageSection } from '~/components/ContentPage.tsx';
-import { Field } from '~/components/Field.tsx';
-import { listOf } from '~/lib/format.ts';
+import { FormRow } from '~/components/FormSheet.tsx';
+import { MultiPick } from '~/components/MultiPick.tsx';
 import { useT } from '~/i18n/i18n.ts';
-import type { Website } from '~/lib/types.ts';
-import { SaveFooter } from './SaveFooter.tsx';
-import { useSaveWebsite } from './useSaveWebsite.ts';
+import type { SettingsForm } from './useSettingsDraft.ts';
 
 const POLICIES = [
   { value: 'open' as const, label: 'Every member with content access' },
@@ -15,44 +15,40 @@ const POLICIES = [
 ];
 
 /** Who may open the website. Owners always may. */
-export const AccessSection = ({ website }: { website: Website }) => {
+export const AccessSection = ({ form }: { form: SettingsForm }) => {
   const t = useT();
-  const save = useSaveWebsite();
-  const [accessPolicy, setAccessPolicy] = useState(website.accessPolicy);
-  const [members, setMembers] = useState(website.memberIds.join('\n'));
+  const team = useQuery(memberQueries.team);
+  const members = (team.data?.data ?? []).map((member) => ({
+    value: member.id,
+    label: memberName(member),
+  }));
 
   return (
     <PageSection title={t('Access')}>
-      <form
-        action={() => save.mutate({ id: website.id, accessPolicy, memberIds: listOf(members) })}
-      >
-        <div className="grid grid-cols-1 gap-4 p-4 md:grid-cols-2">
-          <Field label="Who can open it">
-            <ChoiceSelect
-              label="Who can open it"
-              value={accessPolicy}
-              choices={POLICIES}
-              onChange={setAccessPolicy}
-            />
-          </Field>
-          {accessPolicy === 'assigned' && (
-            <Field
-              id="website-members"
-              label="Assigned members"
-              description="Their user ids, one per line. Owners can always open it."
-            >
-              <Textarea
-                id="website-members"
-                rows={4}
-                className="font-mono text-sm"
-                value={members}
-                onChange={(event) => setMembers(event.target.value)}
-              />
-            </Field>
-          )}
-        </div>
-        <SaveFooter busy={save.isPending} />
-      </form>
+      <FormRow label="Who can open it" icon={IconLock}>
+        <ChoiceSelect
+          label="Who can open it"
+          value={form.draft.accessPolicy}
+          choices={POLICIES}
+          onChange={(accessPolicy) => form.set({ accessPolicy })}
+        />
+      </FormRow>
+      {form.draft.accessPolicy === 'assigned' && (
+        <FormRow
+          id="website-members"
+          label="Assigned members"
+          icon={IconUsers}
+          hint="Owners can always open it."
+        >
+          <MultiPick
+            id="website-members"
+            items={members}
+            value={form.draft.memberIds}
+            onChange={(memberIds) => form.set({ memberIds })}
+            placeholder="Pick members"
+          />
+        </FormRow>
+      )}
     </PageSection>
   );
 };

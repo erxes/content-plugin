@@ -129,6 +129,3 @@ export const draftProblems = (draft: PostDraft): DraftProblems => {
       }),
   };
 };
-
-export const toggle = <T>(list: T[], item: T) =>
-  list.includes(item) ? list.filter((value) => value !== item) : [...list, item];

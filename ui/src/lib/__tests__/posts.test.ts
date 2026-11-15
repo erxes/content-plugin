@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { draftProblems, emptyDraft, fieldsOf, toggle, toLocalInput } from '~/lib/posts.ts';
+import { draftProblems, emptyDraft, fieldsOf, toLocalInput } from '~/lib/posts.ts';
 
 describe('post drafts', () => {
   it('leaves an empty slug and excerpt for the API to derive', () => {
@@ -38,10 +38,5 @@ describe('post drafts', () => {
       }),
     ).toEqual({ archiveAt: 'Archive after the post goes live' });
     expect(draftProblems({ ...emptyDraft(), title: 'A' })).toEqual({});
-  });
-
-  it('toggles list items', () => {
-    expect(toggle(['a', 'b'], 'a')).toEqual(['b']);
-    expect(toggle(['a'], 'b')).toEqual(['a', 'b']);
   });
 });
