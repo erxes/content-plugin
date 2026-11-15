@@ -2,6 +2,7 @@ import type { Icon } from '@tabler/icons-react';
 import { PanelFormRow } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useT } from '~/i18n/i18n.ts';
+import { useFieldError } from './RecordForm.tsx';
 
 /**
  * One field: core's `PanelFormRow` with its label, hint and error translated. Icon and label on
@@ -29,6 +30,8 @@ export const FormRow = ({
   children: ReactNode;
 }) => {
   const t = useT();
+  // What Save found wrong with the control, when the form has not said otherwise.
+  const found = useFieldError(id);
 
   return (
     <PanelFormRow
@@ -37,7 +40,7 @@ export const FormRow = ({
       required={required}
       htmlFor={id}
       hint={hint && t(hint)}
-      error={error && t(error)}
+      error={error ? t(error) : found}
     >
       {children}
     </PanelFormRow>

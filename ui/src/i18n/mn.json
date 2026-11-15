@@ -312,5 +312,13 @@
   "Its name, address and place among the website's pages.": "Нэр, хаяг, вэбсайтын хуудсуудын дундах байршил.",
   "The page's name and description in the website's other languages.": "Хуудасны нэр, тайлбар вэбсайтын бусад хэлээр.",
   "Activity": "Үйл ажиллагаа",
-  "What happened to it, and notes on it.": "Юу болсон, түүн дээрх тэмдэглэлүүд."
+  "What happened to it, and notes on it.": "Юу болсон, түүн дээрх тэмдэглэлүүд.",
+  "No matches": "Тохирох зүйл алга",
+  "Fill this in.": "Энийг бөглөнө үү.",
+  "Enter a full address, like https://example.com": "Бүтэн хаяг оруулна уу, жишээ нь https://example.com",
+  "Enter an email address.": "Имэйл хаяг оруулна уу.",
+  "At least {{min}}.": "Хамгийн багадаа {{min}}.",
+  "At most {{max}}.": "Хамгийн ихдээ {{max}}.",
+  "Too long.": "Хэт урт байна.",
+  "Check this value.": "Энэ утгыг шалгана уу."
 }

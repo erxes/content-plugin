@@ -1,14 +1,6 @@
 import type { Icon } from '@tabler/icons-react';
 import type { UseQueryResult } from '@tanstack/react-query';
-import {
-  cn,
-  PanelField,
-  PanelFormLayout,
-  PanelSection,
-  Skeleton,
-  Spinner,
-  type TRecordDraftProps,
-} from 'erxes-ui';
+import { cn, PanelField, PanelSection, Skeleton, Spinner, type TRecordDraftProps } from 'erxes-ui';
 import { type ReactNode, useState } from 'react';
 import { useT } from '~/i18n/i18n.ts';
 import { addContentStyles } from '~/pluginStyles.ts';
@@ -100,49 +92,6 @@ export const Muted = ({ text, inset = false }: { text: string; inset?: boolean }
   const t = useT();
 
   return <p className={cn('py-2 text-xs text-muted-foreground', inset && 'px-3')}>{t(text)}</p>;
-};
-
-/**
- * A record's fields as core's panel form: its rows, then Cancel and Save. Nothing saves until
- * Save. Read-only, the rows show without the buttons and can't be changed.
- */
-export const RecordForm = ({
-  busy,
-  readOnly = false,
-  saveLabel,
-  onSubmit,
-  onCancel,
-  children,
-}: {
-  busy?: boolean;
-  readOnly?: boolean;
-  /** English source text; "Save" when omitted. */
-  saveLabel?: string;
-  onSubmit: (form: FormData) => void;
-  onCancel: () => void;
-  children: ReactNode;
-}) => {
-  const t = useT();
-
-  if (readOnly) {
-    return (
-      <fieldset disabled className="flex flex-col gap-1">
-        {children}
-      </fieldset>
-    );
-  }
-
-  return (
-    <form action={onSubmit} className="flex min-h-0 flex-1 flex-col">
-      <PanelFormLayout
-        onCancel={onCancel}
-        saving={busy}
-        saveLabel={saveLabel ? t(saveLabel) : undefined}
-      >
-        {children}
-      </PanelFormLayout>
-    </form>
-  );
 };
 
 /**

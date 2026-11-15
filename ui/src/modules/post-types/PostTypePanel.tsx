@@ -15,10 +15,10 @@ import {
   Loaded,
   NoWebsite,
   PanelTitle,
-  RecordForm,
   Section,
   useResetKey,
 } from '~/components/Panel.tsx';
+import { RecordForm } from '~/components/RecordForm.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { textOf } from '~/lib/format.ts';
 import type { Outputs } from '~/lib/types.ts';

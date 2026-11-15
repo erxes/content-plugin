@@ -5,14 +5,8 @@ import { useState } from 'react';
 import { FormRow, FormSection } from '~/components/FormRow.tsx';
 import { MoreMenu, type RowAction } from '~/components/list/RowMenu.tsx';
 import { MultiPick } from '~/components/MultiPick.tsx';
-import {
-  draftWebsiteId,
-  Loaded,
-  NoWebsite,
-  PanelTitle,
-  RecordForm,
-  useResetKey,
-} from '~/components/Panel.tsx';
+import { draftWebsiteId, Loaded, NoWebsite, PanelTitle, useResetKey } from '~/components/Panel.tsx';
+import { RecordForm } from '~/components/RecordForm.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { useAccess } from '~/lib/access.tsx';
 import { type FieldGroup, groupDraftOf, groupFieldsOf } from '~/lib/fieldGroups.ts';

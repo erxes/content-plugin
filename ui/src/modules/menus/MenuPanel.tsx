@@ -18,10 +18,10 @@ import {
   Loaded,
   NoWebsite,
   PanelTitle,
-  RecordForm,
   Section,
   useResetKey,
 } from '~/components/Panel.tsx';
+import { RecordForm } from '~/components/RecordForm.tsx';
 import { Translations } from '~/components/Translations.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { descendantsOf, flattenTree } from '~/lib/tree.ts';

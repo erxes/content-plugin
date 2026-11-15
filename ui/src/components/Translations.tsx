@@ -10,7 +10,8 @@ import type { Website } from '~/lib/types.ts';
 import { client, orpc } from '~/orpc.ts';
 import { FormGrid } from './FormPage.tsx';
 import { FormRow, FormSection } from './FormRow.tsx';
-import { Loaded, Muted, RecordForm } from './Panel.tsx';
+import { Loaded, Muted } from './Panel.tsx';
+import { RecordForm } from './RecordForm.tsx';
 
 type ObjectType = 'category' | 'tag' | 'page' | 'menu';
 type Layout = 'panel' | 'page';
