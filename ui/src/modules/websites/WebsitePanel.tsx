@@ -14,7 +14,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Badge,
   Input,
-  MemberInline,
+  MemberLink,
   type TRecordDraftProps,
   type TRecordSlotProps,
   useFormat,
@@ -162,7 +162,7 @@ const WebsiteFields = ({ website }: { website: Website }) => {
         {t(humanize(website.accessPolicy))}
       </Field>
       <Field label="Created by" icon={IconUser}>
-        <MemberInline memberId={website.createdBy} members={memberQueries} />
+        <MemberLink memberId={website.createdBy} members={memberQueries} />
       </Field>
       <Field label="Created" icon={IconCalendar}>
         {format.dateTime(website.createdAt)}
