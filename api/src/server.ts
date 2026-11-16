@@ -10,6 +10,7 @@ import { config, PLUGIN } from '#/config.ts';
 import { manifest } from '#/core.ts';
 import { coreEvent, coreJob } from '#/deliveries.ts';
 import { logger } from '#/logger.ts';
+import { filesPaths, filesRouter } from '#/modules/public/files.ts';
 import { websiteApi, websiteRouter } from '#/modules/public/http.ts';
 import { router } from '#/router.ts';
 
@@ -38,10 +39,11 @@ const websiteDoc = pluginOpenApi(websiteRouter, {
   audience: 'website',
   title: `${manifest.title} website API`,
   version: manifest.version,
-  description: 'What a website calls with its API key (docs/public-api.md).',
+  description:
+    'What a website calls with its API key (docs/public-api.md). Files of published content open with no key at `/public/files`.',
   server: config.publicUrl,
   prefix: '/public/v1',
-});
+}).then((doc) => ({ ...doc, paths: { ...doc.paths, ...filesPaths } }));
 
 /** The member behind a request from the plugin UI, or null without a valid session token. */
 const memberOf = async (authorization: string | undefined) => {
@@ -106,6 +108,7 @@ export const createApp = () => {
 
   // A website's own server or pages, with the website's API key.
   app.use('/public/v1', websiteApi());
+  app.use('/public/files', filesRouter());
 
   if (config.uiDir) app.use('/ui', express.static(config.uiDir));
 

@@ -4,13 +4,17 @@ import type { Tx } from '#/db/client.ts';
 import { fieldGroups } from '#/db/schema/pages.ts';
 import { categories, postTypes, tags } from '#/db/schema/posts.ts';
 import type { CustomFieldValue } from '#/db/schema/types.ts';
+import type { Website } from '../access.ts';
 import { Category } from '../categories/categories.ts';
 import type { FieldGroup } from '../field-groups/field-groups.ts';
 import { fieldGroupColumns } from '../field-groups/field-groups.ts';
 import { Post } from '../posts/query.ts';
 import { Tag } from '../tags/tags.ts';
+import { PublicMedia, withPublicMedia, withPublicUrls } from './file-urls.ts';
 
 type Group = z.infer<typeof FieldGroup>;
+
+const FILE_FIELDS = new Set(['file', 'image']);
 
 /** `{ groupCode: { fieldCode: value } }`, from `customFieldsMap`. */
 export const CustomFieldsMap = z.record(z.string(), z.record(z.string(), z.unknown()));
@@ -20,6 +24,7 @@ export const PublicPost = Post.extend({
   categories: z.array(Category.pick({ id: true, name: true, slug: true })),
   tags: z.array(Tag.pick({ id: true, name: true, slug: true, colorCode: true })),
   customFieldsMap: CustomFieldsMap,
+  ...PublicMedia,
 });
 
 /** Where a field group shows. */
@@ -46,17 +51,25 @@ const showsOn = (group: Group, owner: Owner) => {
 };
 
 /** `{ groupCode: { fieldCode: value } }` for the groups that show on the object; a missing value is null. */
-export const customFieldsMap = (groups: Group[], owner: Owner, values: CustomFieldValue[]) => {
+export const customFieldsMap = (
+  orgId: string,
+  groups: Group[],
+  owner: Owner,
+  values: CustomFieldValue[],
+) => {
   const byField = new Map(values.map((value) => [value.field, value.value]));
+  const valueOf = (field: Group['fields'][number]) => {
+    const value = byField.get(field.id) ?? null;
+
+    return FILE_FIELDS.has(field.type) ? withPublicUrls(orgId, value) : value;
+  };
 
   return Object.fromEntries(
     groups
       .filter((group) => showsOn(group, owner))
       .map((group) => [
         group.code,
-        Object.fromEntries(
-          group.fields.map((field) => [field.code, byField.get(field.id) ?? null]),
-        ),
+        Object.fromEntries(group.fields.map((field) => [field.code, valueOf(field)])),
       ]),
   );
 };
@@ -68,7 +81,11 @@ export const websiteFieldGroups = (tx: Tx, websiteId: string) =>
  * Posts as websites see them: their categories, tags and type spelled out,
  * custom fields by code, and SEO text that falls back to the title and excerpt.
  */
-export const presentPosts = async <T extends Post>(tx: Tx, websiteId: string, rows: T[]) => {
+export const presentPosts = async <T extends Post>(
+  tx: Tx,
+  { id: websiteId, orgId }: Pick<Website, 'id' | 'orgId'>,
+  rows: T[],
+) => {
   const categoryIds = [...new Set(rows.flatMap((row) => row.categoryIds))];
   const tagIds = [...new Set(rows.flatMap((row) => row.tagIds))];
   const [groups, categoryRows, tagRows, typeRows] = await Promise.all([
@@ -95,13 +112,14 @@ export const presentPosts = async <T extends Post>(tx: Tx, websiteId: string, ro
   const typeById = new Map(typeRows.map((row) => [row.id, row]));
 
   return rows.map((post) => ({
-    ...post,
+    ...withPublicMedia(orgId, post),
     type: typeById.get(post.type)?.code ?? 'post',
     seoTitle: post.seoTitle || post.title,
     seoDescription: post.seoDescription || post.excerpt,
     categories: post.categoryIds.flatMap((id) => categoryById.get(id) ?? []),
     tags: post.tagIds.flatMap((id) => tagById.get(id) ?? []),
     customFieldsMap: customFieldsMap(
+      orgId,
       groups,
       { id: post.id, kind: 'post', type: post.type, categoryIds: post.categoryIds },
       post.customFieldsData,

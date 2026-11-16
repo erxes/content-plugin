@@ -57,7 +57,9 @@ without line-by-line review.
   Settings › Developer › API reference shows both (the manifest's `api.docs`).
   Renaming a procedure breaks those scripts. Websites call `/public/v1` (`docs/public-api.md`)
   with a website key, `ck_<org id>_<secret>`: the key names the organisation, so
-  even the key lookup runs under row-level security.
+  even the key lookup runs under row-level security. `/public/files/<org id>/<file id>`
+  needs no key: it redirects to a core file only while published content names it
+  (`public/files.ts`), and the website API puts that address in each file's `publicUrl`.
 - A website is the unit everything belongs to; tables point at it with
   `(org_id, website_id)` foreign keys, so no row can name another
   organisation's website. Slugs, numbers and codes are unique per website.

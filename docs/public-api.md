@@ -34,6 +34,14 @@ Each post has its `type` code, `categories` and `tags` (`id`, `name`, `slug`), `
 
 Scheduled posts appear once their time comes, and posts with an archive time leave when it passes. Nothing needs to run for that.
 
+## Files
+
+Files are core's, and `url` (`/core/v1/files/<file id>/download`) opens only for a signed-in member. Each file in a post, a page, the site's `metaImage`, `siteLogo` and `favicon`, and an `image` or `file` custom field value also has `publicUrl`, which opens with no key, so it works in `<img src>`:
+
+`https://<plugin address>/public/files/<org id>/<file id>`
+
+The org id is the one in the website key (`ck_<org id>_…`). For a file inside HTML, such as a post's `content`, swap `/core/v1/files/<file id>/download` for that address. It redirects to a storage link that lasts a few minutes; browsers may keep the redirect for a minute. It answers 404 unless a published post, a page, an active category, a menu entry, a translation of one of them, or the site's settings names the file. A draft post's file stays private.
+
 ## Customers
 
 A signed-in erxes customer's token goes in `Authorization: Bearer <token>` next to `x-api-key`. A post added with it is the customer's; one added without it belongs to the website. A token that is invalid or for another organisation answers 401.
