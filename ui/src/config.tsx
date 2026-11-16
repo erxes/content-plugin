@@ -10,6 +10,7 @@ import {
 } from '@tabler/icons-react';
 import type { IUIConfig, TRecordDraftProps, TRecordSlotProps, TRelationTabProps } from 'erxes-ui';
 import { type ComponentType, lazy } from 'react';
+import { getI18n } from 'react-i18next';
 import {
   CATEGORY_TYPE,
   FIELD_GROUP_TYPE,
@@ -25,6 +26,15 @@ import {
   WEBSITE_TYPE,
 } from './lib/records.ts';
 import { PLUGIN } from './orpc.ts';
+
+// The config's words, which core shows in the member's language: the English is the key.
+getI18n().addResourceBundle(
+  'mn',
+  PLUGIN,
+  { Content: 'Контент', Posts: 'Нийтлэл', Translations: 'Орчуулга' },
+  true,
+  true,
+);
 
 /** A component loaded on first use, not with the config: web loads `./config` for every page. */
 const later = <P, K extends string>(loader: () => Promise<Record<K, ComponentType<P>>>, name: K) =>
