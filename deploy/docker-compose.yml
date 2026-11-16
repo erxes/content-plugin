@@ -115,7 +115,6 @@ services:
       PLUGIN_SECRET: ${CONTENT_PLUGIN_SECRET:?set CONTENT_PLUGIN_SECRET}
       # Where core and browsers reach the plugin. CI maps the name to 127.0.0.1.
       PUBLIC_URL: ${CONTENT_PUBLIC_URL:-http://content:3399}
-      CORE_UI_URL: ${APP_URL:-http://localhost:8080}
     ports:
       - '${CONTENT_PORT:-3399}:3399'
     depends_on:
