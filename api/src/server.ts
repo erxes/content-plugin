@@ -9,7 +9,7 @@ import { pinoHttp } from 'pino-http';
 import { config, PLUGIN } from '#/config.ts';
 import { manifest } from '#/core.ts';
 import { logger } from '#/logger.ts';
-import { websiteApi } from '#/modules/public/http.ts';
+import { websiteApi, websiteRouter } from '#/modules/public/http.ts';
 import { router } from '#/router.ts';
 
 const logFailure = (error: unknown) => {
@@ -20,13 +20,26 @@ const logFailure = (error: unknown) => {
 const rpc = new RPCHandler(router, { interceptors: [onError(logFailure)] });
 const rest = new OpenAPIHandler(router, { interceptors: [onError(logFailure)] });
 
-/** Settings › Developer › API reference in core shows it (the manifest's `api.openapi`). */
-const openApi = pluginOpenApi(router, {
+/** Settings › Developer › API reference in core shows them (the manifest's `api.docs`). */
+const memberDoc = pluginOpenApi(router, {
   plugin: PLUGIN,
+  audience: 'member',
   title: manifest.title,
   version: manifest.version,
   description: manifest.description,
+  server: `${config.publicUrl}/api`,
   prefix: '/v1',
+});
+
+/** `/public/v1`, outside `api.url`: a website's key, and a signed-in customer's token if any. */
+const websiteDoc = pluginOpenApi(websiteRouter, {
+  plugin: PLUGIN,
+  audience: 'website',
+  title: `${manifest.title} website API`,
+  version: manifest.version,
+  description: 'What a website calls with its API key (docs/public-api.md).',
+  server: config.publicUrl,
+  prefix: '/public/v1',
 });
 
 /** The member behind a request from the plugin UI, or null without a valid session token. */
@@ -47,9 +60,9 @@ export const createApp = () => {
   // uses (acme.app.erxes.io, its own domain). Any origin may: access is the
   // Bearer session token core issues, never a cookie, so CORS guards nothing here.
   // /public and /customer keep their own CORS rules.
-  // Core's API reference fetches /api/openapi.json and calls /api/v1 from the browser the same way.
+  // Core's API reference fetches /api/openapi/* and calls /api/v1 from the browser the same way.
   app.use(
-    ['/api/rpc', '/api/v1', '/api/openapi.json', '/ui'],
+    ['/api/rpc', '/api/v1', '/api/openapi', '/ui'],
     cors({ origin: true, credentials: false, maxAge: 600 }),
   );
 
@@ -57,8 +70,12 @@ export const createApp = () => {
     res.json({ ok: true });
   });
 
-  app.get('/api/openapi.json', async (_req, res) => {
-    res.json(await openApi);
+  app.get('/api/openapi/member.json', async (_req, res) => {
+    res.json(await memberDoc);
+  });
+
+  app.get('/api/openapi/website.json', async (_req, res) => {
+    res.json(await websiteDoc);
   });
 
   // A 5-minute session token core issued for this member and plugin: erxes-ui's pluginFetch

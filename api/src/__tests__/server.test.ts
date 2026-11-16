@@ -1,10 +1,17 @@
+import {
+  CUSTOMER_TOKEN_SCHEME,
+  PLUGIN_SESSION_SCHEME,
+  WEBSITE_KEY_SCHEME,
+} from '@erxes/core-contract';
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
 import { z } from 'zod';
+import { config } from '#/config.ts';
 import { createApp } from '#/server.ts';
 
 /** The parts of the OpenAPI document these tests read. */
 const OpenApiDoc = z.object({
   info: z.object({ title: z.string() }),
+  servers: z.array(z.object({ url: z.string() })),
   paths: z.record(z.string(), z.unknown()),
   security: z.array(z.record(z.string(), z.array(z.string()))),
 });
@@ -31,6 +38,17 @@ afterAll(() => {
   server.close();
 });
 
+/** A document, as core's API reference fetches it from web's origin. */
+const docAt = async (path: string) => {
+  const response = await fetch(`${base}/api/openapi/${path}`, {
+    headers: { origin: coreUiOrigin },
+  });
+
+  expect(response.headers.get('access-control-allow-origin')).toBe(coreUiOrigin);
+
+  return OpenApiDoc.parse(await response.json());
+};
+
 describe('server', () => {
   it('answers health checks', async () => {
     expect((await fetch(`${base}/health`)).status).toBe(200);
@@ -45,17 +63,28 @@ describe('server', () => {
     ).toBe(401);
   });
 
-  it('documents its procedures as REST routes for core’s API reference', async () => {
-    const response = await fetch(`${base}/api/openapi.json`, {
-      headers: { origin: coreUiOrigin },
-    });
+  it('documents its procedures for members', async () => {
+    const doc = await docAt('member.json');
 
-    const doc = OpenApiDoc.parse(await response.json());
-
-    expect(response.headers.get('access-control-allow-origin')).toBe(coreUiOrigin);
     expect(doc.info.title).toBe('Content');
+    expect(doc.servers).toEqual([{ url: `${config.publicUrl}/api` }]);
     expect(Object.keys(doc.paths)).toContain('/v1/websites/list');
-    expect(doc.security).toEqual([{ pluginSession: [] }]);
+    expect(doc.security).toEqual([{ [PLUGIN_SESSION_SCHEME]: [] }]);
+  });
+
+  it('documents /public/v1 for websites, a key and an optional customer token', async () => {
+    const doc = await docAt('website.json');
+
+    expect(doc.servers).toEqual([{ url: config.publicUrl }]);
+    expect(Object.keys(doc.paths)).toContain('/public/v1/posts');
+    expect(doc.security).toEqual([
+      { [WEBSITE_KEY_SCHEME]: [] },
+      { [WEBSITE_KEY_SCHEME]: [], [CUSTOMER_TOKEN_SCHEME]: [] },
+    ]);
+  });
+
+  it('serves no document at the old address', async () => {
+    expect((await fetch(`${base}/api/openapi.json`)).status).toBe(404);
   });
 
   it('refuses REST calls without a valid session token', async () => {

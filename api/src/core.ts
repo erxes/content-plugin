@@ -94,8 +94,15 @@ export const manifest = {
   description: 'Websites, posts, pages and menus for your sites',
   version: config.version,
   ui: { remote: 'content_ui', entry: config.uiEntryUrl },
-  // `server.ts` serves the procedures as REST at /api/v1 and their document here.
-  api: { url: `${config.publicUrl}/api`, openapi: '/openapi.json' },
+  // `server.ts` serves the procedures as REST at /api/v1 and their documents here,
+  // the website one for /public/v1.
+  api: {
+    url: `${config.publicUrl}/api`,
+    docs: [
+      { audience: 'member', path: '/openapi/member.json' },
+      { audience: 'website', path: '/openapi/website.json' },
+    ],
+  },
   scopes: [],
   permissions: [
     { action: PERMISSIONS.view, label: 'View websites and posts', group: 'Content' },
