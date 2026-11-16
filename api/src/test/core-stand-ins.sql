@@ -1,3 +1,20 @@
+-- Tests only: a stand-in for core's job queue (core_enqueue_job), recording what the plugin
+-- queued, one per dedupe key as core keeps them (jobsOf in test/clients.ts).
+CREATE TABLE test_core_jobs (
+  id serial PRIMARY KEY, org_id text, name text, payload jsonb, run_at timestamptz,
+  dedupe_key text UNIQUE
+);
+SELECT core_enable_tenant_rls('test_core_jobs');
+CREATE OR REPLACE FUNCTION core_enqueue_job(
+  p_org_id text, p_name text, p_payload jsonb DEFAULT '{}'::jsonb,
+  p_run_at timestamptz DEFAULT NULL, p_dedupe_key text DEFAULT NULL
+) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER AS $$
+BEGIN
+  INSERT INTO test_core_jobs (org_id, name, payload, run_at, dedupe_key)
+  VALUES (p_org_id, p_name, p_payload, p_run_at, p_dedupe_key)
+  ON CONFLICT (dedupe_key) DO NOTHING;
+  RETURN gen_random_uuid();
+END $$;
 -- Tests only: a stand-in for core's event function. It records what
 -- the plugin sent, for tests to read (eventsOf in test/clients.ts).
 CREATE TABLE test_core_events (

@@ -300,7 +300,7 @@
   "Pick a language": "Хэл сонгоно уу",
   "Too many languages": "Хэл хэт олон байна",
   "The title, address and summary readers see.": "Уншигчид харах гарчиг, хаяг, товч агуулга.",
-  "Who wrote it, when it shows and whether it is featured.": "Хэн бичсэн, хэзээ гарах, онцлох эсэх.",
+  "Who wrote it, when it shows, whether it is featured and who hears of it.": "Хэн бичсэн, хэзээ гарах, онцлох эсэх, хэнд мэдэгдэх.",
   "Shown first where the site lists posts.": "Сайт нийтлэлүүдийг жагсаахдаа эхэнд харуулна.",
   "What search results show, and the post's media.": "Хайлтын үр дүнд харагдах зүйл ба нийтлэлийн медиа.",
   "Where the post is listed on the site.": "Сайтын аль хэсэгт нийтлэл жагсагдах.",
@@ -321,11 +321,9 @@
   "At most {{max}}.": "Хамгийн ихдээ {{max}}.",
   "Too long.": "Хэт урт байна.",
   "Check this value.": "Энэ утгыг шалгана уу.",
-  "Notify customers": "Харилцагчдад мэдэгдэх",
-  "Send “{{name}}” to customers?": "“{{name}}”-г харилцагчдад илгээх үү?",
-  "Every customer who signs in to your sites gets it in their inbox, once.": "Таны сайтуудад нэвтэрдэг харилцагч бүр мэдэгдлээ нэг удаа хүлээн авна.",
-  "Send": "Илгээх",
-  "Sent to {{total}} customers": "{{total}} харилцагчид илгээлээ",
-  "No customers to send to": "Илгээх харилцагч алга",
-  "{{total}} already had it": "{{total}} харилцагч өмнө нь хүлээн авсан"
+  "Subscribers": "Дагагчид",
+  "Send to subscribers": "Дагагчдад илгээх",
+  "Sent to subscribers on {{date}}": "{{date}}-нд дагагчдад илгээсэн",
+  "{{total}} customers follow the website or these categories.": "{{total}} харилцагч сайт эсвэл эдгээр ангиллыг дагадаг.",
+  "When it goes live, to the inbox of customers who follow the website or its categories.": "Нийтлэгдэх үед сайт эсвэл ангиллыг нь дагадаг харилцагчдын мэдэгдэлд очно."
 }

@@ -147,7 +147,7 @@ GraphQL types (71) are listed in `migration/inventory.json` for reference; proce
 - [x] mutation `cmsPostsChangeStatus` → procedure `cms.cmsPostsChangeStatus` (returns `Post`) `content_api/src/modules/cms/graphql/schemas/posts.ts:197`
 - [x] mutation `cmsPostsDuplicate` → procedure `cms.cmsPostsDuplicate` (returns `Post`) `content_api/src/modules/cms/graphql/schemas/posts.ts:197`
 - [x] mutation `cmsPostsToggleFeatured` → procedure `cms.cmsPostsToggleFeatured` (returns `Post`) `content_api/src/modules/cms/graphql/schemas/posts.ts:197`
-- [x] mutation `cmsPostsSendNotification` → procedure `posts.notify`: core's `customerNotifications.create` to everyone, once per post (returns `JSON`) `content_api/src/modules/cms/graphql/schemas/posts.ts:197`
+- [x] mutation `cmsPostsSendNotification` → none: a post that first goes live goes to its website's and categories' followers by itself (job `posts.notify-subscribers`) (returns `JSON`) `content_api/src/modules/cms/graphql/schemas/posts.ts:197`
 - [x] mutation `cpPostsIncrementViewCount` → procedure `cms.cpPostsIncrementViewCount` (returns `Post`) `content_api/src/modules/cms/graphql/schemas/posts.ts:197`
 - [x] mutation `cpPostsReact` → procedure `cms.cpPostsReact` (returns `Post`) `content_api/src/modules/cms/graphql/schemas/posts.ts:197`
 - [x] mutation `cpCmsPostsAdd` → procedure `cms.cpCmsPostsAdd` (returns `Post`) `content_api/src/modules/cms/graphql/schemas/posts.ts:197`
@@ -175,13 +175,13 @@ GraphQL types (71) are listed in `migration/inventory.json` for reference; proce
 - [ ] core `fields.findOne` → **gap**: not in migration/core-map.ts yet `content_api/src/modules/cms/utils/common.ts:47`
 - [x] core `fields.find` → plugin-owned `content_fields` (core custom fields cover customers, companies and products) `content_api/src/modules/cms/utils/common.ts:90`
 - [x] core `fields.find` → plugin-owned `content_fields` (core custom fields cover customers, companies and products) `content_api/src/modules/cms/utils/common.ts:123`
-- [x] core `cpUsers.list` → none: core's `customerNotifications.create` takes `everyone` (decision 45) `content_api/src/modules/cms/utils/notifications.ts:26`
+- [x] core `cpUsers.list` → plugin-owned `content_subscriptions`: who follows the website or a category, not every portal user `content_api/src/modules/cms/utils/notifications.ts:26`
 - [x] core `cpNotifications.create` → contract `customerNotifications.create` (scope notifications:write) `content_api/src/modules/cms/utils/notifications.ts:71`
 - [ ] core `permissionGroups.find` → **gap**: not in migration/core-map.ts yet `content_api/src/modules/cms/utils/permissions.ts:101`
 
 ### Events
 
-- [x] `sendNotification` → "Notify customers" in a published post's row menu, calling `posts.notify` `content_ui/src/modules/cms/posts/hooks/useSendPostNotification.tsx:16`
+- [x] `sendNotification` → "Send to subscribers" in the post's publish panel, with how many it reaches `content_ui/src/modules/cms/posts/hooks/useSendPostNotification.tsx:16`
 
 ## knowledgebase
 

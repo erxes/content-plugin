@@ -1,4 +1,7 @@
+import { useQuery } from '@tanstack/react-query';
 import { useWatch } from 'react-hook-form';
+import { useWebsiteId } from '~/lib/website.ts';
+import { orpc } from '~/orpc.ts';
 import { ChoiceField, FormValue, SwitchField, TextField } from '~/components/FormFields.tsx';
 import { FormCard } from '~/components/FormPage.tsx';
 import { PostAuthor } from '~/components/PostAuthor.tsx';
@@ -33,14 +36,56 @@ const StatusField = ({ post }: { post?: Post }) => {
   );
 };
 
-/** Author, status, schedule, archive and featured. */
+/**
+ * Whether the post goes to the customers who follow the website or its categories when it first
+ * goes live, and how many that is; once sent, when it went.
+ */
+const NotifyField = ({ post }: { post?: Post }) => {
+  const t = useT();
+  const websiteId = useWebsiteId();
+  const categoryIds = useWatch<PostDraft, 'categoryIds'>({ name: 'categoryIds' });
+
+  const reach = useQuery(
+    orpc.subscriptions.reach.queryOptions({ input: { websiteId, categoryIds } }),
+  );
+
+  if (post?.notifiedAt) {
+    return (
+      <FormValue label="Subscribers">
+        <span className="text-muted-foreground">
+          {t('Sent to subscribers on {{date}}', {
+            date: new Date(post.notifiedAt).toLocaleString(),
+          })}
+        </span>
+      </FormValue>
+    );
+  }
+
+  if (post?.publishedAt) return null;
+
+  return (
+    <SwitchField
+      name="notifySubscribers"
+      label="Send to subscribers"
+      hint={
+        reach.data
+          ? t('{{total}} customers follow the website or these categories.', {
+              total: reach.data.customers,
+            })
+          : 'When it goes live, to the inbox of customers who follow the website or its categories.'
+      }
+    />
+  );
+};
+
+/** Author, status, schedule, archive, featured and subscribers. */
 export const PostPublishPanel = ({ post }: { post?: Post }) => {
   const status = useWatch<PostDraft, 'status'>({ name: 'status' });
 
   return (
     <FormCard
       title="Publishing"
-      description="Who wrote it, when it shows and whether it is featured."
+      description="Who wrote it, when it shows, whether it is featured and who hears of it."
     >
       {post && (
         <FormValue label="Author">
@@ -62,6 +107,7 @@ export const PostPublishPanel = ({ post }: { post?: Post }) => {
         label="Featured"
         hint="Shown first where the site lists posts."
       />
+      <NotifyField post={post} />
     </FormCard>
   );
 };

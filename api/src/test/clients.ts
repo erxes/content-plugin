@@ -60,6 +60,20 @@ export const eventsOf = async (orgId: string) => {
   return result.rows;
 };
 
+/** The jobs the plugin queued with core in an organisation, oldest first. */
+export const jobsOf = async (orgId: string) => {
+  const result = await withOrg(orgId, (tx) =>
+    tx.execute<{ name: string; payload: Record<string, unknown>; runAt: string | null }>(
+      sql`select name, payload, run_at as "runAt" from test_core_jobs order by id`,
+    ),
+  );
+
+  return result.rows.map((row) => ({
+    ...row,
+    runAt: row.runAt ? new Date(row.runAt).toISOString() : null,
+  }));
+};
+
 /**
  * A member, `ann`, with a website in English and Mongolian; `since()` gives the events published
  * after the website's own.

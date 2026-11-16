@@ -22,6 +22,7 @@ Add `?language=mn` to any read to get the content in another of the website's la
 | Structure | `GET /tags`, `GET /pages`, `GET /pages/{id or slug}`                            | Tags and pages                                                      |
 | Structure | `GET /menus?kind=main`                                                          | Menu entries in order, each with its `url`; `parentId` for submenus |
 | Structure | `GET /post-types`, `GET /field-groups?postType=`                                | Post types and custom field definitions                             |
+| Customer  | `GET`, `PUT` and `DELETE /subscriptions`                                        | What the signed-in customer follows; see Customers below            |
 | Write key | `POST /posts`                                                                   | Add a post; with a customer token it is theirs                      |
 | Write key | `POST /categories`, `/tags`, `/pages`, `/post-types`, `/field-groups`, `/menus` | Add structure                                                       |
 | Write key | `PATCH` and `DELETE /menus/{id}`                                                | Change or delete a menu entry                                       |
@@ -37,4 +38,6 @@ Scheduled posts appear once their time comes, and posts with an archive time lea
 
 A signed-in erxes customer's token goes in `Authorization: Bearer <token>` next to `x-api-key`. A post added with it is the customer's; one added without it belongs to the website. A token that is invalid or for another organisation answers 401.
 
-A post a member sends with "Notify customers" lands in each signed-in customer's inbox in core. Read it with the same token at core's `GET /customer/notifications?source=content`: `kind` is `content.post.published`, `entityId` the post, and `data` holds `websiteId`, `postId` and `slug`.
+A signed-in customer can follow the website or some of its categories, with a read key. `PUT /subscriptions` with `{}` follows the website, and with `{ "categoryId": "…" }` a category; `"email": true` also sends new posts by email. `DELETE` takes the same body, and each call answers what they now follow.
+
+When a post first goes live, published or at its scheduled time, it goes once to every customer who follows the website or one of its categories, unless the editor turned off "Send to subscribers". It lands in their inbox in core: read it with the same token at core's `GET /customer/notifications?source=content`. `kind` is `content.post.published`, `entityId` is the post, and `data` holds `websiteId`, `postId`, `slug` and `url`. `url` is the post's address when the website's settings give a public URL, and an email carries it too.

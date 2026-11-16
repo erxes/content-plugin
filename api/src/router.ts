@@ -7,9 +7,9 @@ import { pageProcedures } from '#/modules/pages/pages.ts';
 import { postTypeProcedures } from '#/modules/post-types/post-types.ts';
 import { postActionProcedures } from '#/modules/posts/actions.ts';
 import { customerPostProcedures } from '#/modules/posts/customers.ts';
-import { postNotifyProcedures } from '#/modules/posts/notify.ts';
 import { postProcedures } from '#/modules/posts/posts.ts';
 import { viewProcedures } from '#/modules/posts/views.ts';
+import { subscriptionProcedures } from '#/modules/subscriptions/subscriptions.ts';
 import { tagProcedures } from '#/modules/tags/tags.ts';
 import { translationProcedures } from '#/modules/translations/translations.ts';
 import { keyProcedures } from '#/modules/websites/keys.ts';
@@ -25,7 +25,6 @@ export const router = {
     ...postActionProcedures,
     ...viewProcedures,
     ...customerPostProcedures,
-    ...postNotifyProcedures,
   },
   categories: categoryProcedures,
   tags: tagProcedures,
@@ -34,6 +33,7 @@ export const router = {
   postTypes: postTypeProcedures,
   fieldGroups: fieldGroupProcedures,
   translations: translationProcedures,
+  subscriptions: subscriptionProcedures,
 };
 
 /** The typed client the UI builds (`ui/src/orpc.ts`). */

@@ -14,6 +14,7 @@ import {
   TranslationInput,
   upsertTranslation,
 } from '../translations/fields.ts';
+import { queueNotify } from './notify.ts';
 import { postColumns, typeIdOf } from './query.ts';
 
 export const PostFields = MediaInput.extend({
@@ -32,6 +33,8 @@ export const PostFields = MediaInput.extend({
   seoTitle: z.string().max(1000).optional(),
   seoDescription: z.string().max(5000).optional(),
   reactions: z.array(z.enum(REACTIONS)).max(REACTIONS.length).optional(),
+  /** Send it to the customers who follow the website or its categories when it first goes live. */
+  notifySubscribers: z.boolean().optional(),
   /** Other languages to save with the post. */
   translations: z.array(TranslationInput).max(50).optional(),
 });
@@ -122,6 +125,7 @@ export const createPost = async (
   };
 
   await saveTranslations(tx, target, translations ?? [], website.language);
+  await queueNotify(tx, website.orgId, post, false);
 
   return post;
 };
@@ -189,6 +193,7 @@ export const updatePost = async (
     (translations ?? []).filter((t) => t.language !== language),
     website.language,
   );
+  await queueNotify(tx, website.orgId, post, existing.publishedAt !== null);
 
   return post;
 };

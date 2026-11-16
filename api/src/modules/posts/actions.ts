@@ -18,6 +18,7 @@ import {
   publishPostsDeleted,
   publishStatuses,
 } from './activity.ts';
+import { queueNotify } from './notify.ts';
 import { openPost, requireStatusChange } from './posts.ts';
 import { Post, postColumns } from './query.ts';
 import { createPost } from './service.ts';
@@ -89,6 +90,9 @@ const setStatus = writes(PERMISSIONS.view)
       .where(inArray(posts.id, ids))
       .returning(postColumns);
     const before = new Map(found.map((post) => [post.id, post.status]));
+    const wasLive = new Set(found.filter((post) => post.publishedAt).map((post) => post.id));
+
+    for (const post of moved) await queueNotify(tx, member.orgId, post, wasLive.has(post.id));
 
     await publishStatuses(
       tx,

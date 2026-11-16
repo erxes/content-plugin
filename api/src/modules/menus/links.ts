@@ -7,6 +7,7 @@ import type { menuItems } from '#/db/schema/pages.ts';
 import { pages } from '#/db/schema/pages.ts';
 import { categories, posts, tags } from '#/db/schema/posts.ts';
 import type { Website } from '../access.ts';
+import { postPath } from '../posts/path.ts';
 
 type LinkTarget = Exclude<MenuLinkType, 'url'>;
 
@@ -62,11 +63,8 @@ const addressOf = (website: Website, linkType: LinkTarget, target: Target) => {
   switch (linkType) {
     case 'page':
       return `/${target.slug}`;
-    case 'post': {
-      const key = { id: target.id, number: target.number, slug: target.slug }[website.postUrlField];
-
-      return `${website.postUrlPrefix}/${key}`;
-    }
+    case 'post':
+      return postPath(website, target);
     case 'category':
       return `/category/${target.slug}`;
     case 'tag':

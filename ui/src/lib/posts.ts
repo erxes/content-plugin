@@ -20,6 +20,7 @@ export interface PostDraft {
   categoryIds: string[];
   tagIds: string[];
   featured: boolean;
+  notifySubscribers: boolean;
   scheduledAt: string;
   archiveAt: string;
   seoTitle: string;
@@ -39,6 +40,7 @@ export const emptyDraft = (status: PostStatus = 'draft'): PostDraft => ({
   categoryIds: [],
   tagIds: [],
   featured: false,
+  notifySubscribers: true,
   scheduledAt: '',
   archiveAt: '',
   seoTitle: '',
@@ -72,6 +74,7 @@ export const draftOf = (post: Post, typeCode: string): PostDraft => ({
   categoryIds: post.categoryIds,
   tagIds: post.tagIds,
   featured: post.featured,
+  notifySubscribers: post.notifySubscribers,
   scheduledAt: toLocalInput(post.scheduledAt),
   archiveAt: toLocalInput(post.archiveAt),
   seoTitle: post.seoTitle,
@@ -94,6 +97,7 @@ export const fieldsOf = (draft: PostDraft): Fields & { title: string } => ({
   categoryIds: draft.categoryIds,
   tagIds: draft.tagIds,
   featured: draft.featured,
+  notifySubscribers: draft.notifySubscribers,
   scheduledAt: draft.status === 'scheduled' ? fromLocalInput(draft.scheduledAt) : null,
   archiveAt: fromLocalInput(draft.archiveAt),
   seoTitle: draft.seoTitle,
@@ -146,6 +150,7 @@ export const PostDraftSchema: z.ZodType<PostDraft, PostDraft> = z
     categoryIds: z.array(z.string()),
     tagIds: z.array(z.string()),
     featured: z.boolean(),
+    notifySubscribers: z.boolean(),
     scheduledAt: z.string(),
     archiveAt: z.string(),
     seoTitle: z.string(),

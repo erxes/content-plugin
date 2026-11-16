@@ -14,11 +14,12 @@ Node 26 runs the TypeScript directly; imports carry `.ts` and `#/` is `src/`.
 - `src/orpc.ts`: build every procedure on `reads(action)` or `writes(action)`.
   Both check the permission and run the handler in `withOrg(member.orgId)`, so
   row-level security shows `context.tx` one organisation's rows. Queries carry
-  no org filter; only an insert sets `orgId`, from `context.member`. A procedure
-  that calls core is `callsCore(action)`: it opens `withOrg` itself, then calls
-  core after the transaction.
+  no org filter; only an insert sets `orgId`, from `context.member`.
 - Call core (`core.forOrg(orgId)...`) outside `context.tx`; a failed core call
-  must not roll back the plugin's own change.
+  must not roll back the plugin's own change. Work that calls core after a change
+  is a job: queue it with `enqueueJob(tx, ...)` in the change's transaction (a
+  name in the manifest's `jobs`), and core POSTs it to `/api/jobs/<name>` until
+  it succeeds. `src/deliveries.ts` runs jobs and core's events (`/api/events`).
 - What happens to a record is an event: publish it with `core_publish_event()`
   (`src/db/core-functions.ts`) in `context.tx`, so it commits with the change,
   with a `summary`, a flat payload, `entityType` (a type in the manifest's

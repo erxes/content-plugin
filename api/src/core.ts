@@ -13,6 +13,15 @@ export const core = createCoreClient({
   clientSecret: config.pluginSecret,
 });
 
+/** Background jobs core runs at `/api/jobs/<name>` (`src/jobs.ts`). */
+export const JOBS = {
+  /** A post went live: send it to the customers who follow its website or categories. */
+  notifySubscribers: 'posts.notify-subscribers',
+} as const;
+
+/** Core's events content follows: subscriptions and customers' posts move with the customer. */
+export const CUSTOMER_EVENTS = ['core.customer.merged', 'core.customer.deleted'] as const;
+
 /** The actions members can be granted in core's roles. */
 export const PERMISSIONS = {
   /** See websites and their posts, pages, menus and categories. */
@@ -104,8 +113,11 @@ export const manifest = {
       { audience: 'website', path: '/openapi/website.json' },
     ],
   },
-  // `posts.notify` sends a published post to customers' inboxes.
-  scopes: ['notifications:write'],
+  // notifications:write: a post that goes live reaches its subscribers (`posts/notify.ts`).
+  // customers:read: core sends customer merges and deletions (`subscriptions/customers.ts`).
+  scopes: ['notifications:write', 'customers:read'],
+  jobs: [{ name: JOBS.notifySubscribers, retry: { attempts: 8, delay: 60, maxDelay: 3600 } }],
+  subscriptions: [...CUSTOMER_EVENTS],
   permissions: [
     { action: PERMISSIONS.view, label: 'View websites and posts', group: 'Content' },
     { action: PERMISSIONS.publish, label: 'Write and publish posts', group: 'Content' },
@@ -146,7 +158,7 @@ export const manifest = {
     { type: EVENTS.postTranslated, label: 'Post translated', icon: 'IconMessage', color: PURPLE },
     { type: EVENTS.postCopied, label: 'Post copied', icon: 'IconFileText', color: BLUE },
     { type: EVENTS.postDeleted, label: 'Post deleted', icon: 'IconFileText', color: RED },
-    { type: EVENTS.postNotified, label: 'Customers notified', icon: 'IconBell', color: GREEN },
+    { type: EVENTS.postNotified, label: 'Sent to subscribers', icon: 'IconBell', color: GREEN },
     { type: EVENTS.pageCreated, label: 'Page created', icon: 'IconFileText', color: BLUE },
     { type: EVENTS.pageChanged, label: 'Page edited', icon: 'IconFileText', color: GREY },
     { type: EVENTS.pagePublished, label: 'Page published', icon: 'IconFileText', color: GREEN },
@@ -192,7 +204,7 @@ export const manifest = {
     { type: EVENTS.postTranslated, label: 'Post translated' },
     { type: EVENTS.postCopied, label: 'Post copied' },
     { type: EVENTS.postDeleted, label: 'Post deleted', subject: 'customer' },
-    { type: EVENTS.postNotified, label: 'Post sent to customers' },
+    { type: EVENTS.postNotified, label: 'Post sent to subscribers' },
     { type: EVENTS.pageCreated, label: 'Page created' },
     { type: EVENTS.pageChanged, label: 'Page field changed' },
     { type: EVENTS.pagePublished, label: 'Page published' },

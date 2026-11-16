@@ -8,6 +8,7 @@ import express from 'express';
 import { pinoHttp } from 'pino-http';
 import { config, PLUGIN } from '#/config.ts';
 import { manifest } from '#/core.ts';
+import { coreEvent, coreJob } from '#/deliveries.ts';
 import { logger } from '#/logger.ts';
 import { websiteApi, websiteRouter } from '#/modules/public/http.ts';
 import { router } from '#/router.ts';
@@ -98,6 +99,10 @@ export const createApp = () => {
       if (!matched) next();
     });
   }
+
+  // Core's jobs and events (`deliveries.ts`); the token signs the raw body, so it stays text.
+  app.post('/api/jobs/:name', express.text({ type: '*/*' }), coreJob);
+  app.post('/api/events', express.text({ type: '*/*', limit: '1mb' }), coreEvent);
 
   // A website's own server or pages, with the website's API key.
   app.use('/public/v1', websiteApi());

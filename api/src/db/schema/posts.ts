@@ -63,6 +63,10 @@ export const posts = table(
     scheduledAt: timestamp({ withTimezone: true }),
     /** A published post is archived at this time. */
     archiveAt: timestamp({ withTimezone: true }),
+    /** When it first goes live, it reaches the customers who follow its website or categories. */
+    notifySubscribers: boolean().notNull().default(true),
+    /** When it reached them; a post reaches them once. */
+    notifiedAt: timestamp({ withTimezone: true }),
     seoTitle: text().notNull().default(''),
     seoDescription: text().notNull().default(''),
     viewCount: integer().notNull().default(0),

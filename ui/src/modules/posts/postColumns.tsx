@@ -1,6 +1,5 @@
 import {
   IconArchive,
-  IconBell,
   IconCalendar,
   IconCalendarCheck,
   IconCircleDashed,
@@ -48,12 +47,6 @@ const useRowActions = (actions: ReturnType<typeof usePostActions>) => {
           label: 'Archive',
           icon: IconArchive,
           onClick: () => void actions.setStatus([post.id], 'archived'),
-        },
-      can('post.approve') &&
-        post.status === 'published' && {
-          label: 'Notify customers',
-          icon: IconBell,
-          onClick: () => actions.notify(post),
         },
       (can('post.publish') || can('post.submit')) && {
         label: 'Duplicate',
