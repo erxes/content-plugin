@@ -1,6 +1,6 @@
 import { Breadcrumb, buttonVariants, cn, PageContainer, PageHeader } from 'erxes-ui';
 import { Fragment, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useT } from '~/i18n/i18n.ts';
 
 interface Crumb {
@@ -12,6 +12,7 @@ interface Crumb {
 /** The page's place, as core's AppBreadcrumb draws it: ghost links, the last one the page. */
 const PageBreadcrumb = ({ icon: Icon, crumbs }: { icon?: React.ElementType; crumbs: Crumb[] }) => {
   const t = useT();
+  const { pathname } = useLocation();
 
   return (
     <Breadcrumb>
@@ -25,19 +26,19 @@ const PageBreadcrumb = ({ icon: Icon, crumbs }: { icon?: React.ElementType; crum
             </>
           );
 
+          // Every crumb is a link, the last one to this page, so the header's flush start lines
+          // the first one up with the content.
+          const link = (
+            <Link to={crumb.to ?? pathname} className={buttonVariants({ variant: 'ghost' })}>
+              {body}
+            </Link>
+          );
+
           return (
             <Fragment key={`${crumb.label}|${crumb.to ?? ''}`}>
               {index > 0 && <Breadcrumb.Separator />}
               <Breadcrumb.Item>
-                {isLast || !crumb.to ? (
-                  <Breadcrumb.Page>
-                    <span className={buttonVariants({ variant: 'ghost' })}>{body}</span>
-                  </Breadcrumb.Page>
-                ) : (
-                  <Link to={crumb.to} className={buttonVariants({ variant: 'ghost' })}>
-                    {body}
-                  </Link>
-                )}
+                {isLast ? <Breadcrumb.Page>{link}</Breadcrumb.Page> : link}
               </Breadcrumb.Item>
             </Fragment>
           );

@@ -41,8 +41,8 @@ export const languageField = (website: Website | undefined): ListField[] =>
     : [];
 
 /**
- * A list's one bar under its page header, as core's lists have it: the one "All …" view, then
- * core's filter (`F`) on `fields`, its chips and the record count.
+ * A list's one bar under its page header, as core's lists have it: the member's saved views as
+ * tabs (`content:<id>`), then core's filter (`F`) on `fields`, its chips and the record count.
  */
 export const ListBar = ({
   id,
@@ -62,11 +62,14 @@ export const ListBar = ({
   capped?: boolean;
 }) => {
   const t = useT();
+  // Saved views are kept per list: `content:orders`.
+  const recordType = `content:${id.replaceAll('-', '_')}` as const;
 
   return (
-    <ViewBar allLabel={t(allLabel)}>
+    <ViewBar recordType={recordType} allLabel={t(allLabel)}>
       <ListFilter
         id={`content-${id}`}
+        recordType={recordType}
         fields={fields.map((field) => ({
           ...field,
           label: t(field.label),
