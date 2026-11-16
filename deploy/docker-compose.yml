@@ -107,7 +107,7 @@ services:
     restart: 'no'
 
   content:
-    image: ${CONTENT_IMAGE:-ghcr.io/erxes/content-plugin:main}
+    image: ${CONTENT_IMAGE:-docker.io/erxes/content-plugin:main}
     restart: unless-stopped
     environment:
       DATA_URL: postgres://erxes_plugin_content:${CONTENT_DATA_PASSWORD:?set CONTENT_DATA_PASSWORD}@postgres:5432/erxes

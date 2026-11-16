@@ -158,27 +158,25 @@ jobs:
 
   push:
     # The image the images job scanned and smoke tested.
-    name: Push the image to GHCR
+    name: Push the image to Docker Hub
     needs: check
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
-      packages: write
     steps:
       - uses: actions/download-artifact@v8
         with:
           name: content-image
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
       - name: Tag and push sha-<12 chars> and main
         run: |
           gunzip -c content-plugin.tar.gz | docker load
-          image="ghcr.io/$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')/content-plugin"
+          image="docker.io/erxes/content-plugin"
           for tag in "sha-${GITHUB_SHA::12}" main; do
             docker tag "$CONTENT_IMAGE" "$image:$tag"
             docker push "$image:$tag"
