@@ -115,7 +115,7 @@ export const manifest = {
   },
   // notifications:write: a post that goes live reaches its subscribers (`posts/notify.ts`).
   // customers:read: core sends customer merges and deletions (`subscriptions/customers.ts`).
-  scopes: ['notifications:write', 'customers:read'],
+  scopes: ['notifications:write', 'customers:read', 'files:read'],
   jobs: [{ name: JOBS.notifySubscribers, retry: { attempts: 8, delay: 60, maxDelay: 3600 } }],
   subscriptions: [...CUSTOMER_EVENTS],
   permissions: [

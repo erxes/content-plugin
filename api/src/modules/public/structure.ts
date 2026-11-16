@@ -16,6 +16,12 @@ import { PostType, postTypeColumns } from '../post-types/post-types.ts';
 import { Tag, tagColumns } from '../tags/tags.ts';
 import { inLanguage } from '../translations/fields.ts';
 import { WebsiteRow } from '../websites/websites.ts';
+import {
+  PublicMedia,
+  PublicSiteImages,
+  withPublicMedia,
+  withPublicSiteImages,
+} from './file-urls.ts';
 import { siteLanguage } from './posts.ts';
 import { CustomFieldsMap, customFieldsMap, websiteFieldGroups } from './present.ts';
 import { siteReads } from './site.ts';
@@ -23,13 +29,17 @@ import { siteReads } from './site.ts';
 const LanguageQuery = z.object({ language: Language.optional() });
 
 const PublicCategory = Category.extend({ ...Translated, customFieldsMap: CustomFieldsMap });
-const PublicPage = Page.extend({ ...Translated, customFieldsMap: CustomFieldsMap });
+const PublicPage = Page.extend({ ...Translated, customFieldsMap: CustomFieldsMap, ...PublicMedia });
 
 /** What a website shows about itself: name, SEO, languages and post addresses. Members and keys stay out. */
 const site = siteReads
   .route({ method: 'GET', path: '/site', summary: 'The website' })
-  .output(WebsiteRow.omit({ memberIds: true, accessPolicy: true, createdBy: true }))
-  .handler(({ context: { website } }) => website);
+  .output(
+    WebsiteRow.omit({ memberIds: true, accessPolicy: true, createdBy: true }).extend(
+      PublicSiteImages,
+    ),
+  )
+  .handler(({ context: { website } }) => withPublicSiteImages(website.orgId, website));
 
 const withFields = async <
   T extends { id: string; customFieldsData: { field: string; value: unknown }[] },
@@ -43,7 +53,12 @@ const withFields = async <
 
   return rows.map((row) => ({
     ...row,
-    customFieldsMap: customFieldsMap(groups, { id: row.id, kind }, row.customFieldsData),
+    customFieldsMap: customFieldsMap(
+      website.orgId,
+      groups,
+      { id: row.id, kind },
+      row.customFieldsData,
+    ),
   }));
 };
 
@@ -117,6 +132,18 @@ const tagList = siteReads
     return inLanguage(tx, 'tag', rows, language, website.language);
   });
 
+type PageRow = Omit<typeof pages.$inferSelect, 'orgId'>;
+
+const presentPages = async (tx: Tx, website: Website, rows: PageRow[], language: string) =>
+  (
+    await withFields(
+      tx,
+      website,
+      'page',
+      await inLanguage(tx, 'page', rows, language, website.language),
+    )
+  ).map((row) => withPublicMedia(website.orgId, row));
+
 const pageList = siteReads
   .route({ method: 'GET', path: '/pages', summary: 'Pages' })
   .input(LanguageQuery)
@@ -129,12 +156,7 @@ const pageList = siteReads
       .where(eq(pages.websiteId, website.id))
       .orderBy(desc(pages.createdAt));
 
-    return withFields(
-      tx,
-      website,
-      'page',
-      await inLanguage(tx, 'page', rows, language, website.language),
-    );
+    return presentPages(tx, website, rows, language);
   });
 
 const page = siteReads
@@ -150,12 +172,7 @@ const page = siteReads
 
     if (!rows.length) throw new ORPCError('NOT_FOUND', { message: 'No such page' });
 
-    const [found] = await withFields(
-      tx,
-      website,
-      'page',
-      await inLanguage(tx, 'page', rows.slice(0, 1), language, website.language),
-    );
+    const [found] = await presentPages(tx, website, rows.slice(0, 1), language);
 
     if (!found) throw new ORPCError('NOT_FOUND', { message: 'No such page' });
 

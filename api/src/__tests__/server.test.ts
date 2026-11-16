@@ -77,6 +77,7 @@ describe('server', () => {
 
     expect(doc.servers).toEqual([{ url: config.publicUrl }]);
     expect(Object.keys(doc.paths)).toContain('/public/v1/posts');
+    expect(doc.paths['/public/files/{orgId}/{fileId}']).toMatchObject({ get: { security: [] } });
     expect(doc.security).toEqual([
       { [WEBSITE_KEY_SCHEME]: [] },
       { [WEBSITE_KEY_SCHEME]: [], [CUSTOMER_TOKEN_SCHEME]: [] },

@@ -1,0 +1,206 @@
+import { createServer, type Server } from 'node:http';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
+import { z } from 'zod';
+import type * as CoreModule from '#/core.ts';
+import { createApp } from '#/server.ts';
+import { clientAs, newOrg } from '#/test/clients.ts';
+
+const storage = vi.hoisted(() => ({ url: '' }));
+
+vi.mock('#/core.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof CoreModule>()),
+  core: {
+    forOrg: () => ({
+      files: {
+        get: async ({ id }: { id: string }) => ({ id, downloadUrl: `${storage.url}/${id}` }),
+      },
+    }),
+  },
+}));
+
+let base = '';
+let app: Server;
+let bucket: Server;
+
+const listen = async (server: Server) => {
+  await new Promise<void>((resolve) => {
+    server.listen(0, '127.0.0.1', () => resolve());
+  });
+
+  const address = server.address();
+
+  if (!address || typeof address === 'string') throw new Error('not listening on a port');
+
+  return `http://127.0.0.1:${address.port}`;
+};
+
+beforeAll(async () => {
+  bucket = createServer((req, res) => {
+    res.writeHead(200, { 'content-type': 'image/webp' }).end(`bytes of ${req.url}`);
+  });
+  storage.url = await listen(bucket);
+  app = createServer(createApp());
+  base = await listen(app);
+});
+
+afterAll(() => {
+  app.close();
+  bucket.close();
+});
+
+const coreFile = (id: string) => ({
+  url: `/core/v1/files/${id}/download`,
+  name: `${id}.webp`,
+  type: 'image/webp',
+});
+
+const open = (path: string) => fetch(`${base}${path}`);
+
+const statuses = async (orgId: string, fileIds: string[]) =>
+  Object.fromEntries(
+    await Promise.all(
+      fileIds.map(async (id) => [id, (await open(`/public/files/${orgId}/${id}`)).status] as const),
+    ),
+  );
+
+const openUrl = (url: string) => open(new URL(url).pathname);
+
+const read = async (key: string, path: string) => {
+  const response = await fetch(`${base}/public/v1${path}`, { headers: { 'x-api-key': key } });
+
+  return z.unknown().parse(await response.json());
+};
+
+const PublicFile = z.object({ publicUrl: z.string() });
+
+const setup = async () => {
+  const orgId = newOrg();
+  const admin = clientAs(orgId);
+  const site = await admin.websites.create({ name: 'Shop', languages: ['en', 'mn'] });
+  const { key } = await admin.websiteKeys.replace({ websiteId: site.id, access: 'read' });
+
+  return { orgId, admin, site, key };
+};
+
+describe('public files', () => {
+  it('serves a published post image with no key, at the address the website API gives', async () => {
+    const { orgId, admin, site, key } = await setup();
+
+    await admin.posts.create({
+      websiteId: site.id,
+      title: 'Workshop',
+      status: 'published',
+      thumbnail: coreFile('fileThumb1'),
+    });
+
+    const { posts } = z
+      .object({ posts: z.array(z.object({ thumbnail: PublicFile })) })
+      .parse(await read(key, '/posts'));
+    const publicUrl = posts[0]?.thumbnail.publicUrl ?? '';
+
+    expect(new URL(publicUrl).pathname).toBe(`/public/files/${orgId}/fileThumb1`);
+
+    const photo = await openUrl(publicUrl);
+
+    expect(photo.status).toBe(200);
+    expect(photo.headers.get('content-type')).toBe('image/webp');
+    expect(await photo.text()).toBe('bytes of /fileThumb1');
+  });
+
+  it('serves files of the site, pages, active categories and shown translations', async () => {
+    const { orgId, admin, site, key } = await setup();
+
+    await admin.websites.update({ id: site.id, siteLogo: coreFile('fileLogo') });
+    await admin.pages.create({
+      websiteId: site.id,
+      name: 'About',
+      images: [coreFile('filePage')],
+      content: '<img src="/core/v1/files/fileInline/download">',
+    });
+    const group = await admin.fieldGroups.create({
+      websiteId: site.id,
+      label: 'Hero',
+      code: 'hero',
+      postTypeIds: ['category'],
+      fields: [{ label: 'Picture', code: 'picture', type: 'image' }],
+    });
+    const fieldId = group.fields[0]?.id ?? '';
+
+    await admin.categories.create({
+      websiteId: site.id,
+      name: 'Chairs',
+      customFieldsData: [{ field: fieldId, value: coreFile('fileCategory') }],
+    });
+    await admin.posts.create({
+      websiteId: site.id,
+      title: 'Live',
+      status: 'published',
+      translations: [{ language: 'mn', content: '<img src="/core/v1/files/fileMn/download">' }],
+    });
+
+    await expect(
+      statuses(orgId, ['fileLogo', 'filePage', 'fileInline', 'fileCategory', 'fileMn']),
+    ).resolves.toEqual({
+      fileLogo: 200,
+      filePage: 200,
+      fileInline: 200,
+      fileCategory: 200,
+      fileMn: 200,
+    });
+
+    const siteBody = z.object({ siteLogo: PublicFile }).parse(await read(key, '/site'));
+    const [category] = z
+      .array(z.object({ customFieldsMap: z.object({ hero: z.object({ picture: PublicFile }) }) }))
+      .parse(await read(key, '/categories'));
+
+    expect(new URL(siteBody.siteLogo.publicUrl).pathname).toBe(`/public/files/${orgId}/fileLogo`);
+    expect(new URL(category?.customFieldsMap.hero.picture.publicUrl ?? '').pathname).toBe(
+      `/public/files/${orgId}/fileCategory`,
+    );
+  });
+
+  it('answers 404 for a draft-only, inactive, unknown or malformed file', async () => {
+    const { orgId, admin, site } = await setup();
+
+    await admin.posts.create({
+      websiteId: site.id,
+      title: 'Draft',
+      status: 'draft',
+      thumbnail: coreFile('fileDraft'),
+      translations: [
+        { language: 'mn', content: '<img src="/core/v1/files/fileDraftMn/download">' },
+      ],
+    });
+    await admin.categories.create({
+      websiteId: site.id,
+      name: 'Hidden',
+      status: 'inactive',
+      description: '<img src="/core/v1/files/fileInactive/download">',
+    });
+
+    await expect(
+      statuses(orgId, ['fileDraft', 'fileDraftMn', 'fileInactive', 'fileUnknown', 'bad.id']),
+    ).resolves.toEqual({
+      fileDraft: 404,
+      fileDraftMn: 404,
+      fileInactive: 404,
+      fileUnknown: 404,
+      'bad.id': 404,
+    });
+  });
+
+  it("never serves one organisation's file under another's address", async () => {
+    const mine = await setup();
+    const theirs = await setup();
+
+    await theirs.admin.posts.create({
+      websiteId: theirs.site.id,
+      title: 'Theirs',
+      status: 'published',
+      thumbnail: coreFile('fileTheirs'),
+    });
+
+    expect((await open(`/public/files/${theirs.orgId}/fileTheirs`)).status).toBe(200);
+    expect((await open(`/public/files/${mine.orgId}/fileTheirs`)).status).toBe(404);
+  });
+});

@@ -72,7 +72,7 @@ const list = siteReads
     const translated = await inLanguage(tx, 'post', found.posts, language, website.language);
 
     return {
-      posts: await presentPosts(tx, website.id, translated),
+      posts: await presentPosts(tx, website, translated),
       totalCount: found.totalCount,
       language,
     };
@@ -93,7 +93,7 @@ const mostViewedPosts = siteReads
 
     return presentPosts(
       tx,
-      website.id,
+      website,
       await inLanguage(tx, 'post', rows, language, website.language),
     );
   });
@@ -134,7 +134,7 @@ const get = siteReads
     if (!post) throw new ORPCError('NOT_FOUND', { message: 'No such post' });
 
     const translated = await inLanguageOne(tx, 'post', post, language, website.language);
-    const [presented] = await presentPosts(tx, website.id, [translated]);
+    const [presented] = await presentPosts(tx, website, [translated]);
 
     if (!presented) throw new ORPCError('NOT_FOUND', { message: 'No such post' });
 
@@ -193,7 +193,7 @@ const create = siteWrites
 
     await publishPostCreated(tx, null, post);
 
-    const [presented] = await presentPosts(tx, website.id, [post]);
+    const [presented] = await presentPosts(tx, website, [post]);
 
     if (!presented) throw new ORPCError('INTERNAL_SERVER_ERROR');
 
