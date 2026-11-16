@@ -51,7 +51,10 @@ without line-by-line review.
 - The plugin reaches core only through `@erxes/plugin-sdk` (`api/src/core.ts`)
   and the UI's `pluginFetch`. It never reads `core_*` tables or imports core code.
 - Members are signed in by core: the UI sends a session token, the API checks it
-  with `verifyPluginSession`. Websites call `/public/v1` (`docs/public-api.md`)
+  with `verifyPluginSession`. The same procedures are REST at `/api/v1` for
+  scripts, which get the token from core with an API key; `/api/openapi.json`
+  documents them and core's Settings › Developer › API reference shows it.
+  Renaming a procedure breaks those scripts. Websites call `/public/v1` (`docs/public-api.md`)
   with a website key, `ck_<org id>_<secret>`: the key names the organisation, so
   even the key lookup runs under row-level security.
 - A website is the unit everything belongs to; tables point at it with
