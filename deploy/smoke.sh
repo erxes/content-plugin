@@ -44,11 +44,11 @@ step "a member's plugin session reaches the plugin's API"
 session="$(curl -fsS -b "$JAR" -H "$H" -X POST "$CORE/core/v1/plugins/content/session")" || fail "session"
 token="$(echo "$session" | jq -r .token)"
 sites="$(curl -fsS -H "Authorization: Bearer $token" -H 'content-type: application/json' \
-  "$PLUGIN/api/rpc/websites/list" -d '{"json":null}')" || fail "websites.list"
+  "$PLUGIN/api/rpc/websites/list" -d '{"json":{}}')" || fail "websites.list"
 echo "$sites" | jq -e '.json | type == "array"' >/dev/null || fail "websites.list: $sites"
 
 step "the plugin's API refuses a call without a session"
-code="$(curl -s -o /dev/null -w '%{http_code}' -H 'content-type: application/json' "$PLUGIN/api/rpc/websites/list" -d '{"json":null}')"
+code="$(curl -s -o /dev/null -w '%{http_code}' -H 'content-type: application/json' "$PLUGIN/api/rpc/websites/list" -d '{"json":{}}')"
 [ "$code" = 401 ] || fail "no session returned $code"
 
 step "the website API refuses a call without a key"
