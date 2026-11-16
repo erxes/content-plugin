@@ -28,6 +28,29 @@ export const usePostActions = (websiteId: string) => {
       },
     }),
   );
+  const notify = useMutation(
+    orpc.posts.notify.mutationOptions({
+      onError,
+      onSuccess: ({ created, skipped }) =>
+        toast({
+          title: created
+            ? t('Sent to {{total}} customers', { total: created })
+            : t('No customers to send to'),
+          description: skipped ? t('{{total}} already had it', { total: skipped }) : undefined,
+        }),
+    }),
+  );
+
+  /** Asks, then sends the post to customers' inboxes. */
+  const sendToCustomers = (post: Post) =>
+    void confirm({
+      message: t('Send “{{name}}” to customers?', { name: post.title }),
+      options: {
+        description: t('Every customer who signs in to your sites gets it in their inbox, once.'),
+        okLabel: t('Send'),
+      },
+    }).then(() => notify.mutate({ id: post.id }));
+
   const remove = async (ids: string[], message: string) => {
     await confirm({
       message,
@@ -47,6 +70,7 @@ export const usePostActions = (websiteId: string) => {
     toggleFeatured: (post: Post) => featured.mutate({ id: post.id }),
     setStatus: (ids: string[], next: Post['status']) => status.mutateAsync({ ids, status: next }),
     duplicate: (post: Post) => duplicate.mutate({ id: post.id }),
+    notify: sendToCustomers,
     remove: (post: Post, after?: () => void) =>
       void remove([post.id], t('Delete “{{name}}”?', { name: post.title })).then(after),
     removeMany: (ids: string[]) => remove(ids, t('Delete {{total}} posts?', { total: ids.length })),

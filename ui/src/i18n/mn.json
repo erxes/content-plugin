@@ -320,5 +320,12 @@
   "At least {{min}}.": "Хамгийн багадаа {{min}}.",
   "At most {{max}}.": "Хамгийн ихдээ {{max}}.",
   "Too long.": "Хэт урт байна.",
-  "Check this value.": "Энэ утгыг шалгана уу."
+  "Check this value.": "Энэ утгыг шалгана уу.",
+  "Notify customers": "Харилцагчдад мэдэгдэх",
+  "Send “{{name}}” to customers?": "“{{name}}”-г харилцагчдад илгээх үү?",
+  "Every customer who signs in to your sites gets it in their inbox, once.": "Таны сайтуудад нэвтэрдэг харилцагч бүр мэдэгдлээ нэг удаа хүлээн авна.",
+  "Send": "Илгээх",
+  "Sent to {{total}} customers": "{{total}} харилцагчид илгээлээ",
+  "No customers to send to": "Илгээх харилцагч алга",
+  "{{total}} already had it": "{{total}} харилцагч өмнө нь хүлээн авсан"
 }

@@ -14,7 +14,9 @@ Node 26 runs the TypeScript directly; imports carry `.ts` and `#/` is `src/`.
 - `src/orpc.ts`: build every procedure on `reads(action)` or `writes(action)`.
   Both check the permission and run the handler in `withOrg(member.orgId)`, so
   row-level security shows `context.tx` one organisation's rows. Queries carry
-  no org filter; only an insert sets `orgId`, from `context.member`.
+  no org filter; only an insert sets `orgId`, from `context.member`. A procedure
+  that calls core is `callsCore(action)`: it opens `withOrg` itself, then calls
+  core after the transaction.
 - Call core (`core.forOrg(orgId)...`) outside `context.tx`; a failed core call
   must not roll back the plugin's own change.
 - What happens to a record is an event: publish it with `core_publish_event()`

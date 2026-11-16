@@ -50,6 +50,7 @@ export const EVENTS = {
   postTranslated: 'content.post.translated',
   postCopied: 'content.post.copied',
   postDeleted: 'content.post.deleted',
+  postNotified: 'content.post.notified',
   pageCreated: 'content.page.created',
   pageChanged: 'content.page.changed',
   pagePublished: 'content.page.published',
@@ -103,7 +104,8 @@ export const manifest = {
       { audience: 'website', path: '/openapi/website.json' },
     ],
   },
-  scopes: [],
+  // `posts.notify` sends a published post to customers' inboxes.
+  scopes: ['notifications:write'],
   permissions: [
     { action: PERMISSIONS.view, label: 'View websites and posts', group: 'Content' },
     { action: PERMISSIONS.publish, label: 'Write and publish posts', group: 'Content' },
@@ -144,6 +146,7 @@ export const manifest = {
     { type: EVENTS.postTranslated, label: 'Post translated', icon: 'IconMessage', color: PURPLE },
     { type: EVENTS.postCopied, label: 'Post copied', icon: 'IconFileText', color: BLUE },
     { type: EVENTS.postDeleted, label: 'Post deleted', icon: 'IconFileText', color: RED },
+    { type: EVENTS.postNotified, label: 'Customers notified', icon: 'IconBell', color: GREEN },
     { type: EVENTS.pageCreated, label: 'Page created', icon: 'IconFileText', color: BLUE },
     { type: EVENTS.pageChanged, label: 'Page edited', icon: 'IconFileText', color: GREY },
     { type: EVENTS.pagePublished, label: 'Page published', icon: 'IconFileText', color: GREEN },
@@ -189,6 +192,7 @@ export const manifest = {
     { type: EVENTS.postTranslated, label: 'Post translated' },
     { type: EVENTS.postCopied, label: 'Post copied' },
     { type: EVENTS.postDeleted, label: 'Post deleted', subject: 'customer' },
+    { type: EVENTS.postNotified, label: 'Post sent to customers' },
     { type: EVENTS.pageCreated, label: 'Page created' },
     { type: EVENTS.pageChanged, label: 'Page field changed' },
     { type: EVENTS.pagePublished, label: 'Page published' },

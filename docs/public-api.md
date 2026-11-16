@@ -36,3 +36,5 @@ Scheduled posts appear once their time comes, and posts with an archive time lea
 ## Customers
 
 A signed-in erxes customer's token goes in `Authorization: Bearer <token>` next to `x-api-key`. A post added with it is the customer's; one added without it belongs to the website. A token that is invalid or for another organisation answers 401.
+
+A post a member sends with "Notify customers" lands in each signed-in customer's inbox in core. Read it with the same token at core's `GET /customer/notifications?source=content`: `kind` is `content.post.published`, `entityId` the post, and `data` holds `websiteId`, `postId` and `slug`.

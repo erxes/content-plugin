@@ -168,6 +168,16 @@ const postTranslated = (actor: Actor, post: PostRef, languages: string[]) =>
 export const publishPostTranslated = (tx: Tx, actor: Actor, post: PostRef, languages: string[]) =>
   publishEvents(tx, postTranslated(actor, post, languages));
 
+/** A member sent the post to customers' inboxes; `created` is how many got it anew. */
+export const publishPostNotified = (tx: Tx, actor: Actor, post: PostRef, created: number) =>
+  publishEvents(tx, [
+    aboutPost(actor, post, {
+      type: EVENTS.postNotified,
+      summary: `Sent ${named(post.title)} to ${created} customers`,
+      payload: { created },
+    }),
+  ]);
+
 export const publishPostsDeleted = (tx: Tx, actor: Actor, deleted: PostRef[]) =>
   publishEvents(
     tx,
