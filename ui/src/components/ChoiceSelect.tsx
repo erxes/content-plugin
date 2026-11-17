@@ -1,5 +1,5 @@
-import { Combobox, Command, Popover, Select } from 'erxes-ui';
-import { useState } from 'react';
+import { Combobox, Command, Popover, RecordTableInlineCell, Select } from 'erxes-ui';
+import { use, useState } from 'react';
 import { useT } from '~/i18n/i18n.ts';
 
 export interface Choice<T extends string> {
@@ -14,19 +14,30 @@ type Props<T extends string> = {
   onChange: (value: T) => void;
 };
 
+/**
+ * The trigger's own name, which only a select outside a form row needs: inside one, core names
+ * the trigger by the row's label and then its value, so its own would say the label twice.
+ */
+const useOwnName = (label: string) => {
+  const t = useT();
+
+  return use(RecordTableInlineCell.LabelledBy) ? undefined : t(label);
+};
+
 /** Past this many choices the list gets a search box, as a category's parent among many. */
 const SEARCH_FROM = 8;
 
 /** A long list in a popover with a search box: type to narrow it, Enter picks. */
 const SearchableSelect = <T extends string>({ label, value, choices, onChange }: Props<T>) => {
   const t = useT();
+  const ownName = useOwnName(label);
   const [open, setOpen] = useState(false);
   const current = choices.find((choice) => choice.value === value);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <Combobox.Trigger variant="bordered" className="min-w-0 justify-start">
-        <span className="sr-only">{t(label)}: </span>
+        {ownName && <span className="sr-only">{ownName}: </span>}
         <span className="truncate">{current ? t(current.label) : ''}</span>
       </Combobox.Trigger>
       <Combobox.Content className="w-(--anchor-width) min-w-56" aria-label={t(label)}>
@@ -59,7 +70,8 @@ const SearchableSelect = <T extends string>({ label, value, choices, onChange }:
  */
 export const ChoiceSelect = <T extends string>(props: Props<T>) => {
   const t = useT();
-  const { label, value, choices, onChange } = props;
+  const ownName = useOwnName(props.label);
+  const { value, choices, onChange } = props;
 
   if (choices.length > SEARCH_FROM) return <SearchableSelect {...props} />;
 
@@ -72,7 +84,7 @@ export const ChoiceSelect = <T extends string>(props: Props<T>) => {
         if (found) onChange(found.value);
       }}
     >
-      <Select.Trigger variant="bordered" aria-label={t(label)}>
+      <Select.Trigger variant="bordered" aria-label={ownName}>
         <Select.Value />
       </Select.Trigger>
       <Select.Content>
