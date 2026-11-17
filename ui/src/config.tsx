@@ -31,7 +31,18 @@ import { PLUGIN } from './orpc.ts';
 getI18n().addResourceBundle(
   'mn',
   PLUGIN,
-  { Content: 'Контент', Posts: 'Нийтлэл', Translations: 'Орчуулга' },
+  {
+    Content: 'Контент',
+    Post: 'Нийтлэл',
+    Posts: 'Нийтлэл',
+    Tag: 'Шошго',
+    Category: 'Ангилал',
+    'Menu entry': 'Цэсийн мөр',
+    'Post type': 'Нийтлэлийн төрөл',
+    'Custom fields': 'Нэмэлт талбар',
+    Website: 'Вэбсайт',
+    Translations: 'Орчуулга',
+  },
   true,
   true,
 );
