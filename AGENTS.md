@@ -70,12 +70,10 @@ without line-by-line review.
 - Skills in `.agents/skills/`: `endpoint` for a procedure, `schema-change` for a
   table or column, `ui-patterns` for any page (lists, filters, forms, settings)
   so it reads as core's own, `verify` before calling a change done.
-- This repo ports the old erxes `content` plugin's CMS. Work through
-  `MIGRATION.md` with the `plugin-migrate` skill. Webbuilder is out of scope,
-  and the knowledge base is frontline's; rerunning the inventory brings both
-  back, so filter them.
-  Not ported yet: Postiz sharing (needs the agent plugin), default roles
-  (core's), and the record-detail pages. Customers follow a website or its
+- The old erxes `content` plugin's CMS lives on here, new features only: no
+  importer brings the old data over. Webbuilder is out of scope, and the
+  knowledge base is frontline's. Not here yet: Postiz sharing (needs the agent
+  plugin), default roles (core's), and the record-detail pages. Customers follow a website or its
   categories (`subscriptions/`); a post that first goes live queues a core job
   that sends it to them through core's customer notifications (`posts/notify.ts`).
 - What core promises plugins, and what counts as a breaking change, is core's

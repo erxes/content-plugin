@@ -63,7 +63,7 @@ export default defineConfig({
     rules: { ...rules, 'no-restricted-imports': ['error', restrictedImports] },
     overrides: [
       {
-        // The plugin's code. The migration kit is a one-off tool, outside the limits.
+        // The plugin's code.
         files: ['api/**', 'ui/**'],
         rules: budgetRules,
       },
@@ -95,12 +95,6 @@ export default defineConfig({
           'ui/rsbuild.config.ts',
         ],
         rules: { 'node/no-process-env': 'off' },
-      },
-      {
-        // Command-line tools that print to the terminal and read their settings.
-        files: ['migration/**', 'scripts/**'],
-        env: { node: true },
-        rules: { 'no-console': 'off', 'node/no-process-env': 'off' },
       },
       {
         // Tools load these through their default export.
