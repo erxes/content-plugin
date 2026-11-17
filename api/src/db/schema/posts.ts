@@ -97,9 +97,14 @@ export const posts = table(
       .where(sql`${t.authorKind} = 'customer'`),
     index('content_posts_categories_idx').using('gin', t.categoryIds),
     index('content_posts_tags_idx').using('gin', t.tagIds),
-    index('content_posts_due_idx')
-      .on(t.orgId, t.websiteId)
-      .where(sql`${t.status} = 'scheduled' or ${t.archiveAt} is not null`),
+    /** What the schedule job publishes (`posts/schedule.ts`). */
+    index('content_posts_scheduled_idx')
+      .on(t.orgId, t.scheduledAt)
+      .where(sql`${t.status} = 'scheduled'`),
+    /** What the schedule job archives. */
+    index('content_posts_archive_idx')
+      .on(t.orgId, t.archiveAt)
+      .where(sql`${t.status} = 'published' and ${t.archiveAt} is not null`),
     check('content_posts_number_check', sql`${t.number} > 0`),
   ],
 );

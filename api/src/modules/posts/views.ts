@@ -10,7 +10,7 @@ import { openWebsite, readingLanguage, seesAllAuthors } from '../access.ts';
 import { Id, Language } from '../inputs.ts';
 import { Translated } from '../outputs.ts';
 import { inLanguage } from '../translations/fields.ts';
-import { Post, postColumns, settleSchedule, typeIdOf } from './query.ts';
+import { Post, postColumns, typeIdOf } from './query.ts';
 
 /** Daily view counts older than this are deleted; "most viewed" looks back at most this far. */
 export const VIEW_RETENTION_DAYS = 30;
@@ -95,8 +95,6 @@ export const mostViewed = async (
   input: MostViewedInput,
   extra: (SQL | undefined)[] = [],
 ) => {
-  await settleSchedule(tx, input.websiteId);
-
   const days = Math.min(input.days, VIEW_RETENTION_DAYS);
   const since = utcDay(new Date(Date.now() - (days - 1) * DAY));
   const recent = sum(postViews.count).mapWith(Number);

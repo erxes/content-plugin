@@ -32,7 +32,7 @@ Add `?language=mn` to any read to get the content in another of the website's la
 
 Each post has its `type` code, `categories` and `tags` (`id`, `name`, `slug`), `authorKind` (`member`, `customer` or `website`) and `authorId` (null for the website), and `customFieldsMap`: `{ groupCode: { fieldCode: value } }` for the field groups that show on it. `seoTitle` and `seoDescription` fall back to the title and excerpt.
 
-Scheduled posts appear once their time comes, and posts with an archive time leave when it passes. Nothing needs to run for that.
+Scheduled posts appear at their time, and posts with an archive time leave when it passes: core runs the plugin's schedule job then, usually within seconds. Reads never change a post, so answers can be cached.
 
 ## Files
 

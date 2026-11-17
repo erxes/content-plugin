@@ -21,6 +21,7 @@ import {
 import { queueNotify } from './notify.ts';
 import { openPost, requireStatusChange } from './posts.ts';
 import { Post, postColumns } from './query.ts';
+import { queueSettle } from './schedule.ts';
 import { createPost } from './service.ts';
 
 /** Opens each of the posts the member may change, or refuses them all; with their websites. */
@@ -92,7 +93,10 @@ const setStatus = writes(PERMISSIONS.view)
     const before = new Map(found.map((post) => [post.id, post.status]));
     const wasLive = new Set(found.filter((post) => post.publishedAt).map((post) => post.id));
 
-    for (const post of moved) await queueNotify(tx, member.orgId, post, wasLive.has(post.id));
+    for (const post of moved) {
+      await queueNotify(tx, member.orgId, post, wasLive.has(post.id));
+      await queueSettle(tx, member.orgId, post);
+    }
 
     await publishStatuses(
       tx,

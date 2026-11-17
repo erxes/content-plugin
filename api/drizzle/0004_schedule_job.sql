@@ -1,0 +1,3 @@
+DROP INDEX "content_posts_due_idx";--> statement-breakpoint
+CREATE INDEX "content_posts_scheduled_idx" ON "content_posts" USING btree ("org_id","scheduled_at") WHERE "content_posts"."status" = 'scheduled';--> statement-breakpoint
+CREATE INDEX "content_posts_archive_idx" ON "content_posts" USING btree ("org_id","archive_at") WHERE "content_posts"."status" = 'published' and "content_posts"."archive_at" is not null;

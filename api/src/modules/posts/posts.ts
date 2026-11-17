@@ -30,7 +30,7 @@ import {
 } from '../translations/fields.ts';
 import { publishPostChanged, publishPostCreated } from './activity.ts';
 import { watchTranslations } from '../activity.ts';
-import { findPosts, Post, PostFilter, postColumns, settleSchedule, typeIdOf } from './query.ts';
+import { findPosts, Post, PostFilter, postColumns, typeIdOf } from './query.ts';
 import { createPost, PostFields, updatePost } from './service.ts';
 
 /** A post the member may work on, with its website. */
@@ -123,14 +123,7 @@ const get = reads(PERMISSIONS.view)
   .handler(async ({ input, context: { tx, member } }) => {
     const { post: found, website } = await openPost(tx, member, input.id);
     const language = readingLanguage(member, website, input.language);
-
-    await settleSchedule(tx, website.id);
-
-    const [settled = found] = await tx
-      .select(postColumns)
-      .from(posts)
-      .where(eq(posts.id, found.id));
-    const post = await inLanguageOne(tx, 'post', settled, language, website.language);
+    const post = await inLanguageOne(tx, 'post', found, language, website.language);
     const translations = await translationsOf(tx, 'post', found.id);
 
     return {

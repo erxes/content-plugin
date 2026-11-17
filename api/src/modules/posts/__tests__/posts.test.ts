@@ -163,36 +163,6 @@ describe('posts', () => {
     ).resolves.toMatchObject({ title: 'Hello' });
   });
 
-  it('publishes scheduled posts and archives expired ones when read', async () => {
-    const { admin, site } = await setup();
-    const past = new Date(Date.now() - 60_000);
-    const due = await admin.posts.create({
-      websiteId: site.id,
-      title: 'Due',
-      status: 'scheduled',
-      scheduledAt: past,
-    });
-    const expired = await admin.posts.create({
-      websiteId: site.id,
-      title: 'Old',
-      status: 'published',
-      archiveAt: past,
-    });
-    const later = await admin.posts.create({
-      websiteId: site.id,
-      title: 'Later',
-      status: 'scheduled',
-      scheduledAt: new Date(Date.now() + 3_600_000),
-    });
-    const { posts } = await admin.posts.list({ websiteId: site.id });
-    const statusOf = (id: string) => posts.find((post) => post.id === id)?.status;
-
-    expect(statusOf(due.id)).toBe('published');
-    expect(posts.find((post) => post.id === due.id)?.publishedAt).toEqual(past);
-    expect(statusOf(expired.id)).toBe('archived');
-    expect(statusOf(later.id)).toBe('scheduled');
-  });
-
   it('duplicates a post as a draft with its translations', async () => {
     const { admin, site } = await setup(['en', 'mn']);
     const post = await admin.posts.create({

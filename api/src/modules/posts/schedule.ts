@@ -1,0 +1,138 @@
+import { enqueueJob } from '@erxes/plugin-sdk';
+import { ORPCError } from '@orpc/server';
+import { and, asc, eq, inArray, isNotNull, lte, sql } from 'drizzle-orm';
+import { JOBS } from '#/core.ts';
+import { type Tx, withOrg } from '#/db/client.ts';
+import type { PostStatus } from '#/db/enums.ts';
+import { posts } from '#/db/schema/posts.ts';
+import { publishStatuses } from './activity.ts';
+import { queueNotify } from './notify.ts';
+import { postColumns } from './query.ts';
+
+type Timed = {
+  id: string;
+  status: PostStatus;
+  scheduledAt: Date | null;
+  archiveAt: Date | null;
+};
+
+/** When the post next changes by itself: a scheduled one goes live, a published one is archived. */
+const nextChange = (post: Timed) => {
+  if (post.status === 'scheduled') return post.scheduledAt;
+
+  return post.status === 'published' ? post.archiveAt : null;
+};
+
+/**
+ * In the change's transaction: a scheduled post needs its time, and core runs the schedule job
+ * at the post's next change (`settleSchedule`). The job's cron catches any it missed.
+ */
+export const queueSettle = async (tx: Tx, orgId: string, post: Timed) => {
+  if (post.status === 'scheduled' && !post.scheduledAt) {
+    throw new ORPCError('BAD_REQUEST', { message: 'A scheduled post needs a publish time' });
+  }
+
+  const runAt = nextChange(post);
+
+  if (!runAt) return;
+
+  await enqueueJob(tx, {
+    orgId,
+    name: JOBS.settleSchedule,
+    runAt,
+    dedupeKey: `settle:${post.id}:${runAt.toISOString()}`,
+  });
+};
+
+/** Posts settled per transaction; a bigger backlog takes more transactions. */
+const BATCH = 500;
+
+/** Scheduled posts whose time has come go live; they reach their subscribers as any first publish. */
+const goLive = async (tx: Tx, orgId: string) => {
+  const due = await tx
+    .select({ id: posts.id, publishedAt: posts.publishedAt })
+    .from(posts)
+    .where(and(eq(posts.status, 'scheduled'), lte(posts.scheduledAt, sql`now()`)))
+    .orderBy(asc(posts.scheduledAt))
+    .limit(BATCH)
+    .for('update', { skipLocked: true });
+
+  if (!due.length) return 0;
+
+  const live = await tx
+    .update(posts)
+    .set({
+      status: 'published',
+      publishedAt: sql`coalesce(${posts.publishedAt}, ${posts.scheduledAt})`,
+    })
+    .where(
+      inArray(
+        posts.id,
+        due.map((post) => post.id),
+      ),
+    )
+    .returning(postColumns);
+  const wasLive = new Set(due.filter((post) => post.publishedAt).map((post) => post.id));
+
+  for (const post of live) {
+    await queueNotify(tx, orgId, post, wasLive.has(post.id));
+    await queueSettle(tx, orgId, post);
+  }
+
+  await publishStatuses(
+    tx,
+    null,
+    live.map((post) => ({ before: 'scheduled' as const, post })),
+  );
+
+  return due.length;
+};
+
+/** Published posts past their archive time are archived. */
+const expire = async (tx: Tx) => {
+  const due = tx
+    .select({ id: posts.id })
+    .from(posts)
+    .where(
+      and(
+        eq(posts.status, 'published'),
+        isNotNull(posts.archiveAt),
+        lte(posts.archiveAt, sql`now()`),
+      ),
+    )
+    .orderBy(asc(posts.archiveAt))
+    .limit(BATCH)
+    .for('update', { skipLocked: true });
+  const archived = await tx
+    .update(posts)
+    .set({ status: 'archived' })
+    .where(inArray(posts.id, due))
+    .returning(postColumns);
+
+  await publishStatuses(
+    tx,
+    null,
+    archived.map((post) => ({ before: 'published' as const, post })),
+  );
+
+  return archived.length;
+};
+
+/**
+ * The schedule job, for one organisation: scheduled posts whose time has come go live and
+ * published posts past their archive time are archived, with the events a member's change
+ * publishes. Core runs it at each post's time (`queueSettle`) and on the manifest's cron. Safe
+ * to repeat: a settled post is no longer due.
+ */
+export const settleSchedule = async (orgId: string) => {
+  for (;;) {
+    const settled = await withOrg(orgId, async (tx) => {
+      const live = await goLive(tx, orgId);
+      const archived = await expire(tx);
+
+      return Math.max(live, archived);
+    });
+
+    if (settled < BATCH) return;
+  }
+};

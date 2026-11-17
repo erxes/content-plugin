@@ -65,8 +65,9 @@ without line-by-line review.
   organisation's website. Slugs, numbers and codes are unique per website.
 - The default language is the row itself; other languages live in
   `content_translations`. Changing a website's default language swaps them in SQL
-  (`translations/rehome.ts`). Scheduled and expiring posts settle when read, so
-  there is no worker.
+  (`translations/rehome.ts`). Reads never write: a core job publishes scheduled
+  posts and archives expired ones at their time (`posts/schedule.ts`), and its
+  cron catches any a lost job left.
 - Skills in `.agents/skills/`: `endpoint` for a procedure, `schema-change` for a
   table or column, `ui-patterns` for any page (lists, filters, forms, settings)
   so it reads as core's own, `verify` before calling a change done.

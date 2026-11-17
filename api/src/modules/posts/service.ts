@@ -16,6 +16,7 @@ import {
 } from '../translations/fields.ts';
 import { queueNotify } from './notify.ts';
 import { postColumns, typeIdOf } from './query.ts';
+import { queueSettle } from './schedule.ts';
 
 export const PostFields = MediaInput.extend({
   /** `post`, or the code of one of the website's post types. */
@@ -126,6 +127,7 @@ export const createPost = async (
 
   await saveTranslations(tx, target, translations ?? [], website.language);
   await queueNotify(tx, website.orgId, post, false);
+  await queueSettle(tx, website.orgId, post);
 
   return post;
 };
@@ -194,6 +196,7 @@ export const updatePost = async (
     website.language,
   );
   await queueNotify(tx, website.orgId, post, existing.publishedAt !== null);
+  await queueSettle(tx, website.orgId, post);
 
   return post;
 };
