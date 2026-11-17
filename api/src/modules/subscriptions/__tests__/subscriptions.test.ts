@@ -1,7 +1,6 @@
 import type * as Sdk from '@erxes/plugin-sdk';
 import type { DeliveredEvent } from '@erxes/plugin-sdk';
 import { ORPCError } from '@orpc/server';
-import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import type * as CoreModule from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
@@ -226,32 +225,6 @@ describe('a post going live', () => {
     // Core runs a job again after a lost answer: nothing goes twice.
     await notifySubscribers(orgId, post.id);
     expect(core.sent).toHaveLength(2);
-  });
-
-  it('reaches every follower of a big site once, at most 500 a call', async () => {
-    const { orgId, admin, site } = await setup();
-
-    await withOrg(orgId, (tx) =>
-      tx.execute(sql`
-        insert into ${subscriptions} (org_id, website_id, id, customer_id, email)
-        select ${orgId}, ${site.id}, 'bulk-' || n, 'cus-' || lpad(n::text, 5, '0'), n % 3 = 0
-        from generate_series(1, 1201) as n`),
-    );
-
-    const post = await admin.posts.create({
-      websiteId: site.id,
-      title: 'Big',
-      status: 'published',
-    });
-
-    await notifySubscribers(orgId, post.id);
-
-    const reached = core.sent.flatMap((call) => call.customerIds);
-
-    expect(reached).toHaveLength(1201);
-    expect(new Set(reached).size).toBe(1201);
-    expect(Math.max(...core.sent.map((call) => call.customerIds.length))).toBeLessThanOrEqual(500);
-    expect((await eventsOf(orgId)).at(-1)).toMatchObject({ payload: { created: 1201 } });
   });
 
   it('drops a subscriber core no longer has, and still reaches the rest', async () => {

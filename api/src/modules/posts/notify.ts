@@ -1,19 +1,19 @@
 import type { CustomerNotificationInput } from '@erxes/core-contract';
 import { enqueueJob } from '@erxes/plugin-sdk';
 import { ORPCError } from '@orpc/server';
-import { and, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { core, JOBS, TIMELINES } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
 import type { PostStatus } from '#/db/enums.ts';
 import { posts } from '#/db/schema/posts.ts';
 import { subscriptions } from '#/db/schema/subscriptions.ts';
 import { websites } from '#/db/schema/websites.ts';
+import { inOrder } from '#/sequence.ts';
 import { logger } from '#/logger.ts';
 import { followsPost } from '../subscriptions/subscriptions.ts';
 import { publishPostNotified } from './activity.ts';
 import { postPath } from './path.ts';
 import { postColumns } from './query.ts';
-import { repeatWhile } from '#/sequence.ts';
 
 type Live = {
   id: string;
@@ -38,7 +38,7 @@ export const queueNotify = async (tx: Tx, orgId: string, post: Live, wasLive: bo
   });
 };
 
-/** The live post and its website; nothing when it shouldn't go out (any more). */
+/** The live post, its website and who follows it; nothing when it shouldn't go out (any more). */
 const due = (orgId: string, postId: string) =>
   withOrg(orgId, async (tx) => {
     const [post] = await tx.select(postColumns).from(posts).where(eq(posts.id, postId));
@@ -51,28 +51,20 @@ const due = (orgId: string, postId: string) =>
 
     if (post.notifiedAt || !post.notifySubscribers) return null;
 
-    return { post, website };
-  });
-
-const BATCH = 500;
-
-/**
- * The next `BATCH` customers by id after `after` who follow the website or one of the post's
- * categories, one row each; email when any of those follows asks for it.
- */
-const followersAfter = (orgId: string, { post, website }: Due, after: string) =>
-  withOrg(orgId, (tx) =>
-    tx
+    // One row per customer who follows the website or one of the post's categories; email when
+    // any of those asks for it.
+    const followers = await tx
       .select({
         customerId: subscriptions.customerId,
         email: sql<boolean>`bool_or(${subscriptions.email})`,
       })
       .from(subscriptions)
-      .where(and(followsPost(website.id, post.categoryIds), gt(subscriptions.customerId, after)))
+      .where(followsPost(website.id, post.categoryIds))
       .groupBy(subscriptions.customerId)
-      .orderBy(subscriptions.customerId)
-      .limit(BATCH),
-  );
+      .orderBy(subscriptions.customerId);
+
+    return { post, website, followers };
+  });
 
 type Due = NonNullable<Awaited<ReturnType<typeof due>>>;
 
@@ -116,15 +108,22 @@ const send = async (
   }
 };
 
-/** The notification for a post, to `customerIds`, by email too with `email`. */
-const notification = ({ post, website }: Due, email: boolean) => {
+const BATCH = 500;
+
+/** Each group of followers, 500 at a time, one batch after another. */
+const sendAll = async (
+  orgId: string,
+  { post, website }: Due,
+  followers: string[],
+  email: boolean,
+) => {
   const url = website.publicUrl
     ? `${website.publicUrl.replace(/\/+$/u, '')}${postPath(website, post)}`
     : null;
 
   const body = [post.excerpt.trim(), url].filter(Boolean).join('\n\n').slice(0, 2000);
 
-  return {
+  const input = {
     kind: 'content.post.published',
     title: post.title.slice(0, 200),
     body: body || undefined,
@@ -135,6 +134,19 @@ const notification = ({ post, website }: Due, email: boolean) => {
     entityId: post.id,
     channels: email ? ['email' as const] : [],
   };
+
+  let created = 0;
+
+  const batches = Array.from({ length: Math.ceil(followers.length / BATCH) }, (_, n) =>
+    followers.slice(n * BATCH, (n + 1) * BATCH),
+  );
+
+  // One call at a time: core takes at most 500 customers a call.
+  await inOrder(batches, async (batch) => {
+    created += await send(orgId, input, batch);
+  });
+
+  return created;
 };
 
 /**
@@ -147,23 +159,11 @@ export const notifySubscribers = async (orgId: string, postId: string) => {
 
   if (!found) return;
 
-  let created = 0;
-  let after = '';
+  const byEmail = found.followers.filter((row) => row.email).map((row) => row.customerId);
+  const inboxOnly = found.followers.filter((row) => !row.email).map((row) => row.customerId);
 
-  // A batch of followers at a time, so a site with millions sends in bounded memory.
-  await repeatWhile(Number.MAX_SAFE_INTEGER, async () => {
-    const followers = await followersAfter(orgId, found, after);
-    const byEmail = followers.filter((row) => row.email).map((row) => row.customerId);
-    const inboxOnly = followers.filter((row) => !row.email).map((row) => row.customerId);
-
-    if (byEmail.length) created += await send(orgId, notification(found, true), byEmail);
-
-    if (inboxOnly.length) created += await send(orgId, notification(found, false), inboxOnly);
-
-    after = followers.at(-1)?.customerId ?? after;
-
-    return followers.length === BATCH;
-  });
+  const created =
+    (await sendAll(orgId, found, byEmail, true)) + (await sendAll(orgId, found, inboxOnly, false));
 
   await withOrg(orgId, async (tx) => {
     const [marked] = await tx

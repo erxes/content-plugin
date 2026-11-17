@@ -8,7 +8,6 @@ import { subscriptions } from '#/db/schema/subscriptions.ts';
 import { reads } from '#/orpc.ts';
 import { openWebsite } from '../access.ts';
 import { Id, Ids } from '../inputs.ts';
-import { LIST_MAX } from '../whole-list.ts';
 import { siteReads } from '../public/site.ts';
 
 /** The subscriptions a post on the website in these categories reaches. */
@@ -39,16 +38,12 @@ const customerReads = siteReads.use(({ context: { customer }, next }) => {
 const whose = (websiteId: string, customerId: string) =>
   and(eq(subscriptions.websiteId, websiteId), eq(subscriptions.customerId, customerId));
 
-/** A customer follows the website and at most each of its categories. */
-const FOLLOWS_MAX = LIST_MAX + 1;
-
 const mine = (tx: Tx, websiteId: string, customerId: string) =>
   tx
     .select({ categoryId: subscriptions.categoryId, email: subscriptions.email })
     .from(subscriptions)
     .where(whose(websiteId, customerId))
-    .orderBy(subscriptions.createdAt)
-    .limit(FOLLOWS_MAX);
+    .orderBy(subscriptions.createdAt);
 
 const list = customerReads
   .route({
@@ -56,7 +51,7 @@ const list = customerReads
     path: '/subscriptions',
     summary: 'What the signed-in customer follows on this website (customer token)',
   })
-  .output(z.array(Subscription).max(FOLLOWS_MAX))
+  .output(z.array(Subscription))
   .handler(({ context: { tx, website, customerId } }) => mine(tx, website.id, customerId));
 
 /**
@@ -70,7 +65,7 @@ const follow = customerReads
     summary: 'Follow the website or a category (customer token)',
   })
   .input(Target.extend({ email: z.boolean().default(false) }))
-  .output(z.array(Subscription).max(FOLLOWS_MAX))
+  .output(z.array(Subscription))
   .handler(async ({ input, context: { tx, website, customerId } }) => {
     if (input.categoryId) {
       const [category] = await tx
@@ -104,7 +99,7 @@ const unfollow = customerReads
     summary: 'Stop following the website or a category (customer token)',
   })
   .input(Target)
-  .output(z.array(Subscription).max(FOLLOWS_MAX))
+  .output(z.array(Subscription))
   .handler(async ({ input, context: { tx, website, customerId } }) => {
     await tx
       .delete(subscriptions)
