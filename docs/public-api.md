@@ -6,7 +6,7 @@ For a website that shows its posts, pages and menus from erxes. Lists show publi
 
 **Key:** create one in the website's Settings > API key and send it as `x-api-key`. A key opens one website. A **read** key reads published content and may sit in browser code. A **write** key can also add content: keep it on your server. Replacing a key stops the old one at once.
 
-Errors are `{ "code", "status", "message" }`. Limits are per website: 1200 requests a minute, and 120 a minute for changes (every `POST` that adds something, `PATCH`, `PUT` and `DELETE`).
+Errors are `{ "code", "status", "message" }`. Limits are per website and client address: 1200 requests a minute, and 120 a minute for changes (every `POST` that adds something, `PATCH`, `PUT` and `DELETE`). A website's server calls from one address, so all its visitors share its limit; call from the browser with a read key to give each visitor their own. Past a limit the answer is 429 with `Retry-After`. `/public/files` allows 1200 a minute per organisation and client address.
 
 Add `?language=mn` to any read to get the content in another of the website's languages. A field with no translation keeps the default language's text, and each post says whether it was `translated`.
 

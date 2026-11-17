@@ -4,7 +4,6 @@ import { onError, ORPCError } from '@orpc/server';
 import cors from 'cors';
 import { eq } from 'drizzle-orm';
 import express, { type NextFunction, type Request, type Response } from 'express';
-import { rateLimit } from 'express-rate-limit';
 import { config } from '#/config.ts';
 import { withOrg } from '#/db/client.ts';
 import { websiteKeys } from '#/db/schema/websites.ts';
@@ -12,6 +11,7 @@ import { logger } from '#/logger.ts';
 import { publicSubscriptions } from '../subscriptions/subscriptions.ts';
 import { hashKey, orgOfKey } from '../websites/keys.ts';
 import { publicPosts } from './posts.ts';
+import { clientOf, limitPerClient } from './rate-limit.ts';
 import type { Site } from './site.ts';
 import { publicStructure } from './structure.ts';
 import { publicWrites } from './writes.ts';
@@ -70,20 +70,15 @@ const websiteKey = async (req: Request, res: Response, next: NextFunction) => {
   next();
 };
 
-/** Per website: its server sends every visitor's requests from one address. */
-const limit = (perMinute: number) =>
-  rateLimit({
-    windowMs: 60_000,
-    limit: perMinute,
-    standardHeaders: true,
-    legacyHeaders: false,
-    keyGenerator: (req) => sites.get(req)?.websiteId ?? 'unknown',
-    validate: { keyGeneratorIpFallback: false },
-    message: {
-      code: 'RATE_LIMITED',
-      status: 429,
-      message: 'Too many requests, try again in a minute',
-    },
+/**
+ * Per website and client address: a browser counts on its own, and a website's server, which
+ * sends every visitor's requests from one address, counts as one client.
+ */
+const limit = (name: string, perMinute: number) =>
+  limitPerClient(name, perMinute, (req) => {
+    const site = sites.get(req);
+
+    return site ? { orgId: site.orgId, client: `${site.websiteId}:${clientOf(req)}` } : null;
   });
 
 const logFailure = (error: unknown) => {
@@ -107,14 +102,16 @@ export const websiteApi = () => {
     }),
   );
   router.use(websiteKey);
-  router.use(limit(1200));
+  router.use(limit('site-reads', 1200));
+  const changes = limit('site-changes', 120);
+
   router.post(
     ['/posts', '/categories', '/tags', '/pages', '/menus', '/post-types', '/field-groups'],
-    limit(120),
+    changes,
   );
-  router.patch('/*splat', limit(120));
-  router.put('/*splat', limit(120));
-  router.delete('/*splat', limit(120));
+  router.patch('/*splat', changes);
+  router.put('/*splat', changes);
+  router.delete('/*splat', changes);
   router.use(async (req, res, next) => {
     const site = sites.get(req);
 

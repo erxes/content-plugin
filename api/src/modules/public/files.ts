@@ -2,7 +2,6 @@ import type { OpenAPI } from '@orpc/openapi';
 import { and, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { type PgTable, unionAll } from 'drizzle-orm/pg-core';
 import express, { type Router } from 'express';
-import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { core } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
@@ -12,6 +11,7 @@ import { translations } from '#/db/schema/translations.ts';
 import { websites } from '#/db/schema/websites.ts';
 import { logger } from '#/logger.ts';
 import { coreFileMention, FILE_ID } from './file-urls.ts';
+import { clientOf, limitPerClient } from './rate-limit.ts';
 
 const Params = z.object({
   orgId: z.string().min(1).max(100),
@@ -107,18 +107,11 @@ const linkOf = async (orgId: string, fileId: string) => {
 
 export const filesRouter = (): Router => {
   const router = express.Router();
-  const limit = rateLimit({
-    windowMs: 60_000,
-    limit: 1200,
-    standardHeaders: true,
-    legacyHeaders: false,
-    keyGenerator: (req) => String(req.params.orgId),
-    validate: { keyGeneratorIpFallback: false },
-    message: {
-      code: 'RATE_LIMITED',
-      status: 429,
-      message: 'Too many requests, try again in a minute',
-    },
+  // Per organisation and client address, once the address could name a file.
+  const limit = limitPerClient('files', 1200, (req) => {
+    const params = Params.safeParse(req.params);
+
+    return params.success ? { orgId: params.data.orgId, client: clientOf(req) } : null;
   });
 
   router.get('/:orgId/:fileId', limit, async (req, res) => {

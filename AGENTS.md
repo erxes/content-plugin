@@ -68,6 +68,9 @@ without line-by-line review.
   (`translations/rehome.ts`). Reads never write: a core job publishes scheduled
   posts and archives expired ones at their time (`posts/schedule.ts`), and its
   cron catches any a lost job left.
+- Public limits count per client address in `content_rate_limits` (unlogged), so
+  every replica shares them; `req.ip` comes from X-Forwarded-For through the
+  proxies core trusts (`public/rate-limit.ts`).
 - Skills in `.agents/skills/`: `endpoint` for a procedure, `schema-change` for a
   table or column, `ui-patterns` for any page (lists, filters, forms, settings)
   so it reads as core's own, `verify` before calling a change done.
