@@ -19,6 +19,10 @@ const Params = z.object({
 });
 
 const REUSE_MS = 60_000;
+
+/** Links kept per replica; past this the oldest goes, so a site with many files can't grow it. */
+const LINKS_MAX = 10_000;
+
 const links = new Map<string, { url: string; until: number }>();
 
 const pathParameter = (name: string, description: string) =>
@@ -99,6 +103,10 @@ const linkOf = async (orgId: string, fileId: string) => {
   const file = await core.forOrg(orgId).files.get({ id: fileId });
 
   if (!file.downloadUrl) return null;
+
+  const [oldest] = links.keys();
+
+  if (oldest !== undefined && links.size >= LINKS_MAX) links.delete(oldest);
 
   links.set(key, { url: file.downloadUrl, until: Date.now() + REUSE_MS });
 
