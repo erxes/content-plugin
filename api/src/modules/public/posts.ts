@@ -1,4 +1,3 @@
-import { cursorPageOf, IdList, QueryFlag } from '@erxes/core-contract';
 import { ORPCError } from '@orpc/server';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -7,15 +6,27 @@ import { posts } from '#/db/schema/posts.ts';
 import type { Tx } from '#/db/client.ts';
 import type { Website } from '../access.ts';
 import { Language } from '../inputs.ts';
-import { CursorQuery } from '../keyset.ts';
 import { Translated } from '../outputs.ts';
-import { listPosts, Post, PostFilter, postColumns, typeIdOf } from '../posts/query.ts';
+import { findPosts, Post, PostFilter, postColumns, typeIdOf } from '../posts/query.ts';
 import { publishPostCreated } from '../posts/activity.ts';
 import { createPost, PostFields } from '../posts/service.ts';
-import { countView, MOST_VIEWED_MAX, mostViewed, MostViewedInput, react } from '../posts/views.ts';
+import { countView, mostViewed, MostViewedInput, react } from '../posts/views.ts';
 import { inLanguage, inLanguageOne } from '../translations/fields.ts';
 import { presentPosts, PublicPost } from './present.ts';
 import { siteReads, siteWrites } from './site.ts';
+
+/** `a,b,c` in a query string. */
+const IdList = z
+  .string()
+  .max(5000)
+  .transform((value) =>
+    value
+      .split(',')
+      .map((id) => id.trim())
+      .filter(Boolean),
+  );
+
+const Flag = z.enum(['true', 'false']).transform((value) => value === 'true');
 
 /** The language asked for, or the website's default; it must be one the website offers. */
 export const siteLanguage = (website: Website, asked?: string) => {
@@ -30,44 +41,45 @@ export const siteLanguage = (website: Website, asked?: string) => {
 
 const published = eq(posts.status, 'published');
 
-/** Published posts, a keyset page at a time: pass `pageInfo.endCursor` back as `cursor`. */
 const list = siteReads
   .route({ method: 'GET', path: '/posts', summary: 'Published posts' })
   .input(
-    CursorQuery.extend(
-      PostFilter.omit({ websiteId: true, status: true, authorId: true }).shape,
-    ).extend({
-      featured: QueryFlag.optional(),
+    PostFilter.omit({ websiteId: true, status: true, authorId: true }).extend({
+      page: z.coerce.number().int().min(1).default(1),
+      perPage: z.coerce.number().int().min(1).max(100).default(20),
+      featured: Flag.optional(),
       categoryIds: IdList.optional(),
       tagIds: IdList.optional(),
     }),
   )
-  .output(cursorPageOf(PublicPost.extend(Translated)).extend({ language: z.string() }))
+  .output(
+    z.object({
+      posts: z.array(PublicPost.extend(Translated)),
+      totalCount: z.number(),
+      language: z.string(),
+    }),
+  )
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
+    const found = await findPosts(tx, { ...input, websiteId: website.id, language }, [published]);
+    const translated = await inLanguage(tx, 'post', found.posts, language, website.language);
 
-    const page = await listPosts(
-      tx,
-      { ...input, websiteId: website.id, language },
-      { scope: published },
-    );
-
-    const translated = await inLanguage(tx, 'post', page.data, language, website.language);
-
-    return { ...page, language, data: await presentPosts(tx, website, translated) };
+    return {
+      posts: await presentPosts(tx, website, translated),
+      totalCount: found.totalCount,
+      language,
+    };
   });
 
 const MostViewed = MostViewedInput.omit({ websiteId: true }).extend({
   days: z.coerce.number().int().min(1).default(7),
-  limit: z.coerce.number().int().min(1).max(MOST_VIEWED_MAX).default(10),
+  limit: z.coerce.number().int().min(1).max(100).default(10),
 });
 
 const mostViewedPosts = siteReads
   .route({ method: 'GET', path: '/posts/most-viewed', summary: 'Most viewed published posts' })
   .input(MostViewed)
-  .output(
-    z.array(PublicPost.extend({ recentViewCount: z.number(), ...Translated })).max(MOST_VIEWED_MAX),
-  )
+  .output(z.array(PublicPost.extend({ recentViewCount: z.number(), ...Translated })))
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
     const rows = await mostViewed(tx, { ...input, websiteId: website.id }, [published]);

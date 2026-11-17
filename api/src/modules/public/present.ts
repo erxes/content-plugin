@@ -11,7 +11,6 @@ import { fieldGroupColumns } from '../field-groups/field-groups.ts';
 import { Post } from '../posts/query.ts';
 import { Tag } from '../tags/tags.ts';
 import { PublicMedia, withPublicMedia, withPublicUrls } from './file-urls.ts';
-import { LIST_MAX } from '../whole-list.ts';
 
 type Group = z.infer<typeof FieldGroup>;
 
@@ -77,11 +76,7 @@ export const customFieldsMap = (
 };
 
 export const websiteFieldGroups = (tx: Tx, websiteId: string) =>
-  tx
-    .select(fieldGroupColumns)
-    .from(fieldGroups)
-    .where(eq(fieldGroups.websiteId, websiteId))
-    .limit(LIST_MAX);
+  tx.select(fieldGroupColumns).from(fieldGroups).where(eq(fieldGroups.websiteId, websiteId));
 
 /**
  * Posts as websites see them: their categories, tags and type spelled out,

@@ -1,4 +1,3 @@
-import { listOf } from '@erxes/core-contract';
 import {
   compileFilter,
   escapeLike,
@@ -15,9 +14,8 @@ import { websites } from '#/db/schema/websites.ts';
 import { reads, writes } from '#/orpc.ts';
 import { canOpen, openWebsite, type Website } from '../access.ts';
 import { Attachment, Id, Language, Name } from '../inputs.ts';
-import { columnsOf, LANGUAGES_MAX, Removed } from '../outputs.ts';
+import { columnsOf, Removed } from '../outputs.ts';
 import { rehomeContent } from '../translations/rehome.ts';
-import { checkWebsiteRoom, LIST_MAX } from '../whole-list.ts';
 import { publishWebsiteChanged, publishWebsiteCreated } from './activity.ts';
 
 const columns = columnsOf(websites);
@@ -49,7 +47,7 @@ const WebsiteFields = z.object({
   defaultPostStatus: z.enum(POST_STATUSES),
   allowComments: z.boolean(),
   language: Language,
-  languages: z.array(Language).max(LANGUAGES_MAX),
+  languages: z.array(Language).max(50),
   postUrlField: z.enum(POST_URL_FIELDS),
   postUrlPrefix: PostUrlPrefix,
   accessPolicy: z.enum(ACCESS_POLICIES),
@@ -90,11 +88,11 @@ const list = reads(PERMISSIONS.view)
       })
       .optional(),
   )
-  .output(listOf(WebsiteRow.extend({ canOpen: z.boolean() })))
+  .output(z.array(WebsiteRow.extend({ canOpen: z.boolean() })))
   .handler(async ({ input = {}, context: { tx, member } }) => {
     const pattern = input.search ? `%${escapeLike(input.search)}%` : undefined;
 
-    const data = await tx
+    return tx
       .select({ ...columns, canOpen: canOpen(member) })
       .from(websites)
       .where(
@@ -103,10 +101,7 @@ const list = reads(PERMISSIONS.view)
           compileFilter(WEBSITE_FIELDS, input.filter, { me: member.userId }),
         ),
       )
-      .orderBy(asc(websites.name))
-      .limit(LIST_MAX);
-
-    return { data };
+      .orderBy(asc(websites.name));
   });
 
 const get = reads(PERMISSIONS.view)
@@ -118,8 +113,6 @@ const create = writes(PERMISSIONS.manage)
   .input(WebsiteFields.partial().extend({ name: Name }))
   .output(WebsiteRow)
   .handler(async ({ input, context: { tx, member } }) => {
-    await checkWebsiteRoom(tx, member.orgId);
-
     const [website] = await tx
       .insert(websites)
       .values({ ...withLanguages(input), orgId: member.orgId, createdBy: member.userId })

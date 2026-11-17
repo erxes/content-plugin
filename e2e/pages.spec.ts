@@ -5,7 +5,7 @@ import { WEBSITE } from './owner.ts';
 
 /** The owner's website, which the setup project made. */
 const websiteOf = async (content: Client) => {
-  const website = (await content.websites.list()).data.find((item) => item.name === WEBSITE.name);
+  const website = (await content.websites.list()).find((item) => item.name === WEBSITE.name);
 
   if (!website) throw new Error(`no website named ${WEBSITE.name}`);
 

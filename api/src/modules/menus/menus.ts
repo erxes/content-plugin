@@ -1,4 +1,3 @@
-import { listOf } from '@erxes/core-contract';
 import {
   compileFilter,
   escapeLike,
@@ -25,7 +24,6 @@ import {
   removeMenuItem,
   updateMenuItem,
 } from './service.ts';
-import { LIST_MAX } from '../whole-list.ts';
 
 /** What the menus list's filter bar narrows by. */
 const MENU_FIELDS = {
@@ -47,7 +45,7 @@ const list = reads(PERMISSIONS.view)
       filter: FilterParam.optional(),
     }),
   )
-  .output(listOf(MenuItem.extend(Translated)))
+  .output(z.array(MenuItem.extend(Translated)))
   .handler(async ({ input, context: { tx, member } }) => {
     const website = await openWebsite(tx, member, input.websiteId);
     const language = readingLanguage(member, website, input.language);
@@ -64,16 +62,9 @@ const list = reads(PERMISSIONS.view)
           compileFilter(MENU_FIELDS, input.filter, { me: member.userId }),
         ),
       )
-      .orderBy(asc(menuItems.order), asc(menuItems.createdAt))
-      .limit(LIST_MAX);
+      .orderBy(asc(menuItems.order), asc(menuItems.createdAt));
 
-    return {
-      data: await withLinks(
-        tx,
-        website,
-        await inLanguage(tx, 'menu', rows, language, website.language),
-      ),
-    };
+    return withLinks(tx, website, await inLanguage(tx, 'menu', rows, language, website.language));
   });
 
 const get = reads(PERMISSIONS.view)
@@ -90,11 +81,7 @@ const get = reads(PERMISSIONS.view)
       await inLanguageOne(tx, 'menu', found, language, website.language),
     );
 
-    return {
-      item,
-      language,
-      translations: await translationsOf(tx, 'menu', found.id, website.languages),
-    };
+    return { item, language, translations: await translationsOf(tx, 'menu', found.id) };
   });
 
 const create = writes(PERMISSIONS.manage)

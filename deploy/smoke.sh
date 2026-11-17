@@ -45,7 +45,7 @@ session="$(curl -fsS -b "$JAR" -H "$H" -X POST "$CORE/core/v1/plugins/content/se
 token="$(echo "$session" | jq -r .token)"
 sites="$(curl -fsS -H "Authorization: Bearer $token" -H 'content-type: application/json' \
   "$PLUGIN/api/rpc/websites/list" -d '{"json":{}}')" || fail "websites.list"
-echo "$sites" | jq -e '.json.data | type == "array"' >/dev/null || fail "websites.list: $sites"
+echo "$sites" | jq -e '.json | type == "array"' >/dev/null || fail "websites.list: $sites"
 
 step "the plugin's API refuses a call without a session"
 code="$(curl -s -o /dev/null -w '%{http_code}' -H 'content-type: application/json' "$PLUGIN/api/rpc/websites/list" -d '{"json":{}}')"

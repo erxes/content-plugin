@@ -24,7 +24,7 @@ export const PostsTab = ({ customerIds }: TRelationTabProps) => {
 
   const posts = useQuery({
     ...orpc.posts.ofCustomer.queryOptions({
-      input: { customerId: customerId ?? '', limit: LIMIT },
+      input: { customerId: customerId ?? '', perPage: LIMIT },
     }),
     enabled: allowed && Boolean(customerId),
   });
@@ -44,11 +44,11 @@ export const PostsTab = ({ customerIds }: TRelationTabProps) => {
     );
   }
 
-  if (!posts.data.data.length) return <Muted inset text="None yet" />;
+  if (!posts.data.posts.length) return <Muted inset text="None yet" />;
 
   return (
     <ul className="flex flex-col p-1">
-      {posts.data.data.map((post) => (
+      {posts.data.posts.map((post) => (
         <li key={post.id}>
           <button
             type="button"

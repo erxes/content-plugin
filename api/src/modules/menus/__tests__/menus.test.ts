@@ -50,7 +50,7 @@ describe('menus', () => {
       url: 'https://docs.example.com',
     });
 
-    const main = (await admin.menus.list({ websiteId: site.id, kind: 'main' })).data;
+    const main = await admin.menus.list({ websiteId: site.id, kind: 'main' });
 
     expect(main.map((item) => item.url)).toEqual([
       '/about-us',
@@ -82,9 +82,9 @@ describe('menus', () => {
     });
     await admin.pages.remove({ id: page.id });
 
-    await expect(admin.menus.list({ websiteId: site.id })).resolves.toMatchObject({
-      data: [{ url: '', linked: null }],
-    });
+    await expect(admin.menus.list({ websiteId: site.id })).resolves.toMatchObject([
+      { url: '', linked: null },
+    ]);
   });
 
   it('deletes an entry with its submenu and their translations', async () => {
@@ -101,7 +101,7 @@ describe('menus', () => {
 
     await admin.menus.remove({ id: parent.id });
 
-    await expect(admin.menus.list({ websiteId: site.id })).resolves.toEqual({ data: [] });
+    await expect(admin.menus.list({ websiteId: site.id })).resolves.toEqual([]);
 
     const left = await withOrg(orgId, (tx) =>
       tx.select().from(translations).where(eq(translations.objectId, child.id)),

@@ -110,12 +110,7 @@ export const FieldGroupsPage = () => {
     data = [],
     isPending,
     error,
-  } = useQuery(
-    orpc.fieldGroups.list.queryOptions({
-      input: { websiteId, search, filter },
-      select: (list) => list.data,
-    }),
-  );
+  } = useQuery(orpc.fieldGroups.list.queryOptions({ input: { websiteId, search, filter } }));
 
   const columns = useGroupColumns();
   const add = () => openNew(FIELD_GROUP_TYPE, { websiteId });

@@ -7,7 +7,7 @@ import { MENU_LINK_TYPES } from '#/db/enums.ts';
 import { menuItems } from '#/db/schema/pages.ts';
 import type { Website } from '../access.ts';
 import { Id, Name } from '../inputs.ts';
-import { columnsOf, LANGUAGES_MAX } from '../outputs.ts';
+import { columnsOf } from '../outputs.ts';
 import { createSlug } from '../slugs.ts';
 import {
   removeTranslations,
@@ -16,7 +16,6 @@ import {
   TranslationInput,
   upsertTranslation,
 } from '../translations/fields.ts';
-import { checkRoom } from '../whole-list.ts';
 import { Linked, resolveTarget, withLink } from './links.ts';
 
 const columns = columnsOf(menuItems);
@@ -39,7 +38,7 @@ export const MenuFields = z.object({
   parentId: Id.nullable().optional(),
   order: z.number().int().optional(),
   openInNewTab: z.boolean().optional(),
-  translations: z.array(TranslationInput).max(LANGUAGES_MAX).optional(),
+  translations: z.array(TranslationInput).max(50).optional(),
 });
 
 type MenuFields = z.infer<typeof MenuFields>;
@@ -107,8 +106,6 @@ export const createMenuItem = async (
   website: Website,
   fields: z.infer<typeof NewMenuItem>,
 ) => {
-  await checkRoom(tx, menuItems, website.id);
-
   const [last] = await tx
     .select({ order: max(menuItems.order) })
     .from(menuItems)

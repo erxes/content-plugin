@@ -139,9 +139,7 @@ export const WebsitesPage = () => {
     data = [],
     isPending,
     error,
-  } = useQuery(
-    orpc.websites.list.queryOptions({ input: { search, filter }, select: (list) => list.data }),
-  );
+  } = useQuery(orpc.websites.list.queryOptions({ input: { search, filter } }));
 
   const columns = useWebsiteColumns();
   const add = () => openNew(WEBSITE_TYPE);

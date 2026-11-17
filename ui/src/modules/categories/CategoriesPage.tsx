@@ -58,10 +58,10 @@ export const CategoriesPage = () => {
   const { filter, search } = useListFilterParams();
 
   const list = useQuery(
-    orpc.categories.list.queryOptions({ input: { websiteId, search, filter } }),
+    orpc.categories.list.queryOptions({ input: { websiteId, perPage: 1000, search, filter } }),
   );
 
-  const rows = flattenTree(list.data?.data ?? []);
+  const rows = flattenTree(list.data?.categories ?? []);
   const columns = useCategoryColumns();
   const add = () => openNew(CATEGORY_TYPE, { websiteId });
 
@@ -77,7 +77,7 @@ export const CategoriesPage = () => {
           id="categories"
           allLabel="All categories"
           fields={useFields(websiteId)}
-          total={list.data?.data.length}
+          total={list.isPending ? undefined : list.data?.totalCount}
         />
       }
       actions={

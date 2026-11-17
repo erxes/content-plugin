@@ -78,13 +78,10 @@ export const react = async (tx: Tx, postId: string, reaction: Reaction, add: boo
   return updated;
 };
 
-/** The most posts "most viewed" answers with. */
-export const MOST_VIEWED_MAX = 100;
-
 export const MostViewedInput = z.object({
   websiteId: Id,
   days: z.number().int().min(1).default(7),
-  limit: z.number().int().min(1).max(MOST_VIEWED_MAX).default(10),
+  limit: z.number().int().min(1).max(100).default(10),
   language: Language.optional(),
   type: z.string().trim().max(100).optional(),
 });
@@ -125,7 +122,7 @@ export const mostViewed = async (
 
 const mostViewedForMembers = reads(PERMISSIONS.view)
   .input(MostViewedInput)
-  .output(z.array(ViewedPost).max(MOST_VIEWED_MAX))
+  .output(z.array(ViewedPost))
   .handler(async ({ input, context: { tx, member } }) => {
     const website = await openWebsite(tx, member, input.websiteId);
     const language = readingLanguage(member, website, input.language);

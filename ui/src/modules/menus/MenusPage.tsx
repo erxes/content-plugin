@@ -52,18 +52,8 @@ const fieldsOf = (kinds: string[]): ListField[] => [
  */
 const useMenus = (websiteId: string) => {
   const { filter, search } = useListFilterParams();
-
-  const all = useQuery(
-    orpc.menus.list.queryOptions({ input: { websiteId }, select: (list) => list.data }),
-  );
-
-  const shown = useQuery(
-    orpc.menus.list.queryOptions({
-      input: { websiteId, search, filter },
-      select: (list) => list.data,
-    }),
-  );
-
+  const all = useQuery(orpc.menus.list.queryOptions({ input: { websiteId } }));
+  const shown = useQuery(orpc.menus.list.queryOptions({ input: { websiteId, search, filter } }));
   const items = all.data ?? [];
 
   return {

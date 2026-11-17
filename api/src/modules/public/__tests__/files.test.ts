@@ -93,11 +93,11 @@ describe('public files', () => {
       thumbnail: coreFile('fileThumb1'),
     });
 
-    const { data } = z
-      .object({ data: z.array(z.object({ thumbnail: PublicFile })) })
+    const { posts } = z
+      .object({ posts: z.array(z.object({ thumbnail: PublicFile })) })
       .parse(await read(key, '/posts'));
 
-    const publicUrl = data[0]?.thumbnail.publicUrl ?? '';
+    const publicUrl = posts[0]?.thumbnail.publicUrl ?? '';
 
     expect(new URL(publicUrl).pathname).toBe(`/public/files/${orgId}/fileThumb1`);
 
@@ -154,12 +154,8 @@ describe('public files', () => {
     const siteBody = z.object({ siteLogo: PublicFile }).parse(await read(key, '/site'));
 
     const [category] = z
-      .object({
-        data: z.array(
-          z.object({ customFieldsMap: z.object({ hero: z.object({ picture: PublicFile }) }) }),
-        ),
-      })
-      .parse(await read(key, '/categories')).data;
+      .array(z.object({ customFieldsMap: z.object({ hero: z.object({ picture: PublicFile }) }) }))
+      .parse(await read(key, '/categories'));
 
     expect(new URL(siteBody.siteLogo.publicUrl).pathname).toBe(`/public/files/${orgId}/fileLogo`);
     expect(new URL(category?.customFieldsMap.hero.picture.publicUrl ?? '').pathname).toBe(

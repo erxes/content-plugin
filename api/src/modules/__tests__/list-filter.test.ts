@@ -38,7 +38,7 @@ describe("the lists' filter bar", () => {
     await admin.posts.toggleFeatured({ id: draft.id });
 
     const ids = async (text: string) =>
-      (await admin.posts.list({ websiteId: site.id, filter: text })).data.map((post) => post.id);
+      (await admin.posts.list({ websiteId: site.id, filter: text })).posts.map((post) => post.id);
 
     await expect(
       ids(filter({ path: 'subject.status', op: 'eq', value: 'published' })),
@@ -86,7 +86,7 @@ describe("the lists' filter bar", () => {
         websiteId: site.id,
         filter: filter({ path: 'subject.authorId', op: 'in', value: ['me'] }),
       }),
-    ).resolves.toMatchObject({ data: [{ id: mine.id }], totalCount: 1 });
+    ).resolves.toMatchObject({ posts: [{ id: mine.id }], totalCount: 1 });
     // The other organisation's website is not one this member can open, filter or not.
     await expect(
       writer.posts.list({
@@ -96,7 +96,7 @@ describe("the lists' filter bar", () => {
     ).rejects.toMatchObject({ status: 404 });
     await expect(
       writer.websites.list({ filter: filter({ path: 'subject.name', op: 'eq', value: 'News' }) }),
-    ).resolves.toEqual({ data: [expect.objectContaining({ id: site.id })] });
+    ).resolves.toEqual([expect.objectContaining({ id: site.id })]);
   });
 
   it('reads posts in the language the filter picks', async () => {
@@ -113,7 +113,7 @@ describe("the lists' filter bar", () => {
       filter: filter({ path: 'subject.language', op: 'eq', value: 'mn' }),
     });
 
-    expect(list).toMatchObject({ language: 'mn', data: [{ title: 'Сайн уу' }] });
+    expect(list).toMatchObject({ language: 'mn', posts: [{ title: 'Сайн уу' }] });
   });
 
   it('refuses a field the list has none for, and a malformed filter', async () => {
@@ -179,38 +179,38 @@ describe("the lists' filter bar", () => {
     const input = { websiteId: site.id };
 
     await expect(admin.tags.list({ ...input, filter: name('spo') })).resolves.toMatchObject({
-      data: [{ name: 'Sport' }],
+      tags: [{ name: 'Sport' }],
     });
     await expect(
       admin.categories.list({
         ...input,
         filter: filter({ path: 'subject.status', op: 'eq', value: 'inactive' }),
       }),
-    ).resolves.toMatchObject({ data: [{ id: local.id }] });
+    ).resolves.toMatchObject({ categories: [{ id: local.id }] });
     await expect(
       admin.menus.list({
         ...input,
         filter: filter({ path: 'subject.kind', op: 'in', value: ['footer'] }),
       }),
-    ).resolves.toEqual({ data: [expect.objectContaining({ label: 'Privacy' })] });
-    await expect(admin.menus.list({ ...input, search: 'hom' })).resolves.toEqual({
-      data: [expect.objectContaining({ label: 'Home' })],
-    });
+    ).resolves.toEqual([expect.objectContaining({ label: 'Privacy' })]);
+    await expect(admin.menus.list({ ...input, search: 'hom' })).resolves.toEqual([
+      expect.objectContaining({ label: 'Home' }),
+    ]);
     await expect(
       admin.postTypes.list({
         ...input,
         filter: filter({ path: 'subject.isActive', op: 'eq', value: true }),
       }),
-    ).resolves.toEqual({ data: [] });
-    await expect(admin.fieldGroups.list({ ...input, filter: label('ven') })).resolves.toEqual({
-      data: [expect.objectContaining({ label: 'Venue' })],
-    });
+    ).resolves.toEqual([]);
+    await expect(admin.fieldGroups.list({ ...input, filter: label('ven') })).resolves.toEqual([
+      expect.objectContaining({ label: 'Venue' }),
+    ]);
     await expect(
       admin.fieldGroups.list({
         ...input,
         filter: filter({ path: 'subject.postTypeIds', op: 'in', value: ['page'] }),
       }),
-    ).resolves.toEqual({ data: [] });
+    ).resolves.toEqual([]);
     await expect(admin.pages.list({ ...input, filter: name('abo') })).resolves.toMatchObject({
       totalCount: 1,
     });
@@ -220,8 +220,6 @@ describe("the lists' filter bar", () => {
         filter: filter({ path: 'subject.createdBy', op: 'eq', value: 'me' }),
       }),
     ).resolves.toMatchObject({ totalCount: 1 });
-    await expect(admin.websites.list({ search: 'news.mn' })).resolves.toMatchObject({
-      data: { length: 1 },
-    });
+    await expect(admin.websites.list({ search: 'news.mn' })).resolves.toHaveLength(1);
   });
 });

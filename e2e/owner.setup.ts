@@ -18,7 +18,7 @@ setup(
 
     // The website every spec works in, once.
     const content = await pluginClient(request, baseURL, pluginURL);
-    const websites = (await content.websites.list()).data;
+    const websites = await content.websites.list();
 
     if (!websites.some((website) => website.name === WEBSITE.name)) {
       await content.websites.create(WEBSITE);

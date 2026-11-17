@@ -19,14 +19,8 @@ export const Translation = createSelectSchema(translations).omit({ orgId: true }
 /** What a delete answers: the id it removed. */
 export const Removed = z.object({ id: z.string() });
 
-/** Languages a website may have, so translations per object stay at most this many. */
-export const LANGUAGES_MAX = 50;
-
 /** A row read in a language (`inLanguage`): whether it has that language. */
 export const Translated = { translated: z.boolean() };
 
 /** What reading one object in a language adds: the language and the object's translations. */
-export const InLanguage = {
-  language: z.string(),
-  translations: z.array(Translation).max(LANGUAGES_MAX),
-};
+export const InLanguage = { language: z.string(), translations: z.array(Translation) };

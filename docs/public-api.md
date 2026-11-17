@@ -6,21 +6,20 @@ For a website that shows its posts, pages and menus from erxes. Lists show publi
 
 **Key:** create one in the website's Settings > API key and send it as `x-api-key`. A key opens one website. A **read** key reads published content and may sit in browser code. A **write** key can also add content: keep it on your server. Replacing a key stops the old one at once.
 
-Errors are `{ "code", "status", "message" }`. Limits are per website and client address: 1200 requests a minute, and 120 a minute for changes (every `POST` that adds something, `PATCH`, `PUT` and `DELETE`). A website's server calls from one address, so all its visitors share its limit; call from the browser with a read key to give each visitor their own. Past a limit the answer is 429 with `Retry-After`. `/public/files` allows 1200 a minute per organisation and client address.
+Errors are `{ "code", "status", "message" }`. Limits are per website: 1200 requests a minute, and 120 a minute for changes (every `POST` that adds something, `PATCH`, `PUT` and `DELETE`).
 
 Add `?language=mn` to any read to get the content in another of the website's languages. A field with no translation keeps the default language's text, and each post says whether it was `translated`.
 
 | Group     | Route                                                                           | Purpose                                                             |
 | --------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | Site      | `GET /site`                                                                     | Name, SEO, languages, post address settings                         |
-| Posts     | `GET /posts?limit=&cursor=&sortField=&search=&type=&categoryIds=…`              | Published posts in pages; `categoryIds` and `tagIds` take `a,b`     |
+| Posts     | `GET /posts?page=&perPage=&search=&type=&categoryIds=…`                         | Published posts; `categoryIds` and `tagIds` take `a,b`              |
 | Posts     | `GET /posts/{key}?by=id\|slug\|number`                                          | One post; `by` defaults to the website's post address field         |
 | Posts     | `GET /posts/most-viewed?days=7&limit=10`                                        | Most viewed in the last days                                        |
 | Posts     | `POST /posts/{id}/views`                                                        | Count one visit (call once per page view)                           |
 | Posts     | `POST /posts/{id}/reactions`                                                    | `{ "reaction": "like", "action": "add" \| "remove" }`               |
-| Structure | `GET /categories`, `GET /categories/{id or slug}`                               | Active categories, all of them; `parentId` builds the tree          |
-| Structure | `GET /tags?limit=&cursor=`, `GET /pages?limit=&cursor=`                         | Tags by name and pages newest first, in pages as posts are          |
-| Structure | `GET /pages/{id or slug}`                                                       | One page                                                            |
+| Structure | `GET /categories`, `GET /categories/{id or slug}`                               | Active categories; `parentId` builds the tree                       |
+| Structure | `GET /tags`, `GET /pages`, `GET /pages/{id or slug}`                            | Tags and pages                                                      |
 | Structure | `GET /menus?kind=main`                                                          | Menu entries in order, each with its `url`; `parentId` for submenus |
 | Structure | `GET /post-types`, `GET /field-groups?postType=`                                | Post types and custom field definitions                             |
 | Customer  | `GET`, `PUT` and `DELETE /subscriptions`                                        | What the signed-in customer follows; see Customers below            |
@@ -28,12 +27,6 @@ Add `?language=mn` to any read to get the content in another of the website's la
 | Write key | `POST /categories`, `/tags`, `/pages`, `/post-types`, `/field-groups`, `/menus` | Add structure                                                       |
 | Write key | `PATCH` and `DELETE /menus/{id}`                                                | Change or delete a menu entry                                       |
 | Write key | `PUT /translations`                                                             | `{ objectType, objectId, language, title, content, excerpt }`       |
-
-## Pages of posts
-
-`GET /posts`, `GET /tags` and `GET /pages` answer a page as core's lists do: `{ data, pageInfo, totalCount, totalCapped, language }`. Send `limit` (1–100, default 30), and for the next page `cursor=<pageInfo.endCursor>` while `pageInfo.hasNextPage`. `direction=backward` pages back; `cursorMode=inclusive` starts at the cursor's post. A cursor that no longer names a published post answers 400 `INVALID_CURSOR`. `totalCount` stops at 10,000, with `totalCapped: true` past it. For posts, `sortField` is `createdAt` (default), `publishedAt`, `updatedAt`, `title`, `number` or `viewCount`, and `sortDirection` is `desc` (default) or `asc`.
-
-`GET /categories`, `GET /menus`, `GET /post-types` and `GET /field-groups` answer whole lists as core's do: `{ data }`. A website holds at most 1000 of each, and adding past that answers 400 `LIMIT_EXCEEDED`. `GET /posts/most-viewed` answers an array of at most `limit` (1–100) posts.
 
 ## Posts as returned
 

@@ -1,4 +1,3 @@
-import { cursorPageOf } from '@erxes/core-contract';
 import { compileFilter, type FilterFields, FilterParam } from '@erxes/plugin-sdk/filter';
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { ORPCError } from '@orpc/server';
@@ -21,7 +20,6 @@ import {
   type Website,
 } from '../access.ts';
 import { Id, Language } from '../inputs.ts';
-import { CursorQuery } from '../keyset.ts';
 import { takeLanguage } from '../list-filter.ts';
 import { InLanguage, Translated } from '../outputs.ts';
 import {
@@ -32,7 +30,7 @@ import {
 } from '../translations/fields.ts';
 import { publishPostChanged, publishPostCreated } from './activity.ts';
 import { watchTranslations } from '../activity.ts';
-import { listPosts, Post, PostFilter, postColumns, typeIdOf } from './query.ts';
+import { findPosts, Post, PostFilter, postColumns, typeIdOf } from './query.ts';
 import { createPost, PostFields, updatePost } from './service.ts';
 
 /** A post the member may work on, with its website. */
@@ -92,27 +90,30 @@ const POST_FIELDS = {
  * `me` is the asker); its `subject.language` picks the language the rows are read in.
  */
 const list = reads(PERMISSIONS.view)
-  .input(CursorQuery.extend(PostFilter.shape).extend({ filter: FilterParam.optional() }))
-  .output(cursorPageOf(Post.extend(Translated)).extend({ language: z.string() }))
+  .input(PostFilter.extend({ filter: FilterParam.optional() }))
+  .output(
+    z.object({
+      posts: z.array(Post.extend(Translated)),
+      totalCount: z.number(),
+      language: z.string(),
+    }),
+  )
   .handler(async ({ input, context: { tx, member } }) => {
     const { filter, ...rest } = input;
     const website = await openWebsite(tx, member, input.websiteId);
     const picked = takeLanguage(filter);
     const language = readingLanguage(member, website, input.language ?? picked.language);
+    const own = seesAllAuthors(member) ? undefined : eq(posts.authorId, member.userId);
 
-    const page = await listPosts(
-      tx,
-      { ...rest, language },
-      {
-        scope: seesAllAuthors(member) ? undefined : eq(posts.authorId, member.userId),
-        extra: [compileFilter(POST_FIELDS, picked.rest, { me: member.userId })],
-      },
-    );
+    const found = await findPosts(tx, { ...rest, language }, [
+      own,
+      compileFilter(POST_FIELDS, picked.rest, { me: member.userId }),
+    ]);
 
     return {
-      ...page,
+      ...found,
       language,
-      data: await inLanguage(tx, 'post', page.data, language, website.language),
+      posts: await inLanguage(tx, 'post', found.posts, language, website.language),
     };
   });
 
@@ -124,7 +125,7 @@ const get = reads(PERMISSIONS.view)
     const { post: found, website } = await openPost(tx, member, input.id);
     const language = readingLanguage(member, website, input.language);
     const post = await inLanguageOne(tx, 'post', found, language, website.language);
-    const translations = await translationsOf(tx, 'post', found.id, website.languages);
+    const translations = await translationsOf(tx, 'post', found.id);
 
     return {
       post,

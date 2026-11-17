@@ -1,6 +1,5 @@
-import { cursorPageOf, listOf } from '@erxes/core-contract';
 import { ORPCError } from '@orpc/server';
-import { and, asc, eq, or } from 'drizzle-orm';
+import { and, asc, desc, eq, or } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
 import { menuItems, pages } from '#/db/schema/pages.ts';
@@ -9,7 +8,6 @@ import type { Website } from '../access.ts';
 import { Category, categoryColumns } from '../categories/categories.ts';
 import { FieldGroup } from '../field-groups/field-groups.ts';
 import { Language } from '../inputs.ts';
-import { CursorQuery, keysetPage } from '../keyset.ts';
 import { withLinks } from '../menus/links.ts';
 import { MenuItem, menuColumns } from '../menus/service.ts';
 import { Translated } from '../outputs.ts';
@@ -18,7 +16,6 @@ import { PostType, postTypeColumns } from '../post-types/post-types.ts';
 import { Tag, tagColumns } from '../tags/tags.ts';
 import { inLanguage } from '../translations/fields.ts';
 import { WebsiteRow } from '../websites/websites.ts';
-import { LIST_MAX } from '../whole-list.ts';
 import {
   PublicMedia,
   PublicSiteImages,
@@ -69,7 +66,7 @@ const withFields = async <
 const categoryList = siteReads
   .route({ method: 'GET', path: '/categories', summary: 'Categories' })
   .input(LanguageQuery)
-  .output(listOf(PublicCategory))
+  .output(z.array(PublicCategory))
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
 
@@ -77,17 +74,14 @@ const categoryList = siteReads
       .select(categoryColumns)
       .from(categories)
       .where(and(eq(categories.websiteId, website.id), eq(categories.status, 'active')))
-      .orderBy(asc(categories.name), asc(categories.id))
-      .limit(LIST_MAX);
+      .orderBy(asc(categories.name));
 
-    return {
-      data: await withFields(
-        tx,
-        website,
-        'category',
-        await inLanguage(tx, 'category', rows, language, website.language),
-      ),
-    };
+    return withFields(
+      tx,
+      website,
+      'category',
+      await inLanguage(tx, 'category', rows, language, website.language),
+    );
   });
 
 const byIdOrSlug = (table: typeof categories | typeof pages, key: string) =>
@@ -125,39 +119,20 @@ const category = siteReads
     return found;
   });
 
-/** Tags by name, a keyset page at a time (`docs/public-api.md`): a site may have thousands. */
 const tagList = siteReads
   .route({ method: 'GET', path: '/tags', summary: 'Tags' })
-  .input(CursorQuery.extend(LanguageQuery.shape))
-  .output(cursorPageOf(Tag.extend(Translated)).extend({ language: z.string() }))
+  .input(LanguageQuery)
+  .output(z.array(Tag.extend(Translated)))
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
 
-    const page = await keysetPage(
-      tx,
-      {
-        table: tags,
-        id: tags.id,
-        sort: tags.name,
-        descending: false,
-        scope: eq(tags.websiteId, website.id),
-      },
-      undefined,
-      input,
-      (where, orderBy, limit) =>
-        tx
-          .select(tagColumns)
-          .from(tags)
-          .where(where)
-          .orderBy(...orderBy)
-          .limit(limit),
-    );
+    const rows = await tx
+      .select(tagColumns)
+      .from(tags)
+      .where(eq(tags.websiteId, website.id))
+      .orderBy(asc(tags.name));
 
-    return {
-      ...page,
-      language,
-      data: await inLanguage(tx, 'tag', page.data, language, website.language),
-    };
+    return inLanguage(tx, 'tag', rows, language, website.language);
   });
 
 type PageRow = Omit<typeof pages.$inferSelect, 'orgId'>;
@@ -172,35 +147,20 @@ const presentPages = async (tx: Tx, website: Website, rows: PageRow[], language:
     )
   ).map((row) => withPublicMedia(website.orgId, row));
 
-/** Pages, newest first, a keyset page at a time. */
 const pageList = siteReads
   .route({ method: 'GET', path: '/pages', summary: 'Pages' })
-  .input(CursorQuery.extend(LanguageQuery.shape))
-  .output(cursorPageOf(PublicPage).extend({ language: z.string() }))
+  .input(LanguageQuery)
+  .output(z.array(PublicPage))
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
 
-    const found = await keysetPage(
-      tx,
-      {
-        table: pages,
-        id: pages.id,
-        sort: pages.createdAt,
-        descending: true,
-        scope: eq(pages.websiteId, website.id),
-      },
-      undefined,
-      input,
-      (where, orderBy, limit) =>
-        tx
-          .select(pageColumns)
-          .from(pages)
-          .where(where)
-          .orderBy(...orderBy)
-          .limit(limit),
-    );
+    const rows = await tx
+      .select(pageColumns)
+      .from(pages)
+      .where(eq(pages.websiteId, website.id))
+      .orderBy(desc(pages.createdAt));
 
-    return { ...found, language, data: await presentPages(tx, website, found.data, language) };
+    return presentPages(tx, website, rows, language);
   });
 
 const page = siteReads
@@ -228,7 +188,7 @@ const page = siteReads
 const menuList = siteReads
   .route({ method: 'GET', path: '/menus', summary: 'Menu entries' })
   .input(LanguageQuery.extend({ kind: z.string().trim().max(100).optional() }))
-  .output(listOf(MenuItem.extend(Translated)))
+  .output(z.array(MenuItem.extend(Translated)))
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
 
@@ -241,29 +201,21 @@ const menuList = siteReads
           input.kind ? eq(menuItems.kind, input.kind) : undefined,
         ),
       )
-      .orderBy(asc(menuItems.order), asc(menuItems.createdAt))
-      .limit(LIST_MAX);
+      .orderBy(asc(menuItems.order), asc(menuItems.createdAt));
 
-    return {
-      data: await withLinks(
-        tx,
-        website,
-        await inLanguage(tx, 'menu', rows, language, website.language),
-      ),
-    };
+    return withLinks(tx, website, await inLanguage(tx, 'menu', rows, language, website.language));
   });
 
 const postTypeList = siteReads
   .route({ method: 'GET', path: '/post-types', summary: 'Post types' })
-  .output(listOf(PostType))
-  .handler(async ({ context: { tx, website } }) => ({
-    data: await tx
+  .output(z.array(PostType))
+  .handler(({ context: { tx, website } }) =>
+    tx
       .select(postTypeColumns)
       .from(postTypes)
       .where(and(eq(postTypes.websiteId, website.id), eq(postTypes.isActive, true)))
-      .orderBy(asc(postTypes.label))
-      .limit(LIST_MAX),
-  }));
+      .orderBy(asc(postTypes.label)),
+  );
 
 const fieldGroupList = siteReads
   .route({ method: 'GET', path: '/field-groups', summary: 'Custom field groups' })
@@ -275,7 +227,7 @@ const fieldGroupList = siteReads
       postId: z.string().max(100).optional(),
     }),
   )
-  .output(listOf(FieldGroup))
+  .output(z.array(FieldGroup))
   .handler(async ({ input, context: { tx, website } }) => {
     const groups = await websiteFieldGroups(tx, website.id);
 
@@ -288,17 +240,15 @@ const fieldGroupList = siteReads
         )[0]?.id ?? input.postType)
       : undefined;
 
-    return {
-      data: groups
-        .filter(
-          (group) =>
-            (!typeId || group.postTypeIds.includes(typeId)) &&
-            (!input.pageId || group.pageIds.includes(input.pageId)) &&
-            (!input.categoryId || group.categoryIds.includes(input.categoryId)) &&
-            (!input.postId || group.postIds.includes(input.postId)),
-        )
-        .toSorted((a, b) => a.order - b.order),
-    };
+    return groups
+      .filter(
+        (group) =>
+          (!typeId || group.postTypeIds.includes(typeId)) &&
+          (!input.pageId || group.pageIds.includes(input.pageId)) &&
+          (!input.categoryId || group.categoryIds.includes(input.categoryId)) &&
+          (!input.postId || group.postIds.includes(input.postId)),
+      )
+      .toSorted((a, b) => a.order - b.order);
   });
 
 export const publicStructure = {

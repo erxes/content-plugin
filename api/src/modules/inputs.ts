@@ -43,3 +43,9 @@ export const MediaInput = z.object({
   videoUrl: z.string().trim().max(2000).optional(),
   customFieldsData: CustomFieldsData.optional(),
 });
+
+/** Offset pages for admin lists, which show a total. */
+export const Paging = z.object({
+  page: z.number().int().min(1).default(1),
+  perPage: z.number().int().min(1).max(200).default(20),
+});

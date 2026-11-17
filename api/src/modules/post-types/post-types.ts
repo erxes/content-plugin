@@ -1,4 +1,3 @@
-import { listOf } from '@erxes/core-contract';
 import {
   compileFilter,
   escapeLike,
@@ -17,7 +16,6 @@ import { reads, writes } from '#/orpc.ts';
 import { openWebsite, type Website } from '../access.ts';
 import { Id, Name } from '../inputs.ts';
 import { columnsOf, Removed } from '../outputs.ts';
-import { checkRoom, LIST_MAX } from '../whole-list.ts';
 
 const columns = columnsOf(postTypes);
 
@@ -73,13 +71,13 @@ const list = reads(PERMISSIONS.view)
       filter: FilterParam.optional(),
     }),
   )
-  .output(listOf(PostType))
+  .output(z.array(PostType))
   .handler(async ({ input, context: { tx, member } }) => {
     await openWebsite(tx, member, input.websiteId);
 
     const pattern = input.search ? `%${escapeLike(input.search)}%` : undefined;
 
-    const data = await tx
+    return tx
       .select(columns)
       .from(postTypes)
       .where(
@@ -95,10 +93,7 @@ const list = reads(PERMISSIONS.view)
           compileFilter(POST_TYPE_FIELDS, input.filter, { me: member.userId }),
         ),
       )
-      .orderBy(desc(postTypes.createdAt))
-      .limit(LIST_MAX);
-
-    return { data };
+      .orderBy(desc(postTypes.createdAt));
   });
 
 const openType = async (tx: Tx, id: string) => {
@@ -129,8 +124,6 @@ export const createPostType = async (
   input: z.infer<typeof NewPostType>,
   taken: () => Error,
 ) => {
-  await checkRoom(tx, postTypes, website.id);
-
   const [type] = await tx
     .insert(postTypes)
     .values({ ...input, orgId: website.orgId, websiteId: website.id })
@@ -147,7 +140,7 @@ const create = writes(PERMISSIONS.manage)
   .input(NewPostType.extend({ websiteId: Id }))
   .output(PostType)
   .handler(async ({ input: { websiteId, ...fields }, context: { tx, member }, errors: e }) =>
-    createPostType(tx, await openWebsite(tx, member, websiteId, { lock: true }), fields, () =>
+    createPostType(tx, await openWebsite(tx, member, websiteId), fields, () =>
       e.POST_TYPE_CODE_TAKEN(),
     ),
   );

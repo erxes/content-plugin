@@ -8,8 +8,8 @@ import {
   IconTrash,
   IconUser,
 } from '@tabler/icons-react';
-import { useMutation } from '@tanstack/react-query';
-import { Button, type RecordTableColumnDef, useOpenRecord } from 'erxes-ui';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { Button, type RecordTableColumnDef, useOpenRecord, useListFilterParams } from 'erxes-ui';
 import { ContentPage } from '~/components/ContentPage.tsx';
 import { CodeCell, head, NameCell } from '~/components/list/cells.tsx';
 import { ListBar, type ListField } from '~/components/list/ListBar.tsx';
@@ -22,9 +22,8 @@ import type { Outputs } from '~/lib/types.ts';
 import { useCrud } from '~/lib/useCrud.ts';
 import { useWebsite, websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
-import { useTags } from './useTags.ts';
 
-type Tag = Outputs['tags']['list']['data'][number];
+type Tag = Outputs['tags']['list']['tags'][number];
 
 /** What the bar narrows tags by; the API applies each (`tags.list`). */
 const FIELDS: ListField[] = [
@@ -97,7 +96,13 @@ export const TagsPage = () => {
   const { can } = useAccess();
   const { openNew } = useOpenRecord();
   const { websiteId, website } = useWebsite();
-  const list = useTags(websiteId);
+  const { filter, search } = useListFilterParams();
+
+  const { data, isPending, error } = useQuery(
+    orpc.tags.list.queryOptions({ input: { websiteId, perPage: 1000, search, filter } }),
+  );
+
+  const tags = data?.tags ?? [];
   const columns = useTagColumns();
   const add = () => openNew(TAG_TYPE, { websiteId });
 
@@ -113,8 +118,7 @@ export const TagsPage = () => {
           id="tags"
           allLabel="All tags"
           fields={FIELDS}
-          total={list.total}
-          capped={list.capped}
+          total={isPending ? undefined : data?.totalCount}
         />
       }
       actions={
@@ -129,11 +133,9 @@ export const TagsPage = () => {
       <ListTable
         tableId="tags"
         columns={columns}
-        rows={list.tags}
-        loading={list.loading}
-        error={list.error}
-        hasNextPage={list.hasNextPage}
-        onFetchMore={list.fetchMore}
+        rows={tags}
+        loading={isPending}
+        error={error}
         empty={{
           icon: IconTags,
           title: 'No tags yet',

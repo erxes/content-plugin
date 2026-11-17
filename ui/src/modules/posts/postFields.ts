@@ -19,7 +19,7 @@ import { orpc } from '~/orpc.ts';
 
 /**
  * What the bar narrows posts by, the API applying each (`posts.list`): title, status, type,
- * category, tag (the first 100 by name), author, featured, dates, and the language the list reads.
+ * category, tag (the first 1000 by name), author, featured, dates, and the language the list reads.
  */
 export const usePostFields = (website: Website | undefined): ListField[] => {
   const websiteId = website?.id ?? '';
@@ -27,7 +27,7 @@ export const usePostFields = (website: Website | undefined): ListField[] => {
 
   // Core's filter bar takes a fixed option list, so it offers the first tags by name.
   const tags =
-    useQuery(orpc.tags.list.queryOptions({ input: { websiteId, limit: 100 } })).data?.data ?? [];
+    useQuery(orpc.tags.list.queryOptions({ input: { websiteId, perPage: 1000 } })).data?.tags ?? [];
 
   return [
     { path: 'subject.title', label: 'Title', type: 'text', icon: IconLetterCase },

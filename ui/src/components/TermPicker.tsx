@@ -12,47 +12,52 @@ export type TermKind = 'page' | 'post' | 'category' | 'tag';
 /** Matches shown at a time; type to find the rest. */
 const SHOWN = 20;
 
-/** The most a list answers at once; picked ids are read in chunks of this many. */
-const PAGE_MAX = 100;
+/** Picked ids are read in chunks of this many, within every list's page size. */
+const CHUNK = 100;
 
 const named = (rows: { id: string; name: string }[] = []) =>
   rows.map((row) => ({ value: row.id, label: row.name }));
 
 const chunksOf = (ids: string[]) =>
-  Array.from({ length: Math.ceil(ids.length / PAGE_MAX) }, (_, n) =>
-    ids.slice(n * PAGE_MAX, (n + 1) * PAGE_MAX),
+  Array.from({ length: Math.ceil(ids.length / CHUNK) }, (_, n) =>
+    ids.slice(n * CHUNK, (n + 1) * CHUNK),
   );
 
 /** The names of the picked pages or tags, however many are picked. */
 const usePickedNames = (websiteId: string, kind: TermKind, picked: string[]) =>
   useQueries({
     queries: chunksOf(kind === 'page' || kind === 'tag' ? picked : []).map((ids) =>
-      (kind === 'page' ? orpc.pages.list : orpc.tags.list).queryOptions({
-        input: { websiteId, ids, limit: PAGE_MAX },
-      }),
+      kind === 'page'
+        ? orpc.pages.list.queryOptions({
+            input: { websiteId, ids, perPage: CHUNK },
+            select: (list) => named(list.pages),
+          })
+        : orpc.tags.list.queryOptions({
+            input: { websiteId, ids, perPage: CHUNK },
+            select: (list) => named(list.tags),
+          }),
     ),
-    combine: (results) => results.flatMap((result) => named(result.data?.data)),
+    combine: (results) => results.flatMap((result) => result.data ?? []),
   });
 
 /**
  * The website's records of `kind` matching `search`, as options, with the `picked` ones first so
- * their names show whatever is searched. Pages, posts and tags are searched on the server, a
- * page at a time; categories are one whole list.
+ * their names show whatever is searched. Pages, posts and tags are searched on the server;
+ * categories are read whole.
  */
 const useTermOptions = (websiteId: string, kind: TermKind, search: string, picked: string[]) => {
   const term = useDeferredValue(search.trim()) || undefined;
   const live = { placeholderData: keepPreviousData };
+  const pickedNames = usePickedNames(websiteId, kind, picked);
 
   const pages = useQuery({
-    ...orpc.pages.list.queryOptions({ input: { websiteId, search: term, limit: SHOWN } }),
+    ...orpc.pages.list.queryOptions({ input: { websiteId, search: term, perPage: SHOWN } }),
     ...live,
     enabled: kind === 'page',
   });
 
-  const pickedNames = usePickedNames(websiteId, kind, picked);
-
   const posts = useQuery({
-    ...orpc.posts.list.queryOptions({ input: { websiteId, search: term, limit: SHOWN } }),
+    ...orpc.posts.list.queryOptions({ input: { websiteId, search: term, perPage: SHOWN } }),
     ...live,
     enabled: kind === 'post',
   });
@@ -63,26 +68,26 @@ const useTermOptions = (websiteId: string, kind: TermKind, search: string, picke
   });
 
   const tags = useQuery({
-    ...orpc.tags.list.queryOptions({ input: { websiteId, search: term, limit: SHOWN } }),
+    ...orpc.tags.list.queryOptions({ input: { websiteId, search: term, perPage: SHOWN } }),
     ...live,
     enabled: kind === 'tag',
   });
 
   const categories = useQuery({
-    ...orpc.categories.list.queryOptions({ input: { websiteId } }),
+    ...orpc.categories.list.queryOptions({ input: { websiteId, perPage: 1000 } }),
     enabled: kind === 'category',
   });
 
   const found = {
-    page: [pickedNames, named(pages.data?.data)],
+    page: [pickedNames, named(pages.data?.pages)],
     post: [
       pickedPost.data
         ? [{ value: pickedPost.data.post.id, label: pickedPost.data.post.title }]
         : [],
-      (posts.data?.data ?? []).map((row) => ({ value: row.id, label: row.title })),
+      (posts.data?.posts ?? []).map((row) => ({ value: row.id, label: row.title })),
     ],
-    tag: [pickedNames, named(tags.data?.data)],
-    category: [named(categories.data?.data)],
+    tag: [pickedNames, named(tags.data?.tags)],
+    category: [named(categories.data?.categories)],
   }[kind];
 
   const query = { page: pages, post: posts, tag: tags, category: categories }[kind];

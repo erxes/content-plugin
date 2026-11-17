@@ -1,14 +1,13 @@
 import { escapeLike } from '@erxes/plugin-sdk/filter';
 import { ORPCError } from '@orpc/server';
-import { and, eq, gte, ilike, lte, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, ilike, lte, or, sql, type SQL } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
 import { POST_STATUSES } from '#/db/enums.ts';
 import { postTypes, posts } from '#/db/schema/posts.ts';
 import { translations } from '#/db/schema/translations.ts';
-import { Id, Ids, Language } from '../inputs.ts';
-import { type CursorQuery, keysetPage } from '../keyset.ts';
+import { Id, Ids, Language, Paging } from '../inputs.ts';
 import { columnsOf } from '../outputs.ts';
 
 const columns = columnsOf(posts);
@@ -30,8 +29,8 @@ const SORTABLE = [
 
 const DATE_FIELDS = ['createdAt', 'updatedAt', 'publishedAt', 'scheduledAt'] as const;
 
-/** The filters and order every post list takes, from members and from websites. */
-export const PostFilter = z.object({
+/** The filters every post list takes, from members and from websites. */
+export const PostFilter = Paging.extend({
   websiteId: Id,
   language: Language.optional(),
   search: z.string().trim().max(200).optional(),
@@ -91,6 +90,7 @@ const conditions = async (tx: Tx, filter: PostFilter, extra: (SQL | undefined)[]
   const dateColumn = filter.dateField ? posts[filter.dateField] : undefined;
 
   return and(
+    eq(posts.websiteId, filter.websiteId),
     filter.search ? searchCondition(filter.search, filter.language) : undefined,
     filter.status ? eq(posts.status, filter.status) : undefined,
     filter.type ? eq(posts.type, await typeIdOf(tx, filter.websiteId, filter.type)) : undefined,
@@ -106,32 +106,21 @@ const conditions = async (tx: Tx, filter: PostFilter, extra: (SQL | undefined)[]
   );
 };
 
-/**
- * One keyset page of the website's posts in core's shape (`cursorPageOf`), sorted by
- * `sortField` then id. `scope` narrows the rows a cursor may name (a website's published posts);
- * `extra` adds conditions to the filter.
- */
-export const listPosts = async (
-  tx: Tx,
-  filter: PostFilter & CursorQuery,
-  { scope, extra = [] }: { scope?: SQL; extra?: (SQL | undefined)[] } = {},
-) =>
-  keysetPage(
-    tx,
-    {
-      table: posts,
-      id: posts.id,
-      sort: posts[filter.sortField],
-      descending: filter.sortDirection === 'desc',
-      scope: and(eq(posts.websiteId, filter.websiteId), scope),
-    },
-    await conditions(tx, filter, extra),
-    filter,
-    (where, orderBy, limit) =>
-      tx
-        .select(columns)
-        .from(posts)
-        .where(where)
-        .orderBy(...orderBy)
-        .limit(limit),
-  );
+/** One page of posts and the total. */
+export const findPosts = async (tx: Tx, filter: PostFilter, extra: (SQL | undefined)[] = []) => {
+  const where = await conditions(tx, filter, extra);
+  const order = filter.sortDirection === 'asc' ? asc : desc;
+
+  const [rows, [total]] = await Promise.all([
+    tx
+      .select(columns)
+      .from(posts)
+      .where(where)
+      .orderBy(order(posts[filter.sortField]), order(posts.id))
+      .limit(filter.perPage)
+      .offset((filter.page - 1) * filter.perPage),
+    tx.select({ value: count() }).from(posts).where(where),
+  ]);
+
+  return { posts: rows, totalCount: total?.value ?? 0 };
+};

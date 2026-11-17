@@ -4,9 +4,8 @@ import {
   type FilterFields,
   FilterParam,
 } from '@erxes/plugin-sdk/filter';
-import { listOf } from '@erxes/core-contract';
 import { ORPCError } from '@orpc/server';
-import { and, asc, eq, ilike, or, sql } from 'drizzle-orm';
+import { and, asc, count, eq, ilike, or, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
@@ -15,10 +14,9 @@ import { CATEGORY_STATUSES } from '#/db/enums.ts';
 import { categories, posts } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, readingLanguage, workingLanguage, type Website } from '../access.ts';
-import { Id, Language, Name, SlugInput } from '../inputs.ts';
+import { Id, Language, Name, Paging, SlugInput } from '../inputs.ts';
 import { checkParent } from '../parents.ts';
-import { checkRoom, LIST_MAX } from '../whole-list.ts';
-import { columnsOf, InLanguage, LANGUAGES_MAX, Removed, Translated } from '../outputs.ts';
+import { columnsOf, InLanguage, Removed, Translated } from '../outputs.ts';
 import { createSlug, freeSlug } from '../slugs.ts';
 import {
   CustomFieldsData,
@@ -45,7 +43,7 @@ const CategoryFields = z.object({
   parentId: Id.nullable().optional(),
   status: z.enum(CATEGORY_STATUSES).optional(),
   customFieldsData: CustomFieldsData.optional(),
-  translations: z.array(TranslationInput).max(LANGUAGES_MAX).optional(),
+  translations: z.array(TranslationInput).max(50).optional(),
 });
 
 /** What the categories list's filter bar narrows by. */
@@ -57,40 +55,44 @@ const CATEGORY_FIELDS = {
   'subject.createdAt': { type: 'date', expr: categories.createdAt },
 } satisfies FilterFields;
 
-/** The website's categories by name, read whole (core's `listOf`): `parentId` builds the tree. */
 const list = reads(PERMISSIONS.view)
   .input(
-    z.object({
+    Paging.extend({
       filter: FilterParam.optional(),
       websiteId: Id,
       language: Language.optional(),
       search: z.string().trim().max(200).optional(),
       status: z.enum(CATEGORY_STATUSES).optional(),
+      perPage: z.number().int().min(1).max(1000).default(200),
     }),
   )
-  .output(listOf(Category.extend(Translated)))
+  .output(z.object({ categories: z.array(Category.extend(Translated)), totalCount: z.number() }))
   .handler(async ({ input, context: { tx, member } }) => {
     const website = await openWebsite(tx, member, input.websiteId);
     const language = readingLanguage(member, website, input.language);
     const pattern = input.search ? `%${escapeLike(input.search)}%` : undefined;
 
+    const where = and(
+      eq(categories.websiteId, website.id),
+      pattern ? or(ilike(categories.name, pattern), ilike(categories.slug, pattern)) : undefined,
+      input.status ? eq(categories.status, input.status) : undefined,
+      compileFilter(CATEGORY_FIELDS, input.filter, { me: member.userId }),
+    );
+
     const rows = await tx
       .select(columns)
       .from(categories)
-      .where(
-        and(
-          eq(categories.websiteId, website.id),
-          pattern
-            ? or(ilike(categories.name, pattern), ilike(categories.slug, pattern))
-            : undefined,
-          input.status ? eq(categories.status, input.status) : undefined,
-          compileFilter(CATEGORY_FIELDS, input.filter, { me: member.userId }),
-        ),
-      )
-      .orderBy(asc(categories.name), asc(categories.id))
-      .limit(LIST_MAX);
+      .where(where)
+      .orderBy(asc(categories.name))
+      .limit(input.perPage)
+      .offset((input.page - 1) * input.perPage);
 
-    return { data: await inLanguage(tx, 'category', rows, language, website.language) };
+    const [total] = await tx.select({ value: count() }).from(categories).where(where);
+
+    return {
+      categories: await inLanguage(tx, 'category', rows, language, website.language),
+      totalCount: total?.value ?? 0,
+    };
   });
 
 const openCategory = async (tx: Tx, id: string) => {
@@ -110,11 +112,7 @@ const get = reads(PERMISSIONS.view)
     const language = readingLanguage(member, website, input.language);
     const category = await inLanguageOne(tx, 'category', found, language, website.language);
 
-    return {
-      category,
-      language,
-      translations: await translationsOf(tx, 'category', found.id, website.languages),
-    };
+    return { category, language, translations: await translationsOf(tx, 'category', found.id) };
   });
 
 export const NewCategory = CategoryFields.extend({ name: Name });
@@ -125,8 +123,6 @@ export const createCategory = async (
   website: Website,
   { translations, ...fields }: z.infer<typeof NewCategory>,
 ) => {
-  await checkRoom(tx, categories, website.id);
-
   if (fields.parentId) await checkParent(tx, categories, website.id, fields.parentId);
 
   const slug = await freeSlug(tx, categories, website.id, createSlug(fields.slug || fields.name));

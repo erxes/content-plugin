@@ -1,4 +1,3 @@
-import { listOf } from '@erxes/core-contract';
 import {
   compileFilter,
   escapeLike,
@@ -18,7 +17,6 @@ import { reads, writes } from '#/orpc.ts';
 import { openWebsite, type Website } from '../access.ts';
 import { Id, Ids, Name } from '../inputs.ts';
 import { columnsOf, Removed } from '../outputs.ts';
-import { checkRoom, LIST_MAX } from '../whole-list.ts';
 
 const columns = columnsOf(fieldGroups);
 
@@ -105,13 +103,13 @@ const list = reads(PERMISSIONS.view)
       postId: Id.optional(),
     }),
   )
-  .output(listOf(FieldGroup))
+  .output(z.array(FieldGroup))
   .handler(async ({ input, context: { tx, member } }) => {
     await openWebsite(tx, member, input.websiteId);
 
     const pattern = input.search ? `%${escapeLike(input.search)}%` : undefined;
 
-    const data = await tx
+    return tx
       .select(columns)
       .from(fieldGroups)
       .where(
@@ -127,10 +125,7 @@ const list = reads(PERMISSIONS.view)
           compileFilter(FIELD_GROUP_FIELDS, input.filter, { me: member.userId }),
         ),
       )
-      .orderBy(asc(fieldGroups.order), asc(fieldGroups.label))
-      .limit(LIST_MAX);
-
-    return { data };
+      .orderBy(asc(fieldGroups.order), asc(fieldGroups.label));
   });
 
 const openGroup = async (tx: Tx, id: string) => {
@@ -164,8 +159,6 @@ export const createFieldGroup = async (
   input: z.infer<typeof NewFieldGroup>,
   taken: () => Error,
 ) => {
-  await checkRoom(tx, fieldGroups, website.id);
-
   const [last] = await tx
     .select({ order: max(fieldGroups.order) })
     .from(fieldGroups)

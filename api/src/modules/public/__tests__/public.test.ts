@@ -68,13 +68,13 @@ describe('website API', () => {
 
     expect(en.body).toMatchObject({
       totalCount: 1,
-      data: [{ id: shown.id, title: 'Shown', type: 'post' }],
+      posts: [{ id: shown.id, title: 'Shown', type: 'post' }],
     });
-    expect(mn.body).toMatchObject({ data: [{ title: 'Харагдана' }], language: 'mn' });
+    expect(mn.body).toMatchObject({ posts: [{ title: 'Харагдана' }], language: 'mn' });
 
     const [first] = z
-      .object({ data: z.array(z.record(z.string(), z.unknown())) })
-      .parse(en.body).data;
+      .object({ posts: z.array(z.record(z.string(), z.unknown())) })
+      .parse(en.body).posts;
 
     expect(first).not.toHaveProperty('orgId');
     await expect(call(key, '/posts?language=de')).resolves.toMatchObject({ status: 400 });

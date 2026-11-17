@@ -8,7 +8,7 @@ import type { Outputs } from '~/lib/types.ts';
 import { useCategoryActions } from './CategoryPanel.tsx';
 
 /** A category with its place in the tree. */
-type CategoryRow = Outputs['categories']['list']['data'][number] & { depth: number };
+type CategoryRow = Outputs['categories']['list']['categories'][number] & { depth: number };
 
 /** The category tree as a table: each name sits indented under its parent. */
 export const useCategoryColumns = (): RecordTableColumnDef<CategoryRow>[] => {

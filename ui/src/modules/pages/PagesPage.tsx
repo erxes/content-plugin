@@ -24,7 +24,7 @@ import { useWebsite, websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
 import { usePages } from './usePages.ts';
 
-type PageRow = Outputs['pages']['list']['data'][number];
+type PageRow = Outputs['pages']['list']['pages'][number];
 
 /** What the bar narrows pages by, the API applying each (`pages.list`), and the language read. */
 const fieldsOf = (website: Website | undefined): ListField[] => [
@@ -104,13 +104,7 @@ export const PagesPage = () => {
         { label: 'Pages' },
       ]}
       filters={
-        <ListBar
-          id="pages"
-          allLabel="All pages"
-          fields={fieldsOf(website)}
-          total={list.total}
-          capped={list.capped}
-        />
+        <ListBar id="pages" allLabel="All pages" fields={fieldsOf(website)} total={list.total} />
       }
       actions={
         can('website.manage') && (
