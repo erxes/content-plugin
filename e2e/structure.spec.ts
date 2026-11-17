@@ -141,7 +141,7 @@ test('a menu entry links to a page by its address and is deleted', async ({ page
   await expect(rowOf(page, 'About us')).toHaveCount(0);
 });
 
-test('a post type and a field group are made and deleted', async ({ page, content }) => {
+test('a post type is made and deleted', async ({ page, content }) => {
   const { website } = await newWebsite(content, 'Types');
 
   await page.goto(`/content/cms/${website.id}/custom-types`);
@@ -155,6 +155,13 @@ test('a post type and a field group are made and deleted', async ({ page, conten
   await page.keyboard.press('Escape');
   await expectAccessible(page);
 
+  await rowAction(page, 'Event', 'Delete');
+  await expect(rowOf(page, 'Events')).toHaveCount(0);
+});
+
+test('a field group is made and deleted', async ({ page, content }) => {
+  const { website } = await newWebsite(content, 'Fields');
+
   await page.goto(`/content/cms/${website.id}/custom-fields`);
   await openNew(page, 'New group');
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Extra');
@@ -167,8 +174,4 @@ test('a post type and a field group are made and deleted', async ({ page, conten
 
   await rowAction(page, 'Extra', 'Delete');
   await expect(rowOf(page, 'Extra')).toHaveCount(0);
-
-  await page.goto(`/content/cms/${website.id}/custom-types`);
-  await rowAction(page, 'Event', 'Delete');
-  await expect(rowOf(page, 'Events')).toHaveCount(0);
 });
