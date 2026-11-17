@@ -127,7 +127,7 @@ export const TermPicker = ({
           placeholder={t(value.length ? placeholder : (noneLabel ?? placeholder))}
         />
       </Combobox.Trigger>
-      <Combobox.Content className="w-(--anchor-width) min-w-64">
+      <Combobox.Content className="w-(--anchor-width) min-w-64" aria-label={t(placeholder)}>
         <EntityPicker
           items={options.filter((option) => !exclude.includes(option.value))}
           itemKey={(option) => ({ id: option.value, label: option.label })}

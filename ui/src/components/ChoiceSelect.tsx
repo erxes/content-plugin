@@ -29,7 +29,7 @@ const SearchableSelect = <T extends string>({ label, value, choices, onChange }:
         <span className="sr-only">{t(label)}: </span>
         <span className="truncate">{current ? t(current.label) : ''}</span>
       </Combobox.Trigger>
-      <Combobox.Content className="w-(--anchor-width) min-w-56">
+      <Combobox.Content className="w-(--anchor-width) min-w-56" aria-label={t(label)}>
         <Command>
           <Command.Input placeholder={t('Search')} focusOnMount />
           <Command.List>

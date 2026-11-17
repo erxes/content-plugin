@@ -28,7 +28,7 @@ const RowMenu = ({ name, actions }: { name: string; actions: RowAction[] }) => {
           />
         }
       />
-      <Combobox.Content>
+      <Combobox.Content aria-label={t('Actions for {{name}}', { name })}>
         <Command shouldFilter={false}>
           <Command.List>
             {actions.map(({ label, icon: ActionIcon, onClick, destructive }) => (
