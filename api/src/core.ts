@@ -1,6 +1,7 @@
 import type { PluginManifest } from '@erxes/core-contract';
 import { createCoreClient } from '@erxes/plugin-sdk';
 import { config, PLUGIN } from '#/config.ts';
+import { RELATIONS } from '#/relations.ts';
 
 /**
  * Core, called as this plugin: `core.forOrg(orgId).customers.get({ id })`.
@@ -118,6 +119,8 @@ export const manifest = {
   scopes: ['notifications:write', 'customers:read', 'files:read'],
   jobs: [{ name: JOBS.notifySubscribers, retry: { attempts: 8, delay: 60, maxDelay: 3600 } }],
   subscriptions: [...CUSTOMER_EVENTS],
+  // The websites and categories customers follow, in core's customer filter (`relations.ts`).
+  relations: RELATIONS,
   permissions: [
     { action: PERMISSIONS.view, label: 'View websites and posts', group: 'Content' },
     { action: PERMISSIONS.publish, label: 'Write and publish posts', group: 'Content' },
