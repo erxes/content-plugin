@@ -33,7 +33,7 @@ Add `?language=mn` to any read to get the content in another of the website's la
 
 `GET /posts`, `GET /tags` and `GET /pages` answer a page as core's lists do: `{ data, pageInfo, totalCount, totalCapped, language }`. Send `limit` (1–100, default 30), and for the next page `cursor=<pageInfo.endCursor>` while `pageInfo.hasNextPage`. `direction=backward` pages back; `cursorMode=inclusive` starts at the cursor's post. A cursor that no longer names a published post answers 400 `INVALID_CURSOR`. `totalCount` stops at 10,000, with `totalCapped: true` past it. For posts, `sortField` is `createdAt` (default), `publishedAt`, `updatedAt`, `title`, `number` or `viewCount`, and `sortDirection` is `desc` (default) or `asc`.
 
-`GET /categories` and `GET /menus` answer whole lists: a website holds at most 1000 categories and 1000 menu entries, and adding past that answers 400 `LIMIT_EXCEEDED`.
+`GET /categories`, `GET /menus`, `GET /post-types` and `GET /field-groups` answer whole lists: a website holds at most 1000 of each, and adding past that answers 400 `LIMIT_EXCEEDED`.
 
 ## Posts as returned
 

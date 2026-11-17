@@ -24,6 +24,7 @@ import {
   removeMenuItem,
   updateMenuItem,
 } from './service.ts';
+import { LIST_MAX } from '../whole-list.ts';
 
 /** What the menus list's filter bar narrows by. */
 const MENU_FIELDS = {
@@ -61,7 +62,8 @@ const list = reads(PERMISSIONS.view)
           compileFilter(MENU_FIELDS, input.filter, { me: member.userId }),
         ),
       )
-      .orderBy(asc(menuItems.order), asc(menuItems.createdAt));
+      .orderBy(asc(menuItems.order), asc(menuItems.createdAt))
+      .limit(LIST_MAX);
 
     return withLinks(tx, website, await inLanguage(tx, 'menu', rows, language, website.language));
   });

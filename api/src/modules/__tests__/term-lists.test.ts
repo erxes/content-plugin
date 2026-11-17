@@ -2,8 +2,8 @@ import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
 import { withOrg } from '#/db/client.ts';
-import { menuItems } from '#/db/schema/pages.ts';
-import { categories } from '#/db/schema/posts.ts';
+import { fieldGroups, menuItems } from '#/db/schema/pages.ts';
+import { categories, postTypes } from '#/db/schema/posts.ts';
 import { createApp } from '#/server.ts';
 import { clientAs, newOrg } from '#/test/clients.ts';
 
@@ -90,7 +90,7 @@ describe('tag and page lists', () => {
 });
 
 describe('whole lists', () => {
-  it('hold at most 1000 categories and 1000 menu entries a website', async () => {
+  it('hold at most 1000 categories, menu entries, post types and field groups a website', async () => {
     const { orgId, admin, site } = await setup();
 
     await withOrg(orgId, async (tx) => {
@@ -102,6 +102,14 @@ describe('whole lists', () => {
         insert into ${menuItems} (org_id, website_id, id, kind, label, "order")
         select ${orgId}, ${site.id}, 'bulk-' || n, 'main', 'Bulk ' || n, n
         from generate_series(1, 1000) as n`);
+      await tx.execute(sql`
+        insert into ${postTypes} (org_id, website_id, id, code, label, plural_label)
+        select ${orgId}, ${site.id}, 'bulk-' || n, 'bulk' || n, 'Bulk', 'Bulk'
+        from generate_series(1, 1000) as n`);
+      await tx.execute(sql`
+        insert into ${fieldGroups} (org_id, website_id, id, code, label, "order")
+        select ${orgId}, ${site.id}, 'bulk-' || n, 'bulk' || n, 'Bulk', n
+        from generate_series(1, 1000) as n`);
     });
 
     await expect(
@@ -109,6 +117,12 @@ describe('whole lists', () => {
     ).rejects.toMatchObject({ code: 'LIMIT_EXCEEDED', status: 400 });
     await expect(
       admin.menus.create({ websiteId: site.id, label: 'One more', kind: 'main' }),
+    ).rejects.toMatchObject({ code: 'LIMIT_EXCEEDED', status: 400 });
+    await expect(
+      admin.postTypes.create({ websiteId: site.id, code: 'more', label: 'M', pluralLabel: 'M' }),
+    ).rejects.toMatchObject({ code: 'LIMIT_EXCEEDED', status: 400 });
+    await expect(
+      admin.fieldGroups.create({ websiteId: site.id, code: 'more', label: 'More' }),
     ).rejects.toMatchObject({ code: 'LIMIT_EXCEEDED', status: 400 });
     // The whole list still reads, every one of the thousand.
     await expect(

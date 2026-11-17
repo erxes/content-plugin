@@ -247,7 +247,8 @@ const postTypeList = siteReads
       .select(postTypeColumns)
       .from(postTypes)
       .where(and(eq(postTypes.websiteId, website.id), eq(postTypes.isActive, true)))
-      .orderBy(asc(postTypes.label)),
+      .orderBy(asc(postTypes.label))
+      .limit(LIST_MAX),
   );
 
 const fieldGroupList = siteReads

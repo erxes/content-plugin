@@ -17,6 +17,7 @@ import { reads, writes } from '#/orpc.ts';
 import { openWebsite, type Website } from '../access.ts';
 import { Id, Ids, Name } from '../inputs.ts';
 import { columnsOf, Removed } from '../outputs.ts';
+import { checkRoom, LIST_MAX } from '../whole-list.ts';
 
 const columns = columnsOf(fieldGroups);
 
@@ -125,7 +126,8 @@ const list = reads(PERMISSIONS.view)
           compileFilter(FIELD_GROUP_FIELDS, input.filter, { me: member.userId }),
         ),
       )
-      .orderBy(asc(fieldGroups.order), asc(fieldGroups.label));
+      .orderBy(asc(fieldGroups.order), asc(fieldGroups.label))
+      .limit(LIST_MAX);
   });
 
 const openGroup = async (tx: Tx, id: string) => {
@@ -159,6 +161,8 @@ export const createFieldGroup = async (
   input: z.infer<typeof NewFieldGroup>,
   taken: () => Error,
 ) => {
+  await checkRoom(tx, fieldGroups, website.id);
+
   const [last] = await tx
     .select({ order: max(fieldGroups.order) })
     .from(fieldGroups)

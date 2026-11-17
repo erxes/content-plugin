@@ -16,6 +16,7 @@ import { reads, writes } from '#/orpc.ts';
 import { openWebsite, type Website } from '../access.ts';
 import { Id, Name } from '../inputs.ts';
 import { columnsOf, Removed } from '../outputs.ts';
+import { checkRoom, LIST_MAX } from '../whole-list.ts';
 
 const columns = columnsOf(postTypes);
 
@@ -93,7 +94,8 @@ const list = reads(PERMISSIONS.view)
           compileFilter(POST_TYPE_FIELDS, input.filter, { me: member.userId }),
         ),
       )
-      .orderBy(desc(postTypes.createdAt));
+      .orderBy(desc(postTypes.createdAt))
+      .limit(LIST_MAX);
   });
 
 const openType = async (tx: Tx, id: string) => {
@@ -124,6 +126,8 @@ export const createPostType = async (
   input: z.infer<typeof NewPostType>,
   taken: () => Error,
 ) => {
+  await checkRoom(tx, postTypes, website.id);
+
   const [type] = await tx
     .insert(postTypes)
     .values({ ...input, orgId: website.orgId, websiteId: website.id })
@@ -140,7 +144,7 @@ const create = writes(PERMISSIONS.manage)
   .input(NewPostType.extend({ websiteId: Id }))
   .output(PostType)
   .handler(async ({ input: { websiteId, ...fields }, context: { tx, member }, errors: e }) =>
-    createPostType(tx, await openWebsite(tx, member, websiteId), fields, () =>
+    createPostType(tx, await openWebsite(tx, member, websiteId, { lock: true }), fields, () =>
       e.POST_TYPE_CODE_TAKEN(),
     ),
   );
