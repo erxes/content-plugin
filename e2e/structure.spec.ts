@@ -9,7 +9,10 @@ const openNew = async (page: Page, name: string) => {
 /** Runs a row's menu action; a delete is confirmed in core's dialog. */
 const rowAction = async (page: Page, name: string, action: string) => {
   await page.getByRole('button', { name: `Actions for ${name}`, exact: true }).click();
-  await page.getByRole('option', { name: action, exact: true }).click();
+  await page
+    .getByRole('dialog', { name: `Actions for ${name}` })
+    .getByRole('option', { name: action, exact: true })
+    .click();
 
   if (action === 'Delete') {
     const confirm = page.getByRole('alertdialog', { name: `Delete “${name}”?` });
@@ -73,6 +76,23 @@ test('tags are made and deleted', async ({ page, content }) => {
 
   await rowAction(page, 'Sport', 'Delete');
   await expect(page.getByText('No tags yet')).toBeVisible();
+});
+
+test('a row menu stays open while the list refreshes under it', async ({ page, content }) => {
+  const { website } = await newWebsite(content, 'Refresh');
+
+  await content.tags.create({ websiteId: website.id, name: 'Sport' });
+  await page.goto(`/content/cms/${website.id}/tags`);
+  await page.getByRole('button', { name: 'Actions for Sport', exact: true }).click();
+  await expect(page.getByRole('option', { name: 'Delete', exact: true })).toBeVisible();
+
+  // Someone else adds a tag; the list reads it again when the connection comes back.
+  await content.tags.create({ websiteId: website.id, name: 'Weather' });
+  await page.context().setOffline(true);
+  await page.context().setOffline(false);
+  await expect(rowOf(page, 'Weather')).toBeVisible();
+
+  await expect(page.getByRole('option', { name: 'Delete', exact: true })).toBeVisible();
 });
 
 test('a menu entry links to a page by its address and is deleted', async ({ page, content }) => {

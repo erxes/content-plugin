@@ -1,0 +1,97 @@
+import type { Page } from '@playwright/test';
+import { expect, expectAccessible, newWebsite, test } from './fixtures.ts';
+
+/** Runs a row's menu action; a delete is confirmed in core's dialog. */
+const rowAction = async (page: Page, name: string, action: string) => {
+  await page.getByRole('button', { name: `Actions for ${name}`, exact: true }).click();
+  await page
+    .getByRole('dialog', { name: `Actions for ${name}` })
+    .getByRole('option', { name: action, exact: true })
+    .click();
+};
+
+const rowOf = (page: Page, title: string) =>
+  page.getByRole('row').filter({ has: page.getByText(title, { exact: true }) });
+
+test("a customer's Posts tab in core opens and says when there are none", async ({ page, api }) => {
+  const customer = await api.customers.create({ firstName: 'Saraa', lastName: 'Reader' });
+
+  await page.goto(`/contacts/customers/${customer.id}`);
+  await page.getByRole('tab', { name: 'Posts', exact: true }).click();
+  await expect(page.getByRole('tabpanel', { name: 'Posts' })).toContainText('None yet');
+  await expectAccessible(page);
+});
+
+test('posts are featured, published, duplicated and deleted from the list', async ({
+  page,
+  content,
+}) => {
+  const { website } = await newWebsite(content, 'Actions');
+
+  await content.posts.create({ websiteId: website.id, title: 'Budget vote' });
+  await content.posts.create({ websiteId: website.id, title: 'Road works' });
+  await page.goto(`/content/cms/${website.id}/posts`);
+  await expect(rowOf(page, 'Budget vote')).toContainText('Draft');
+
+  await rowAction(page, 'Budget vote', 'Publish');
+  // The list shows each change without a reload.
+  await expect(rowOf(page, 'Budget vote')).toContainText('Published');
+
+  await rowAction(page, 'Budget vote', 'Feature');
+  await rowAction(page, 'Budget vote', 'Unfeature');
+
+  await rowAction(page, 'Budget vote', 'Duplicate');
+  // A copy opens in the editor as a draft.
+  await expect(page).toHaveURL(new RegExp(`/content/cms/${website.id}/posts/detail/`));
+  await expect(page.getByRole('textbox', { name: 'Title', exact: true })).toHaveValue(
+    /Budget vote/u,
+  );
+
+  await page.goto(`/content/cms/${website.id}/posts`);
+  await expect(page.getByRole('row').filter({ hasText: 'Budget vote' })).toHaveCount(2);
+
+  await rowAction(page, 'Road works', 'Delete');
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(rowOf(page, 'Road works')).toHaveCount(0);
+
+  await page.getByRole('checkbox', { name: 'Select all rows' }).check();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.getByText('No posts yet')).toBeVisible();
+  await expectAccessible(page);
+});
+
+test('a website is made, its settings saved, and deleted', async ({ page, content }) => {
+  const name = `Weekly ${crypto.randomUUID()}`;
+
+  await page.goto('/content/cms');
+  await page.getByRole('button', { name: 'New website', exact: true }).first().click();
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill(name);
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Create website' }).click();
+  await expect(page.getByRole('link', { name }).first()).toBeVisible();
+
+  const website = (await content.websites.list()).find((item) => item.name === name);
+
+  if (!website) throw new Error(`no website named ${name}`);
+
+  await page.goto(`/content/cms/${website.id}/settings`);
+  await page.getByRole('textbox', { name: 'Domain', exact: true }).fill('weekly.example.com');
+  await page.getByRole('combobox', { name: 'Status of new posts', exact: true }).click();
+  await page.getByRole('option', { name: 'Published', exact: true }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+
+  // What was saved is what the page shows after a reload.
+  await page.reload();
+  await expect(page.getByRole('textbox', { name: 'Domain', exact: true })).toHaveValue(
+    'weekly.example.com',
+  );
+  await expect(page.getByRole('combobox', { name: 'Status of new posts' })).toHaveText('Published');
+  await expectAccessible(page);
+
+  await page.getByRole('button', { name: 'Delete website', exact: true }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page).toHaveURL(/\/content\/cms$/u);
+  await expect(page.getByRole('link', { name })).toHaveCount(0);
+});
