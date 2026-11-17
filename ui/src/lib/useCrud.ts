@@ -1,5 +1,6 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { useConfirm } from 'erxes-ui';
+import { type Query, useQueryClient } from '@tanstack/react-query';
+import { useConfirm, useOpenRecord } from 'erxes-ui';
+import { z } from 'zod';
 import { useErrorToast } from './errors.ts';
 import { useT } from '~/i18n/i18n.ts';
 
@@ -21,5 +22,42 @@ export const useCrud = (queryKey: readonly unknown[]) => {
           variants: { ok: 'destructive' },
         },
       }),
+  };
+};
+
+/** A query's key as oRPC writes it for one record: `[path, { input: { id } }]`. */
+const OneRecord = z.tuple([z.unknown(), z.object({ input: z.object({ id: z.string() }) })]);
+
+type Removed = { id: string } | { ids: string[] };
+
+const idsOf = (input: Removed) => ('ids' in input ? input.ids : [input.id]);
+
+/**
+ * A delete's options: the deleted records leave core's side panel, shown or behind Back, and
+ * every other query under `queryKey` refreshes. The deleted records' own reads are left alone,
+ * so a panel still closing never asks for them again.
+ */
+export const useRemoveOptions = (queryKey: readonly unknown[], contentType: string) => {
+  const queryClient = useQueryClient();
+  const { dismiss } = useOpenRecord();
+
+  return {
+    onError: useErrorToast(),
+    onSuccess: (_output: unknown, input: Removed) => {
+      const ids = idsOf(input);
+
+      const readsRemoved = (query: Query) => {
+        const key = OneRecord.safeParse(query.queryKey);
+
+        return key.success && ids.includes(key.data[1].input.id);
+      };
+
+      for (const contentId of ids) dismiss({ contentType, contentId });
+
+      return queryClient.invalidateQueries({
+        queryKey,
+        predicate: (query) => !readsRemoved(query),
+      });
+    },
   };
 };

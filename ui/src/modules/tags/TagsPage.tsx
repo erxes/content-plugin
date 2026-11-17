@@ -5,10 +5,9 @@ import {
   IconPencil,
   IconPlus,
   IconTags,
-  IconTrash,
   IconUser,
 } from '@tabler/icons-react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Button, type RecordTableColumnDef, useOpenRecord, useListFilterParams } from 'erxes-ui';
 import { ContentPage } from '~/components/ContentPage.tsx';
 import { CodeCell, head, NameCell } from '~/components/list/cells.tsx';
@@ -19,9 +18,9 @@ import { useAccess } from '~/lib/access.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { TAG_TYPE } from '~/lib/records.ts';
 import type { Outputs } from '~/lib/types.ts';
-import { useCrud } from '~/lib/useCrud.ts';
 import { useWebsite, websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
+import { useTagActions } from './TagPanel.tsx';
 
 type Tag = Outputs['tags']['list']['tags'][number];
 
@@ -50,8 +49,7 @@ const TagName = ({ tag }: { tag: Tag }) => {
 const useTagColumns = (): RecordTableColumnDef<Tag>[] => {
   const { can } = useAccess();
   const { open } = useOpenRecord();
-  const crud = useCrud(orpc.tags.key());
-  const remove = useMutation(orpc.tags.remove.mutationOptions(crud));
+  const tagActions = useTagActions();
 
   const actions = (tag: Tag): RowAction[] =>
     can('website.manage')
@@ -61,15 +59,7 @@ const useTagColumns = (): RecordTableColumnDef<Tag>[] => {
             icon: IconPencil,
             onClick: () => open({ contentType: TAG_TYPE, contentId: tag.id }),
           },
-          {
-            label: 'Delete',
-            icon: IconTrash,
-            destructive: true,
-            onClick: () =>
-              void crud
-                .confirmDelete(tag.name, 'Posts lose this tag.')
-                .then(() => remove.mutate({ id: tag.id })),
-          },
+          ...tagActions(tag),
         ]
       : [];
 

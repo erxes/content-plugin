@@ -27,7 +27,8 @@ import { textOf } from '~/lib/format.ts';
 import { useTerms } from '~/lib/terms.ts';
 import { descendantsOf, flattenTree } from '~/lib/tree.ts';
 import type { Outputs } from '~/lib/types.ts';
-import { useCrud } from '~/lib/useCrud.ts';
+import { CATEGORY_TYPE } from '~/lib/records.ts';
+import { useCrud, useRemoveOptions } from '~/lib/useCrud.ts';
 import { orpc } from '~/orpc.ts';
 
 export type Category = Outputs['categories']['get']['category'];
@@ -158,7 +159,10 @@ export const useCategoryActions = () => {
   const { can } = useAccess();
   const crud = useCrud(orpc.categories.key());
   const toggle = useMutation(orpc.categories.toggleStatus.mutationOptions(crud));
-  const remove = useMutation(orpc.categories.remove.mutationOptions(crud));
+
+  const remove = useMutation(
+    orpc.categories.remove.mutationOptions(useRemoveOptions(orpc.categories.key(), CATEGORY_TYPE)),
+  );
 
   return (category: Pick<Category, 'id' | 'name' | 'status'>) =>
     can('website.manage')

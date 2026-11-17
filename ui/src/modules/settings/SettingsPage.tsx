@@ -3,10 +3,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button, Spinner, useConfirm } from 'erxes-ui';
 import { useNavigate } from 'react-router-dom';
 import { PageForm, FormPage as Page, FormCard } from '~/components/FormPage.tsx';
-import { useErrorToast } from '~/lib/errors.ts';
 import { useSaveForm } from '~/lib/useSaveForm.ts';
 import { useT } from '~/i18n/i18n.ts';
+import { WEBSITE_TYPE } from '~/lib/records.ts';
 import type { Website } from '~/lib/types.ts';
+import { useRemoveOptions } from '~/lib/useCrud.ts';
 import { useWebsite, websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
 import { AccessSection } from './AccessSection.tsx';
@@ -46,14 +47,15 @@ const WebsiteSettingsForm = ({ website }: { website: Website }) => {
 const DeleteWebsiteSection = ({ website }: { website: Website }) => {
   const t = useT();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const { confirm } = useConfirm();
+
+  const removed = useRemoveOptions(orpc.websites.key(), WEBSITE_TYPE);
 
   const remove = useMutation(
     orpc.websites.remove.mutationOptions({
-      onError: useErrorToast(),
-      onSuccess: async () => {
-        await queryClient.invalidateQueries({ queryKey: orpc.websites.key() });
+      ...removed,
+      onSuccess: async (output, input) => {
+        await removed.onSuccess(output, input);
         void navigate('/content/cms');
       },
     }),

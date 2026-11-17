@@ -22,7 +22,8 @@ import { RecordForm } from '~/components/RecordForm.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { textOf } from '~/lib/format.ts';
 import type { Outputs } from '~/lib/types.ts';
-import { useCrud } from '~/lib/useCrud.ts';
+import { POST_KIND_TYPE } from '~/lib/records.ts';
+import { useCrud, useRemoveOptions } from '~/lib/useCrud.ts';
 import { orpc } from '~/orpc.ts';
 
 export type PostType = Outputs['postTypes']['list'][number];
@@ -142,7 +143,10 @@ export const PostTypeTitle = ({ contentId }: TRecordSlotProps) => (
 export const usePostTypeActions = () => {
   const { can } = useAccess();
   const crud = useCrud(orpc.postTypes.key());
-  const remove = useMutation(orpc.postTypes.remove.mutationOptions(crud));
+
+  const remove = useMutation(
+    orpc.postTypes.remove.mutationOptions(useRemoveOptions(orpc.postTypes.key(), POST_KIND_TYPE)),
+  );
 
   return (type: Pick<PostType, 'id' | 'label'>): RowAction[] =>
     can('website.manage')

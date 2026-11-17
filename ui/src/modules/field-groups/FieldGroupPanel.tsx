@@ -11,7 +11,8 @@ import { useT } from '~/i18n/i18n.ts';
 import { useAccess } from '~/lib/access.tsx';
 import { type FieldGroup, groupDraftOf, groupFieldsOf } from '~/lib/fieldGroups.ts';
 import { useTerms } from '~/lib/terms.ts';
-import { useCrud } from '~/lib/useCrud.ts';
+import { FIELD_GROUP_TYPE } from '~/lib/records.ts';
+import { useCrud, useRemoveOptions } from '~/lib/useCrud.ts';
 import { orpc } from '~/orpc.ts';
 import { FieldsEditor } from './FieldsEditor.tsx';
 
@@ -120,7 +121,12 @@ export const FieldGroupTitle = ({ contentId }: TRecordSlotProps) => (
 export const useFieldGroupActions = () => {
   const { can } = useAccess();
   const crud = useCrud(orpc.fieldGroups.key());
-  const remove = useMutation(orpc.fieldGroups.remove.mutationOptions(crud));
+
+  const remove = useMutation(
+    orpc.fieldGroups.remove.mutationOptions(
+      useRemoveOptions(orpc.fieldGroups.key(), FIELD_GROUP_TYPE),
+    ),
+  );
 
   return (group: Pick<FieldGroup, 'id' | 'label'>): RowAction[] =>
     can('website.manage')
