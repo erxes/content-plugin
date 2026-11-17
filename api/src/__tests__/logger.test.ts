@@ -1,0 +1,51 @@
+import express from 'express';
+import { pino } from 'pino';
+import { pinoHttp } from 'pino-http';
+import { once } from 'node:events';
+import { Writable } from 'node:stream';
+import { describe, expect, it } from 'vite-plus/test';
+import { loggerOptions } from '#/logger.ts';
+
+/** A request through the same request logging as the API, and the lines it wrote. */
+const logOf = async (headers: Record<string, string>) => {
+  const lines: string[] = [];
+
+  const sink = new Writable({
+    write(chunk: Buffer, _encoding, done) {
+      lines.push(chunk.toString());
+      done();
+    },
+  });
+
+  const app = express()
+    .use(pinoHttp({ logger: pino({ ...loggerOptions, level: 'info' }, sink) }))
+    .get('/ping', (_req, res) => {
+      res.cookie('session', 'cookie-secret').send('pong');
+    });
+
+  const server = app.listen(0);
+
+  await once(server, 'listening');
+
+  const address = server.address();
+
+  if (!address || typeof address === 'string') throw new Error('not listening on a port');
+
+  await fetch(`http://127.0.0.1:${address.port}/ping`, { headers });
+  server.close();
+
+  return lines.join('');
+};
+
+describe('request logs', () => {
+  it('never hold a session token, a website key or a cookie', async () => {
+    const log = await logOf({
+      authorization: 'Bearer session-secret',
+      'x-api-key': 'ck_org_key-secret',
+      cookie: 'session=cookie-secret',
+    });
+
+    expect(log).toContain('/ping');
+    expect(log).not.toMatch(/session-secret|key-secret|cookie-secret/u);
+  });
+});
