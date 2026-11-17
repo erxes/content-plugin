@@ -1,0 +1,112 @@
+import type { Page } from '@playwright/test';
+import { expect, newWebsite, test } from './fixtures.ts';
+
+/** English words left in what a Mongolian member reads: text, labels and placeholders. */
+const englishIn = (page: Page) =>
+  page.evaluate(() => {
+    // Codes, addresses and typed values are data, not interface text; dnd-kit's spoken help is
+    // core's table's own (a core gap, in English).
+    const DATA =
+      'code, pre, input, textarea, [contenteditable], time, [id^="DndDescribedBy"], [id^="DndLiveRegion"]';
+
+    // Names of standards stay as they are in Mongolian.
+    const KEPT = new Set(['API', 'URL', 'SEO', 'HTML', 'JSON', 'ID']);
+    // Core's shell and table controls, named in English by core (a core gap).
+    const CORE = new Set(['Collapse sidebar', 'Resize sidebar', 'breadcrumb', 'Columns']);
+    const words = new Set<string>();
+
+    const scan = (text: string | null) => {
+      for (const [word] of (text ?? '').matchAll(/[A-Za-z]{3,}/gu)) {
+        if (!KEPT.has(word)) words.add(word);
+      }
+    };
+
+    for (const root of document.querySelectorAll('main, [role="dialog"], [role="complementary"]')) {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.parentElement?.closest(DATA)) scan(node.textContent);
+      }
+
+      for (const element of root.querySelectorAll('[aria-label], [placeholder], [title]')) {
+        for (const name of ['aria-label', 'placeholder', 'title']) {
+          const value = element.getAttribute(name);
+
+          if (!CORE.has(value ?? '')) scan(value);
+        }
+      }
+    }
+
+    return [...words].toSorted();
+  });
+
+test.use({ locale: 'mn-MN' });
+
+test('every page reads in Mongolian', async ({ page, content }) => {
+  test.setTimeout(180_000);
+
+  const { website } = await newWebsite(content, 'Мэдээ');
+
+  // Slugs are made from the names in Latin letters, and a menu is named by its code: data too.
+  const records = [
+    await content.posts.create({ websiteId: website.id, title: 'Сонгууль', status: 'published' }),
+    await content.pages.create({ websiteId: website.id, name: 'Бидний тухай' }),
+    await content.categories.create({ websiteId: website.id, name: 'Дэлхий' }),
+    await content.tags.create({ websiteId: website.id, name: 'Спорт' }),
+    { slug: 'main' },
+  ];
+
+  // An entry with no address gets one from its label.
+  const menu = await content.menus.create({ websiteId: website.id, label: 'Нүүр', kind: 'main' });
+
+  records.push({ slug: menu.url });
+  await page.addInitScript(() => {
+    localStorage.setItem('erxes:ui:language', JSON.stringify('mn'));
+  });
+
+  // Other specs' websites show in the sidebar: their names are data.
+  const data = new Set(
+    [
+      ...(await content.websites.list()).map((item) => item.name),
+      ...records.map((r) => r.slug),
+    ].flatMap((text) => text.match(/[A-Za-z]{3,}/gu) ?? []),
+  );
+
+  const found: Record<string, string[]> = {};
+
+  const read = async (where: string) => {
+    // Lists and forms load their rows and labels after the frame.
+    await page.locator('.animate-pulse').first().waitFor({ state: 'detached' });
+
+    const words = (await englishIn(page)).filter((word) => !data.has(word));
+
+    if (words.length) found[where] = words;
+  };
+
+  await page.goto('/content/cms');
+  await expect(page.getByRole('link', { name: website.name }).first()).toBeVisible();
+  await read('websites');
+
+  for (const [path, add] of [
+    ['posts', 'Шинэ нийтлэл'],
+    ['pages', 'Шинэ хуудас'],
+    ['categories', 'Шинэ ангилал'],
+    ['tags', 'Шинэ шошго'],
+    ['menus', 'Шинэ мөр'],
+    ['custom-types', 'Шинэ нийтлэлийн төрөл'],
+    ['custom-fields', 'Шинэ бүлэг'],
+    ['settings', null],
+  ] as const) {
+    await page.goto(`/content/cms/${website.id}/${path}`);
+    await expect(page.locator('main')).not.toBeEmpty();
+    await read(path);
+
+    if (add) {
+      await page.getByRole('main').getByText(add, { exact: true }).first().click();
+      await read(`${path}: ${add}`);
+      await page.keyboard.press('Escape');
+    }
+  }
+
+  expect(found).toEqual({});
+});
