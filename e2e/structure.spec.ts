@@ -78,6 +78,29 @@ test('tags are made and deleted', async ({ page, content }) => {
   await expect(page.getByText('No tags yet')).toBeVisible();
 });
 
+test("a tag's translation is saved in its panel's Translations tab", async ({ page, content }) => {
+  const { website } = await newWebsite(content, 'Tag languages');
+
+  await content.websites.update({ id: website.id, languages: ['en', 'mn'] });
+
+  const tag = await content.tags.create({ websiteId: website.id, name: 'Sport' });
+
+  await page.goto(`/content/cms/${website.id}/tags`);
+  await rowAction(page, 'Sport', 'Open');
+  await page.getByRole('tab', { name: 'Translations' }).click();
+  await page.locator('#translation-mn-title').fill('Спорт');
+  await expectAccessible(page);
+  await page.getByRole('complementary').getByRole('button', { name: 'Save', exact: true }).click();
+
+  await expect
+    .poll(async () =>
+      (await content.translations.list({ objectType: 'tag', objectId: tag.id })).map(
+        (row) => row.title,
+      ),
+    )
+    .toEqual(['Спорт']);
+});
+
 test('a row menu stays open while the list refreshes under it', async ({ page, content }) => {
   const { website } = await newWebsite(content, 'Refresh');
 

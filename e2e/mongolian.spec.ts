@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, newWebsite, test } from './fixtures.ts';
+import { atRest, expect, newWebsite, test } from './fixtures.ts';
+import { OWNER } from './owner.ts';
 
 /** English words left in what a Mongolian member reads: text, labels and placeholders. */
 const englishIn = (page: Page) =>
@@ -11,12 +12,24 @@ const englishIn = (page: Page) =>
 
     // Names of standards stay as they are in Mongolian.
     const KEPT = new Set(['API', 'URL', 'SEO', 'HTML', 'JSON', 'ID']);
+
     // Core's shell and table controls, named in English by core (a core gap).
-    const CORE = new Set(['Collapse sidebar', 'Resize sidebar', 'breadcrumb', 'Columns']);
+    const CORE = new Set([
+      'Collapse sidebar',
+      'Resize sidebar',
+      'breadcrumb',
+      'Columns',
+      'Select all rows',
+      'Select row',
+      'Remove',
+      'Clear all',
+    ]);
+
     const words = new Set<string>();
 
     const scan = (text: string | null) => {
-      for (const [word] of (text ?? '').matchAll(/[A-Za-z]{3,}/gu)) {
+      // A word after a slash is an address, such as /posts in a hint.
+      for (const [word] of (text ?? '').matchAll(/(?<![/\w])[A-Za-z]{3,}/gu)) {
         if (!KEPT.has(word)) words.add(word);
       }
     };
@@ -64,11 +77,13 @@ test('every page reads in Mongolian', async ({ page, content }) => {
     localStorage.setItem('erxes:ui:language', JSON.stringify('mn'));
   });
 
-  // Other specs' websites show in the sidebar: their names are data.
+  // Other specs' websites show in the sidebar, and the owner as each record's author: data.
   const data = new Set(
     [
       ...(await content.websites.list()).map((item) => item.name),
       ...records.map((r) => r.slug),
+      OWNER.firstName,
+      OWNER.lastName,
     ].flatMap((text) => text.match(/[A-Za-z]{3,}/gu) ?? []),
   );
 
@@ -76,7 +91,7 @@ test('every page reads in Mongolian', async ({ page, content }) => {
 
   const read = async (where: string) => {
     // Lists and forms load their rows and labels after the frame.
-    await page.locator('.animate-pulse').first().waitFor({ state: 'detached' });
+    await atRest(page);
 
     const words = (await englishIn(page)).filter((word) => !data.has(word));
 

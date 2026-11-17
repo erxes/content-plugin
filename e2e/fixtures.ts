@@ -80,16 +80,14 @@ export const pluginClient = async (
 };
 
 /**
- * Fails on serious or critical axe violations on the page as it is now, listing
- * each rule with the elements that break it.
+ * Waits for the page at rest: no skeleton left and no animation that ends still running
+ * (spinners and pulses loop forever). A list's count arrives after its rows and can start a
+ * fade of its own, so the page must stay at rest for a quarter second, not one frame.
  */
-export const expectAccessible = async (page: Page) => {
-  // Colours are checked at rest: no skeleton left and no animation that ends still running
-  // (spinners and pulses loop forever). A list's count arrives after its rows and can start a
-  // fade of its own, so the page must stay at rest for a quarter second, not one frame.
+export const atRest = async (page: Page) => {
   await page.evaluate(() => delete document.documentElement.dataset.e2eRestSince);
   await page.waitForFunction(() => {
-    const atRest =
+    const still =
       !document.querySelector('.animate-pulse') &&
       document
         .getAnimations()
@@ -102,7 +100,7 @@ export const expectAccessible = async (page: Page) => {
     // Kept between polls on the page itself, where this function runs.
     const { dataset } = document.documentElement;
 
-    if (!atRest) {
+    if (!still) {
       delete dataset.e2eRestSince;
 
       return false;
@@ -112,6 +110,14 @@ export const expectAccessible = async (page: Page) => {
 
     return performance.now() - Number(dataset.e2eRestSince) > 250;
   });
+};
+
+/**
+ * Fails on serious or critical axe violations on the page at rest (colours mid-fade read
+ * wrong), listing each rule with the elements that break it.
+ */
+export const expectAccessible = async (page: Page) => {
+  await atRest(page);
 
   const { violations } = await new AxeBuilder({ page }).analyze();
 

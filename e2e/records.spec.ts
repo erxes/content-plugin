@@ -61,6 +61,30 @@ test('posts are featured, published, duplicated and deleted from the list', asyn
   await expectAccessible(page);
 });
 
+test('a search that finds nothing says so, and Clear filters brings every post back', async ({
+  page,
+  content,
+}) => {
+  const { website } = await newWebsite(content, 'Search');
+
+  await content.posts.create({ websiteId: website.id, title: 'Budget vote' });
+  await content.posts.create({ websiteId: website.id, title: 'Road works' });
+
+  // A search lives in the address, so a shared link opens it.
+  await page.goto(`/content/cms/${website.id}/posts?searchValue=road`);
+  await expect(rowOf(page, 'Road works')).toBeVisible();
+  await expect(rowOf(page, 'Budget vote')).toHaveCount(0);
+
+  // `%` is a letter to search for, not a wildcard.
+  await page.goto(`/content/cms/${website.id}/posts?searchValue=%25`);
+  await expect(page.getByText('No records match these filters')).toBeVisible();
+  await expectAccessible(page);
+
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(rowOf(page, 'Budget vote')).toBeVisible();
+  await expect(rowOf(page, 'Road works')).toBeVisible();
+});
+
 test('a website is made, its settings saved, and deleted', async ({ page, content }) => {
   const name = `Weekly ${crypto.randomUUID()}`;
 
