@@ -60,12 +60,18 @@ describe('website API limits', () => {
   it('count each client across replicas, and stop only the one past its limit', async () => {
     const { admin, key } = await setup();
     const other = await admin.websites.create({ name: 'Shop' });
+
     const otherKey = (await admin.websiteKeys.replace({ websiteId: other.id, access: 'write' }))
       .key;
 
-    for (let n = 0; n < CHANGES_PER_MINUTE; n += 1) {
-      expect((await change(key, '203.0.113.1', n)).status).toBe(404);
-    }
+    // All at once, half on each replica: the shared count lets exactly the limit through.
+    const statuses = await Promise.all(
+      Array.from({ length: CHANGES_PER_MINUTE }, (_, n) =>
+        change(key, '203.0.113.1', n).then((response) => response.status),
+      ),
+    );
+
+    expect(statuses).toEqual(Array.from({ length: CHANGES_PER_MINUTE }, () => 404));
 
     const stopped = await change(key, '203.0.113.1');
 
@@ -80,7 +86,9 @@ describe('website API limits', () => {
   it('start again when the minute is over, and the hourly job clears what is left', async () => {
     const { orgId, key } = await setup();
 
-    for (let n = 0; n < CHANGES_PER_MINUTE; n += 1) await change(key, '198.51.100.7', n);
+    await Promise.all(
+      Array.from({ length: CHANGES_PER_MINUTE }, (_, n) => change(key, '198.51.100.7', n)),
+    );
 
     expect((await change(key, '198.51.100.7')).status).toBe(429);
 
