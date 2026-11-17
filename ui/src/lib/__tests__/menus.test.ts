@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { groupMenus, siblingsOf } from '~/lib/menus.ts';
 
 const main = { id: 'a', parentId: null, kind: 'main' };
+
 const items = [
   { id: 'f', parentId: null, kind: 'footer' },
   main,

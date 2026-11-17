@@ -157,6 +157,7 @@ describe('a post going live', () => {
       title: 'Live',
       status: 'published',
     });
+
     const at = new Date(Date.now() + 3_600_000);
 
     const later = await admin.posts.create({

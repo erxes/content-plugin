@@ -15,6 +15,7 @@ const columns = columnsOf(posts);
 
 export const postColumns = columns;
 export const Post = createSelectSchema(posts).omit({ orgId: true });
+
 export type Post = z.infer<typeof Post>;
 
 const SORTABLE = [
@@ -26,6 +27,7 @@ const SORTABLE = [
   'number',
   'viewCount',
 ] as const;
+
 const DATE_FIELDS = ['createdAt', 'updatedAt', 'publishedAt', 'scheduledAt'] as const;
 
 /** The filters and order every post list takes, from members and from websites. */
@@ -46,6 +48,7 @@ export const PostFilter = z.object({
   sortField: z.enum(SORTABLE).default('createdAt'),
   sortDirection: z.enum(['asc', 'desc']).default('desc'),
 });
+
 export type PostFilter = z.infer<typeof PostFilter>;
 
 /** The value stored in `posts.type` for a type code: `post`, or the website's post type id. */
@@ -66,6 +69,7 @@ export const typeIdOf = async (tx: Tx, websiteId: string, code: string) => {
 /** Matches the base text, and the text in `language` when the website keeps it as a translation. */
 const searchCondition = (search: string, language?: string) => {
   const pattern = `%${escapeLike(search)}%`;
+
   const inBase = or(
     ilike(posts.title, pattern),
     ilike(posts.slug, pattern),

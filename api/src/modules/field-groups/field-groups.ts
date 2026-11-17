@@ -167,6 +167,7 @@ export const createFieldGroup = async (
     .select({ order: max(fieldGroups.order) })
     .from(fieldGroups)
     .where(eq(fieldGroups.websiteId, website.id));
+
   const [group] = await tx
     .insert(fieldGroups)
     .values({

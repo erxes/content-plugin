@@ -36,18 +36,18 @@ without line-by-line review.
 
 ## This repo
 
-- Gates: `vp run check` (format, lint, types), `vp run test` (real Postgres via
+- Gates: `vp run check` (format, lint, types, React Doctor, knip, docs and the
+  migration drift check), `vp run test` (real Postgres via
   `DATA_TEST_URL`), `pnpm check:rls`, `pnpm build`. `vp run fix` formats and fixes lint.
-- Two checks the section names aren't here yet, so their rules are `[review]`
-  in this repo: knip, and `pnpm check:generated` (CI's migration drift check is
-  the nearest).
 - Core finds the plugin by these names, so they stay fixed: plugin `content`,
   remote `content_ui` exposing `./config` and `./content`, pages under `/content/*`.
 - Every table, index and constraint starts with `content_`, and every table has
   `org_id` with forced row-level security, or is listed in `tools/no-org-id.sql`
   with the reason. Core and other plugins share the database. [pnpm check:rls]
-- `tools/config/`, `tools/test/no-skips.ts` and `tools/check-rls.sql` come from
-  core unchanged, as does the quality section above. Change them in core.
+- The lint rules are `@erxes/lint`'s preset. `tools/check-generated.ts`,
+  `tools/test/no-skips.ts`, `tools/check-rls.sql` and the quality section above
+  come from core's template unchanged, as do `knip.ts` and `doctor.config.jsonc`
+  but for the entries they name. Change them in core.
 - The plugin reaches core only through `@erxes/plugin-sdk` (`api/src/core.ts`)
   and the UI's `pluginFetch`. It never reads `core_*` tables or imports core code.
 - Members are signed in by core: the UI sends a session token, the API checks it

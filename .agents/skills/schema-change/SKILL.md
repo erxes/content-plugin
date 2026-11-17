@@ -1,9 +1,9 @@
 ---
 name: schema-change
-description: Change the Postgres schema. Use when adding or altering a table, column or index in api/src/db/schema.ts, or when the CI migration drift check or pnpm check:rls fails.
+description: Change the Postgres schema. Use when adding or altering a table, column or index in api/src/db/schema/, or when the CI migration drift check or pnpm check:rls fails.
 ---
 
-1. Edit `api/src/db/schema.ts`. Declare tables with `table('<name>')` from
+1. Edit the table's file in `api/src/db/schema/`. Declare tables with `table('<name>')` from
    `./table.ts`, which makes them `content_<name>`. A new table has
    `id: text().primaryKey()` and `orgId: text().notNull()`, and its indexes and
    constraints lead with `orgId` and carry their full `content_` name.

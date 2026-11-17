@@ -2,6 +2,7 @@ import { listOf } from './format.ts';
 import type { Outputs } from './types.ts';
 
 export type FieldGroup = Outputs['fieldGroups']['list'][number];
+
 type FieldType = FieldGroup['fields'][number]['type'];
 
 export const FIELD_TYPES: FieldType[] = [

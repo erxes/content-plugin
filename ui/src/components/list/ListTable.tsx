@@ -1,5 +1,5 @@
 import type { Icon } from '@tabler/icons-react';
-import { Button, Empty, RecordTable, type RecordTableColumnDef } from 'erxes-ui';
+import { Button, Empty, ListFilterEmpty, RecordTable, type RecordTableColumnDef } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useT } from '~/i18n/i18n.ts';
 
@@ -23,31 +23,35 @@ export interface ListEmpty {
   title: string;
   /** English source text. */
   description?: string;
-  /** The list's add button, shown while nothing filters it. */
+  /** The list's add button. */
   action?: { label: string; icon: Icon; onClick: () => void } | false;
 }
 
-const EmptyList = ({ empty, filtered }: { empty: ListEmpty; filtered: boolean }) => {
+/** The list's own empty state; while a filter or search narrows it, core's, with Clear filters. */
+const EmptyList = ({ empty }: { empty: ListEmpty }) => {
   const t = useT();
   const { icon: EmptyIcon, action } = empty;
-  const description = filtered ? 'Change the filters or search.' : empty.description;
 
   return (
-    <Empty className="absolute inset-x-0 top-1/4">
-      <Empty.Header>
-        <Empty.Media variant="icon">
-          <EmptyIcon />
-        </Empty.Media>
-        <Empty.Title>{t(filtered ? 'Nothing matches' : empty.title)}</Empty.Title>
-        {description && <Empty.Description>{t(description)}</Empty.Description>}
-      </Empty.Header>
-      {!filtered && action && (
-        <Button onClick={action.onClick}>
-          <action.icon />
-          {t(action.label)}
-        </Button>
-      )}
-    </Empty>
+    <ListFilterEmpty
+      fallback={
+        <Empty className="absolute inset-x-0 top-1/4">
+          <Empty.Header>
+            <Empty.Media variant="icon">
+              <EmptyIcon />
+            </Empty.Media>
+            <Empty.Title>{t(empty.title)}</Empty.Title>
+            {empty.description && <Empty.Description>{t(empty.description)}</Empty.Description>}
+          </Empty.Header>
+          {action && (
+            <Button onClick={action.onClick}>
+              <action.icon />
+              {t(action.label)}
+            </Button>
+          )}
+        </Empty>
+      }
+    />
   );
 };
 
@@ -55,7 +59,7 @@ const EmptyList = ({ empty, filtered }: { empty: ListEmpty; filtered: boolean })
  * A list as core's record table: rows load as the table scrolls, `empty` shows
  * when there are none, and `children` (a selection bar) sit over it.
  */
-export const RecordList = <T extends { id: string }>({
+export const ListTable = <T extends { id: string }>({
   tableId,
   columns,
   rows,
@@ -65,7 +69,6 @@ export const RecordList = <T extends { id: string }>({
   onFetchMore,
   stickyColumns,
   empty,
-  filtered = false,
   children,
 }: {
   /** Where the table keeps its column layout. */
@@ -78,8 +81,6 @@ export const RecordList = <T extends { id: string }>({
   onFetchMore?: () => void;
   stickyColumns?: string[];
   empty: ListEmpty;
-  /** Whether search or a filter narrows the list (`useListQuery().filtered`). */
-  filtered?: boolean;
   children?: ReactNode;
 }) => {
   if (error) return <p className="m-3 text-sm text-destructive">{error.message}</p>;
@@ -101,7 +102,7 @@ export const RecordList = <T extends { id: string }>({
           </RecordTable.Body>
         </RecordTable>
       </RecordTable.CursorProvider>
-      {!loading && !rows.length && <EmptyList empty={empty} filtered={filtered} />}
+      {!loading && !rows.length && <EmptyList empty={empty} />}
       {children}
     </RecordTable.Provider>
   );

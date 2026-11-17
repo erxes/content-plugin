@@ -12,6 +12,7 @@ export const useWebsiteId = () => useParams<{ websiteId: string }>().websiteId ?
 /** The website in the address, with its languages and post address settings. */
 export const useWebsite = () => {
   const websiteId = useWebsiteId();
+
   const query = useQuery({
     ...orpc.websites.get.queryOptions({ input: { id: websiteId } }),
     enabled: Boolean(websiteId),

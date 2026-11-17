@@ -52,6 +52,7 @@ const later = <P, K extends string>(loader: () => Promise<Record<K, ComponentTyp
   lazy(async () => ({ default: (await loader())[name] }));
 
 type Slot = TRecordSlotProps;
+
 type Draft = TRecordDraftProps;
 
 const postPanel = () => import('@/posts/PostPanel.tsx');

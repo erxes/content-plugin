@@ -12,7 +12,7 @@ export interface RowAction {
 }
 
 /** The "…" column of a record table: the row's actions. */
-export const RowMenu = ({ name, actions }: { name: string; actions: RowAction[] }) => {
+const RowMenu = ({ name, actions }: { name: string; actions: RowAction[] }) => {
   const t = useT();
   const [open, setOpen] = useState(false);
 

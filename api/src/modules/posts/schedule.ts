@@ -8,6 +8,7 @@ import { posts } from '#/db/schema/posts.ts';
 import { publishStatuses } from './activity.ts';
 import { queueNotify } from './notify.ts';
 import { postColumns } from './query.ts';
+import { inOrder, repeatWhile } from '#/sequence.ts';
 
 type Timed = {
   id: string;
@@ -47,6 +48,9 @@ export const queueSettle = async (tx: Tx, orgId: string, post: Timed) => {
 /** Posts settled per transaction; a bigger backlog takes more transactions. */
 const BATCH = 500;
 
+/** Batches one run settles: 50,000 posts. */
+const ROUNDS = 100;
+
 /** Scheduled posts whose time has come go live; they reach their subscribers as any first publish. */
 const goLive = async (tx: Tx, orgId: string) => {
   const due = await tx
@@ -72,12 +76,14 @@ const goLive = async (tx: Tx, orgId: string) => {
       ),
     )
     .returning(postColumns);
+
   const wasLive = new Set(due.filter((post) => post.publishedAt).map((post) => post.id));
 
-  for (const post of live) {
+  // Core queues each job in this transaction, one call at a time.
+  await inOrder(live, async (post) => {
     await queueNotify(tx, orgId, post, wasLive.has(post.id));
     await queueSettle(tx, orgId, post);
-  }
+  });
 
   await publishStatuses(
     tx,
@@ -103,6 +109,7 @@ const expire = async (tx: Tx) => {
     .orderBy(asc(posts.archiveAt))
     .limit(BATCH)
     .for('update', { skipLocked: true });
+
   const archived = await tx
     .update(posts)
     .set({ status: 'archived' })
@@ -124,8 +131,9 @@ const expire = async (tx: Tx) => {
  * publishes. Core runs it at each post's time (`queueSettle`) and on the manifest's cron. Safe
  * to repeat: a settled post is no longer due.
  */
-export const settleSchedule = async (orgId: string) => {
-  for (;;) {
+export const settleSchedule = (orgId: string) =>
+  // A batch per transaction; past `ROUNDS` batches the next run (the cron) carries on.
+  repeatWhile(ROUNDS, async () => {
     const settled = await withOrg(orgId, async (tx) => {
       const live = await goLive(tx, orgId);
       const archived = await expire(tx);
@@ -133,6 +141,5 @@ export const settleSchedule = async (orgId: string) => {
       return Math.max(live, archived);
     });
 
-    if (settled < BATCH) return;
-  }
-};
+    return settled === BATCH;
+  });

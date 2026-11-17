@@ -72,6 +72,7 @@ const categoryList = siteReads
   .output(z.array(PublicCategory))
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
+
     const rows = await tx
       .select(categoryColumns)
       .from(categories)
@@ -96,6 +97,7 @@ const category = siteReads
   .output(PublicCategory)
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
+
     const rows = await tx
       .select(categoryColumns)
       .from(categories)
@@ -128,6 +130,7 @@ const tagList = siteReads
   .output(cursorPageOf(Tag.extend(Translated)).extend({ language: z.string() }))
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
+
     const page = await keysetPage(
       tx,
       {
@@ -174,6 +177,7 @@ const pageList = siteReads
   .output(cursorPageOf(PublicPage).extend({ language: z.string() }))
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
+
     const found = await keysetPage(
       tx,
       {
@@ -203,6 +207,7 @@ const page = siteReads
   .output(PublicPage)
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
+
     const rows = await tx
       .select(pageColumns)
       .from(pages)
@@ -224,6 +229,7 @@ const menuList = siteReads
   .output(z.array(MenuItem.extend(Translated)))
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
+
     const rows = await tx
       .select(menuColumns)
       .from(menuItems)
@@ -264,6 +270,7 @@ const fieldGroupList = siteReads
   .output(z.array(FieldGroup))
   .handler(async ({ input, context: { tx, website } }) => {
     const groups = await websiteFieldGroups(tx, website.id);
+
     const typeId = input.postType
       ? ((
           await tx

@@ -5,6 +5,7 @@ import { clientAs, newOrg } from '#/test/clients.ts';
 describe('websites', () => {
   it('creates, lists, updates and deletes a website', async () => {
     const client = clientAs(newOrg());
+
     const site = await client.websites.create({
       name: 'News',
       languages: ['en', 'mn'],
@@ -34,11 +35,13 @@ describe('websites', () => {
   it('lets only assigned members and owners open an assigned website', async () => {
     const orgId = newOrg();
     const admin = clientAs(orgId);
+
     const site = await admin.websites.create({
       name: 'Private',
       accessPolicy: 'assigned',
       memberIds: ['editor'],
     });
+
     const outsider = clientAs(orgId, { userId: 'outsider' });
 
     await expect(outsider.websites.list()).resolves.toMatchObject([
@@ -65,11 +68,13 @@ describe('websites', () => {
 
   it('moves the content when the default language changes', async () => {
     const client = clientAs(newOrg());
+
     const site = await client.websites.create({
       name: 'Bilingual',
       language: 'en',
       languages: ['mn'],
     });
+
     const post = await client.posts.create({
       websiteId: site.id,
       title: 'Hello',
@@ -99,6 +104,7 @@ describe('websites', () => {
   it('shows a website API key once and stores only its hash', async () => {
     const client = clientAs(newOrg());
     const site = await client.websites.create({ name: 'Keyed' });
+
     const { key, preview } = await client.websiteKeys.replace({
       websiteId: site.id,
       access: 'write',

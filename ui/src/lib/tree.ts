@@ -11,6 +11,7 @@ export const flattenTree = <T extends { id: string; parentId: string | null }>(r
 
   const out: (T & { depth: number })[] = [];
   const seen = new Set<string>();
+
   const walk = (parent: string | null, depth: number) => {
     for (const row of children.get(parent) ?? []) {
       if (seen.has(row.id)) continue;

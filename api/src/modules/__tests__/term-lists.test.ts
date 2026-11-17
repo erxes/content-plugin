@@ -24,6 +24,7 @@ describe('tag and page lists', () => {
     for (const name of names) created.push(await admin.tags.create({ websiteId: site.id, name }));
 
     const first = await admin.tags.list({ websiteId: site.id, limit: 2 });
+
     const second = await admin.tags.list({
       websiteId: site.id,
       limit: 2,
@@ -53,6 +54,7 @@ describe('tag and page lists', () => {
     }
 
     const first = await admin.pages.list({ websiteId: site.id, limit: 2 });
+
     const rest = await admin.pages.list({
       websiteId: site.id,
       cursor: first.pageInfo.endCursor ?? undefined,
@@ -68,11 +70,13 @@ describe('tag and page lists', () => {
   it('refuse a page under itself, however deep', async () => {
     const { admin, site } = await setup();
     const top = await admin.pages.create({ websiteId: site.id, name: 'Top' });
+
     const middle = await admin.pages.create({
       websiteId: site.id,
       name: 'Middle',
       parentId: top.id,
     });
+
     const bottom = await admin.pages.create({
       websiteId: site.id,
       name: 'Bottom',
@@ -166,6 +170,7 @@ const walk = async (key: string, path: string) => {
     const response = await fetch(`${base}${path}?limit=2${cursor && `&cursor=${cursor}`}`, {
       headers: { 'x-api-key': key },
     });
+
     const page = Page.parse(await response.json());
 
     names.push(...page.data.map((row) => row.name));

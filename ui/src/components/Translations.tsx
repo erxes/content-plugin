@@ -14,6 +14,7 @@ import { Loaded, Muted } from './Panel.tsx';
 import { RecordForm } from './RecordForm.tsx';
 
 type ObjectType = 'category' | 'tag' | 'page' | 'menu';
+
 type Layout = 'panel' | 'page';
 
 /** What each type calls its translated text; types without a second field have no `content`. */
@@ -36,6 +37,7 @@ const useTranslations = (objectType: ObjectType, objectId: string) => {
   const existing = useQuery(orpc.translations.list.queryOptions({ input: target }));
   const [edits, setEdits] = useState<Record<string, Text>>({});
   const rowOf = (language: string) => existing.data?.find((row) => row.language === language);
+
   const save = useMutation({
     mutationFn: () =>
       Promise.all(
@@ -133,6 +135,7 @@ const LanguageBox = ({
 }) => {
   const t = useT();
   const id = `translation-${language}`;
+
   const title = (
     <PageField id={`${id}-title`} label={labels.title}>
       <Input

@@ -41,9 +41,9 @@ export const FormPage = ({
  * preview, or a summary such as publishing and search settings.
  */
 export const FormColumns = ({ aside, children }: { aside: ReactNode; children: ReactNode }) => (
-  <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-    <div className="flex min-w-0 flex-col gap-4">{children}</div>
-    <aside className="flex min-w-0 flex-col gap-4">{aside}</aside>
+  <div className="flex flex-col items-start gap-4 lg:flex-row">
+    <div className="flex w-full min-w-0 flex-1 flex-col gap-4">{children}</div>
+    <aside className="flex w-full min-w-0 flex-col gap-4 lg:w-80 lg:shrink-0">{aside}</aside>
   </div>
 );
 

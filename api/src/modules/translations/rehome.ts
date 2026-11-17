@@ -6,6 +6,7 @@ import { menuItems, pages } from '#/db/schema/pages.ts';
 import { categories, posts, tags } from '#/db/schema/posts.ts';
 import { translations } from '#/db/schema/translations.ts';
 import { FIELD_MAP, type TranslationField } from './fields.ts';
+import { inOrder } from '#/sequence.ts';
 
 interface Source {
   table: PgTable & { id: PgColumn; websiteId: PgColumn };
@@ -45,11 +46,13 @@ const rehomeOne = async (
   to: string,
 ) => {
   const { table, columns } = SOURCES[objectType];
+
   const pairs = FIELD_MAP[objectType].flatMap(([base, field]) => {
     const column = columns[base];
 
     return column ? [{ column, field }] : [];
   });
+
   const translationCols = sql.join(
     pairs.map(({ field }) => sql.identifier(snake(TRANSLATION_COLUMNS[field].name))),
     sql`, `,
@@ -100,7 +103,5 @@ const rehomeOne = async (
  * translations become the base rows. One transaction, so a failure changes nothing.
  */
 export const rehomeContent = async (tx: Tx, websiteId: string, from: string, to: string) => {
-  for (const objectType of TRANSLATABLE) {
-    await rehomeOne(tx, objectType, websiteId, from, to);
-  }
+  await inOrder(TRANSLATABLE, (objectType) => rehomeOne(tx, objectType, websiteId, from, to));
 };

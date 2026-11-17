@@ -18,11 +18,13 @@ import { settingsOf, WebsiteSettings } from './websiteSettings.ts';
 /** The website's settings in one form, saved by the bar at the bottom. */
 const WebsiteSettingsForm = ({ website }: { website: Website }) => {
   const queryClient = useQueryClient();
+
   const update = useMutation(
     orpc.websites.update.mutationOptions({
       onSuccess: () => queryClient.invalidateQueries({ queryKey: orpc.websites.key() }),
     }),
   );
+
   const { form, saving, onSubmit } = useSaveForm({
     schema: WebsiteSettings,
     defaults: settingsOf(website),
@@ -46,6 +48,7 @@ const DeleteWebsiteSection = ({ website }: { website: Website }) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { confirm } = useConfirm();
+
   const remove = useMutation(
     orpc.websites.remove.mutationOptions({
       onError: useErrorToast(),
@@ -55,6 +58,7 @@ const DeleteWebsiteSection = ({ website }: { website: Website }) => {
       },
     }),
   );
+
   const ask = () =>
     void confirm({
       message: t('Delete “{{name}}”?', { name: website.name }),

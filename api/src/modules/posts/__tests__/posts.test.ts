@@ -33,6 +33,7 @@ describe('posts', () => {
 
   it('takes the excerpt from the content when none is given', async () => {
     const { admin, site } = await setup();
+
     const post = await admin.posts.create({
       websiteId: site.id,
       title: 'Long',
@@ -86,10 +87,12 @@ describe('posts', () => {
   it('limits members without all_authors to their own posts', async () => {
     const { orgId, admin, site } = await setup();
     const theirs = await admin.posts.create({ websiteId: site.id, title: 'Theirs' });
+
     const writer = clientAs(orgId, {
       userId: 'writer',
       permissions: [P.view, P.publish, P.edit, P.delete, P.allLanguages],
     });
+
     const mine = await writer.posts.create({ websiteId: site.id, title: 'Mine' });
 
     await expect(writer.posts.list({ websiteId: site.id })).resolves.toMatchObject({
@@ -118,6 +121,7 @@ describe('posts', () => {
 
   it('keeps each language as a translation and searches it', async () => {
     const { admin, site } = await setup(['en', 'mn']);
+
     const post = await admin.posts.create({
       websiteId: site.id,
       title: 'Weather',
@@ -148,6 +152,7 @@ describe('posts', () => {
   it('limits a member to the languages they may write in', async () => {
     const { orgId, admin, site } = await setup(['en', 'mn']);
     const post = await admin.posts.create({ websiteId: site.id, title: 'Hello' });
+
     const mnOnly = clientAs(orgId, {
       permissions: [P.view, P.edit, P.allAuthors, 'content.language.mn'],
     });
@@ -165,12 +170,14 @@ describe('posts', () => {
 
   it('duplicates a post as a draft with its translations', async () => {
     const { admin, site } = await setup(['en', 'mn']);
+
     const post = await admin.posts.create({
       websiteId: site.id,
       title: 'Original',
       featured: true,
       translations: [{ language: 'mn', title: 'Эх' }],
     });
+
     const copy = await admin.posts.duplicate({ id: post.id });
 
     expect(copy).toMatchObject({
@@ -208,6 +215,7 @@ describe('posts', () => {
 
   it('files posts under the website’s own post types', async () => {
     const { admin, site } = await setup();
+
     const type = await admin.postTypes.create({
       websiteId: site.id,
       code: 'event',

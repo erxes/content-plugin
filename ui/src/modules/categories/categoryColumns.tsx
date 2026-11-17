@@ -14,8 +14,10 @@ type CategoryRow = Outputs['categories']['list']['data'][number] & { depth: numb
 export const useCategoryColumns = (): RecordTableColumnDef<CategoryRow>[] => {
   const { open } = useOpenRecord();
   const statusActions = useCategoryActions();
+
   const openOf = (category: CategoryRow) => () =>
     open({ contentType: CATEGORY_TYPE, contentId: category.id });
+
   const actions = (category: CategoryRow): RowAction[] => [
     { label: 'Open', icon: IconPencil, onClick: openOf(category) },
     ...statusActions(category),

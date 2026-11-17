@@ -37,6 +37,7 @@ class PostgresStore implements Store {
     const [orgId, client] = parse(key);
     const name = `${this.prefix}:${client}`;
     const window = `${WINDOW_MS} milliseconds`;
+
     const { rows } = await withOrg(orgId, (tx) =>
       tx.execute(sql`
         insert into ${rateLimits} (id, org_id, key, hits, reset_at)
@@ -48,6 +49,7 @@ class PostgresStore implements Store {
             then now() + ${window}::interval else ${rateLimits.resetAt} end
         returning hits, reset_at`),
     );
+
     const [counted] = z.array(Counted).parse(rows);
 
     return counted

@@ -45,7 +45,7 @@ export const FormField = ({
 };
 
 /** Text, or a number typed as text: `suffix` names its unit (₮, %, days). */
-export const TextField = ({
+export const TextInputField = ({
   suffix,
   type = 'text',
   inputMode,
@@ -85,16 +85,16 @@ export const TextField = ({
 
 export const TextareaField = ({
   rows = 3,
-  className,
+  text,
   ...props
-}: FieldProps & { rows?: number; className?: string }) => (
+}: FieldProps & { rows?: number; /** `code` for HTML or JSON. */ text?: 'code' }) => (
   <FormField
     {...props}
     render={(field) => (
       <Form.Control>
         <Textarea
           rows={rows}
-          className={className}
+          text={text}
           value={typeof field.value === 'string' ? field.value : ''}
           onChange={(event) => field.onChange(event.target.value)}
         />
@@ -180,18 +180,20 @@ export const SwitchField = ({ name, label, hint }: FieldProps) => {
       control={control}
       name={name}
       render={({ field }) => (
-        <Form.Item className="flex items-start gap-3 space-y-0">
-          <Form.Control>
-            <Switch
-              className="mt-0.5"
-              checked={field.value === true}
-              onCheckedChange={(checked) => field.onChange(checked)}
-            />
-          </Form.Control>
-          <div className="space-y-1">
-            <Form.Label>{t(label)}</Form.Label>
-            {hint && <Form.Description>{t(hint)}</Form.Description>}
-            <Form.Message />
+        <Form.Item>
+          <div className="flex items-start gap-3">
+            <Form.Control>
+              <Switch
+                className="mt-0.5"
+                checked={field.value === true}
+                onCheckedChange={(checked) => field.onChange(checked)}
+              />
+            </Form.Control>
+            <div className="space-y-1">
+              <Form.Label>{t(label)}</Form.Label>
+              {hint && <Form.Description>{t(hint)}</Form.Description>}
+              <Form.Message />
+            </div>
           </div>
         </Form.Item>
       )}

@@ -15,6 +15,7 @@ const POLICIES = [
 export const AccessSection = () => {
   const team = useQuery(memberQueries.team);
   const policy = useWatch<WebsiteSettingsValues, 'accessPolicy'>({ name: 'accessPolicy' });
+
   const members = (team.data?.data ?? []).map((member) => ({
     value: member.id,
     label: memberName(member),

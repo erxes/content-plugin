@@ -19,20 +19,21 @@ and renders `./content` (the `Content` export) under `/content/*`.
 - Data goes through `src/orpc.ts`: `useQuery(orpc.posts.list.queryOptions(...))`,
   `useMutation(orpc.posts.create.mutationOptions(...))`. Types come from
   `api/src/router.ts`; after a mutation, invalidate `orpc.<group>.key()`.
-- Lists filter the way core's do (`src/components/list/ListFilter.tsx`): one
-  bar under the header, each applied filter a chip, the filter button's menu
-  offering search and every field. Filters live in the address (search is
-  `searchValue`). Rows show in `RecordList` (erxes-ui's record table), with
-  `SelectionBar` for bulk actions. No search boxes or toggle tabs above a list.
-- Forms open in the side panel (`src/components/FormSheet.tsx`): `?<key>=<id>`
-  or `?<key>=new` opens it, one `FormRow` per field, Cancel and Save at the
-  bottom. A form gets its own page only when it has sections, as the post and
-  page editors do. Dialogs are for confirmations.
-- Settings are not records and never use `FormRow`s: a settings page is
-  `src/components/SettingsPage.tsx` (`SettingsPage`, `SettingsSection` cards,
-  `SettingsForm` with the sticky Discard and Save) with the fields in
-  `src/components/SettingsFields.tsx`, one react-hook-form and zod form
-  (`src/lib/useSettingsForm.ts`), as core's Settings › Profile.
+- Lists filter the way core's do (`src/components/list/ListBar.tsx`, on
+  erxes-ui's `ListFilter`): one bar under the header, each applied filter a
+  chip, the filter button's menu offering search and every field. Filters live
+  in the address (`useListFilterParams`). Rows show in `ListTable` (erxes-ui's
+  record table), with `SelectionBar` for bulk actions. No search boxes or
+  toggle tabs above a list.
+- Records open in core's side panel: `src/config.tsx` lists them in
+  `recordTypes`, and each panel is a `RecordForm`
+  (`src/components/RecordForm.tsx`), one `FormRow` per field, Cancel and Save
+  at the bottom. A form gets its own page only when it has sections, as the
+  post and page editors do. Dialogs are for confirmations.
+- Settings are not records and never use `FormRow`s: a settings page is a
+  `FormPage` of `FormCard`s with one `PageForm` and its sticky Discard and Save
+  (`src/components/FormPage.tsx`), one react-hook-form and zod form, as core's
+  Settings › Profile (`src/modules/settings/`).
 - Members show through erxes-ui's `MemberInline` and `EntityPicker`, given
   `memberQueries` from `@erxes/core-contract/client`.
 - Text goes through `useT()` (`src/i18n/i18n.ts`) with the English text as the

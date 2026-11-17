@@ -19,7 +19,7 @@ type PageRow = Omit<typeof pages.$inferSelect, 'orgId'>;
 type PageRef = Pick<PageRow, 'id' | 'name' | 'websiteId'>;
 
 /** The page's editor in erxes. */
-export const pageLink = (page: Pick<PageRow, 'id' | 'websiteId'>) =>
+const pageLink = (page: Pick<PageRow, 'id' | 'websiteId'>) =>
   `/content/cms/${encodeURIComponent(page.websiteId)}/pages/detail/${encodeURIComponent(page.id)}`;
 
 const aboutPage = (actor: Actor, page: PageRef, event: RecordEvent) =>
@@ -96,9 +96,11 @@ const blocksEvent = (actor: Actor, before: PageRow, after: PageRow): EventInput[
   const ids = new Set(after.pageItems.map((item) => item.id));
   const added = after.pageItems.filter((item) => !old.has(item.id)).length;
   const removed = [...old.keys()].filter((id) => !ids.has(id)).length;
+
   const changed = after.pageItems.filter(
     (item) => old.has(item.id) && old.get(item.id) !== JSON.stringify(item),
   ).length;
+
   const parts = [
     added ? `${plural(added)} added` : '',
     removed ? `${plural(removed)} removed` : '',

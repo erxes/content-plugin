@@ -19,6 +19,7 @@ const PageBreadcrumb = ({ icon: Icon, crumbs }: { icon?: React.ElementType; crum
       <Breadcrumb.List>
         {crumbs.map((crumb, index) => {
           const isLast = index === crumbs.length - 1;
+
           const body = (
             <>
               {index === 0 && Icon && <Icon />}

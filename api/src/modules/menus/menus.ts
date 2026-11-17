@@ -51,6 +51,7 @@ const list = reads(PERMISSIONS.view)
     const website = await openWebsite(tx, member, input.websiteId);
     const language = readingLanguage(member, website, input.language);
     const pattern = input.search ? `%${escapeLike(input.search)}%` : undefined;
+
     const rows = await tx
       .select(menuColumns)
       .from(menuItems)
@@ -75,6 +76,7 @@ const get = reads(PERMISSIONS.view)
     const found = await openMenuItem(tx, input.id);
     const website = await openWebsite(tx, member, found.websiteId);
     const language = readingLanguage(member, website, input.language);
+
     const item = await withLink(
       tx,
       website,

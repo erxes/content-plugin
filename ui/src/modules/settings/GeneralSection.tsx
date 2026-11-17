@@ -1,9 +1,15 @@
-import { ChoiceField, SwitchField, TextareaField, TextField } from '~/components/FormFields.tsx';
+import {
+  ChoiceField,
+  SwitchField,
+  TextareaField,
+  TextInputField,
+} from '~/components/FormFields.tsx';
 import { FormGrid, FormCard } from '~/components/FormPage.tsx';
 import { humanize } from '~/lib/format.ts';
 import { POST_STATUSES } from '~/lib/posts.ts';
 
 const STATUS_CHOICES = POST_STATUSES.map((value) => ({ value, label: humanize(value) }));
+
 const URL_FIELDS = [
   { value: 'id', label: 'Id' },
   { value: 'slug', label: 'Slug' },
@@ -14,10 +20,10 @@ const URL_FIELDS = [
 export const GeneralSection = () => (
   <FormCard title="General" description="The website's name and where it is read.">
     <FormGrid>
-      <TextField name="name" label="Name" />
-      <TextField name="domain" label="Domain" />
+      <TextInputField name="name" label="Name" />
+      <TextInputField name="domain" label="Domain" />
     </FormGrid>
-    <TextField
+    <TextInputField
       name="publicUrl"
       label="Public URL"
       type="url"
@@ -30,7 +36,7 @@ export const GeneralSection = () => (
 /** What search engines show. */
 export const SearchEnginesSection = () => (
   <FormCard title="Search engines" description="What search results show for the website.">
-    <TextField name="metaTitle" label="SEO title" />
+    <TextInputField name="metaTitle" label="SEO title" />
     <TextareaField name="metaDescription" label="SEO description" rows={2} />
   </FormCard>
 );
@@ -46,7 +52,11 @@ export const PostsSection = () => (
         choices={STATUS_CHOICES}
       />
       <ChoiceField name="postUrlField" label="Post addresses use" choices={URL_FIELDS} />
-      <TextField name="postUrlPrefix" label="Post address prefix" hint="Such as /posts or /news." />
+      <TextInputField
+        name="postUrlPrefix"
+        label="Post address prefix"
+        hint="Such as /posts or /news."
+      />
     </FormGrid>
     <SwitchField name="allowComments" label="Allow comments" hint="Readers can comment on posts." />
   </FormCard>

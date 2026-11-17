@@ -61,6 +61,7 @@ describe("a post's timeline", () => {
 
   it("puts a customer's post on the customer's timeline too", async () => {
     const { orgId, admin, site, since } = await setup();
+
     const post = await call(
       publicPosts.create,
       { title: 'My story' },

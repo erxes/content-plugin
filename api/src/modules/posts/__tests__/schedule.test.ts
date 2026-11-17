@@ -20,12 +20,14 @@ const statusesOf = async (admin: ReturnType<typeof clientAs>, websiteId: string)
 describe('the schedule job', () => {
   it('is the only thing that publishes: reading a due post changes nothing', async () => {
     const { orgId, admin, site } = await setup();
+
     const due = await admin.posts.create({
       websiteId: site.id,
       title: 'Due',
       status: 'scheduled',
       scheduledAt: new Date(Date.now() - MINUTE),
     });
+
     const before = (await eventsOf(orgId)).length;
 
     await expect(statusesOf(admin, site.id)).resolves.toEqual({ Due: 'scheduled' });
@@ -39,12 +41,14 @@ describe('the schedule job', () => {
   it('publishes due posts at their time, archives expired ones and leaves later ones', async () => {
     const { orgId, admin, site } = await setup();
     const past = new Date(Date.now() - MINUTE);
+
     const due = await admin.posts.create({
       websiteId: site.id,
       title: 'Due',
       status: 'scheduled',
       scheduledAt: past,
     });
+
     const expired = await admin.posts.create({
       websiteId: site.id,
       title: 'Old',
@@ -96,6 +100,7 @@ describe('the schedule job', () => {
     const { orgId, admin, site } = await setup();
     const at = new Date(Date.now() + 60 * MINUTE);
     const moved = new Date(Date.now() + 120 * MINUTE);
+
     const post = await admin.posts.create({
       websiteId: site.id,
       title: 'Soon',

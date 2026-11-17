@@ -16,11 +16,12 @@ import {
   type RecordTableColumnDef,
   RecordTableInlineCell,
   useOpenRecord,
+  useListFilterParams,
 } from 'erxes-ui';
 import { ContentPage } from '~/components/ContentPage.tsx';
 import { head, NameCell } from '~/components/list/cells.tsx';
-import { ListBar, type ListField, useListQuery } from '~/components/list/ListBar.tsx';
-import { RecordList } from '~/components/list/RecordList.tsx';
+import { ListBar, type ListField } from '~/components/list/ListBar.tsx';
+import { ListTable } from '~/components/list/ListTable.tsx';
 import { moreColumn } from '~/components/list/RowMenu.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { LANGUAGE_NAMES, languageName } from '~/lib/format.ts';
@@ -31,7 +32,7 @@ import { websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
 import { useWebsiteActions } from './WebsitePanel.tsx';
 
-const LANGUAGES = Object.entries(LANGUAGE_NAMES).map(([value, label]) => ({ value, label }));
+const LANGUAGE_OPTIONS = Object.entries(LANGUAGE_NAMES).map(([value, label]) => ({ value, label }));
 
 /** What the bar narrows websites by; the API applies each (`websites.list`). */
 const FIELDS: ListField[] = [
@@ -42,14 +43,14 @@ const FIELDS: ListField[] = [
     label: 'Default language',
     type: 'select',
     icon: IconLanguage,
-    options: LANGUAGES,
+    options: LANGUAGE_OPTIONS,
   },
   {
     path: 'subject.languages',
     label: 'Languages',
     type: 'select',
     icon: IconLanguage,
-    options: LANGUAGES,
+    options: LANGUAGE_OPTIONS,
   },
   { path: 'subject.createdBy', label: 'Created by', type: 'member', icon: IconUser },
   { path: 'subject.createdAt', label: 'Created', type: 'date', icon: IconCalendar },
@@ -132,12 +133,14 @@ export const WebsitesPage = () => {
   const t = useT();
   const { can } = useAccess();
   const { openNew } = useOpenRecord();
-  const { filter, search, filtered } = useListQuery();
+  const { filter, search } = useListFilterParams();
+
   const {
     data = [],
     isPending,
     error,
   } = useQuery(orpc.websites.list.queryOptions({ input: { search, filter } }));
+
   const columns = useWebsiteColumns();
   const add = () => openNew(WEBSITE_TYPE);
 
@@ -162,13 +165,12 @@ export const WebsitesPage = () => {
         )
       }
     >
-      <RecordList
+      <ListTable
         tableId="websites"
         columns={columns}
         rows={data}
         loading={isPending}
         error={error}
-        filtered={filtered}
         empty={{
           icon: IconWorld,
           title: 'No websites yet',

@@ -21,12 +21,14 @@ describe("the lists' filter bar", () => {
   it('narrows posts by status, tag, featured, date and title', async () => {
     const { admin, site } = await setup();
     const tag = await admin.tags.create({ websiteId: site.id, name: 'Sport' });
+
     const sport = await admin.posts.create({
       websiteId: site.id,
       title: 'Match report',
       status: 'published',
       tagIds: [tag.id],
     });
+
     const draft = await admin.posts.create({
       websiteId: site.id,
       title: 'Draft notes',
@@ -65,10 +67,12 @@ describe("the lists' filter bar", () => {
 
   it("reads `me` as the member asking, and another organisation's posts never match", async () => {
     const { orgId, admin, site } = await setup();
+
     const writer = clientAs(orgId, {
       userId: 'writer',
       permissions: [P.view, P.publish, P.allAuthors, P.allLanguages],
     });
+
     const mine = await writer.posts.create({ websiteId: site.id, title: 'Mine' });
 
     await admin.posts.create({ websiteId: site.id, title: 'Theirs' });

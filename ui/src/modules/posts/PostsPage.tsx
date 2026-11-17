@@ -3,7 +3,7 @@ import { Button } from 'erxes-ui';
 import { Link, useNavigate } from 'react-router-dom';
 import { ContentPage } from '~/components/ContentPage.tsx';
 import { ListBar } from '~/components/list/ListBar.tsx';
-import { RecordList, useSelectedRows } from '~/components/list/RecordList.tsx';
+import { ListTable, useSelectedRows } from '~/components/list/ListTable.tsx';
 import { type BulkAction, SelectionBar } from '~/components/list/SelectionBar.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { useT } from '~/i18n/i18n.ts';
@@ -23,6 +23,7 @@ const PostsSelectionBar = ({
 }) => {
   const { can } = useAccess();
   const ids = useSelectedRows(posts).map((post) => post.id);
+
   const bulk: (BulkAction | false)[] = [
     can('post.approve') && {
       label: 'Publish',
@@ -79,7 +80,7 @@ export const PostsPage = () => {
         />
       }
     >
-      <RecordList
+      <ListTable
         tableId="posts"
         columns={columns}
         rows={list.posts}
@@ -88,7 +89,6 @@ export const PostsPage = () => {
         hasNextPage={list.hasNextPage}
         onFetchMore={list.fetchMore}
         stickyColumns={['checkbox', 'more', 'title']}
-        filtered={list.filtered}
         empty={{
           icon: IconNews,
           title: 'No posts yet',
@@ -101,7 +101,7 @@ export const PostsPage = () => {
         }}
       >
         <PostsSelectionBar posts={list.posts} actions={actions} />
-      </RecordList>
+      </ListTable>
     </ContentPage>
   );
 };

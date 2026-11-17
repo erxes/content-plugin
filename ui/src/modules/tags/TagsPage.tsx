@@ -13,7 +13,7 @@ import { Button, type RecordTableColumnDef, useOpenRecord } from 'erxes-ui';
 import { ContentPage } from '~/components/ContentPage.tsx';
 import { CodeCell, head, NameCell } from '~/components/list/cells.tsx';
 import { ListBar, type ListField } from '~/components/list/ListBar.tsx';
-import { RecordList } from '~/components/list/RecordList.tsx';
+import { ListTable } from '~/components/list/ListTable.tsx';
 import { moreColumn, type RowAction } from '~/components/list/RowMenu.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { useT } from '~/i18n/i18n.ts';
@@ -53,6 +53,7 @@ const useTagColumns = (): RecordTableColumnDef<Tag>[] => {
   const { open } = useOpenRecord();
   const crud = useCrud(orpc.tags.key());
   const remove = useMutation(orpc.tags.remove.mutationOptions(crud));
+
   const actions = (tag: Tag): RowAction[] =>
     can('website.manage')
       ? [
@@ -125,7 +126,7 @@ export const TagsPage = () => {
         )
       }
     >
-      <RecordList
+      <ListTable
         tableId="tags"
         columns={columns}
         rows={list.tags}
@@ -133,7 +134,6 @@ export const TagsPage = () => {
         error={list.error}
         hasNextPage={list.hasNextPage}
         onFetchMore={list.fetchMore}
-        filtered={list.filtered}
         empty={{
           icon: IconTags,
           title: 'No tags yet',

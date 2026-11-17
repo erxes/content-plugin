@@ -50,12 +50,14 @@ const DeletePostCard = ({ post }: { post: Post }) => {
 /** One language's form: the text in the main column, what the post shares beside it. */
 const PostEditor = ({ form, crumbs }: { form: PostForm; crumbs: Crumbs }) => {
   const { can } = useAccess();
+
   const saving = useSaveForm({
     schema: PostDraftSchema,
     defaults: form.saved,
     changes: form.stashed,
     save: form.save,
   });
+
   const values = saving.form;
 
   return (
@@ -103,6 +105,7 @@ const PostEditor = ({ form, crumbs }: { form: PostForm; crumbs: Crumbs }) => {
 export const PostFormPage = () => {
   const t = useT();
   const form = usePostForm();
+
   const crumbs = [
     { label: form.website?.name ?? 'Website', to: '/content/cms' },
     { label: 'Posts', to: websitePath(form.websiteId, 'posts') },

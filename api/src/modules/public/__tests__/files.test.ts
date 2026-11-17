@@ -96,6 +96,7 @@ describe('public files', () => {
     const { data } = z
       .object({ data: z.array(z.object({ thumbnail: PublicFile })) })
       .parse(await read(key, '/posts'));
+
     const publicUrl = data[0]?.thumbnail.publicUrl ?? '';
 
     expect(new URL(publicUrl).pathname).toBe(`/public/files/${orgId}/fileThumb1`);
@@ -117,6 +118,7 @@ describe('public files', () => {
       images: [coreFile('filePage')],
       content: '<img src="/core/v1/files/fileInline/download">',
     });
+
     const group = await admin.fieldGroups.create({
       websiteId: site.id,
       label: 'Hero',
@@ -124,6 +126,7 @@ describe('public files', () => {
       postTypeIds: ['category'],
       fields: [{ label: 'Picture', code: 'picture', type: 'image' }],
     });
+
     const fieldId = group.fields[0]?.id ?? '';
 
     await admin.categories.create({
@@ -149,6 +152,7 @@ describe('public files', () => {
     });
 
     const siteBody = z.object({ siteLogo: PublicFile }).parse(await read(key, '/site'));
+
     const [category] = z
       .array(z.object({ customFieldsMap: z.object({ hero: z.object({ picture: PublicFile }) }) }))
       .parse(await read(key, '/categories'));

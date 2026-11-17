@@ -21,6 +21,7 @@ export const useMenuActions = (items: MenuItem[]) => {
   const { can } = useAccess();
   const crud = useCrud(orpc.menus.key());
   const remove = useMutation(orpc.menus.remove.mutationOptions(crud));
+
   const swap = useMutation({
     // The two trade places; with equal orders the moved one steps past the other.
     mutationFn: async ({ item, other, delta }: Move) => {
@@ -32,6 +33,7 @@ export const useMenuActions = (items: MenuItem[]) => {
     },
     ...crud,
   });
+
   const neighbour = (item: MenuItem, delta: -1 | 1) => {
     const siblings = siblingsOf(items, item);
 
@@ -43,6 +45,7 @@ export const useMenuActions = (items: MenuItem[]) => {
 
     if (other) swap.mutate({ item, other, delta });
   };
+
   const moves = (item: MenuItem): RowAction[] => [
     ...(neighbour(item, -1)
       ? [{ label: 'Move up', icon: IconArrowUp, onClick: () => move(item, -1) }]

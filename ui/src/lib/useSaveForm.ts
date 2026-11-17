@@ -7,15 +7,16 @@ import { useErrorToast } from '~/lib/errors.ts';
 import { useT } from '~/i18n/i18n.ts';
 
 /** Puts each error's English message in the member's language; errors nest as the values do. */
-const translateErrors = (errors: object, t: (key: string) => string) => {
-  const values: unknown[] = Object.values(errors);
+const translateErrors = (errors: unknown, t: (key: string) => string): void => {
+  if (!errors || typeof errors !== 'object') return;
 
-  for (const error of values) {
-    if (!error || typeof error !== 'object') continue;
+  if ('message' in errors && typeof errors.message === 'string') {
+    errors.message = t(errors.message);
 
-    if ('message' in error && typeof error.message === 'string') error.message = t(error.message);
-    else translateErrors(error, t);
+    return;
   }
+
+  for (const error of Object.values(errors)) translateErrors(error, t);
 };
 
 /** Checks the form with its zod schema, showing each message under its field. */
@@ -48,12 +49,14 @@ export const useSaveForm = <I extends FieldValues, O>({
 }) => {
   const t = useT();
   const { toast } = useToast();
+
   const form = useForm<I, unknown, O>({
     resolver: translated(zodResolver(schema), t),
     defaultValues: defaults,
     values: changes,
     resetOptions: { keepDefaultValues: true },
   });
+
   const mutation = useMutation({
     mutationFn: save,
     onSuccess: () => {

@@ -87,6 +87,7 @@ const PostTypeForm = ({
 }) => {
   const { can } = useAccess();
   const crud = useCrud(orpc.postTypes.key());
+
   const done = {
     onError: crud.onError,
     onSuccess: async (saved: { id: string }) => {
@@ -94,8 +95,10 @@ const PostTypeForm = ({
       onSaved?.(saved.id);
     },
   };
+
   const create = useMutation(orpc.postTypes.create.mutationOptions(done));
   const update = useMutation(orpc.postTypes.update.mutationOptions(done));
+
   const save = (form: FormData) => {
     const fields = {
       code: textOf(form.get('code')),

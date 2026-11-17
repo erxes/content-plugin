@@ -24,6 +24,7 @@ import { orpc } from '~/orpc.ts';
 export const usePostFields = (website: Website | undefined): ListField[] => {
   const websiteId = website?.id ?? '';
   const { types, categories } = useTerms(websiteId);
+
   // Core's filter bar takes a fixed option list, so it offers the first tags by name.
   const tags =
     useQuery(orpc.tags.list.queryOptions({ input: { websiteId, limit: 100 } })).data?.data ?? [];

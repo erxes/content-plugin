@@ -97,6 +97,7 @@ const list = reads(PERMISSIONS.view)
     const picked = takeLanguage(input.filter);
     const language = readingLanguage(member, website, input.language ?? picked.language);
     const pattern = input.search ? `%${escapeLike(input.search)}%` : undefined;
+
     const page = await keysetPage(
       tx,
       {
@@ -161,6 +162,7 @@ export const createPage = async (
   if (fields.parentId) await checkParent(tx, pages, website.id, fields.parentId);
 
   const slug = await freeSlug(tx, pages, website.id, createSlug(fields.slug || fields.name));
+
   const [page] = await tx
     .insert(pages)
     .values({ ...fields, slug, orgId: website.orgId, websiteId: website.id, createdBy })
@@ -198,12 +200,14 @@ const update = writes(PERMISSIONS.manage)
       const existing = await openPage(tx, id);
       const website = await openWebsite(tx, member, existing.websiteId, { lock: true });
       const language = workingLanguage(member, website, asked);
+
       const target = {
         orgId: member.orgId,
         websiteId: website.id,
         objectType: 'page' as const,
         objectId: id,
       };
+
       const { base, translated } = splitChange('page', fields, language, website.language);
       const watched = await watchTranslations(tx, 'page', id);
 
@@ -214,6 +218,7 @@ const update = writes(PERMISSIONS.manage)
       const slug = base.slug
         ? await freeSlug(tx, pages, website.id, createSlug(base.slug), id)
         : undefined;
+
       const [page] = await tx
         .update(pages)
         .set({ ...base, slug, updatedAt: new Date() })

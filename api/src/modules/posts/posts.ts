@@ -99,6 +99,7 @@ const list = reads(PERMISSIONS.view)
     const website = await openWebsite(tx, member, input.websiteId);
     const picked = takeLanguage(filter);
     const language = readingLanguage(member, website, input.language ?? picked.language);
+
     const page = await listPosts(
       tx,
       { ...rest, language },

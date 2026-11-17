@@ -35,6 +35,7 @@ const GroupForm = ({
   const { types } = useTerms(websiteId);
   const crud = useCrud(orpc.fieldGroups.key());
   const [draft, setDraft] = useState(() => groupDraftOf(group));
+
   const done = {
     onError: crud.onError,
     onSuccess: async (saved: { id: string }) => {
@@ -42,8 +43,10 @@ const GroupForm = ({
       onSaved?.(saved.id);
     },
   };
+
   const create = useMutation(orpc.fieldGroups.create.mutationOptions(done));
   const update = useMutation(orpc.fieldGroups.update.mutationOptions(done));
+
   const places = [
     { value: 'post', label: t('Posts') },
     { value: 'page', label: t('Pages') },
@@ -80,7 +83,7 @@ const GroupForm = ({
         >
           <Input
             id="group-code"
-            className="font-mono"
+            text="code"
             value={draft.code}
             onChange={(event) => setDraft({ ...draft, code: event.target.value })}
           />

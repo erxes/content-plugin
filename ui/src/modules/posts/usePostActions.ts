@@ -19,6 +19,7 @@ export const usePostActions = (websiteId: string) => {
   const featured = useMutation(orpc.posts.toggleFeatured.mutationOptions({ onError, onSuccess }));
   const status = useMutation(orpc.posts.setStatus.mutationOptions({ onError, onSuccess }));
   const removeMany = useMutation(orpc.posts.removeMany.mutationOptions({ onError, onSuccess }));
+
   const duplicate = useMutation(
     orpc.posts.duplicate.mutationOptions({
       onError,
@@ -28,7 +29,8 @@ export const usePostActions = (websiteId: string) => {
       },
     }),
   );
-  const remove = async (ids: string[], message: string) => {
+
+  const remove = async (ids: string[], message: string, after?: () => void) => {
     await confirm({
       message,
       options: {
@@ -38,9 +40,15 @@ export const usePostActions = (websiteId: string) => {
       },
     });
 
-    const { deletedCount } = await removeMany.mutateAsync({ ids });
-
-    toast({ title: t('Deleted {{total}} posts', { total: deletedCount }) });
+    removeMany.mutate(
+      { ids },
+      {
+        onSuccess: ({ deletedCount }) => {
+          toast({ title: t('Deleted {{total}} posts', { total: deletedCount }) });
+          after?.();
+        },
+      },
+    );
   };
 
   return {
@@ -48,7 +56,7 @@ export const usePostActions = (websiteId: string) => {
     setStatus: (ids: string[], next: Post['status']) => status.mutateAsync({ ids, status: next }),
     duplicate: (post: Post) => duplicate.mutate({ id: post.id }),
     remove: (post: Post, after?: () => void) =>
-      void remove([post.id], t('Delete “{{name}}”?', { name: post.title })).then(after),
+      void remove([post.id], t('Delete “{{name}}”?', { name: post.title }), after),
     removeMany: (ids: string[]) => remove(ids, t('Delete {{total}} posts?', { total: ids.length })),
   };
 };

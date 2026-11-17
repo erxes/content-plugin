@@ -12,11 +12,14 @@
     "check:rls": "bash tools/check-rls.sh",
     "dev:api": "pnpm --filter @content/api dev",
     "dev:ui": "pnpm --filter @content/ui dev",
-    "image:context": "pnpm build && rm -rf .runtime && pnpm --filter @content/api deploy --prod .runtime"
+    "image:context": "pnpm build && rm -rf .runtime && pnpm --filter @content/api deploy --prod .runtime",
+    "check:generated": "node tools/check-generated.ts"
   },
   "devDependencies": {
-    "@erxes/lint": "^0.1.2",
+    "@erxes/lint": "0.1.3",
     "@types/node": "^26.6.6",
+    "knip": "^6.45.1",
+    "react-doctor": "0.9.23",
     "tsrs": "0.25.0-ts7.1.0-beta",
     "typescript": "7.0.2",
     "vite-plus": "catalog:"

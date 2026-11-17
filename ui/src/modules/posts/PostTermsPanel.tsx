@@ -6,6 +6,7 @@ import { useTerms } from '~/lib/terms.ts';
 /** The post's type, categories and tags. */
 export const PostTermsPanel = ({ websiteId }: { websiteId: string }) => {
   const { types } = useTerms(websiteId);
+
   const typeChoices = [
     { value: 'post', label: 'Post' },
     ...types.map((type) => ({ value: type.code, label: type.label })),

@@ -7,7 +7,7 @@ import type { Tx } from '#/db/client.ts';
 export { CursorQuery };
 
 /** Lists stop counting here, as core's do: past it the total reads "10,000+" (`totalCapped`). */
-export const LIST_COUNT_CAP = 10_000;
+const LIST_COUNT_CAP = 10_000;
 
 export interface KeysetSource {
   table: PgTable;
@@ -55,6 +55,7 @@ const countOf = async (tx: Tx, table: PgTable, where: SQL | undefined) => {
     .where(where)
     .limit(LIST_COUNT_CAP + 1)
     .as('matching');
+
   const [row] = await tx.select({ total: sql<number>`count(*)::int` }).from(matching);
   const total = row?.total ?? 0;
 
@@ -99,18 +100,22 @@ export const keysetPage = async <Row extends { id: string }>(
 
   const pageSide: Side = forward ? (inclusive ? 'from' : 'after') : inclusive ? 'upTo' : 'before';
   const otherSide: Side = forward ? (inclusive ? 'before' : 'upTo') : inclusive ? 'after' : 'from';
+
   // Forward reads in the list's order, backward in reverse; nulls stay at the list's end.
   const direction = sql.raw(
     forward
       ? `${descending ? 'desc' : 'asc'} nulls last`
       : `${descending ? 'asc' : 'desc'} nulls first`,
   );
+
   const rows = await fetch(
     cursor ? and(where, position(source, cursor, pageSide)) : where,
     [sql`${sort} ${direction}`, sql`${id} ${direction}`],
     query.limit + 1,
   );
+
   const counted = await countOf(tx, table, where);
+
   const before = cursor
     ? await tx
         .select({ id })
@@ -118,6 +123,7 @@ export const keysetPage = async <Row extends { id: string }>(
         .where(and(where, position(source, cursor, otherSide)))
         .limit(1)
     : [];
+
   const more = rows.length > query.limit;
   const page = rows.slice(0, query.limit);
 

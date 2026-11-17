@@ -45,11 +45,13 @@ const list = siteReads
   .output(cursorPageOf(PublicPost.extend(Translated)).extend({ language: z.string() }))
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
+
     const page = await listPosts(
       tx,
       { ...input, websiteId: website.id, language },
       { scope: published },
     );
+
     const translated = await inLanguage(tx, 'post', page.data, language, website.language);
 
     return { ...page, language, data: await presentPosts(tx, website, translated) };
@@ -84,6 +86,7 @@ const findPublished = async (tx: Tx, website: Website, key: string, by = website
     slug: eq(posts.slug, key),
     number: eq(posts.number, Number(key)),
   }[by];
+
   const [post] = await tx
     .select(postColumns)
     .from(posts)

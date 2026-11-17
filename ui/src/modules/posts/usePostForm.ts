@@ -50,24 +50,31 @@ export const usePostForm = () => {
   const { postId } = useParams<{ postId: string }>();
   const { websiteId, website, loading: websiteLoading } = useWebsite();
   const types = useQuery(orpc.postTypes.list.queryOptions({ input: { websiteId } }));
+
   const loaded = useQuery({
     ...orpc.posts.get.queryOptions({ input: { id: postId ?? '' } }),
     enabled: Boolean(postId),
   });
+
   const defaultLanguage = website?.language ?? '';
   const languages = (website?.languages ?? []).filter(writesIn);
   const [chosen, setChosen] = useState<string>();
+
   const language =
     chosen ?? (languages.includes(defaultLanguage) ? defaultLanguage : languages[0]) ?? '';
+
   const [stash, setStash] = useState<Record<string, PostDraft>>({});
   const post = loaded.data?.post;
   const typeCode = types.data?.find((type) => type.id === post?.type)?.code ?? 'post';
+
   const saved = post
     ? draftIn(post, typeCode, loaded.data?.translations ?? [], language, defaultLanguage)
     : emptyDraft(website?.defaultPostStatus);
+
   const create = useMutation(orpc.posts.create.mutationOptions());
   const update = useMutation(orpc.posts.update.mutationOptions());
   const isDefault = language === defaultLanguage;
+
   const save = async (draft: PostDraft) => {
     if (!post) {
       const created = await create.mutateAsync({ websiteId, language, ...fieldsOf(draft) });

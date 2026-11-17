@@ -91,10 +91,12 @@ export const freeSlug = async (
     or(eq(target.slug, base), like(target.slug, `${escapeLike(base)}\\_%`)),
     exceptId ? ne(target.id, exceptId) : undefined,
   ];
+
   const rows = await tx
     .select({ slug: target.slug })
     .from(target)
     .where(and(...conditions));
+
   const taken = new Set(rows.map((row) => String(row.slug)));
 
   if (!taken.has(base)) return base;

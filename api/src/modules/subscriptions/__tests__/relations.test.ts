@@ -38,7 +38,9 @@ const seed = async (orgId: string) =>
       .insert(websites)
       .values({ orgId, name: 'Blog', createdBy: 'user' })
       .returning({ id: websites.id });
+
     const websiteId = website?.id ?? '';
+
     const [category] = await tx
       .insert(categories)
       .values({ orgId, websiteId, name: 'News', slug: 'news' })
@@ -60,6 +62,7 @@ describe('customer relations: the views core’s customer filter reads', () => {
       const columns = new Map(
         (await columnsOf(orgId, relation.view)).map((column) => [column.name, column]),
       );
+
       const keys = ['record_id', ...relation.fields.map((field) => field.key)];
 
       found[relation.view] = {

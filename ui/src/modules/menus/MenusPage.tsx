@@ -7,10 +7,10 @@ import {
   IconWorld,
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Button, useOpenRecord } from 'erxes-ui';
+import { Button, useOpenRecord, useListFilterParams } from 'erxes-ui';
 import { ContentPage } from '~/components/ContentPage.tsx';
-import { ListBar, type ListField, useListQuery } from '~/components/list/ListBar.tsx';
-import { RecordList } from '~/components/list/RecordList.tsx';
+import { ListBar, type ListField } from '~/components/list/ListBar.tsx';
+import { ListTable } from '~/components/list/ListTable.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { groupMenus } from '~/lib/menus.ts';
@@ -51,14 +51,13 @@ const fieldsOf = (kinds: string[]): ListField[] => [
  * menu by menu.
  */
 const useMenus = (websiteId: string) => {
-  const { filter, search, filtered } = useListQuery();
+  const { filter, search } = useListFilterParams();
   const all = useQuery(orpc.menus.list.queryOptions({ input: { websiteId } }));
   const shown = useQuery(orpc.menus.list.queryOptions({ input: { websiteId, search, filter } }));
   const items = all.data ?? [];
 
   return {
     items,
-    filtered,
     loading: shown.isPending,
     error: shown.error,
     kinds: groupMenus(items).map((group) => group.kind),
@@ -100,14 +99,13 @@ export const MenusPage = () => {
         )
       }
     >
-      <RecordList
+      <ListTable
         tableId="menus"
         columns={columns}
         rows={menus.rows}
         loading={menus.loading}
         error={menus.error}
         stickyColumns={['more', 'label']}
-        filtered={menus.filtered}
         empty={{
           icon: IconMenu2,
           title: 'No menus yet',

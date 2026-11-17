@@ -8,11 +8,17 @@ import {
   IconPlus,
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Button, type RecordTableColumnDef, RecordTableInlineCell, useOpenRecord } from 'erxes-ui';
+import {
+  Button,
+  type RecordTableColumnDef,
+  RecordTableInlineCell,
+  useOpenRecord,
+  useListFilterParams,
+} from 'erxes-ui';
 import { ContentPage } from '~/components/ContentPage.tsx';
 import { CodeCell, head, NameCell } from '~/components/list/cells.tsx';
-import { ListBar, type ListField, useListQuery } from '~/components/list/ListBar.tsx';
-import { RecordList } from '~/components/list/RecordList.tsx';
+import { ListBar, type ListField } from '~/components/list/ListBar.tsx';
+import { ListTable } from '~/components/list/ListTable.tsx';
 import { moreColumn } from '~/components/list/RowMenu.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
@@ -33,6 +39,7 @@ const FIELDS: ListField[] = [
 const usePostTypeColumns = (): RecordTableColumnDef<PostType>[] => {
   const { open } = useOpenRecord();
   const actions = usePostTypeActions();
+
   const openOf = (type: PostType) => () =>
     open({ contentType: POST_KIND_TYPE, contentId: type.id });
 
@@ -76,12 +83,14 @@ export const PostTypesPage = () => {
   const { can } = useAccess();
   const { openNew } = useOpenRecord();
   const { websiteId, website } = useWebsite();
-  const { filter, search, filtered } = useListQuery();
+  const { filter, search } = useListFilterParams();
+
   const {
     data = [],
     isPending,
     error,
   } = useQuery(orpc.postTypes.list.queryOptions({ input: { websiteId, search, filter } }));
+
   const columns = usePostTypeColumns();
   const add = () => openNew(POST_KIND_TYPE, { websiteId });
 
@@ -109,13 +118,12 @@ export const PostTypesPage = () => {
         )
       }
     >
-      <RecordList
+      <ListTable
         tableId="post_types"
         columns={columns}
         rows={data}
         loading={isPending}
         error={error}
-        filtered={filtered}
         empty={{
           icon: IconLayoutList,
           title: 'No post types yet',

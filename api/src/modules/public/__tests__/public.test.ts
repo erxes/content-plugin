@@ -53,6 +53,7 @@ describe('website API', () => {
 
   it('shows published posts only, in the asked language', async () => {
     const { admin, site, key } = await setup();
+
     const shown = await admin.posts.create({
       websiteId: site.id,
       title: 'Shown',
@@ -70,6 +71,7 @@ describe('website API', () => {
       data: [{ id: shown.id, title: 'Shown', type: 'post' }],
     });
     expect(mn.body).toMatchObject({ data: [{ title: 'Харагдана' }], language: 'mn' });
+
     const [first] = z
       .object({ data: z.array(z.record(z.string(), z.unknown())) })
       .parse(en.body).data;
@@ -80,6 +82,7 @@ describe('website API', () => {
 
   it('finds a post by slug, number or id', async () => {
     const { admin, site, key } = await setup();
+
     const post = await admin.posts.create({
       websiteId: site.id,
       title: 'Hello world',
@@ -97,6 +100,7 @@ describe('website API', () => {
 
   it('counts views and reactions', async () => {
     const { admin, site, key } = await setup();
+
     const post = await admin.posts.create({
       websiteId: site.id,
       title: 'Liked',
@@ -144,11 +148,13 @@ describe('website API', () => {
   it("never shows or changes another website's content", async () => {
     const mine = await setup('write');
     const theirs = await setup('write');
+
     const post = await theirs.admin.posts.create({
       websiteId: theirs.site.id,
       title: 'Theirs',
       status: 'published',
     });
+
     const menu = await theirs.admin.menus.create({
       websiteId: theirs.site.id,
       kind: 'main',

@@ -81,6 +81,7 @@ const CategoryForm = ({
 }) => {
   const { can } = useAccess();
   const crud = useCrud(orpc.categories.key());
+
   const done = {
     onError: crud.onError,
     onSuccess: async (saved: { id: string }) => {
@@ -88,11 +89,14 @@ const CategoryForm = ({
       onSaved?.(saved.id);
     },
   };
+
   const create = useMutation(orpc.categories.create.mutationOptions(done));
   const update = useMutation(orpc.categories.update.mutationOptions(done));
+
   const save = (form: FormData) => {
     const slug = textOf(form.get('slug')).trim();
     const parentId = textOf(form.get('parentId'));
+
     const fields = {
       name: textOf(form.get('name')),
       description: textOf(form.get('description')),

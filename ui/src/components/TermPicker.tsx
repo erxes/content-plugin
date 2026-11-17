@@ -23,37 +23,45 @@ const named = (rows: { id: string; name: string }[] = []) =>
 const useTermOptions = (websiteId: string, kind: TermKind, search: string, picked: string[]) => {
   const term = useDeferredValue(search.trim()) || undefined;
   const live = { placeholderData: keepPreviousData };
+
   const pages = useQuery({
     ...orpc.pages.list.queryOptions({ input: { websiteId, search: term, limit: SHOWN } }),
     ...live,
     enabled: kind === 'page',
   });
+
   const pickedPages = useQuery({
     ...orpc.pages.list.queryOptions({ input: { websiteId, ids: picked, limit: 100 } }),
     enabled: kind === 'page' && picked.length > 0,
   });
+
   const posts = useQuery({
     ...orpc.posts.list.queryOptions({ input: { websiteId, search: term, limit: SHOWN } }),
     ...live,
     enabled: kind === 'post',
   });
+
   const pickedPost = useQuery({
     ...orpc.posts.get.queryOptions({ input: { id: picked[0] ?? '' } }),
     enabled: kind === 'post' && Boolean(picked[0]),
   });
+
   const tags = useQuery({
     ...orpc.tags.list.queryOptions({ input: { websiteId, search: term, limit: SHOWN } }),
     ...live,
     enabled: kind === 'tag',
   });
+
   const pickedTags = useQuery({
     ...orpc.tags.list.queryOptions({ input: { websiteId, ids: picked, limit: 100 } }),
     enabled: kind === 'tag' && picked.length > 0,
   });
+
   const categories = useQuery({
     ...orpc.categories.list.queryOptions({ input: { websiteId } }),
     enabled: kind === 'category',
   });
+
   const found = {
     page: [named(pickedPages.data?.data), named(pages.data?.data)],
     post: [
@@ -65,6 +73,7 @@ const useTermOptions = (websiteId: string, kind: TermKind, search: string, picke
     tag: [named(pickedTags.data?.data), named(tags.data?.data)],
     category: [named(categories.data?.data)],
   }[kind];
+
   const query = { page: pages, post: posts, tag: tags, category: categories }[kind];
   const options: PickItem[] = [];
 
@@ -171,6 +180,7 @@ export const TermPickField = ({
       const many = Array.isArray(field.value)
         ? field.value.filter((item): item is string => typeof item === 'string')
         : [];
+
       const one =
         typeof field.value === 'string' && field.value !== none?.value ? [field.value] : [];
 

@@ -8,10 +8,10 @@ import {
   IconPlus,
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Button, useOpenRecord } from 'erxes-ui';
+import { Button, useOpenRecord, useListFilterParams } from 'erxes-ui';
 import { ContentPage } from '~/components/ContentPage.tsx';
-import { ListBar, type ListField, useListQuery } from '~/components/list/ListBar.tsx';
-import { RecordList } from '~/components/list/RecordList.tsx';
+import { ListBar, type ListField } from '~/components/list/ListBar.tsx';
+import { ListTable } from '~/components/list/ListTable.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { humanize } from '~/lib/format.ts';
 import { useT } from '~/i18n/i18n.ts';
@@ -55,10 +55,12 @@ export const CategoriesPage = () => {
   const { can } = useAccess();
   const { openNew } = useOpenRecord();
   const { websiteId, website } = useWebsite();
-  const { filter, search, filtered } = useListQuery();
+  const { filter, search } = useListFilterParams();
+
   const list = useQuery(
     orpc.categories.list.queryOptions({ input: { websiteId, search, filter } }),
   );
+
   const rows = flattenTree(list.data?.data ?? []);
   const columns = useCategoryColumns();
   const add = () => openNew(CATEGORY_TYPE, { websiteId });
@@ -87,14 +89,13 @@ export const CategoriesPage = () => {
         )
       }
     >
-      <RecordList
+      <ListTable
         tableId="categories"
         columns={columns}
         rows={rows}
         loading={list.isPending}
         error={list.error}
         stickyColumns={['more', 'name']}
-        filtered={filtered}
         empty={{
           icon: IconCategory,
           title: 'No categories yet',

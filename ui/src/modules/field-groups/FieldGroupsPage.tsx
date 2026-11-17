@@ -15,11 +15,12 @@ import {
   type RecordTableColumnDef,
   RecordTableInlineCell,
   useOpenRecord,
+  useListFilterParams,
 } from 'erxes-ui';
 import { ContentPage } from '~/components/ContentPage.tsx';
 import { CodeCell, head, NameCell } from '~/components/list/cells.tsx';
-import { ListBar, type ListField, useListQuery } from '~/components/list/ListBar.tsx';
-import { RecordList } from '~/components/list/RecordList.tsx';
+import { ListBar, type ListField } from '~/components/list/ListBar.tsx';
+import { ListTable } from '~/components/list/ListTable.tsx';
 import { moreColumn } from '~/components/list/RowMenu.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { FieldGroup } from '~/lib/fieldGroups.ts';
@@ -57,6 +58,7 @@ const useGroupColumns = (): RecordTableColumnDef<FieldGroup>[] => {
   const t = useT();
   const { open } = useOpenRecord();
   const actions = useFieldGroupActions();
+
   const openOf = (group: FieldGroup) => () =>
     open({ contentType: FIELD_GROUP_TYPE, contentId: group.id });
 
@@ -102,12 +104,14 @@ export const FieldGroupsPage = () => {
   const { can } = useAccess();
   const { openNew } = useOpenRecord();
   const { websiteId, website } = useWebsite();
-  const { filter, search, filtered } = useListQuery();
+  const { filter, search } = useListFilterParams();
+
   const {
     data = [],
     isPending,
     error,
   } = useQuery(orpc.fieldGroups.list.queryOptions({ input: { websiteId, search, filter } }));
+
   const columns = useGroupColumns();
   const add = () => openNew(FIELD_GROUP_TYPE, { websiteId });
 
@@ -135,13 +139,12 @@ export const FieldGroupsPage = () => {
         )
       }
     >
-      <RecordList
+      <ListTable
         tableId="field_groups"
         columns={columns}
         rows={data}
         loading={isPending}
         error={error}
-        filtered={filtered}
         empty={{
           icon: IconForms,
           title: 'No custom fields yet',

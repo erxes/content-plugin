@@ -9,6 +9,7 @@ const TABLES = { post: posts, category: categories, tag: tags, page: pages, menu
 /** The website a translatable object belongs to, or undefined when there is no such object. */
 export const websiteOfObject = async (tx: Tx, objectType: Translatable, objectId: string) => {
   const table = TABLES[objectType];
+
   const [row] = await tx
     .select({ websiteId: table.websiteId })
     .from(table)

@@ -7,11 +7,13 @@ const POST_STATUSES = [
   'scheduled',
   'archived',
 ] as const satisfies readonly Website['defaultPostStatus'][];
+
 const POST_URL_FIELDS = [
   'id',
   'slug',
   'number',
 ] as const satisfies readonly Website['postUrlField'][];
+
 const ACCESS_POLICIES = ['open', 'assigned'] as const satisfies readonly Website['accessPolicy'][];
 
 /** The default language first, then the others, each once. */

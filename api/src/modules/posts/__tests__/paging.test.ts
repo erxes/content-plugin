@@ -7,6 +7,7 @@ import { createApp } from '#/server.ts';
 import { clientAs, newOrg } from '#/test/clients.ts';
 
 type Client = ReturnType<typeof clientAs>;
+
 type ListInput = Parameters<Client['posts']['list']>[0];
 
 const setup = async () => {
@@ -76,12 +77,14 @@ describe('post lists in keyset pages', () => {
     const middle = created[2]?.id;
 
     const after = await admin.posts.list({ websiteId: site.id, limit: 2, cursor: middle });
+
     const before = await admin.posts.list({
       websiteId: site.id,
       limit: 2,
       cursor: middle,
       direction: 'backward',
     });
+
     const reopened = await admin.posts.list({
       websiteId: site.id,
       limit: 2,
@@ -138,12 +141,14 @@ describe('post lists in keyset pages', () => {
       limit: 2,
       sortField: 'publishedAt',
     });
+
     const oldest = await walk(admin, {
       websiteId: site.id,
       limit: 2,
       sortField: 'publishedAt',
       sortDirection: 'asc',
     });
+
     const byTitle = await walk(admin, {
       websiteId: site.id,
       limit: 2,
@@ -237,6 +242,7 @@ describe('the website API in keyset pages', () => {
 
     // A draft is no place to start from.
     const [draft] = (await admin.posts.list({ websiteId: site.id, status: 'draft' })).data;
+
     const refused = await fetch(`${base}/posts?cursor=${draft?.id ?? ''}`, {
       headers: { 'x-api-key': key },
     });

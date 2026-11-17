@@ -4,7 +4,7 @@ import type { Outputs } from './types.ts';
 export type Page = Outputs['pages']['get']['page'];
 
 /** A block on a page as the editor holds it: content as text. */
-export interface BlockDraft {
+interface BlockDraft {
   id?: string;
   type: string;
   name: string;

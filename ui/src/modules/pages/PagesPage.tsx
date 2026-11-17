@@ -14,7 +14,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ContentPage } from '~/components/ContentPage.tsx';
 import { CodeCell, DateCell, head, NameCell } from '~/components/list/cells.tsx';
 import { languageField, ListBar, type ListField } from '~/components/list/ListBar.tsx';
-import { RecordList } from '~/components/list/RecordList.tsx';
+import { ListTable } from '~/components/list/ListTable.tsx';
 import { moreColumn, type RowAction } from '~/components/list/RowMenu.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Website, Outputs } from '~/lib/types.ts';
@@ -42,6 +42,7 @@ const usePageColumns = (): RecordTableColumnDef<PageRow>[] => {
   const crud = useCrud(orpc.pages.key());
   const remove = useMutation(orpc.pages.remove.mutationOptions(crud));
   const editorOf = (page: PageRow) => websitePath(page.websiteId, `pages/detail/${page.id}`);
+
   const actions = (page: PageRow): RowAction[] =>
     can('website.manage')
       ? [
@@ -120,7 +121,7 @@ export const PagesPage = () => {
         )
       }
     >
-      <RecordList
+      <ListTable
         tableId="pages"
         columns={columns}
         rows={list.pages}
@@ -129,7 +130,6 @@ export const PagesPage = () => {
         hasNextPage={list.hasNextPage}
         onFetchMore={list.fetchMore}
         stickyColumns={['more', 'name']}
-        filtered={list.filtered}
         empty={{
           icon: IconFileText,
           title: 'No pages yet',

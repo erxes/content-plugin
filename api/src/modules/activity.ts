@@ -76,6 +76,7 @@ export const watchTranslations = async (tx: Tx, objectType: 'post' | 'page', obj
         comparable([row.title, row.content, row.excerpt, row.customFieldsData]),
       ]),
     );
+
   const before = await textOf();
 
   return {

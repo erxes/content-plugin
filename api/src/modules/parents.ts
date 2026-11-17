@@ -16,6 +16,7 @@ export const checkParent = async (
   selfId?: string,
 ) => {
   const noun = table === pages ? 'page' : 'category';
+
   const [parent] = await tx
     .select({ id: table.id })
     .from(table)

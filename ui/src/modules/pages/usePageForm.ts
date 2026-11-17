@@ -10,13 +10,16 @@ export const usePageForm = () => {
   const queryClient = useQueryClient();
   const { pageId } = useParams<{ pageId: string }>();
   const { websiteId, website } = useWebsite();
+
   const loaded = useQuery({
     ...orpc.pages.get.queryOptions({ input: { id: pageId ?? '' } }),
     enabled: Boolean(pageId),
   });
+
   const page = loaded.data?.page;
   const create = useMutation(orpc.pages.create.mutationOptions());
   const update = useMutation(orpc.pages.update.mutationOptions());
+
   const save = async (draft: PageDraft) => {
     if (page) {
       await update.mutateAsync({ id: page.id, ...pageFieldsOf(draft) });

@@ -22,6 +22,7 @@ export const useMenuColumns = (items: MenuItem[]): RecordTableColumnDef<MenuRow>
   const { open } = useOpenRecord();
   const rowActions = useMenuActions(items);
   const openOf = (item: MenuItem) => () => open({ contentType: MENU_TYPE, contentId: item.id });
+
   const actionsOf = (item: MenuItem) => [
     { label: 'Open', icon: IconPencil, onClick: openOf(item) },
     ...rowActions(item),

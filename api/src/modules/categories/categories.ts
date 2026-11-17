@@ -73,6 +73,7 @@ const list = reads(PERMISSIONS.view)
     const website = await openWebsite(tx, member, input.websiteId);
     const language = readingLanguage(member, website, input.language);
     const pattern = input.search ? `%${escapeLike(input.search)}%` : undefined;
+
     const rows = await tx
       .select(columns)
       .from(categories)
@@ -125,6 +126,7 @@ export const createCategory = async (
   if (fields.parentId) await checkParent(tx, categories, website.id, fields.parentId);
 
   const slug = await freeSlug(tx, categories, website.id, createSlug(fields.slug || fields.name));
+
   const [category] = await tx
     .insert(categories)
     .values({ ...fields, slug, orgId: website.orgId, websiteId: website.id })
@@ -161,12 +163,14 @@ const update = writes(PERMISSIONS.manage)
       const existing = await openCategory(tx, id);
       const website = await openWebsite(tx, member, existing.websiteId, { lock: true });
       const language = workingLanguage(member, website, asked);
+
       const target = {
         orgId: member.orgId,
         websiteId: website.id,
         objectType: 'category' as const,
         objectId: id,
       };
+
       const { base, translated } = splitChange('category', fields, language, website.language);
 
       if (base.parentId) await checkParent(tx, categories, website.id, base.parentId, id);
@@ -174,9 +178,11 @@ const update = writes(PERMISSIONS.manage)
       if (translated) await upsertTranslation(tx, target, { language, ...translated });
 
       const slugFrom = base.slug || base.name;
+
       const slug = slugFrom
         ? await freeSlug(tx, categories, website.id, createSlug(slugFrom), id)
         : undefined;
+
       const [category] = await tx
         .update(categories)
         .set({ ...base, ...(slug ? { slug } : {}), updatedAt: new Date() })

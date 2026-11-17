@@ -30,6 +30,7 @@ export const openWebsite = async (
     .select({ website: websites, canOpen: canOpen(member) })
     .from(websites)
     .where(eq(websites.id, websiteId));
+
   const [found] = await (lock ? query.for('update') : query);
 
   if (!found) throw new ORPCError('NOT_FOUND', { message: 'No such website' });

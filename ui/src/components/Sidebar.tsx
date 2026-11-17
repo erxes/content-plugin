@@ -17,7 +17,7 @@ import { useT } from '~/i18n/i18n.ts';
 import { orpc } from '~/orpc.ts';
 
 /** A website's sections, under `/content/cms/:websiteId/`; each route checks the same permission. */
-export const WEBSITE_NAV = [
+const WEBSITE_NAV = [
   { name: 'Posts', path: 'posts', action: 'post.view', icon: IconNews },
   { name: 'Pages', path: 'pages', action: 'post.view', icon: IconFileText },
   { name: 'Categories', path: 'categories', action: 'post.view', icon: IconCategory },
@@ -29,7 +29,7 @@ export const WEBSITE_NAV = [
 ];
 
 /** The website open in the address, if any. */
-export const useOpenWebsiteId = () => useMatch('/content/cms/:websiteId/*')?.params.websiteId;
+const useOpenWebsiteId = () => useMatch('/content/cms/:websiteId/*')?.params.websiteId;
 
 const WebsitePicker = ({ current }: { current?: string }) => {
   const t = useT();

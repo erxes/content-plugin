@@ -64,6 +64,7 @@ const LanguageField = () => {
 export const WebsiteNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+
   const create = useMutation(
     orpc.websites.create.mutationOptions({
       onError: useErrorToast(),
@@ -74,6 +75,7 @@ export const WebsiteNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
       },
     }),
   );
+
   const save = (form: FormData) => {
     const language = textOf(form.get('language'));
 

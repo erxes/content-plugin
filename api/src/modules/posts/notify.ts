@@ -13,6 +13,7 @@ import { followsPost } from '../subscriptions/subscriptions.ts';
 import { publishPostNotified } from './activity.ts';
 import { postPath } from './path.ts';
 import { postColumns } from './query.ts';
+import { repeatWhile } from '#/sequence.ts';
 
 type Live = {
   id: string;
@@ -120,6 +121,7 @@ const notification = ({ post, website }: Due, email: boolean) => {
   const url = website.publicUrl
     ? `${website.publicUrl.replace(/\/+$/u, '')}${postPath(website, post)}`
     : null;
+
   const body = [post.excerpt.trim(), url].filter(Boolean).join('\n\n').slice(0, 2000);
 
   return {
@@ -149,7 +151,7 @@ export const notifySubscribers = async (orgId: string, postId: string) => {
   let after = '';
 
   // A batch of followers at a time, so a site with millions sends in bounded memory.
-  for (;;) {
+  await repeatWhile(Number.MAX_SAFE_INTEGER, async () => {
     const followers = await followersAfter(orgId, found, after);
     const byEmail = followers.filter((row) => row.email).map((row) => row.customerId);
     const inboxOnly = followers.filter((row) => !row.email).map((row) => row.customerId);
@@ -158,10 +160,10 @@ export const notifySubscribers = async (orgId: string, postId: string) => {
 
     if (inboxOnly.length) created += await send(orgId, notification(found, false), inboxOnly);
 
-    if (followers.length < BATCH) break;
+    after = followers.at(-1)?.customerId ?? after;
 
-    after = followers.at(-1)?.customerId ?? '';
-  }
+    return followers.length === BATCH;
+  });
 
   await withOrg(orgId, async (tx) => {
     const [marked] = await tx
