@@ -1,6 +1,7 @@
 import type { Icon } from '@tabler/icons-react';
 import { Button, Empty, ListFilterEmpty, RecordTable, type RecordTableColumnDef } from 'erxes-ui';
 import type { ReactNode } from 'react';
+import { type Menu, RowMenuContext } from './RowMenu.tsx';
 import { useT } from '~/i18n/i18n.ts';
 
 /** The next page number while pages loaded so far hold fewer rows than the total. */
@@ -69,6 +70,7 @@ export const ListTable = <T extends { id: string }>({
   onFetchMore,
   stickyColumns,
   empty,
+  rowMenu,
   children,
 }: {
   /** Where the table keeps its column layout. */
@@ -81,29 +83,39 @@ export const ListTable = <T extends { id: string }>({
   onFetchMore?: () => void;
   stickyColumns?: string[];
   empty: ListEmpty;
+  /** Each row's menu, for the columns' `MORE_COLUMN`. */
+  rowMenu?: (row: T) => Menu;
   children?: ReactNode;
 }) => {
   if (error) return <p className="m-3 text-sm text-destructive">{error.message}</p>;
 
+  const menuAt = (index: number) => {
+    const row = rows[index];
+
+    return row && rowMenu ? rowMenu(row) : undefined;
+  };
+
   return (
-    <RecordTable.Provider
-      columns={columns}
-      data={rows}
-      stickyColumns={stickyColumns}
-      className="relative m-3"
-      tableId={`content_${tableId}`}
-    >
-      <RecordTable.CursorProvider dataLength={rows.length} hasNextPage={Boolean(hasNextPage)}>
-        <RecordTable>
-          <RecordTable.Header />
-          <RecordTable.Body>
-            {loading ? <RecordTable.RowSkeleton rows={8} /> : <RecordTable.RowList />}
-            <RecordTable.CursorForwardSkeleton handleFetchMore={() => onFetchMore?.()} />
-          </RecordTable.Body>
-        </RecordTable>
-      </RecordTable.CursorProvider>
-      {!loading && !rows.length && <EmptyList empty={empty} />}
-      {children}
-    </RecordTable.Provider>
+    <RowMenuContext value={menuAt}>
+      <RecordTable.Provider
+        columns={columns}
+        data={rows}
+        stickyColumns={stickyColumns}
+        className="relative m-3"
+        tableId={`content_${tableId}`}
+      >
+        <RecordTable.CursorProvider dataLength={rows.length} hasNextPage={Boolean(hasNextPage)}>
+          <RecordTable>
+            <RecordTable.Header />
+            <RecordTable.Body>
+              {loading ? <RecordTable.RowSkeleton rows={8} /> : <RecordTable.RowList />}
+              <RecordTable.CursorForwardSkeleton handleFetchMore={() => onFetchMore?.()} />
+            </RecordTable.Body>
+          </RecordTable>
+        </RecordTable.CursorProvider>
+        {!loading && !rows.length && <EmptyList empty={empty} />}
+        {children}
+      </RecordTable.Provider>
+    </RowMenuContext>
   );
 };

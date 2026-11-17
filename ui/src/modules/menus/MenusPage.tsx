@@ -72,7 +72,7 @@ export const MenusPage = () => {
   const { openNew } = useOpenRecord();
   const { websiteId, website } = useWebsite();
   const menus = useMenus(websiteId);
-  const columns = useMenuColumns(menus.items);
+  const { columns, rowMenu } = useMenuColumns(menus.items);
   const add = () => openNew(MENU_TYPE, { websiteId });
 
   return (
@@ -102,6 +102,7 @@ export const MenusPage = () => {
       <ListTable
         tableId="menus"
         columns={columns}
+        rowMenu={rowMenu}
         rows={menus.rows}
         loading={menus.loading}
         error={menus.error}

@@ -21,7 +21,7 @@ import { ContentPage } from '~/components/ContentPage.tsx';
 import { CodeCell, head, NameCell } from '~/components/list/cells.tsx';
 import { ListBar, type ListField } from '~/components/list/ListBar.tsx';
 import { ListTable } from '~/components/list/ListTable.tsx';
-import { moreColumn } from '~/components/list/RowMenu.tsx';
+import { type Menu, MORE_COLUMN } from '~/components/list/RowMenu.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { FieldGroup } from '~/lib/fieldGroups.ts';
 import { useT } from '~/i18n/i18n.ts';
@@ -54,7 +54,10 @@ const useFields = (websiteId: string): ListField[] => {
   ];
 };
 
-const useGroupColumns = (): RecordTableColumnDef<FieldGroup>[] => {
+const useGroupColumns = (): {
+  columns: RecordTableColumnDef<FieldGroup>[];
+  rowMenu: (row: FieldGroup) => Menu;
+} => {
   const t = useT();
   const { open } = useOpenRecord();
   const actions = useFieldGroupActions();
@@ -62,40 +65,43 @@ const useGroupColumns = (): RecordTableColumnDef<FieldGroup>[] => {
   const openOf = (group: FieldGroup) => () =>
     open({ contentType: FIELD_GROUP_TYPE, contentId: group.id });
 
-  return [
-    moreColumn<FieldGroup>((group) => ({
+  return {
+    rowMenu: (group) => ({
       name: group.label,
       actions: [{ label: 'Open', icon: IconPencil, onClick: openOf(group) }, ...actions(group)],
-    })),
-    {
-      id: 'name',
-      header: head(IconLetterCase, 'Name'),
-      size: 280,
-      cell: ({ row }) => (
-        <NameCell onClick={openOf(row.original)}>
-          <span className="truncate">{row.original.label}</span>
-        </NameCell>
-      ),
-    },
-    {
-      id: 'code',
-      header: head(IconCode, 'Code'),
-      size: 200,
-      cell: ({ row }) => <CodeCell>{row.original.code}</CodeCell>,
-    },
-    {
-      id: 'fields',
-      header: head(IconListNumbers, 'Fields'),
-      size: 120,
-      cell: ({ row }) => (
-        <RecordTableInlineCell>
-          <Badge variant="secondary">
-            {t('Fields: {{total}}', { total: row.original.fields.length })}
-          </Badge>
-        </RecordTableInlineCell>
-      ),
-    },
-  ];
+    }),
+    columns: [
+      MORE_COLUMN,
+      {
+        id: 'name',
+        header: head(IconLetterCase, 'Name'),
+        size: 280,
+        cell: ({ row }) => (
+          <NameCell onClick={openOf(row.original)}>
+            <span className="truncate">{row.original.label}</span>
+          </NameCell>
+        ),
+      },
+      {
+        id: 'code',
+        header: head(IconCode, 'Code'),
+        size: 200,
+        cell: ({ row }) => <CodeCell>{row.original.code}</CodeCell>,
+      },
+      {
+        id: 'fields',
+        header: head(IconListNumbers, 'Fields'),
+        size: 120,
+        cell: ({ row }) => (
+          <RecordTableInlineCell>
+            <Badge variant="secondary">
+              {t('Fields: {{total}}', { total: row.original.fields.length })}
+            </Badge>
+          </RecordTableInlineCell>
+        ),
+      },
+    ],
+  };
 };
 
 /** `cms/:websiteId/custom-fields`: extra fields posts, pages and categories carry. */
@@ -112,7 +118,7 @@ export const FieldGroupsPage = () => {
     error,
   } = useQuery(orpc.fieldGroups.list.queryOptions({ input: { websiteId, search, filter } }));
 
-  const columns = useGroupColumns();
+  const { columns, rowMenu } = useGroupColumns();
   const add = () => openNew(FIELD_GROUP_TYPE, { websiteId });
 
   return (
@@ -142,6 +148,7 @@ export const FieldGroupsPage = () => {
       <ListTable
         tableId="field_groups"
         columns={columns}
+        rowMenu={rowMenu}
         rows={data}
         loading={isPending}
         error={error}

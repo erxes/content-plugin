@@ -1,6 +1,6 @@
 import { type Icon, IconDots } from '@tabler/icons-react';
 import { Button, Combobox, Command, DropdownMenu, Popover, RecordTable } from 'erxes-ui';
-import { useState } from 'react';
+import { createContext, use, useState } from 'react';
 import { useT } from '~/i18n/i18n.ts';
 
 export interface RowAction {
@@ -52,15 +52,29 @@ const RowMenu = ({ name, actions }: { name: string; actions: RowAction[] }) => {
   );
 };
 
-/** The column holding each row's `RowMenu`, first as on core's lists; its head picks the columns. */
-export const moreColumn = <T extends { id: string }>(
-  menu: (row: T) => { name: string; actions: RowAction[] },
-) => ({
-  id: 'more',
-  header: () => <RecordTable.ColumnSelector />,
-  size: 33,
-  cell: ({ row }: { row: { original: T } }) => <RowMenu {...menu(row.original)} />,
-});
+/** A row's menu: what the row is called, for the button's name, and its actions. */
+export interface Menu {
+  name: string;
+  actions: RowAction[];
+}
+
+/** Each row's menu by the row's place in the list's data; `ListTable` gives it from `rowMenu`. */
+export const RowMenuContext = createContext<(index: number) => Menu | undefined>(() => undefined);
+
+const MoreHead = () => <RecordTable.ColumnSelector />;
+
+const MoreCell = ({ row }: { row: { index: number } }) => {
+  const menu = use(RowMenuContext)(row.index);
+
+  return menu ? <RowMenu {...menu} /> : null;
+};
+
+/**
+ * The column holding each row's `RowMenu`, first as on core's lists; its head picks the columns.
+ * The table renders a cell as a component, so the column is one object: built anew with each
+ * render, an open menu would close whenever the list refreshed under it.
+ */
+export const MORE_COLUMN = { id: 'more', header: MoreHead, size: 33, cell: MoreCell };
 
 /**
  * Less frequent actions behind one "More" button: beside a page header's primary action, or

@@ -19,7 +19,7 @@ import { ContentPage } from '~/components/ContentPage.tsx';
 import { CodeCell, head, NameCell } from '~/components/list/cells.tsx';
 import { ListBar, type ListField } from '~/components/list/ListBar.tsx';
 import { ListTable } from '~/components/list/ListTable.tsx';
-import { moreColumn } from '~/components/list/RowMenu.tsx';
+import { type Menu, MORE_COLUMN } from '~/components/list/RowMenu.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { useT } from '~/i18n/i18n.ts';
@@ -36,45 +36,51 @@ const FIELDS: ListField[] = [
   { path: 'subject.createdAt', label: 'Created', type: 'date', icon: IconCalendar },
 ];
 
-const usePostTypeColumns = (): RecordTableColumnDef<PostType>[] => {
+const usePostTypeColumns = (): {
+  columns: RecordTableColumnDef<PostType>[];
+  rowMenu: (row: PostType) => Menu;
+} => {
   const { open } = useOpenRecord();
   const actions = usePostTypeActions();
 
   const openOf = (type: PostType) => () =>
     open({ contentType: POST_KIND_TYPE, contentId: type.id });
 
-  return [
-    moreColumn<PostType>((type) => ({
+  return {
+    rowMenu: (type) => ({
       name: type.label,
       actions: [{ label: 'Open', icon: IconPencil, onClick: openOf(type) }, ...actions(type)],
-    })),
-    {
-      id: 'name',
-      header: head(IconLetterCase, 'Name'),
-      size: 280,
-      cell: ({ row }) => (
-        <NameCell onClick={openOf(row.original)}>
-          <span className="truncate">{row.original.pluralLabel}</span>
-        </NameCell>
-      ),
-    },
-    {
-      id: 'code',
-      header: head(IconCode, 'Code'),
-      size: 200,
-      cell: ({ row }) => <CodeCell>{row.original.code}</CodeCell>,
-    },
-    {
-      id: 'status',
-      header: head(IconCircleDashed, 'Status'),
-      size: 120,
-      cell: ({ row }) => (
-        <RecordTableInlineCell>
-          <StatusBadge status={row.original.isActive ? 'active' : 'inactive'} />
-        </RecordTableInlineCell>
-      ),
-    },
-  ];
+    }),
+    columns: [
+      MORE_COLUMN,
+      {
+        id: 'name',
+        header: head(IconLetterCase, 'Name'),
+        size: 280,
+        cell: ({ row }) => (
+          <NameCell onClick={openOf(row.original)}>
+            <span className="truncate">{row.original.pluralLabel}</span>
+          </NameCell>
+        ),
+      },
+      {
+        id: 'code',
+        header: head(IconCode, 'Code'),
+        size: 200,
+        cell: ({ row }) => <CodeCell>{row.original.code}</CodeCell>,
+      },
+      {
+        id: 'status',
+        header: head(IconCircleDashed, 'Status'),
+        size: 120,
+        cell: ({ row }) => (
+          <RecordTableInlineCell>
+            <StatusBadge status={row.original.isActive ? 'active' : 'inactive'} />
+          </RecordTableInlineCell>
+        ),
+      },
+    ],
+  };
 };
 
 /** `cms/:websiteId/custom-types`: kinds of posts beyond the plain post, such as events. */
@@ -91,7 +97,7 @@ export const PostTypesPage = () => {
     error,
   } = useQuery(orpc.postTypes.list.queryOptions({ input: { websiteId, search, filter } }));
 
-  const columns = usePostTypeColumns();
+  const { columns, rowMenu } = usePostTypeColumns();
   const add = () => openNew(POST_KIND_TYPE, { websiteId });
 
   return (
@@ -121,6 +127,7 @@ export const PostTypesPage = () => {
       <ListTable
         tableId="post_types"
         columns={columns}
+        rowMenu={rowMenu}
         rows={data}
         loading={isPending}
         error={error}

@@ -17,7 +17,7 @@ import { ContentPage } from '~/components/ContentPage.tsx';
 import { CodeCell, DateCell, head, NameCell } from '~/components/list/cells.tsx';
 import { languageField, ListBar, type ListField } from '~/components/list/ListBar.tsx';
 import { ListTable } from '~/components/list/ListTable.tsx';
-import { moreColumn, type RowAction } from '~/components/list/RowMenu.tsx';
+import { type Menu, MORE_COLUMN, type RowAction } from '~/components/list/RowMenu.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { humanize } from '~/lib/format.ts';
@@ -47,7 +47,10 @@ const fieldsOf = (website: Website | undefined): ListField[] => [
   ...languageField(website),
 ];
 
-const usePageColumns = (): RecordTableColumnDef<PageRow>[] => {
+const usePageColumns = (): {
+  columns: RecordTableColumnDef<PageRow>[];
+  rowMenu: (row: PageRow) => Menu;
+} => {
   const t = useT();
   const navigate = useNavigate();
   const { can } = useAccess();
@@ -79,44 +82,47 @@ const usePageColumns = (): RecordTableColumnDef<PageRow>[] => {
         ]
       : [];
 
-  return [
-    moreColumn<PageRow>((page) => ({ name: page.name, actions: actions(page) })),
-    {
-      id: 'name',
-      header: head(IconLetterCase, 'Name'),
-      size: 320,
-      cell: ({ row }) => (
-        <NameCell to={editorOf(row.original)}>
-          <span className="truncate">{row.original.name}</span>
-          {!row.original.translated && (
-            <span className="text-xs text-muted-foreground">{t('not translated')}</span>
-          )}
-        </NameCell>
-      ),
-    },
-    {
-      id: 'slug',
-      header: head(IconLink, 'Address'),
-      size: 240,
-      cell: ({ row }) => <CodeCell>/{row.original.slug}</CodeCell>,
-    },
-    {
-      id: 'status',
-      header: head(IconCircleDashed, 'Status'),
-      size: 120,
-      cell: ({ row }) => (
-        <RecordTableInlineCell>
-          <StatusBadge status={row.original.status} />
-        </RecordTableInlineCell>
-      ),
-    },
-    {
-      id: 'updatedAt',
-      header: head(IconCalendar, 'Updated'),
-      size: 160,
-      cell: ({ row }) => <DateCell value={row.original.updatedAt} />,
-    },
-  ];
+  return {
+    rowMenu: (page) => ({ name: page.name, actions: actions(page) }),
+    columns: [
+      MORE_COLUMN,
+      {
+        id: 'name',
+        header: head(IconLetterCase, 'Name'),
+        size: 320,
+        cell: ({ row }) => (
+          <NameCell to={editorOf(row.original)}>
+            <span className="truncate">{row.original.name}</span>
+            {!row.original.translated && (
+              <span className="text-xs text-muted-foreground">{t('not translated')}</span>
+            )}
+          </NameCell>
+        ),
+      },
+      {
+        id: 'slug',
+        header: head(IconLink, 'Address'),
+        size: 240,
+        cell: ({ row }) => <CodeCell>/{row.original.slug}</CodeCell>,
+      },
+      {
+        id: 'status',
+        header: head(IconCircleDashed, 'Status'),
+        size: 120,
+        cell: ({ row }) => (
+          <RecordTableInlineCell>
+            <StatusBadge status={row.original.status} />
+          </RecordTableInlineCell>
+        ),
+      },
+      {
+        id: 'updatedAt',
+        header: head(IconCalendar, 'Updated'),
+        size: 160,
+        cell: ({ row }) => <DateCell value={row.original.updatedAt} />,
+      },
+    ],
+  };
 };
 
 /** `cms/:websiteId/pages`: the website's fixed pages, such as About. */
@@ -125,7 +131,7 @@ export const PagesPage = () => {
   const { can } = useAccess();
   const { websiteId, website } = useWebsite();
   const list = usePages(websiteId);
-  const columns = usePageColumns();
+  const { columns, rowMenu } = usePageColumns();
   const navigate = useNavigate();
 
   return (
@@ -150,6 +156,7 @@ export const PagesPage = () => {
       <ListTable
         tableId="pages"
         columns={columns}
+        rowMenu={rowMenu}
         rows={list.pages}
         loading={list.loading}
         error={list.error}

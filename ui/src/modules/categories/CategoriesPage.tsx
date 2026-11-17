@@ -62,7 +62,7 @@ export const CategoriesPage = () => {
   );
 
   const rows = flattenTree(list.data?.categories ?? []);
-  const columns = useCategoryColumns();
+  const { columns, rowMenu } = useCategoryColumns();
   const add = () => openNew(CATEGORY_TYPE, { websiteId });
 
   return (
@@ -92,6 +92,7 @@ export const CategoriesPage = () => {
       <ListTable
         tableId="categories"
         columns={columns}
+        rowMenu={rowMenu}
         rows={rows}
         loading={list.isPending}
         error={list.error}

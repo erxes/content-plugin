@@ -55,7 +55,12 @@ export const PostsPage = () => {
   const fields = usePostFields(websiteId, website);
   const list = usePosts(websiteId);
   const actions = usePostActions(websiteId);
-  const columns = usePostColumns(actions, new Map(types.map((item) => [item.id, item.label])));
+
+  const { columns, rowMenu } = usePostColumns(
+    actions,
+    new Map(types.map((item) => [item.id, item.label])),
+  );
+
   const navigate = useNavigate();
   const canWrite = can('post.publish') || can('post.submit');
 
@@ -76,6 +81,7 @@ export const PostsPage = () => {
       <ListTable
         tableId="posts"
         columns={columns}
+        rowMenu={rowMenu}
         rows={list.posts}
         loading={list.loading}
         error={list.error}
