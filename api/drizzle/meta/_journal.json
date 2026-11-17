@@ -29,34 +29,6 @@
       "when": 1794875772095,
       "tag": "0003_customer_relations",
       "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "7",
-      "when": 1794906616849,
-      "tag": "0004_schedule_job",
-      "breakpoints": true
-    },
-    {
-      "idx": 5,
-      "version": "7",
-      "when": 1794907034536,
-      "tag": "0005_list_indexes",
-      "breakpoints": true
-    },
-    {
-      "idx": 6,
-      "version": "7",
-      "when": 1794907383152,
-      "tag": "0006_rate_limits",
-      "breakpoints": true
-    },
-    {
-      "idx": 7,
-      "version": "7",
-      "when": 1794908076423,
-      "tag": "0007_term_list_indexes",
-      "breakpoints": true
     }
   ]
 }

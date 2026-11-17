@@ -91,32 +91,15 @@ export const posts = table(
       t.createdAt.desc(),
       t.id.desc(),
     ),
-    /** A website's posts by status, newest first: what its website API lists. */
-    index('content_posts_website_status_created_idx').on(
-      t.orgId,
-      t.websiteId,
-      t.status,
-      t.createdAt.desc(),
-      t.id.desc(),
-    ),
-    /** A website's published posts by publish time, for news sites' front pages. */
-    index('content_posts_website_published_idx')
-      .on(t.orgId, t.websiteId, t.publishedAt.desc(), t.id.desc())
-      .where(sql`${t.status} = 'published'`),
     /** A customer's posts, for the section on core's customer panel. */
     index('content_posts_author_idx')
       .on(t.orgId, t.authorId, t.createdAt.desc(), t.id.desc())
       .where(sql`${t.authorKind} = 'customer'`),
     index('content_posts_categories_idx').using('gin', t.categoryIds),
     index('content_posts_tags_idx').using('gin', t.tagIds),
-    /** What the schedule job publishes (`posts/schedule.ts`). */
-    index('content_posts_scheduled_idx')
-      .on(t.orgId, t.scheduledAt)
-      .where(sql`${t.status} = 'scheduled'`),
-    /** What the schedule job archives. */
-    index('content_posts_archive_idx')
-      .on(t.orgId, t.archiveAt)
-      .where(sql`${t.status} = 'published' and ${t.archiveAt} is not null`),
+    index('content_posts_due_idx')
+      .on(t.orgId, t.websiteId)
+      .where(sql`${t.status} = 'scheduled' or ${t.archiveAt} is not null`),
     check('content_posts_number_check', sql`${t.number} > 0`),
   ],
 );
@@ -167,8 +150,6 @@ export const tags = table(
   (t) => [
     websiteRef('content_tags_website_fkey', t),
     uniqueIndex(TAG_SLUG_INDEX).on(t.orgId, t.websiteId, t.slug),
-    /** Tag lists page by name (`tags.list`, the website API). */
-    index('content_tags_website_name_idx').on(t.orgId, t.websiteId, t.name, t.id),
   ],
 );
 
