@@ -52,6 +52,7 @@ export const PostsPage = () => {
   const { can } = useAccess();
   const { websiteId, website } = useWebsite();
   const { types } = useTerms(websiteId);
+  const fields = usePostFields(websiteId, website);
   const list = usePosts(websiteId);
   const actions = usePostActions(websiteId);
   const columns = usePostColumns(actions, new Map(types.map((item) => [item.id, item.label])));
@@ -70,14 +71,7 @@ export const PostsPage = () => {
           </Button>
         )
       }
-      filters={
-        <ListBar
-          id="posts"
-          allLabel="All posts"
-          fields={usePostFields(website)}
-          total={list.total}
-        />
-      }
+      filters={<ListBar id="posts" allLabel="All posts" fields={fields} total={list.total} />}
     >
       <ListTable
         tableId="posts"

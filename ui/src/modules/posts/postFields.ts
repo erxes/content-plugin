@@ -21,8 +21,7 @@ import { orpc } from '~/orpc.ts';
  * What the bar narrows posts by, the API applying each (`posts.list`): title, status, type,
  * category, tag (the first 1000 by name), author, featured, dates, and the language the list reads.
  */
-export const usePostFields = (website: Website | undefined): ListField[] => {
-  const websiteId = website?.id ?? '';
+export const usePostFields = (websiteId: string, website: Website | undefined): ListField[] => {
   const { types, categories } = useTerms(websiteId);
 
   // Core's filter bar takes a fixed option list, so it offers the first tags by name.

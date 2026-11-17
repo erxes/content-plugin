@@ -146,14 +146,36 @@ export const test = base.extend<
   content: async ({ page, baseURL, pluginURL }, use) => {
     await use(await pluginClient(page.request, baseURL, pluginURL));
   },
-  // Uncaught errors in the page: a spec that ends with any fails.
-  errors: async ({ page }, use) => {
-    const errors: string[] = [];
+  // What the browser console would show: uncaught errors, console errors and warnings (React's
+  // among them) and failed calls. Every spec ends clean or fails, whether it reads them or not.
+  errors: [
+    async ({ page }, use) => {
+      const errors: string[] = [];
 
-    page.on('pageerror', (error) => errors.push(error.message));
-    await use(errors);
-    expect(errors, 'uncaught errors in the page').toEqual([]);
-  },
+      page.on('pageerror', (error) => errors.push(error.message));
+      page.on('console', (message) => {
+        if (message.type() === 'error' || message.type() === 'warning') {
+          errors.push(`console ${message.type()}: ${message.text()}`);
+        }
+      });
+      page.on('response', (response) => {
+        if (response.status() >= 400) {
+          errors.push(`${response.status()} ${response.request().method()} ${response.url()}`);
+        }
+      });
+      page.on('requestfailed', (request) => {
+        const reason = request.failure()?.errorText ?? '';
+
+        // The browser drops calls still in flight when the page moves on; that is no failure.
+        if (reason !== 'net::ERR_ABORTED') {
+          errors.push(`failed ${request.method()} ${request.url()}: ${reason}`);
+        }
+      });
+      await use(errors);
+      expect(errors, 'the browser console').toEqual([]);
+    },
+    { auto: true },
+  ],
 });
 
 export { expect };
