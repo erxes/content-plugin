@@ -38,7 +38,11 @@ without line-by-line review.
 
 - Gates: `vp run check` (format, lint, types, React Doctor, knip, docs and the
   migration drift check), `vp run test` (real Postgres via
-  `DATA_TEST_URL`), `pnpm check:rls`, `pnpm build`. `vp run fix` formats and fixes lint.
+  `DATA_TEST_URL`), `pnpm check:rls`, `pnpm build`, and `pnpm e2e`: the daily
+  flows in Chromium, light and dark, with axe on every page, against
+  `deploy/docker-compose.yml` on a fresh database (CI's e2e job). A stack on
+  other ports sets `E2E_BASE_URL` and `E2E_PLUGIN_URL` to its `UI_PORT` and
+  `CONTENT_PORT`. `vp run fix` formats and fixes lint.
 - Core finds the plugin by these names, so they stay fixed: plugin `content`,
   remote `content_ui` exposing `./config` and `./content`, pages under `/content/*`.
 - Every table, index and constraint starts with `content_`, and every table has

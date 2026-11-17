@@ -7,6 +7,7 @@
 # Core is core's own published images (erxes/erxes, branch postgre). The plugin
 # connects as its own role, erxes_plugin_content: it owns its content_*
 # tables and reaches core only through core's API and plugin functions.
+# CONTENT_PORT and UI_PORT move the stack off ports another one uses.
 name: erxes-content
 
 x-core-env: &core-env
@@ -22,7 +23,7 @@ x-core-env: &core-env
   CORE_SETUP: ${CORE_SETUP:-true}
   # The plugin's client secret; core installs it in every organisation (PLUGINS_AUTO_INSTALL).
   CORE_PLUGIN_KEYS: content:${CONTENT_PLUGIN_SECRET:?set CONTENT_PLUGIN_SECRET}
-  # Core posts the plugin's events to http://content:3399 on this network.
+  # Core posts the plugin's events and jobs to http://content:<port> on this network.
   OUTBOUND_ALLOW_PRIVATE: ${OUTBOUND_ALLOW_PRIVATE:-true}
   FILES_STORAGE: local
   FILES_LOCAL_DIR: /app/data/files
@@ -110,13 +111,14 @@ services:
     image: ${CONTENT_IMAGE:-docker.io/erxes/content-plugin:main}
     restart: unless-stopped
     environment:
+      PORT: ${CONTENT_PORT:-3399}
       DATA_URL: postgres://erxes_plugin_content:${CONTENT_DATA_PASSWORD:?set CONTENT_DATA_PASSWORD}@postgres:5432/erxes
       CORE_URL: http://api:3400
       PLUGIN_SECRET: ${CONTENT_PLUGIN_SECRET:?set CONTENT_PLUGIN_SECRET}
       # Where core and browsers reach the plugin. CI maps the name to 127.0.0.1.
-      PUBLIC_URL: ${CONTENT_PUBLIC_URL:-http://content:3399}
+      PUBLIC_URL: ${CONTENT_PUBLIC_URL:-http://content:${CONTENT_PORT:-3399}}
     ports:
-      - '${CONTENT_PORT:-3399}:3399'
+      - '${CONTENT_PORT:-3399}:${CONTENT_PORT:-3399}'
     depends_on:
       plugin-password: { condition: service_completed_successfully }
       api: { condition: service_healthy }
