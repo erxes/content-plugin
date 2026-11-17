@@ -117,7 +117,7 @@ describe("another organisation's records", () => {
       }
     }
 
-    await expect(outsider.websites.list({})).resolves.toEqual([]);
+    await expect(outsider.websites.list({})).resolves.toEqual({ data: [] });
     // Everything is still there for its own organisation.
     await expect(mine.admin.posts.get({ id: mine.ids.posts })).resolves.toMatchObject({
       post: { title: 'Hello' },

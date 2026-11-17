@@ -16,7 +16,7 @@ import {
   requireLanguage,
 } from '../access.ts';
 import { Id } from '../inputs.ts';
-import { Removed, Translation } from '../outputs.ts';
+import { LANGUAGES_MAX, Removed, Translation } from '../outputs.ts';
 import { translating } from './activity.ts';
 import { TranslationInput, translationsOf, upsertTranslation } from './fields.ts';
 import { websiteOfObject } from './owner.ts';
@@ -59,11 +59,11 @@ const Target = z.object({ objectType: z.enum(TRANSLATABLE), objectId: Id });
 /** The object's translations in the languages the member may work in. */
 const list = reads(PERMISSIONS.view)
   .input(Target)
-  .output(z.array(Translation))
+  .output(z.array(Translation).max(LANGUAGES_MAX))
   .handler(async ({ input, context: { tx, member } }) => {
-    await openObject(tx, member, input.objectType, input.objectId, false);
+    const website = await openObject(tx, member, input.objectType, input.objectId, false);
 
-    const rows = await translationsOf(tx, input.objectType, input.objectId);
+    const rows = await translationsOf(tx, input.objectType, input.objectId, website.languages);
 
     return rows.filter((row) => canWriteIn(member, row.language));
   });

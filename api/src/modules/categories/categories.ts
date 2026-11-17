@@ -18,7 +18,7 @@ import { openWebsite, readingLanguage, workingLanguage, type Website } from '../
 import { Id, Language, Name, SlugInput } from '../inputs.ts';
 import { checkParent } from '../parents.ts';
 import { checkRoom, LIST_MAX } from '../whole-list.ts';
-import { columnsOf, InLanguage, Removed, Translated } from '../outputs.ts';
+import { columnsOf, InLanguage, LANGUAGES_MAX, Removed, Translated } from '../outputs.ts';
 import { createSlug, freeSlug } from '../slugs.ts';
 import {
   CustomFieldsData,
@@ -45,7 +45,7 @@ const CategoryFields = z.object({
   parentId: Id.nullable().optional(),
   status: z.enum(CATEGORY_STATUSES).optional(),
   customFieldsData: CustomFieldsData.optional(),
-  translations: z.array(TranslationInput).max(50).optional(),
+  translations: z.array(TranslationInput).max(LANGUAGES_MAX).optional(),
 });
 
 /** What the categories list's filter bar narrows by. */
@@ -110,7 +110,11 @@ const get = reads(PERMISSIONS.view)
     const language = readingLanguage(member, website, input.language);
     const category = await inLanguageOne(tx, 'category', found, language, website.language);
 
-    return { category, language, translations: await translationsOf(tx, 'category', found.id) };
+    return {
+      category,
+      language,
+      translations: await translationsOf(tx, 'category', found.id, website.languages),
+    };
   });
 
 export const NewCategory = CategoryFields.extend({ name: Name });

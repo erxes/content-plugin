@@ -1,7 +1,7 @@
 import { listOf } from './format.ts';
 import type { Outputs } from './types.ts';
 
-export type FieldGroup = Outputs['fieldGroups']['list'][number];
+export type FieldGroup = Outputs['fieldGroups']['list']['data'][number];
 
 type FieldType = FieldGroup['fields'][number]['type'];
 

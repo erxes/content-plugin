@@ -18,16 +18,18 @@ describe('websites', () => {
     await expect(
       client.websites.update({ id: site.id, postUrlPrefix: 'blog/', postUrlField: 'slug' }),
     ).resolves.toMatchObject({ postUrlPrefix: '/blog', postUrlField: 'slug' });
-    await expect(client.websites.list()).resolves.toMatchObject([{ id: site.id, canOpen: true }]);
+    await expect(client.websites.list()).resolves.toMatchObject({
+      data: [{ id: site.id, canOpen: true }],
+    });
     await expect(client.websites.remove({ id: site.id })).resolves.toEqual({ id: site.id });
-    await expect(client.websites.list()).resolves.toEqual([]);
+    await expect(client.websites.list()).resolves.toEqual({ data: [] });
   });
 
   it("never shows another organisation's website", async () => {
     const site = await clientAs(newOrg()).websites.create({ name: 'Ours' });
     const other = clientAs(newOrg());
 
-    await expect(other.websites.list()).resolves.toEqual([]);
+    await expect(other.websites.list()).resolves.toEqual({ data: [] });
     await expect(other.websites.get({ id: site.id })).rejects.toMatchObject({ status: 404 });
     await expect(other.websites.remove({ id: site.id })).rejects.toMatchObject({ status: 404 });
   });
@@ -44,9 +46,9 @@ describe('websites', () => {
 
     const outsider = clientAs(orgId, { userId: 'outsider' });
 
-    await expect(outsider.websites.list()).resolves.toMatchObject([
-      { id: site.id, canOpen: false },
-    ]);
+    await expect(outsider.websites.list()).resolves.toMatchObject({
+      data: [{ id: site.id, canOpen: false }],
+    });
     await expect(outsider.websites.get({ id: site.id })).rejects.toMatchObject({ status: 403 });
     await expect(
       clientAs(orgId, { userId: 'editor' }).websites.get({ id: site.id }),

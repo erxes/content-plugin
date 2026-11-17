@@ -12,7 +12,7 @@ import { Translated } from '../outputs.ts';
 import { listPosts, Post, PostFilter, postColumns, typeIdOf } from '../posts/query.ts';
 import { publishPostCreated } from '../posts/activity.ts';
 import { createPost, PostFields } from '../posts/service.ts';
-import { countView, mostViewed, MostViewedInput, react } from '../posts/views.ts';
+import { countView, MOST_VIEWED_MAX, mostViewed, MostViewedInput, react } from '../posts/views.ts';
 import { inLanguage, inLanguageOne } from '../translations/fields.ts';
 import { presentPosts, PublicPost } from './present.ts';
 import { siteReads, siteWrites } from './site.ts';
@@ -59,13 +59,15 @@ const list = siteReads
 
 const MostViewed = MostViewedInput.omit({ websiteId: true }).extend({
   days: z.coerce.number().int().min(1).default(7),
-  limit: z.coerce.number().int().min(1).max(100).default(10),
+  limit: z.coerce.number().int().min(1).max(MOST_VIEWED_MAX).default(10),
 });
 
 const mostViewedPosts = siteReads
   .route({ method: 'GET', path: '/posts/most-viewed', summary: 'Most viewed published posts' })
   .input(MostViewed)
-  .output(z.array(PublicPost.extend({ recentViewCount: z.number(), ...Translated })))
+  .output(
+    z.array(PublicPost.extend({ recentViewCount: z.number(), ...Translated })).max(MOST_VIEWED_MAX),
+  )
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
     const rows = await mostViewed(tx, { ...input, websiteId: website.id }, [published]);

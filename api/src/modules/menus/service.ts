@@ -7,7 +7,7 @@ import { MENU_LINK_TYPES } from '#/db/enums.ts';
 import { menuItems } from '#/db/schema/pages.ts';
 import type { Website } from '../access.ts';
 import { Id, Name } from '../inputs.ts';
-import { columnsOf } from '../outputs.ts';
+import { columnsOf, LANGUAGES_MAX } from '../outputs.ts';
 import { createSlug } from '../slugs.ts';
 import {
   removeTranslations,
@@ -39,7 +39,7 @@ export const MenuFields = z.object({
   parentId: Id.nullable().optional(),
   order: z.number().int().optional(),
   openInNewTab: z.boolean().optional(),
-  translations: z.array(TranslationInput).max(50).optional(),
+  translations: z.array(TranslationInput).max(LANGUAGES_MAX).optional(),
 });
 
 type MenuFields = z.infer<typeof MenuFields>;

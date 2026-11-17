@@ -7,6 +7,7 @@ import { type AUTHOR_KINDS, POST_STATUSES, REACTIONS, type PostStatus } from '#/
 import { categories, posts, tags } from '#/db/schema/posts.ts';
 import type { Website } from '../access.ts';
 import { Ids, LongText, MediaInput, SlugInput } from '../inputs.ts';
+import { LANGUAGES_MAX } from '../outputs.ts';
 import { createSlug, freeSlug } from '../slugs.ts';
 import {
   saveTranslations,
@@ -37,7 +38,7 @@ export const PostFields = MediaInput.extend({
   /** Send it to the customers who follow the website or its categories when it first goes live. */
   notifySubscribers: z.boolean().optional(),
   /** Other languages to save with the post. */
-  translations: z.array(TranslationInput).max(50).optional(),
+  translations: z.array(TranslationInput).max(LANGUAGES_MAX).optional(),
 });
 
 export type PostFields = z.infer<typeof PostFields>;

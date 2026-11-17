@@ -89,7 +89,12 @@ export const PostTypesPage = () => {
     data = [],
     isPending,
     error,
-  } = useQuery(orpc.postTypes.list.queryOptions({ input: { websiteId, search, filter } }));
+  } = useQuery(
+    orpc.postTypes.list.queryOptions({
+      input: { websiteId, search, filter },
+      select: (list) => list.data,
+    }),
+  );
 
   const columns = usePostTypeColumns();
   const add = () => openNew(POST_KIND_TYPE, { websiteId });

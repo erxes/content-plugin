@@ -1,4 +1,4 @@
-import { cursorPageOf } from '@erxes/core-contract';
+import { cursorPageOf, listOf } from '@erxes/core-contract';
 import { ORPCError } from '@orpc/server';
 import { and, asc, eq, or } from 'drizzle-orm';
 import { z } from 'zod';
@@ -69,7 +69,7 @@ const withFields = async <
 const categoryList = siteReads
   .route({ method: 'GET', path: '/categories', summary: 'Categories' })
   .input(LanguageQuery)
-  .output(z.array(PublicCategory))
+  .output(listOf(PublicCategory))
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
 
@@ -80,12 +80,14 @@ const categoryList = siteReads
       .orderBy(asc(categories.name), asc(categories.id))
       .limit(LIST_MAX);
 
-    return withFields(
-      tx,
-      website,
-      'category',
-      await inLanguage(tx, 'category', rows, language, website.language),
-    );
+    return {
+      data: await withFields(
+        tx,
+        website,
+        'category',
+        await inLanguage(tx, 'category', rows, language, website.language),
+      ),
+    };
   });
 
 const byIdOrSlug = (table: typeof categories | typeof pages, key: string) =>
@@ -226,7 +228,7 @@ const page = siteReads
 const menuList = siteReads
   .route({ method: 'GET', path: '/menus', summary: 'Menu entries' })
   .input(LanguageQuery.extend({ kind: z.string().trim().max(100).optional() }))
-  .output(z.array(MenuItem.extend(Translated)))
+  .output(listOf(MenuItem.extend(Translated)))
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
 
@@ -242,20 +244,26 @@ const menuList = siteReads
       .orderBy(asc(menuItems.order), asc(menuItems.createdAt))
       .limit(LIST_MAX);
 
-    return withLinks(tx, website, await inLanguage(tx, 'menu', rows, language, website.language));
+    return {
+      data: await withLinks(
+        tx,
+        website,
+        await inLanguage(tx, 'menu', rows, language, website.language),
+      ),
+    };
   });
 
 const postTypeList = siteReads
   .route({ method: 'GET', path: '/post-types', summary: 'Post types' })
-  .output(z.array(PostType))
-  .handler(({ context: { tx, website } }) =>
-    tx
+  .output(listOf(PostType))
+  .handler(async ({ context: { tx, website } }) => ({
+    data: await tx
       .select(postTypeColumns)
       .from(postTypes)
       .where(and(eq(postTypes.websiteId, website.id), eq(postTypes.isActive, true)))
       .orderBy(asc(postTypes.label))
       .limit(LIST_MAX),
-  );
+  }));
 
 const fieldGroupList = siteReads
   .route({ method: 'GET', path: '/field-groups', summary: 'Custom field groups' })
@@ -267,7 +275,7 @@ const fieldGroupList = siteReads
       postId: z.string().max(100).optional(),
     }),
   )
-  .output(z.array(FieldGroup))
+  .output(listOf(FieldGroup))
   .handler(async ({ input, context: { tx, website } }) => {
     const groups = await websiteFieldGroups(tx, website.id);
 
@@ -280,15 +288,17 @@ const fieldGroupList = siteReads
         )[0]?.id ?? input.postType)
       : undefined;
 
-    return groups
-      .filter(
-        (group) =>
-          (!typeId || group.postTypeIds.includes(typeId)) &&
-          (!input.pageId || group.pageIds.includes(input.pageId)) &&
-          (!input.categoryId || group.categoryIds.includes(input.categoryId)) &&
-          (!input.postId || group.postIds.includes(input.postId)),
-      )
-      .toSorted((a, b) => a.order - b.order);
+    return {
+      data: groups
+        .filter(
+          (group) =>
+            (!typeId || group.postTypeIds.includes(typeId)) &&
+            (!input.pageId || group.pageIds.includes(input.pageId)) &&
+            (!input.categoryId || group.categoryIds.includes(input.categoryId)) &&
+            (!input.postId || group.postIds.includes(input.postId)),
+        )
+        .toSorted((a, b) => a.order - b.order),
+    };
   });
 
 export const publicStructure = {

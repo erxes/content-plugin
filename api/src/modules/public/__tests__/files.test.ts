@@ -154,8 +154,12 @@ describe('public files', () => {
     const siteBody = z.object({ siteLogo: PublicFile }).parse(await read(key, '/site'));
 
     const [category] = z
-      .array(z.object({ customFieldsMap: z.object({ hero: z.object({ picture: PublicFile }) }) }))
-      .parse(await read(key, '/categories'));
+      .object({
+        data: z.array(
+          z.object({ customFieldsMap: z.object({ hero: z.object({ picture: PublicFile }) }) }),
+        ),
+      })
+      .parse(await read(key, '/categories')).data;
 
     expect(new URL(siteBody.siteLogo.publicUrl).pathname).toBe(`/public/files/${orgId}/fileLogo`);
     expect(new URL(category?.customFieldsMap.hero.picture.publicUrl ?? '').pathname).toBe(

@@ -207,9 +207,24 @@ export const removeTranslations = (tx: Tx, objectType: Translatable, objectIds: 
     .delete(translations)
     .where(and(eq(translations.objectType, objectType), inArray(translations.objectId, objectIds)));
 
-export const translationsOf = (tx: Tx, objectType: Translatable, objectId: string) =>
+/**
+ * The object's translations; given `languages` (the website's), only those, so a list holds at
+ * most `LANGUAGES_MAX` though a dropped language keeps its rows.
+ */
+export const translationsOf = (
+  tx: Tx,
+  objectType: Translatable,
+  objectId: string,
+  languages?: string[],
+) =>
   tx
     .select(translationColumns)
     .from(translations)
-    .where(and(eq(translations.objectType, objectType), eq(translations.objectId, objectId)))
+    .where(
+      and(
+        eq(translations.objectType, objectType),
+        eq(translations.objectId, objectId),
+        languages ? inArray(translations.language, languages) : undefined,
+      ),
+    )
     .orderBy(translations.language);

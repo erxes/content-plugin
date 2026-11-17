@@ -32,7 +32,7 @@ import { orpc } from '~/orpc.ts';
 import { LINK_TYPES, type LinkType } from './linkTypes.ts';
 import { useMenuActions } from './useMenuActions.ts';
 
-export type MenuItem = Outputs['menus']['list'][number];
+export type MenuItem = Outputs['menus']['list']['data'][number];
 
 const NONE = 'none';
 
@@ -122,7 +122,8 @@ const MenuLinkFields = ({
 
 /** The website's entries: the parents an entry can take and the siblings it moves among. */
 const useEntries = (websiteId: string) =>
-  useQuery(orpc.menus.list.queryOptions({ input: { websiteId } })).data ?? [];
+  useQuery(orpc.menus.list.queryOptions({ input: { websiteId }, select: (list) => list.data }))
+    .data ?? [];
 
 /** The entry the panel shows; its slots share this one query. */
 const useEntry = (id: string) => useQuery(orpc.menus.get.queryOptions({ input: { id } }));

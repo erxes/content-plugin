@@ -1,3 +1,4 @@
+import { listOf } from '@erxes/core-contract';
 import {
   compileFilter,
   escapeLike,
@@ -72,13 +73,13 @@ const list = reads(PERMISSIONS.view)
       filter: FilterParam.optional(),
     }),
   )
-  .output(z.array(PostType))
+  .output(listOf(PostType))
   .handler(async ({ input, context: { tx, member } }) => {
     await openWebsite(tx, member, input.websiteId);
 
     const pattern = input.search ? `%${escapeLike(input.search)}%` : undefined;
 
-    return tx
+    const data = await tx
       .select(columns)
       .from(postTypes)
       .where(
@@ -96,6 +97,8 @@ const list = reads(PERMISSIONS.view)
       )
       .orderBy(desc(postTypes.createdAt))
       .limit(LIST_MAX);
+
+    return { data };
   });
 
 const openType = async (tx: Tx, id: string) => {

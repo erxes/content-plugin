@@ -25,7 +25,7 @@ import type { Outputs } from '~/lib/types.ts';
 import { useCrud } from '~/lib/useCrud.ts';
 import { orpc } from '~/orpc.ts';
 
-export type PostType = Outputs['postTypes']['list'][number];
+export type PostType = Outputs['postTypes']['list']['data'][number];
 
 /** Code, names, description and whether the type is in use. */
 const PostTypeFields = ({ type }: { type: PostType | undefined }) => (

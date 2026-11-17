@@ -124,7 +124,7 @@ const get = reads(PERMISSIONS.view)
     const { post: found, website } = await openPost(tx, member, input.id);
     const language = readingLanguage(member, website, input.language);
     const post = await inLanguageOne(tx, 'post', found, language, website.language);
-    const translations = await translationsOf(tx, 'post', found.id);
+    const translations = await translationsOf(tx, 'post', found.id, website.languages);
 
     return {
       post,

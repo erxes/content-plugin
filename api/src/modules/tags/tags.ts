@@ -16,7 +16,7 @@ import { reads, writes } from '#/orpc.ts';
 import { openWebsite, readingLanguage, workingLanguage, type Website } from '../access.ts';
 import { Id, Ids, Language, Name, SlugInput } from '../inputs.ts';
 import { CursorQuery, keysetPage } from '../keyset.ts';
-import { columnsOf, InLanguage, Removed, Translated } from '../outputs.ts';
+import { columnsOf, InLanguage, LANGUAGES_MAX, Removed, Translated } from '../outputs.ts';
 import { createSlug, freeSlug } from '../slugs.ts';
 import {
   inLanguage,
@@ -39,7 +39,7 @@ const TagFields = z.object({
   name: Name.optional(),
   slug: SlugInput.optional(),
   colorCode: z.string().trim().max(50).optional(),
-  translations: z.array(TranslationInput).max(50).optional(),
+  translations: z.array(TranslationInput).max(LANGUAGES_MAX).optional(),
 });
 
 /** What the tags list's filter bar narrows by. */
@@ -114,7 +114,11 @@ const get = reads(PERMISSIONS.view)
     const language = readingLanguage(member, website, input.language);
     const tag = await inLanguageOne(tx, 'tag', found, language, website.language);
 
-    return { tag, language, translations: await translationsOf(tx, 'tag', found.id) };
+    return {
+      tag,
+      language,
+      translations: await translationsOf(tx, 'tag', found.id, website.languages),
+    };
   });
 
 export const NewTag = TagFields.extend({ name: Name });

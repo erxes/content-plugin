@@ -1,9 +1,10 @@
 import { LIST_MAX } from '@erxes/core-contract';
 import { ORPCError } from '@orpc/server';
-import { count, eq } from 'drizzle-orm';
+import { count, eq, sql } from 'drizzle-orm';
 import type { Tx } from '#/db/client.ts';
 import { fieldGroups, menuItems } from '#/db/schema/pages.ts';
 import { categories, postTypes } from '#/db/schema/posts.ts';
+import { websites } from '#/db/schema/websites.ts';
 
 export { LIST_MAX };
 
@@ -33,6 +34,25 @@ export const checkRoom = async (
     throw new ORPCError('LIMIT_EXCEEDED', {
       status: 400,
       message: `A website holds at most ${LIST_MAX} ${NOUNS.get(table) ?? 'of these'}`,
+    });
+  }
+};
+
+/**
+ * Websites are read whole too, so an organisation holds at most `LIST_MAX`. The lock, held to
+ * the end of the transaction, keeps two adds from both taking the last place.
+ */
+export const checkWebsiteRoom = async (tx: Tx, orgId: string) => {
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(hashtextextended(${`content_websites:${orgId}`}, 0))`,
+  );
+
+  const [row] = await tx.select({ total: count() }).from(websites);
+
+  if ((row?.total ?? 0) >= LIST_MAX) {
+    throw new ORPCError('LIMIT_EXCEEDED', {
+      status: 400,
+      message: `An organisation holds at most ${LIST_MAX} websites`,
     });
   }
 };

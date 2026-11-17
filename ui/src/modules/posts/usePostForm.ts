@@ -49,7 +49,10 @@ export const usePostForm = () => {
   const { writesIn } = useAccess();
   const { postId } = useParams<{ postId: string }>();
   const { websiteId, website, loading: websiteLoading } = useWebsite();
-  const types = useQuery(orpc.postTypes.list.queryOptions({ input: { websiteId } }));
+
+  const types = useQuery(
+    orpc.postTypes.list.queryOptions({ input: { websiteId }, select: (list) => list.data }),
+  );
 
   const loaded = useQuery({
     ...orpc.posts.get.queryOptions({ input: { id: postId ?? '' } }),

@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
 import { withOrg } from '#/db/client.ts';
 import { fieldGroups, menuItems } from '#/db/schema/pages.ts';
 import { categories, postTypes } from '#/db/schema/posts.ts';
+import { websites } from '#/db/schema/websites.ts';
 import { createApp } from '#/server.ts';
 import { clientAs, newOrg } from '#/test/clients.ts';
 
@@ -128,10 +129,33 @@ describe('whole lists', () => {
     await expect(
       admin.fieldGroups.create({ websiteId: site.id, code: 'more', label: 'More' }),
     ).rejects.toMatchObject({ code: 'LIMIT_EXCEEDED', status: 400 });
-    // The whole list still reads, every one of the thousand.
-    await expect(
-      admin.categories.list({ websiteId: site.id }).then(({ data }) => data.length),
-    ).resolves.toBe(1000);
+
+    // Each whole list still reads, every one of the thousand.
+    const lengths = await Promise.all([
+      admin.categories.list({ websiteId: site.id }),
+      admin.menus.list({ websiteId: site.id }),
+      admin.postTypes.list({ websiteId: site.id }),
+      admin.fieldGroups.list({ websiteId: site.id }),
+    ]);
+
+    expect(lengths.map(({ data }) => data.length)).toEqual([1000, 1000, 1000, 1000]);
+  });
+
+  it('hold at most 1000 websites an organisation', async () => {
+    const { orgId, admin } = await setup();
+
+    await withOrg(orgId, (tx) =>
+      tx.execute(sql`
+        insert into ${websites} (org_id, id, name, created_by)
+        select ${orgId}, 'bulk-' || n, 'Bulk ' || n, 'admin'
+        from generate_series(1, 999) as n`),
+    );
+
+    await expect(admin.websites.create({ name: 'One more' })).rejects.toMatchObject({
+      code: 'LIMIT_EXCEEDED',
+      status: 400,
+    });
+    await expect(admin.websites.list().then(({ data }) => data.length)).resolves.toBe(1000);
   });
 });
 
@@ -196,5 +220,32 @@ describe('the website API', () => {
 
     await expect(walk(key, '/tags')).resolves.toEqual(['Art', 'Health', 'Sport']);
     await expect(walk(key, '/pages')).resolves.toEqual(['Jobs', 'Contact', 'About']);
+  });
+
+  it('reads categories, menus, post types and field groups whole, in `data`', async () => {
+    const { admin, site } = await setup();
+    const { key } = await admin.websiteKeys.replace({ websiteId: site.id });
+
+    await admin.categories.create({ websiteId: site.id, name: 'News' });
+    await admin.menus.create({ websiteId: site.id, kind: 'main', label: 'Home' });
+    await admin.postTypes.create({
+      websiteId: site.id,
+      code: 'event',
+      label: 'E',
+      pluralLabel: 'E',
+    });
+    await admin.fieldGroups.create({ websiteId: site.id, code: 'venue', label: 'Venue' });
+
+    const read = async (path: string) => {
+      const response = await fetch(`${base}${path}`, { headers: { 'x-api-key': key } });
+
+      return z.object({ data: z.array(z.object({}).loose()) }).parse(await response.json()).data;
+    };
+
+    const lists = await Promise.all(
+      ['/categories', '/menus', '/post-types', '/field-groups'].map(read),
+    );
+
+    expect(lists.map((list) => list.length)).toEqual([1, 1, 1, 1]);
   });
 });

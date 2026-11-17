@@ -1,3 +1,4 @@
+import { listOf } from '@erxes/core-contract';
 import {
   compileFilter,
   escapeLike,
@@ -46,7 +47,7 @@ const list = reads(PERMISSIONS.view)
       filter: FilterParam.optional(),
     }),
   )
-  .output(z.array(MenuItem.extend(Translated)))
+  .output(listOf(MenuItem.extend(Translated)))
   .handler(async ({ input, context: { tx, member } }) => {
     const website = await openWebsite(tx, member, input.websiteId);
     const language = readingLanguage(member, website, input.language);
@@ -66,7 +67,13 @@ const list = reads(PERMISSIONS.view)
       .orderBy(asc(menuItems.order), asc(menuItems.createdAt))
       .limit(LIST_MAX);
 
-    return withLinks(tx, website, await inLanguage(tx, 'menu', rows, language, website.language));
+    return {
+      data: await withLinks(
+        tx,
+        website,
+        await inLanguage(tx, 'menu', rows, language, website.language),
+      ),
+    };
   });
 
 const get = reads(PERMISSIONS.view)
@@ -83,7 +90,11 @@ const get = reads(PERMISSIONS.view)
       await inLanguageOne(tx, 'menu', found, language, website.language),
     );
 
-    return { item, language, translations: await translationsOf(tx, 'menu', found.id) };
+    return {
+      item,
+      language,
+      translations: await translationsOf(tx, 'menu', found.id, website.languages),
+    };
   });
 
 const create = writes(PERMISSIONS.manage)

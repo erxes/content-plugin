@@ -19,7 +19,7 @@ import { Id, Ids, Language, LongText, MediaInput, Name, SlugInput } from '../inp
 import { CursorQuery, keysetPage } from '../keyset.ts';
 import { checkParent } from '../parents.ts';
 import { takeLanguage } from '../list-filter.ts';
-import { columnsOf, InLanguage, Removed, Translated } from '../outputs.ts';
+import { columnsOf, InLanguage, LANGUAGES_MAX, Removed, Translated } from '../outputs.ts';
 import { type Actor, watchTranslations } from '../activity.ts';
 import { createSlug, freeSlug } from '../slugs.ts';
 import {
@@ -65,7 +65,7 @@ const PageFields = MediaInput.extend({
     .max(500)
     .transform((items) => items.map((item) => ({ ...item, id: item.id ?? randomUUID() })))
     .optional(),
-  translations: z.array(TranslationInput).max(50).optional(),
+  translations: z.array(TranslationInput).max(LANGUAGES_MAX).optional(),
 });
 
 /** What the pages list's filter bar narrows by. */
@@ -142,7 +142,11 @@ const get = reads(PERMISSIONS.view)
     const language = readingLanguage(member, website, input.language);
     const page = await inLanguageOne(tx, 'page', found, language, website.language);
 
-    return { page, language, translations: await translationsOf(tx, 'page', found.id) };
+    return {
+      page,
+      language,
+      translations: await translationsOf(tx, 'page', found.id, website.languages),
+    };
   });
 
 export const NewPage = PageFields.extend({ name: Name });

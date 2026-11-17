@@ -9,5 +9,5 @@ export const useTerms = (websiteId: string) => {
   const types = useQuery(orpc.postTypes.list.queryOptions({ input: { websiteId } }));
   const categories = useQuery(orpc.categories.list.queryOptions({ input: { websiteId } }));
 
-  return { types: types.data ?? [], categories: categories.data?.data ?? [] };
+  return { types: types.data?.data ?? [], categories: categories.data?.data ?? [] };
 };
