@@ -187,6 +187,11 @@ describe('a post going live', () => {
     await follow('cus-site', [{}]);
     await notifySubscribers(orgId, later.id);
     expect(core.sent).toEqual([]);
+
+    // Deleted before its job ran: the job finishes and sends nothing.
+    await admin.posts.removeMany({ ids: [live.id] });
+    await notifySubscribers(orgId, live.id);
+    expect(core.sent).toEqual([]);
   });
 
   it("reaches the website's and its categories' followers once, by email when they asked", async () => {
