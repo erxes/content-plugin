@@ -23,6 +23,9 @@ export default defineConfig<object, PluginOptions>({
   // A cold page loads core's shell, its session and plugin list, then this plugin's remote:
   // with every worker loading at once that passes Playwright's default 5 s.
   expect: { timeout: 15_000 },
+  // A daily flow loads two or three pages and runs axe on each; on four busy CI workers that
+  // passes Playwright's default 30 s.
+  timeout: 60_000,
   use: {
     baseURL: E2E_BASE_URL ?? 'http://localhost:8080',
     pluginURL,
