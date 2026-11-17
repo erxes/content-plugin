@@ -106,3 +106,27 @@ test("a scheduled post stays off the website until core's job publishes it", asy
   await expectAccessible(page);
   expect(errors).toEqual([]);
 });
+
+test('a post with more tags than one list answers names every one in the editor', async ({
+  page,
+  errors,
+  content,
+}) => {
+  const { website } = await newWebsite(content, 'Tagged');
+
+  const tags = await Promise.all(
+    Array.from({ length: 120 }, (_, n) =>
+      content.tags.create({ websiteId: website.id, name: `Tag ${String(n).padStart(3, '0')}` }),
+    ),
+  );
+
+  const post = await content.posts.create({
+    websiteId: website.id,
+    title: 'Everything at once',
+    tagIds: tags.map((tag) => tag.id),
+  });
+
+  await page.goto(`/content/cms/${website.id}/posts/detail/${post.id}`);
+  await expect(page.getByRole('button', { name: 'Tags', exact: true })).toContainText('Tag 119');
+  expect(errors).toEqual([]);
+});

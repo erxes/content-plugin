@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import { Combobox, EntityPicker, Form, Popover } from 'erxes-ui';
 import { useDeferredValue, useState } from 'react';
 import { useT } from '~/i18n/i18n.ts';
@@ -12,8 +12,27 @@ export type TermKind = 'page' | 'post' | 'category' | 'tag';
 /** Matches shown at a time; type to find the rest. */
 const SHOWN = 20;
 
+/** The most a list answers at once; picked ids are read in chunks of this many. */
+const PAGE_MAX = 100;
+
 const named = (rows: { id: string; name: string }[] = []) =>
   rows.map((row) => ({ value: row.id, label: row.name }));
+
+const chunksOf = (ids: string[]) =>
+  Array.from({ length: Math.ceil(ids.length / PAGE_MAX) }, (_, n) =>
+    ids.slice(n * PAGE_MAX, (n + 1) * PAGE_MAX),
+  );
+
+/** The names of the picked pages or tags, however many are picked. */
+const usePickedNames = (websiteId: string, kind: TermKind, picked: string[]) =>
+  useQueries({
+    queries: chunksOf(kind === 'page' || kind === 'tag' ? picked : []).map((ids) =>
+      (kind === 'page' ? orpc.pages.list : orpc.tags.list).queryOptions({
+        input: { websiteId, ids, limit: PAGE_MAX },
+      }),
+    ),
+    combine: (results) => results.flatMap((result) => named(result.data?.data)),
+  });
 
 /**
  * The website's records of `kind` matching `search`, as options, with the `picked` ones first so
@@ -30,10 +49,7 @@ const useTermOptions = (websiteId: string, kind: TermKind, search: string, picke
     enabled: kind === 'page',
   });
 
-  const pickedPages = useQuery({
-    ...orpc.pages.list.queryOptions({ input: { websiteId, ids: picked, limit: 100 } }),
-    enabled: kind === 'page' && picked.length > 0,
-  });
+  const pickedNames = usePickedNames(websiteId, kind, picked);
 
   const posts = useQuery({
     ...orpc.posts.list.queryOptions({ input: { websiteId, search: term, limit: SHOWN } }),
@@ -52,25 +68,20 @@ const useTermOptions = (websiteId: string, kind: TermKind, search: string, picke
     enabled: kind === 'tag',
   });
 
-  const pickedTags = useQuery({
-    ...orpc.tags.list.queryOptions({ input: { websiteId, ids: picked, limit: 100 } }),
-    enabled: kind === 'tag' && picked.length > 0,
-  });
-
   const categories = useQuery({
     ...orpc.categories.list.queryOptions({ input: { websiteId } }),
     enabled: kind === 'category',
   });
 
   const found = {
-    page: [named(pickedPages.data?.data), named(pages.data?.data)],
+    page: [pickedNames, named(pages.data?.data)],
     post: [
       pickedPost.data
         ? [{ value: pickedPost.data.post.id, label: pickedPost.data.post.title }]
         : [],
       (posts.data?.data ?? []).map((row) => ({ value: row.id, label: row.title })),
     ],
-    tag: [named(pickedTags.data?.data), named(tags.data?.data)],
+    tag: [pickedNames, named(tags.data?.data)],
     category: [named(categories.data?.data)],
   }[kind];
 
