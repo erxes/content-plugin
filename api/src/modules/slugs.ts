@@ -1,3 +1,4 @@
+import { escapeLike } from '@erxes/plugin-sdk/filter';
 import { and, eq, like, ne, or, type SQL } from 'drizzle-orm';
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import type { Tx } from '#/db/client.ts';
@@ -87,7 +88,7 @@ export const freeSlug = async (
 ) => {
   const conditions: (SQL | undefined)[] = [
     eq(target.websiteId, websiteId),
-    or(eq(target.slug, base), like(target.slug, `${base.replaceAll(/[\\%_]/g, '\\$&')}\\_%`)),
+    or(eq(target.slug, base), like(target.slug, `${escapeLike(base)}\\_%`)),
     exceptId ? ne(target.id, exceptId) : undefined,
   ];
   const rows = await tx

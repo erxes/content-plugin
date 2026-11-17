@@ -1,3 +1,9 @@
+import {
+  compileFilter,
+  escapeLike,
+  type FilterFields,
+  FilterParam,
+} from '@erxes/plugin-sdk/filter';
 import { ORPCError } from '@orpc/server';
 import { and, asc, eq, ilike, or } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
@@ -7,8 +13,7 @@ import { ACCESS_POLICIES, POST_STATUSES, POST_URL_FIELDS } from '#/db/enums.ts';
 import { websites } from '#/db/schema/websites.ts';
 import { reads, writes } from '#/orpc.ts';
 import { canOpen, openWebsite, type Website } from '../access.ts';
-import { Attachment, escapeLike, Id, Language, Name } from '../inputs.ts';
-import { type FilterFields, filterSql, ListFilterParam } from '../list-filter.ts';
+import { Attachment, Id, Language, Name } from '../inputs.ts';
 import { columnsOf, Removed } from '../outputs.ts';
 import { rehomeContent } from '../translations/rehome.ts';
 import { publishWebsiteChanged, publishWebsiteCreated } from './activity.ts';
@@ -61,14 +66,14 @@ const withLanguages = <T extends { language?: string; languages?: string[] }>(
 };
 
 /** What the websites list's filter bar narrows by. */
-const WEBSITE_FIELDS: FilterFields = {
-  'subject.name': { column: websites.name, type: 'text' },
-  'subject.domain': { column: websites.domain, type: 'text' },
-  'subject.language': { column: websites.language, type: 'select' },
-  'subject.languages': { column: websites.languages, type: 'select', array: true },
-  'subject.createdBy': { column: websites.createdBy, type: 'member' },
-  'subject.createdAt': { column: websites.createdAt, type: 'date' },
-};
+const WEBSITE_FIELDS = {
+  'subject.name': { type: 'text', expr: websites.name },
+  'subject.domain': { type: 'text', expr: websites.domain },
+  'subject.language': { type: 'select', expr: websites.language },
+  'subject.languages': { type: 'select', expr: websites.languages, array: true },
+  'subject.createdBy': { type: 'member', expr: websites.createdBy },
+  'subject.createdAt': { type: 'date', expr: websites.createdAt },
+} satisfies FilterFields;
 
 /**
  * Every website, so members see what exists; `canOpen` says whether they may open it. `search`
@@ -79,7 +84,7 @@ const list = reads(PERMISSIONS.view)
     z
       .object({
         search: z.string().trim().max(200).optional(),
-        filter: ListFilterParam.optional(),
+        filter: FilterParam.optional(),
       })
       .optional(),
   )
@@ -93,7 +98,7 @@ const list = reads(PERMISSIONS.view)
       .where(
         and(
           pattern ? or(ilike(websites.name, pattern), ilike(websites.domain, pattern)) : undefined,
-          input.filter ? filterSql(input.filter, WEBSITE_FIELDS, member.userId) : undefined,
+          compileFilter(WEBSITE_FIELDS, input.filter, { me: member.userId }),
         ),
       )
       .orderBy(asc(websites.name));

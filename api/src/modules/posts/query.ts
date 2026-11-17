@@ -1,3 +1,4 @@
+import { escapeLike } from '@erxes/plugin-sdk/filter';
 import { ORPCError } from '@orpc/server';
 import {
   and,
@@ -19,7 +20,7 @@ import type { Tx } from '#/db/client.ts';
 import { POST_STATUSES } from '#/db/enums.ts';
 import { postTypes, posts } from '#/db/schema/posts.ts';
 import { translations } from '#/db/schema/translations.ts';
-import { escapeLike, Id, Ids, Language, Paging } from '../inputs.ts';
+import { Id, Ids, Language, Paging } from '../inputs.ts';
 import { columnsOf } from '../outputs.ts';
 import { publishStatuses } from './activity.ts';
 

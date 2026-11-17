@@ -49,5 +49,3 @@ export const Paging = z.object({
   page: z.number().int().min(1).default(1),
   perPage: z.number().int().min(1).max(200).default(20),
 });
-
-export const escapeLike = (text: string) => text.replaceAll(/[\\%_]/g, '\\$&');

@@ -1,3 +1,9 @@
+import {
+  compileFilter,
+  escapeLike,
+  type FilterFields,
+  FilterParam,
+} from '@erxes/plugin-sdk/filter';
 import { ORPCError } from '@orpc/server';
 import { and, asc, count, eq, ilike, or, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
@@ -8,8 +14,7 @@ import { CATEGORY_STATUSES } from '#/db/enums.ts';
 import { categories, posts } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, readingLanguage, workingLanguage, type Website } from '../access.ts';
-import { escapeLike, Id, Language, Name, Paging, SlugInput } from '../inputs.ts';
-import { type FilterFields, filterSql, ListFilterParam } from '../list-filter.ts';
+import { Id, Language, Name, Paging, SlugInput } from '../inputs.ts';
 import { columnsOf, InLanguage, Removed, Translated } from '../outputs.ts';
 import { createSlug, freeSlug } from '../slugs.ts';
 import {
@@ -65,18 +70,18 @@ const checkParent = async (tx: Tx, websiteId: string, parentId: string, selfId?:
 };
 
 /** What the categories list's filter bar narrows by. */
-const CATEGORY_FIELDS: FilterFields = {
-  'subject.name': { column: categories.name, type: 'text' },
-  'subject.slug': { column: categories.slug, type: 'text' },
-  'subject.status': { column: categories.status, type: 'select' },
-  'subject.parentId': { column: categories.parentId, type: 'select' },
-  'subject.createdAt': { column: categories.createdAt, type: 'date' },
-};
+const CATEGORY_FIELDS = {
+  'subject.name': { type: 'text', expr: categories.name },
+  'subject.slug': { type: 'text', expr: categories.slug },
+  'subject.status': { type: 'select', expr: categories.status },
+  'subject.parentId': { type: 'select', expr: categories.parentId },
+  'subject.createdAt': { type: 'date', expr: categories.createdAt },
+} satisfies FilterFields;
 
 const list = reads(PERMISSIONS.view)
   .input(
     Paging.extend({
-      filter: ListFilterParam.optional(),
+      filter: FilterParam.optional(),
       websiteId: Id,
       language: Language.optional(),
       search: z.string().trim().max(200).optional(),
@@ -93,7 +98,7 @@ const list = reads(PERMISSIONS.view)
       eq(categories.websiteId, website.id),
       pattern ? or(ilike(categories.name, pattern), ilike(categories.slug, pattern)) : undefined,
       input.status ? eq(categories.status, input.status) : undefined,
-      input.filter ? filterSql(input.filter, CATEGORY_FIELDS, member.userId) : undefined,
+      compileFilter(CATEGORY_FIELDS, input.filter, { me: member.userId }),
     );
     const rows = await tx
       .select(columns)

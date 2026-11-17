@@ -1,3 +1,9 @@
+import {
+  compileFilter,
+  escapeLike,
+  type FilterFields,
+  FilterParam,
+} from '@erxes/plugin-sdk/filter';
 import { randomUUID } from 'node:crypto';
 import { ORPCError } from '@orpc/server';
 import { and, count, desc, eq, ilike, or } from 'drizzle-orm';
@@ -8,17 +14,8 @@ import type { Tx } from '#/db/client.ts';
 import { pages } from '#/db/schema/pages.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, readingLanguage, workingLanguage, type Website } from '../access.ts';
-import {
-  escapeLike,
-  Id,
-  Language,
-  LongText,
-  MediaInput,
-  Name,
-  Paging,
-  SlugInput,
-} from '../inputs.ts';
-import { type FilterFields, filterSql, ListFilterParam, takeLanguage } from '../list-filter.ts';
+import { Id, Language, LongText, MediaInput, Name, Paging, SlugInput } from '../inputs.ts';
+import { takeLanguage } from '../list-filter.ts';
 import { columnsOf, InLanguage, Removed, Translated } from '../outputs.ts';
 import { type Actor, watchTranslations } from '../activity.ts';
 import { createSlug, freeSlug } from '../slugs.ts';
@@ -80,13 +77,13 @@ const checkParent = async (tx: Tx, websiteId: string, parentId: string, selfId?:
 };
 
 /** What the pages list's filter bar narrows by. */
-const PAGE_FIELDS: FilterFields = {
-  'subject.name': { column: pages.name, type: 'text' },
-  'subject.slug': { column: pages.slug, type: 'text' },
-  'subject.createdBy': { column: pages.createdBy, type: 'member' },
-  'subject.createdAt': { column: pages.createdAt, type: 'date' },
-  'subject.updatedAt': { column: pages.updatedAt, type: 'date' },
-};
+const PAGE_FIELDS = {
+  'subject.name': { type: 'text', expr: pages.name },
+  'subject.slug': { type: 'text', expr: pages.slug },
+  'subject.createdBy': { type: 'member', expr: pages.createdBy },
+  'subject.createdAt': { type: 'date', expr: pages.createdAt },
+  'subject.updatedAt': { type: 'date', expr: pages.updatedAt },
+} satisfies FilterFields;
 
 /** A website's pages, newest first; `filter`'s `subject.language` picks the reading language. */
 const list = reads(PERMISSIONS.view)
@@ -95,7 +92,7 @@ const list = reads(PERMISSIONS.view)
       websiteId: Id,
       language: Language.optional(),
       search: z.string().trim().max(200).optional(),
-      filter: ListFilterParam.optional(),
+      filter: FilterParam.optional(),
     }),
   )
   .output(z.object({ pages: z.array(Page.extend(Translated)), totalCount: z.number() }))
@@ -107,7 +104,7 @@ const list = reads(PERMISSIONS.view)
     const where = and(
       eq(pages.websiteId, website.id),
       pattern ? or(ilike(pages.name, pattern), ilike(pages.slug, pattern)) : undefined,
-      picked.rest ? filterSql(picked.rest, PAGE_FIELDS, member.userId) : undefined,
+      compileFilter(PAGE_FIELDS, picked.rest, { me: member.userId }),
     );
     const rows = await tx
       .select(columns)

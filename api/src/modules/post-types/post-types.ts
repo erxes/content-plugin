@@ -1,3 +1,9 @@
+import {
+  compileFilter,
+  escapeLike,
+  type FilterFields,
+  FilterParam,
+} from '@erxes/plugin-sdk/filter';
 import { ORPCError } from '@orpc/server';
 import { and, count, desc, eq, ilike, or } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
@@ -8,8 +14,7 @@ import { SYSTEM_POST_TYPES } from '#/db/enums.ts';
 import { POST_TYPE_CODE_INDEX, postTypes, posts } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, type Website } from '../access.ts';
-import { escapeLike, Id, Name } from '../inputs.ts';
-import { type FilterFields, filterSql, ListFilterParam } from '../list-filter.ts';
+import { Id, Name } from '../inputs.ts';
 import { columnsOf, Removed } from '../outputs.ts';
 
 const columns = columnsOf(postTypes);
@@ -51,19 +56,19 @@ const codeTaken =
   };
 
 /** What the post types list's filter bar narrows by. */
-const POST_TYPE_FIELDS: FilterFields = {
-  'subject.label': { column: postTypes.label, type: 'text' },
-  'subject.code': { column: postTypes.code, type: 'text' },
-  'subject.isActive': { column: postTypes.isActive, type: 'boolean' },
-  'subject.createdAt': { column: postTypes.createdAt, type: 'date' },
-};
+const POST_TYPE_FIELDS = {
+  'subject.label': { type: 'text', expr: postTypes.label },
+  'subject.code': { type: 'text', expr: postTypes.code },
+  'subject.isActive': { type: 'boolean', expr: postTypes.isActive },
+  'subject.createdAt': { type: 'date', expr: postTypes.createdAt },
+} satisfies FilterFields;
 
 const list = reads(PERMISSIONS.view)
   .input(
     z.object({
       websiteId: Id,
       search: z.string().trim().max(200).optional(),
-      filter: ListFilterParam.optional(),
+      filter: FilterParam.optional(),
     }),
   )
   .output(z.array(PostType))
@@ -85,7 +90,7 @@ const list = reads(PERMISSIONS.view)
                 ilike(postTypes.pluralLabel, pattern),
               )
             : undefined,
-          input.filter ? filterSql(input.filter, POST_TYPE_FIELDS, member.userId) : undefined,
+          compileFilter(POST_TYPE_FIELDS, input.filter, { me: member.userId }),
         ),
       )
       .orderBy(desc(postTypes.createdAt));

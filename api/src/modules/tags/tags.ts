@@ -1,3 +1,9 @@
+import {
+  compileFilter,
+  escapeLike,
+  type FilterFields,
+  FilterParam,
+} from '@erxes/plugin-sdk/filter';
 import { ORPCError } from '@orpc/server';
 import { and, asc, count, eq, ilike, or, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
@@ -7,8 +13,7 @@ import type { Tx } from '#/db/client.ts';
 import { posts, tags } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, readingLanguage, workingLanguage, type Website } from '../access.ts';
-import { escapeLike, Id, Language, Name, Paging, SlugInput } from '../inputs.ts';
-import { type FilterFields, filterSql, ListFilterParam } from '../list-filter.ts';
+import { Id, Language, Name, Paging, SlugInput } from '../inputs.ts';
 import { columnsOf, InLanguage, Removed, Translated } from '../outputs.ts';
 import { createSlug, freeSlug } from '../slugs.ts';
 import {
@@ -36,12 +41,12 @@ const TagFields = z.object({
 });
 
 /** What the tags list's filter bar narrows by. */
-const TAG_FIELDS: FilterFields = {
-  'subject.name': { column: tags.name, type: 'text' },
-  'subject.slug': { column: tags.slug, type: 'text' },
-  'subject.createdBy': { column: tags.createdBy, type: 'member' },
-  'subject.createdAt': { column: tags.createdAt, type: 'date' },
-};
+const TAG_FIELDS = {
+  'subject.name': { type: 'text', expr: tags.name },
+  'subject.slug': { type: 'text', expr: tags.slug },
+  'subject.createdBy': { type: 'member', expr: tags.createdBy },
+  'subject.createdAt': { type: 'date', expr: tags.createdAt },
+} satisfies FilterFields;
 
 const list = reads(PERMISSIONS.view)
   .input(
@@ -49,7 +54,7 @@ const list = reads(PERMISSIONS.view)
       websiteId: Id,
       language: Language.optional(),
       search: z.string().trim().max(200).optional(),
-      filter: ListFilterParam.optional(),
+      filter: FilterParam.optional(),
       perPage: z.number().int().min(1).max(1000).default(200),
     }),
   )
@@ -61,7 +66,7 @@ const list = reads(PERMISSIONS.view)
     const where = and(
       eq(tags.websiteId, website.id),
       pattern ? or(ilike(tags.name, pattern), ilike(tags.slug, pattern)) : undefined,
-      input.filter ? filterSql(input.filter, TAG_FIELDS, member.userId) : undefined,
+      compileFilter(TAG_FIELDS, input.filter, { me: member.userId }),
     );
     const rows = await tx
       .select(columns)
