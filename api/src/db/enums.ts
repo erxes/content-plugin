@@ -13,6 +13,9 @@ export type Reaction = (typeof REACTIONS)[number];
 
 export const CATEGORY_STATUSES = ['active', 'inactive'] as const;
 
+/** A draft page stays off the website and its files stay private. */
+export const PAGE_STATUSES = ['draft', 'published'] as const;
+
 /** Which post column a website's post addresses use: `/posts/<id>`, `/posts/<number>` or `/posts/<slug>`. */
 export const POST_URL_FIELDS = ['id', 'number', 'slug'] as const;
 

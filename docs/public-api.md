@@ -1,6 +1,6 @@
 # Website API
 
-For a website that shows its posts, pages and menus from erxes. Lists show published posts only.
+For a website that shows its posts, pages and menus from erxes. It shows published posts and pages only.
 
 **Address:** `https://<plugin address>/public/v1`
 
@@ -19,12 +19,12 @@ Add `?language=mn` to any read to get the content in another of the website's la
 | Posts     | `POST /posts/{id}/views`                                                        | Count one visit (call once per page view)                           |
 | Posts     | `POST /posts/{id}/reactions`                                                    | `{ "reaction": "like", "action": "add" \| "remove" }`               |
 | Structure | `GET /categories`, `GET /categories/{id or slug}`                               | Active categories; `parentId` builds the tree                       |
-| Structure | `GET /tags`, `GET /pages`, `GET /pages/{id or slug}`                            | Tags and pages                                                      |
+| Structure | `GET /tags`, `GET /pages`, `GET /pages/{id or slug}`                            | Tags and published pages                                            |
 | Structure | `GET /menus?kind=main`                                                          | Menu entries in order, each with its `url`; `parentId` for submenus |
 | Structure | `GET /post-types`, `GET /field-groups?postType=`                                | Post types and custom field definitions                             |
 | Customer  | `GET`, `PUT` and `DELETE /subscriptions`                                        | What the signed-in customer follows; see Customers below            |
 | Write key | `POST /posts`                                                                   | Add a post; with a customer token it is theirs                      |
-| Write key | `POST /categories`, `/tags`, `/pages`, `/post-types`, `/field-groups`, `/menus` | Add structure                                                       |
+| Write key | `POST /categories`, `/tags`, `/pages`, `/post-types`, `/field-groups`, `/menus` | Add structure; a page is a draft unless `status` is `published`     |
 | Write key | `PATCH` and `DELETE /menus/{id}`                                                | Change or delete a menu entry                                       |
 | Write key | `PUT /translations`                                                             | `{ objectType, objectId, language, title, content, excerpt }`       |
 
@@ -40,7 +40,7 @@ Files are core's, and `url` (`/core/v1/files/<file id>/download`) opens only for
 
 `https://<plugin address>/public/files/<org id>/<file id>`
 
-The org id is the one in the website key (`ck_<org id>_…`). For a file inside HTML, such as a post's `content`, swap `/core/v1/files/<file id>/download` for that address. It redirects to a storage link that lasts a few minutes; browsers may keep the redirect for a minute. It answers 404 unless a published post, a page, an active category, a menu entry, a translation of one of them, or the site's settings names the file. A draft post's file stays private.
+The org id is the one in the website key (`ck_<org id>_…`). For a file inside HTML, such as a post's `content`, swap `/core/v1/files/<file id>/download` for that address. It redirects to a storage link that lasts a few minutes; browsers may keep the redirect for a minute. It answers 404 unless a published post or page, an active category, a menu entry, a translation of one of them, or the site's settings names the file. A draft's file stays private.
 
 ## Customers
 

@@ -127,6 +127,14 @@ export const expectAccessible = async (page: Page) => {
   expect(blocking, `axe on ${page.url()}`).toEqual([]);
 };
 
+/** A website of the spec's own, with a key the site reads it with. */
+export const newWebsite = async (content: Client, name: string) => {
+  const website = await content.websites.create({ name: `${name} ${crypto.randomUUID()}` });
+  const { key } = await content.websiteKeys.replace({ websiteId: website.id });
+
+  return { website, key };
+};
+
 export const test = base.extend<
   { api: ReturnType<typeof coreClient>; content: Client; errors: string[] },
   PluginOptions

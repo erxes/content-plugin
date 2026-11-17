@@ -1,6 +1,16 @@
-import { foreignKey, integer, jsonb, text, boolean, uniqueIndex, index } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  check,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  text,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
 import { createdAt, emptyTextArray, id, orgId, updatedAt, websiteId } from '../columns.ts';
-import { MENU_LINK_TYPES } from '../enums.ts';
+import { MENU_LINK_TYPES, PAGE_STATUSES } from '../enums.ts';
 import { table } from '../table.ts';
 import { mediaColumns } from './posts.ts';
 import type { Field, PageItem } from './types.ts';
@@ -20,7 +30,7 @@ export const pages = table(
     description: text().notNull().default(''),
     content: text().notNull().default(''),
     layout: text().notNull().default(''),
-    status: text().notNull().default(''),
+    status: text({ enum: PAGE_STATUSES }).notNull().default('draft'),
     coverImage: text().notNull().default(''),
     pageItems: jsonb().$type<PageItem[]>().notNull().default([]),
     ...mediaColumns(),
@@ -36,6 +46,7 @@ export const pages = table(
       foreignColumns: [t.id],
     }).onDelete('set null'),
     uniqueIndex(PAGE_SLUG_INDEX).on(t.orgId, t.websiteId, t.slug),
+    check('content_pages_status_check', sql`${t.status} in ('draft', 'published')`),
   ],
 );
 

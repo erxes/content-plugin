@@ -123,6 +123,46 @@ describe('website API', () => {
     });
   });
 
+  it('shows published pages only, by list, id or slug', async () => {
+    const { admin, site, key } = await setup();
+
+    const shown = await admin.pages.create({
+      websiteId: site.id,
+      name: 'About',
+      status: 'published',
+    });
+
+    const draft = await admin.pages.create({ websiteId: site.id, name: 'Careers' });
+
+    expect(draft.status).toBe('draft');
+    await expect(call(key, '/pages')).resolves.toMatchObject({
+      status: 200,
+      body: [{ id: shown.id }],
+    });
+    await expect(call(key, '/pages/about')).resolves.toMatchObject({ body: { id: shown.id } });
+
+    for (const path of [`/pages/${draft.id}`, '/pages/careers']) {
+      await expect(call(key, path)).resolves.toMatchObject({ status: 404 });
+    }
+
+    await admin.pages.update({ id: draft.id, status: 'published' });
+    await expect(call(key, '/pages/careers')).resolves.toMatchObject({ body: { id: draft.id } });
+  });
+
+  it("adds a site's page as a draft unless it says published", async () => {
+    const { key } = await setup('write');
+
+    await expect(
+      call(key, '/pages', { method: 'POST', body: { name: 'Later' } }),
+    ).resolves.toMatchObject({ status: 200, body: { status: 'draft' } });
+    await expect(
+      call(key, '/pages', { method: 'POST', body: { name: 'Now', status: 'published' } }),
+    ).resolves.toMatchObject({ status: 200, body: { status: 'published' } });
+    await expect(
+      call(key, '/pages', { method: 'POST', body: { name: 'Odd', status: 'hidden' } }),
+    ).resolves.toMatchObject({ status: 400 });
+  });
+
   it('writes only with a write key', async () => {
     const read = await setup('read');
     const write = await setup('write');

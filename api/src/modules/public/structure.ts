@@ -157,7 +157,7 @@ const pageList = siteReads
     const rows = await tx
       .select(pageColumns)
       .from(pages)
-      .where(eq(pages.websiteId, website.id))
+      .where(and(eq(pages.websiteId, website.id), eq(pages.status, 'published')))
       .orderBy(desc(pages.createdAt));
 
     return presentPages(tx, website, rows, language);
@@ -173,7 +173,13 @@ const page = siteReads
     const rows = await tx
       .select(pageColumns)
       .from(pages)
-      .where(and(eq(pages.websiteId, website.id), byIdOrSlug(pages, input.key)));
+      .where(
+        and(
+          eq(pages.websiteId, website.id),
+          eq(pages.status, 'published'),
+          byIdOrSlug(pages, input.key),
+        ),
+      );
 
     if (!rows.length) throw new ORPCError('NOT_FOUND', { message: 'No such page' });
 

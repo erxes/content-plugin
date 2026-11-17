@@ -1,22 +1,27 @@
 import {
   IconCalendar,
+  IconCircleDashed,
   IconFileText,
   IconLetterCase,
   IconLink,
   IconPencil,
   IconPlus,
+  IconToggleLeft,
   IconTrash,
   IconUser,
 } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
-import { Button, type RecordTableColumnDef } from 'erxes-ui';
+import { Button, type RecordTableColumnDef, RecordTableInlineCell } from 'erxes-ui';
 import { Link, useNavigate } from 'react-router-dom';
 import { ContentPage } from '~/components/ContentPage.tsx';
 import { CodeCell, DateCell, head, NameCell } from '~/components/list/cells.tsx';
 import { languageField, ListBar, type ListField } from '~/components/list/ListBar.tsx';
 import { ListTable } from '~/components/list/ListTable.tsx';
 import { moreColumn, type RowAction } from '~/components/list/RowMenu.tsx';
+import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
+import { humanize } from '~/lib/format.ts';
+import { PAGE_STATUSES } from '~/lib/pages.ts';
 import type { Website, Outputs } from '~/lib/types.ts';
 import { useT } from '~/i18n/i18n.ts';
 import { useCrud } from '~/lib/useCrud.ts';
@@ -30,6 +35,13 @@ type PageRow = Outputs['pages']['list']['pages'][number];
 const fieldsOf = (website: Website | undefined): ListField[] => [
   { path: 'subject.name', label: 'Name', type: 'text', icon: IconLetterCase },
   { path: 'subject.slug', label: 'Address', type: 'text', icon: IconLink },
+  {
+    path: 'subject.status',
+    label: 'Status',
+    type: 'select',
+    icon: IconCircleDashed,
+    options: PAGE_STATUSES.map((value) => ({ value, label: humanize(value) })),
+  },
   { path: 'subject.createdBy', label: 'Created by', type: 'member', icon: IconUser },
   { path: 'subject.updatedAt', label: 'Updated', type: 'date', icon: IconCalendar },
   ...languageField(website),
@@ -40,6 +52,7 @@ const usePageColumns = (): RecordTableColumnDef<PageRow>[] => {
   const navigate = useNavigate();
   const { can } = useAccess();
   const crud = useCrud(orpc.pages.key());
+  const update = useMutation(orpc.pages.update.mutationOptions(crud));
   const remove = useMutation(orpc.pages.remove.mutationOptions(crud));
   const editorOf = (page: PageRow) => websitePath(page.websiteId, `pages/detail/${page.id}`);
 
@@ -47,6 +60,15 @@ const usePageColumns = (): RecordTableColumnDef<PageRow>[] => {
     can('website.manage')
       ? [
           { label: 'Edit', icon: IconPencil, onClick: () => void navigate(editorOf(page)) },
+          {
+            label: page.status === 'published' ? 'Move to draft' : 'Publish',
+            icon: IconToggleLeft,
+            onClick: () =>
+              update.mutate({
+                id: page.id,
+                status: page.status === 'published' ? 'draft' : 'published',
+              }),
+          },
           {
             label: 'Delete',
             icon: IconTrash,
@@ -77,6 +99,16 @@ const usePageColumns = (): RecordTableColumnDef<PageRow>[] => {
       header: head(IconLink, 'Address'),
       size: 240,
       cell: ({ row }) => <CodeCell>/{row.original.slug}</CodeCell>,
+    },
+    {
+      id: 'status',
+      header: head(IconCircleDashed, 'Status'),
+      size: 120,
+      cell: ({ row }) => (
+        <RecordTableInlineCell>
+          <StatusBadge status={row.original.status} />
+        </RecordTableInlineCell>
+      ),
     },
     {
       id: 'updatedAt',

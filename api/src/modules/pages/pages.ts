@@ -11,6 +11,7 @@ import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
+import { PAGE_STATUSES } from '#/db/enums.ts';
 import { pages } from '#/db/schema/pages.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, readingLanguage, workingLanguage, type Website } from '../access.ts';
@@ -55,7 +56,7 @@ const PageFields = MediaInput.extend({
   description: z.string().max(100_000).optional(),
   content: LongText.optional(),
   layout: z.string().trim().max(200).optional(),
-  status: z.string().trim().max(50).optional(),
+  status: z.enum(PAGE_STATUSES).optional(),
   coverImage: z.string().trim().max(2000).optional(),
   parentId: Id.nullable().optional(),
   pageItems: z
@@ -70,6 +71,7 @@ const PageFields = MediaInput.extend({
 const PAGE_FIELDS = {
   'subject.name': { type: 'text', expr: pages.name },
   'subject.slug': { type: 'text', expr: pages.slug },
+  'subject.status': { type: 'select', expr: pages.status },
   'subject.createdBy': { type: 'member', expr: pages.createdBy },
   'subject.createdAt': { type: 'date', expr: pages.createdAt },
   'subject.updatedAt': { type: 'date', expr: pages.updatedAt },

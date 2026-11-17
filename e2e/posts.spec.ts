@@ -1,7 +1,6 @@
-import type { Client } from '@content/api';
 import type { APIRequestContext } from '@playwright/test';
 import { z } from 'zod';
-import { expect, expectAccessible, test } from './fixtures.ts';
+import { expect, expectAccessible, newWebsite, test } from './fixtures.ts';
 
 const PublicPosts = z.object({
   posts: z.array(z.object({ id: z.string(), title: z.string(), tagIds: z.array(z.string()) })),
@@ -16,14 +15,6 @@ const publicPosts = async (request: APIRequestContext, pluginURL: string, key: s
   expect(response.status()).toBe(200);
 
   return PublicPosts.parse(await response.json()).posts;
-};
-
-/** A website of the spec's own, with a key the site reads it with. */
-const newWebsite = async (content: Client, name: string) => {
-  const website = await content.websites.create({ name: `${name} ${crypto.randomUUID()}` });
-  const { key } = await content.websiteKeys.replace({ websiteId: website.id });
-
-  return { website, key };
 };
 
 test('a post written, tagged and published in the editor shows on the website API', async ({
