@@ -5,8 +5,9 @@ import {
   FilterParam,
 } from '@erxes/plugin-sdk/filter';
 import { randomUUID } from 'node:crypto';
+import { cursorPageOf } from '@erxes/core-contract';
 import { ORPCError } from '@orpc/server';
-import { and, count, desc, eq, ilike, or } from 'drizzle-orm';
+import { and, eq, ilike, inArray, or } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
@@ -14,7 +15,9 @@ import type { Tx } from '#/db/client.ts';
 import { pages } from '#/db/schema/pages.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, readingLanguage, workingLanguage, type Website } from '../access.ts';
-import { Id, Language, LongText, MediaInput, Name, Paging, SlugInput } from '../inputs.ts';
+import { Id, Ids, Language, LongText, MediaInput, Name, SlugInput } from '../inputs.ts';
+import { CursorQuery, keysetPage } from '../keyset.ts';
+import { checkParent } from '../parents.ts';
 import { takeLanguage } from '../list-filter.ts';
 import { columnsOf, InLanguage, Removed, Translated } from '../outputs.ts';
 import { type Actor, watchTranslations } from '../activity.ts';
@@ -65,17 +68,6 @@ const PageFields = MediaInput.extend({
   translations: z.array(TranslationInput).max(50).optional(),
 });
 
-const checkParent = async (tx: Tx, websiteId: string, parentId: string, selfId?: string) => {
-  const [parent] = await tx
-    .select({ id: pages.id })
-    .from(pages)
-    .where(and(eq(pages.id, parentId), eq(pages.websiteId, websiteId)));
-
-  if (!parent || parentId === selfId) {
-    throw new ORPCError('BAD_REQUEST', { message: 'The parent page is not on this website' });
-  }
-};
-
 /** What the pages list's filter bar narrows by. */
 const PAGE_FIELDS = {
   'subject.name': { type: 'text', expr: pages.name },
@@ -85,40 +77,51 @@ const PAGE_FIELDS = {
   'subject.updatedAt': { type: 'date', expr: pages.updatedAt },
 } satisfies FilterFields;
 
-/** A website's pages, newest first; `filter`'s `subject.language` picks the reading language. */
+/**
+ * A keyset page of the website's pages, newest first, in core's shape (`cursorPageOf`);
+ * `filter`'s `subject.language` picks the reading language. `ids` reads the ones a form has picked.
+ */
 const list = reads(PERMISSIONS.view)
   .input(
-    Paging.extend({
+    CursorQuery.extend({
       websiteId: Id,
+      ids: Ids.optional(),
       language: Language.optional(),
       search: z.string().trim().max(200).optional(),
       filter: FilterParam.optional(),
     }),
   )
-  .output(z.object({ pages: z.array(Page.extend(Translated)), totalCount: z.number() }))
+  .output(cursorPageOf(Page.extend(Translated)))
   .handler(async ({ input, context: { tx, member } }) => {
     const website = await openWebsite(tx, member, input.websiteId);
     const picked = takeLanguage(input.filter);
     const language = readingLanguage(member, website, input.language ?? picked.language);
     const pattern = input.search ? `%${escapeLike(input.search)}%` : undefined;
-    const where = and(
-      eq(pages.websiteId, website.id),
-      pattern ? or(ilike(pages.name, pattern), ilike(pages.slug, pattern)) : undefined,
-      compileFilter(PAGE_FIELDS, picked.rest, { me: member.userId }),
+    const page = await keysetPage(
+      tx,
+      {
+        table: pages,
+        id: pages.id,
+        sort: pages.createdAt,
+        descending: true,
+        scope: eq(pages.websiteId, website.id),
+      },
+      and(
+        input.ids ? inArray(pages.id, input.ids) : undefined,
+        pattern ? or(ilike(pages.name, pattern), ilike(pages.slug, pattern)) : undefined,
+        compileFilter(PAGE_FIELDS, picked.rest, { me: member.userId }),
+      ),
+      input,
+      (where, orderBy, limit) =>
+        tx
+          .select(columns)
+          .from(pages)
+          .where(where)
+          .orderBy(...orderBy)
+          .limit(limit),
     );
-    const rows = await tx
-      .select(columns)
-      .from(pages)
-      .where(where)
-      .orderBy(desc(pages.createdAt), desc(pages.id))
-      .limit(input.perPage)
-      .offset((input.page - 1) * input.perPage);
-    const [total] = await tx.select({ value: count() }).from(pages).where(where);
 
-    return {
-      pages: await inLanguage(tx, 'page', rows, language, website.language),
-      totalCount: total?.value ?? 0,
-    };
+    return { ...page, data: await inLanguage(tx, 'page', page.data, language, website.language) };
   });
 
 const openPage = async (tx: Tx, id: string) => {
@@ -155,7 +158,7 @@ export const createPage = async (
 ) => {
   const createdBy = actor?.userId ?? null;
 
-  if (fields.parentId) await checkParent(tx, website.id, fields.parentId);
+  if (fields.parentId) await checkParent(tx, pages, website.id, fields.parentId);
 
   const slug = await freeSlug(tx, pages, website.id, createSlug(fields.slug || fields.name));
   const [page] = await tx
@@ -204,7 +207,7 @@ const update = writes(PERMISSIONS.manage)
       const { base, translated } = splitChange('page', fields, language, website.language);
       const watched = await watchTranslations(tx, 'page', id);
 
-      if (base.parentId) await checkParent(tx, website.id, base.parentId, id);
+      if (base.parentId) await checkParent(tx, pages, website.id, base.parentId, id);
 
       if (translated) await upsertTranslation(tx, target, { language, ...translated });
 

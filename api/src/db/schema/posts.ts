@@ -167,6 +167,8 @@ export const tags = table(
   (t) => [
     websiteRef('content_tags_website_fkey', t),
     uniqueIndex(TAG_SLUG_INDEX).on(t.orgId, t.websiteId, t.slug),
+    /** Tag lists page by name (`tags.list`, the website API). */
+    index('content_tags_website_name_idx').on(t.orgId, t.websiteId, t.name, t.id),
   ],
 );
 

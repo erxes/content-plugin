@@ -36,6 +36,13 @@ export const pages = table(
       foreignColumns: [t.id],
     }).onDelete('set null'),
     uniqueIndex(PAGE_SLUG_INDEX).on(t.orgId, t.websiteId, t.slug),
+    /** Page lists page newest first (`pages.list`, the website API). */
+    index('content_pages_website_created_idx').on(
+      t.orgId,
+      t.websiteId,
+      t.createdAt.desc(),
+      t.id.desc(),
+    ),
   ],
 );
 

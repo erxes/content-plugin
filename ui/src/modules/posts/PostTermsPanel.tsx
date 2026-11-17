@@ -1,10 +1,11 @@
-import { ChoiceField, PickField } from '~/components/FormFields.tsx';
+import { ChoiceField } from '~/components/FormFields.tsx';
 import { FormCard } from '~/components/FormPage.tsx';
+import { TermPickField } from '~/components/TermPicker.tsx';
 import { useTerms } from '~/lib/terms.ts';
 
 /** The post's type, categories and tags. */
 export const PostTermsPanel = ({ websiteId }: { websiteId: string }) => {
-  const { types, categories, tags } = useTerms(websiteId);
+  const { types } = useTerms(websiteId);
   const typeChoices = [
     { value: 'post', label: 'Post' },
     ...types.map((type) => ({ value: type.code, label: type.label })),
@@ -13,17 +14,19 @@ export const PostTermsPanel = ({ websiteId }: { websiteId: string }) => {
   return (
     <FormCard title="Organise" description="Where the post is listed on the site.">
       {types.length > 0 && <ChoiceField name="type" label="Type" choices={typeChoices} />}
-      <PickField
+      <TermPickField
         name="categoryIds"
         label="Categories"
-        items={categories.map((item) => ({ value: item.id, label: item.name }))}
-        placeholder={categories.length ? 'Pick categories' : 'No categories yet'}
+        websiteId={websiteId}
+        kind="category"
+        placeholder="Pick categories"
       />
-      <PickField
+      <TermPickField
         name="tagIds"
         label="Tags"
-        items={tags.map((item) => ({ value: item.id, label: item.name }))}
-        placeholder={tags.length ? 'Pick tags' : 'No tags yet'}
+        websiteId={websiteId}
+        kind="tag"
+        placeholder="Pick tags"
       />
     </FormCard>
   );

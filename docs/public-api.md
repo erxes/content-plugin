@@ -18,8 +18,9 @@ Add `?language=mn` to any read to get the content in another of the website's la
 | Posts     | `GET /posts/most-viewed?days=7&limit=10`                                        | Most viewed in the last days                                        |
 | Posts     | `POST /posts/{id}/views`                                                        | Count one visit (call once per page view)                           |
 | Posts     | `POST /posts/{id}/reactions`                                                    | `{ "reaction": "like", "action": "add" \| "remove" }`               |
-| Structure | `GET /categories`, `GET /categories/{id or slug}`                               | Active categories; `parentId` builds the tree                       |
-| Structure | `GET /tags`, `GET /pages`, `GET /pages/{id or slug}`                            | Tags and pages                                                      |
+| Structure | `GET /categories`, `GET /categories/{id or slug}`                               | Active categories, all of them; `parentId` builds the tree          |
+| Structure | `GET /tags?limit=&cursor=`, `GET /pages?limit=&cursor=`                         | Tags by name and pages newest first, in pages as posts are          |
+| Structure | `GET /pages/{id or slug}`                                                       | One page                                                            |
 | Structure | `GET /menus?kind=main`                                                          | Menu entries in order, each with its `url`; `parentId` for submenus |
 | Structure | `GET /post-types`, `GET /field-groups?postType=`                                | Post types and custom field definitions                             |
 | Customer  | `GET`, `PUT` and `DELETE /subscriptions`                                        | What the signed-in customer follows; see Customers below            |
@@ -30,7 +31,9 @@ Add `?language=mn` to any read to get the content in another of the website's la
 
 ## Pages of posts
 
-`GET /posts` answers a page as core's lists do: `{ data, pageInfo, totalCount, totalCapped, language }`. Send `limit` (1–100, default 30), and for the next page `cursor=<pageInfo.endCursor>` while `pageInfo.hasNextPage`. `direction=backward` pages back; `cursorMode=inclusive` starts at the cursor's post. A cursor that no longer names a published post answers 400 `INVALID_CURSOR`. `totalCount` stops at 10,000, with `totalCapped: true` past it. `sortField` is `createdAt` (default), `publishedAt`, `updatedAt`, `title`, `number` or `viewCount`, and `sortDirection` is `desc` (default) or `asc`.
+`GET /posts`, `GET /tags` and `GET /pages` answer a page as core's lists do: `{ data, pageInfo, totalCount, totalCapped, language }`. Send `limit` (1–100, default 30), and for the next page `cursor=<pageInfo.endCursor>` while `pageInfo.hasNextPage`. `direction=backward` pages back; `cursorMode=inclusive` starts at the cursor's post. A cursor that no longer names a published post answers 400 `INVALID_CURSOR`. `totalCount` stops at 10,000, with `totalCapped: true` past it. For posts, `sortField` is `createdAt` (default), `publishedAt`, `updatedAt`, `title`, `number` or `viewCount`, and `sortDirection` is `desc` (default) or `asc`.
+
+`GET /categories` and `GET /menus` answer whole lists: a website holds at most 1000 categories and 1000 menu entries, and adding past that answers 400 `LIMIT_EXCEEDED`.
 
 ## Posts as returned
 

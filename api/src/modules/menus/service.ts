@@ -16,6 +16,7 @@ import {
   TranslationInput,
   upsertTranslation,
 } from '../translations/fields.ts';
+import { checkRoom } from '../whole-list.ts';
 import { Linked, resolveTarget, withLink } from './links.ts';
 
 const columns = columnsOf(menuItems);
@@ -104,6 +105,8 @@ export const createMenuItem = async (
   website: Website,
   fields: z.infer<typeof NewMenuItem>,
 ) => {
+  await checkRoom(tx, menuItems, website.id);
+
   const [last] = await tx
     .select({ order: max(menuItems.order) })
     .from(menuItems)

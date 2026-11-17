@@ -9,18 +9,24 @@ import {
   IconTags,
   IconUser,
 } from '@tabler/icons-react';
+import { useQuery } from '@tanstack/react-query';
 import { languageField, type ListField } from '~/components/list/ListBar.tsx';
 import { humanize } from '~/lib/format.ts';
 import { POST_STATUSES } from '~/lib/posts.ts';
 import { useTerms } from '~/lib/terms.ts';
 import type { Website } from '~/lib/types.ts';
+import { orpc } from '~/orpc.ts';
 
 /**
  * What the bar narrows posts by, the API applying each (`posts.list`): title, status, type,
- * category, tag, author, featured, dates, and the language the list reads.
+ * category, tag (the first 100 by name), author, featured, dates, and the language the list reads.
  */
 export const usePostFields = (website: Website | undefined): ListField[] => {
-  const { types, categories, tags } = useTerms(website?.id ?? '');
+  const websiteId = website?.id ?? '';
+  const { types, categories } = useTerms(websiteId);
+  // Core's filter bar takes a fixed option list, so it offers the first tags by name.
+  const tags =
+    useQuery(orpc.tags.list.queryOptions({ input: { websiteId, limit: 100 } })).data?.data ?? [];
 
   return [
     { path: 'subject.title', label: 'Title', type: 'text', icon: IconLetterCase },

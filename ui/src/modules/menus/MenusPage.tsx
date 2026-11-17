@@ -18,7 +18,7 @@ import { MENU_TYPE } from '~/lib/records.ts';
 import { useWebsite, websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
 import { useMenuColumns } from './menuColumns.tsx';
-import { LINK_TYPES } from './useLinkTargets.ts';
+import { LINK_TYPES } from './linkTypes.ts';
 
 /** What the bar narrows entries by; the API applies each (`menus.list`). */
 const fieldsOf = (kinds: string[]): ListField[] => [

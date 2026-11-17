@@ -1,5 +1,6 @@
+import { cursorPageOf } from '@erxes/core-contract';
 import { ORPCError } from '@orpc/server';
-import { and, asc, desc, eq, or } from 'drizzle-orm';
+import { and, asc, eq, or } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
 import { menuItems, pages } from '#/db/schema/pages.ts';
@@ -8,6 +9,7 @@ import type { Website } from '../access.ts';
 import { Category, categoryColumns } from '../categories/categories.ts';
 import { FieldGroup } from '../field-groups/field-groups.ts';
 import { Language } from '../inputs.ts';
+import { CursorQuery, keysetPage } from '../keyset.ts';
 import { withLinks } from '../menus/links.ts';
 import { MenuItem, menuColumns } from '../menus/service.ts';
 import { Translated } from '../outputs.ts';
@@ -16,6 +18,7 @@ import { PostType, postTypeColumns } from '../post-types/post-types.ts';
 import { Tag, tagColumns } from '../tags/tags.ts';
 import { inLanguage } from '../translations/fields.ts';
 import { WebsiteRow } from '../websites/websites.ts';
+import { LIST_MAX } from '../whole-list.ts';
 import {
   PublicMedia,
   PublicSiteImages,
@@ -73,7 +76,8 @@ const categoryList = siteReads
       .select(categoryColumns)
       .from(categories)
       .where(and(eq(categories.websiteId, website.id), eq(categories.status, 'active')))
-      .orderBy(asc(categories.name));
+      .orderBy(asc(categories.name), asc(categories.id))
+      .limit(LIST_MAX);
 
     return withFields(
       tx,
@@ -117,19 +121,38 @@ const category = siteReads
     return found;
   });
 
+/** Tags by name, a keyset page at a time (`docs/public-api.md`): a site may have thousands. */
 const tagList = siteReads
   .route({ method: 'GET', path: '/tags', summary: 'Tags' })
-  .input(LanguageQuery)
-  .output(z.array(Tag.extend(Translated)))
+  .input(CursorQuery.extend(LanguageQuery.shape))
+  .output(cursorPageOf(Tag.extend(Translated)).extend({ language: z.string() }))
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
-    const rows = await tx
-      .select(tagColumns)
-      .from(tags)
-      .where(eq(tags.websiteId, website.id))
-      .orderBy(asc(tags.name));
+    const page = await keysetPage(
+      tx,
+      {
+        table: tags,
+        id: tags.id,
+        sort: tags.name,
+        descending: false,
+        scope: eq(tags.websiteId, website.id),
+      },
+      undefined,
+      input,
+      (where, orderBy, limit) =>
+        tx
+          .select(tagColumns)
+          .from(tags)
+          .where(where)
+          .orderBy(...orderBy)
+          .limit(limit),
+    );
 
-    return inLanguage(tx, 'tag', rows, language, website.language);
+    return {
+      ...page,
+      language,
+      data: await inLanguage(tx, 'tag', page.data, language, website.language),
+    };
   });
 
 type PageRow = Omit<typeof pages.$inferSelect, 'orgId'>;
@@ -144,19 +167,34 @@ const presentPages = async (tx: Tx, website: Website, rows: PageRow[], language:
     )
   ).map((row) => withPublicMedia(website.orgId, row));
 
+/** Pages, newest first, a keyset page at a time. */
 const pageList = siteReads
   .route({ method: 'GET', path: '/pages', summary: 'Pages' })
-  .input(LanguageQuery)
-  .output(z.array(PublicPage))
+  .input(CursorQuery.extend(LanguageQuery.shape))
+  .output(cursorPageOf(PublicPage).extend({ language: z.string() }))
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
-    const rows = await tx
-      .select(pageColumns)
-      .from(pages)
-      .where(eq(pages.websiteId, website.id))
-      .orderBy(desc(pages.createdAt));
+    const found = await keysetPage(
+      tx,
+      {
+        table: pages,
+        id: pages.id,
+        sort: pages.createdAt,
+        descending: true,
+        scope: eq(pages.websiteId, website.id),
+      },
+      undefined,
+      input,
+      (where, orderBy, limit) =>
+        tx
+          .select(pageColumns)
+          .from(pages)
+          .where(where)
+          .orderBy(...orderBy)
+          .limit(limit),
+    );
 
-    return presentPages(tx, website, rows, language);
+    return { ...found, language, data: await presentPages(tx, website, found.data, language) };
   });
 
 const page = siteReads
@@ -195,7 +233,8 @@ const menuList = siteReads
           input.kind ? eq(menuItems.kind, input.kind) : undefined,
         ),
       )
-      .orderBy(asc(menuItems.order), asc(menuItems.createdAt));
+      .orderBy(asc(menuItems.order), asc(menuItems.createdAt))
+      .limit(LIST_MAX);
 
     return withLinks(tx, website, await inLanguage(tx, 'menu', rows, language, website.language));
   });

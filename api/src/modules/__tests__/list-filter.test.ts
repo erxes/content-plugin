@@ -175,14 +175,14 @@ describe("the lists' filter bar", () => {
     const input = { websiteId: site.id };
 
     await expect(admin.tags.list({ ...input, filter: name('spo') })).resolves.toMatchObject({
-      tags: [{ name: 'Sport' }],
+      data: [{ name: 'Sport' }],
     });
     await expect(
       admin.categories.list({
         ...input,
         filter: filter({ path: 'subject.status', op: 'eq', value: 'inactive' }),
       }),
-    ).resolves.toMatchObject({ categories: [{ id: local.id }] });
+    ).resolves.toMatchObject({ data: [{ id: local.id }] });
     await expect(
       admin.menus.list({
         ...input,

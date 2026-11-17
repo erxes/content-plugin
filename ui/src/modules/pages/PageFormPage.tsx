@@ -1,13 +1,14 @@
 import { IconFileText } from '@tabler/icons-react';
 import { Spinner } from 'erxes-ui';
 import { ActivityCard } from '~/components/ActivityCard.tsx';
-import { ChoiceField, TextareaField, TextField } from '~/components/FormFields.tsx';
+import { TextareaField, TextField } from '~/components/FormFields.tsx';
 import { FormCard, FormGrid, FormPage, PageForm } from '~/components/FormPage.tsx';
 import { EmptyState } from '~/components/States.tsx';
+import { TermPickField } from '~/components/TermPicker.tsx';
 import { Translations } from '~/components/Translations.tsx';
 import { useSaveForm } from '~/lib/useSaveForm.ts';
 import { useT } from '~/i18n/i18n.ts';
-import { PageDraftSchema } from '~/lib/pages.ts';
+import { NO_PARENT, PageDraftSchema } from '~/lib/pages.ts';
 import { PAGE_TIMELINE } from '~/lib/records.ts';
 import { websitePath } from '~/lib/website.ts';
 import { BlocksEditor } from './BlocksEditor.tsx';
@@ -27,7 +28,16 @@ const PageEditor = ({ form }: { form: Loaded }) => {
             label="Slug"
             hint="Left empty on a new page, it follows the name."
           />
-          <ChoiceField name="parentId" label="Parent" choices={form.parents} />
+          {/* The API refuses a parent under the page itself. */}
+          <TermPickField
+            name="parentId"
+            label="Parent"
+            websiteId={form.websiteId}
+            kind="page"
+            placeholder="Parent"
+            none={{ value: NO_PARENT, label: 'No parent' }}
+            exclude={form.page ? [form.page.id] : []}
+          />
           <TextField name="coverImage" label="Cover image URL" type="url" />
         </FormGrid>
         <TextareaField name="description" label="Description" rows={2} />

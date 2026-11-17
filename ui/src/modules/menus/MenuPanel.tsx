@@ -22,13 +22,14 @@ import {
   useResetKey,
 } from '~/components/Panel.tsx';
 import { RecordForm } from '~/components/RecordForm.tsx';
+import { TermPicker } from '~/components/TermPicker.tsx';
 import { Translations } from '~/components/Translations.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { descendantsOf, flattenTree } from '~/lib/tree.ts';
 import type { Outputs } from '~/lib/types.ts';
 import { useCrud } from '~/lib/useCrud.ts';
 import { orpc } from '~/orpc.ts';
-import { LINK_TYPES, type LinkType, useLinkTargets } from './useLinkTargets.ts';
+import { LINK_TYPES, type LinkType } from './linkTypes.ts';
 import { useMenuActions } from './useMenuActions.ts';
 
 export type MenuItem = Outputs['menus']['list'][number];
@@ -78,7 +79,7 @@ const MenuLinkFields = ({
   draft: Draft;
   setDraft: (draft: Draft) => void;
 }) => {
-  const targets = useLinkTargets(websiteId, draft.linkType);
+  const { linkType: current } = draft;
 
   return (
     <>
@@ -90,7 +91,7 @@ const MenuLinkFields = ({
           onChange={(linkType) => setDraft({ ...draft, linkType, target: '' })}
         />
       </FormRow>
-      {draft.linkType === 'url' ? (
+      {current === 'url' ? (
         <FormRow
           id="menu-url"
           label="Address"
@@ -104,12 +105,14 @@ const MenuLinkFields = ({
           />
         </FormRow>
       ) : (
-        <FormRow label="Target" icon={IconTarget}>
-          <ChoiceSelect
-            label="Target"
-            value={draft.target}
-            choices={targets}
-            onChange={(target) => setDraft({ ...draft, target })}
+        <FormRow id="menu-target" label="Target" icon={IconTarget}>
+          <TermPicker
+            id="menu-target"
+            websiteId={websiteId}
+            kind={current}
+            value={draft.target ? [draft.target] : []}
+            onChange={([target = '']) => setDraft({ ...draft, target })}
+            placeholder={LINK_TYPES.find((type) => type.value === current)?.label ?? 'Target'}
           />
         </FormRow>
       )}

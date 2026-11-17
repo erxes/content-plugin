@@ -4,8 +4,9 @@ import {
   type FilterFields,
   FilterParam,
 } from '@erxes/plugin-sdk/filter';
+import { cursorPageOf } from '@erxes/core-contract';
 import { ORPCError } from '@orpc/server';
-import { and, asc, count, eq, ilike, or, sql } from 'drizzle-orm';
+import { and, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
@@ -13,7 +14,8 @@ import type { Tx } from '#/db/client.ts';
 import { posts, tags } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, readingLanguage, workingLanguage, type Website } from '../access.ts';
-import { Id, Language, Name, Paging, SlugInput } from '../inputs.ts';
+import { Id, Ids, Language, Name, SlugInput } from '../inputs.ts';
+import { CursorQuery, keysetPage } from '../keyset.ts';
 import { columnsOf, InLanguage, Removed, Translated } from '../outputs.ts';
 import { createSlug, freeSlug } from '../slugs.ts';
 import {
@@ -48,39 +50,50 @@ const TAG_FIELDS = {
   'subject.createdAt': { type: 'date', expr: tags.createdAt },
 } satisfies FilterFields;
 
+/**
+ * A keyset page of the website's tags by name, in core's shape (`cursorPageOf`): a website may
+ * have thousands. `ids` reads the ones a form has picked.
+ */
 const list = reads(PERMISSIONS.view)
   .input(
-    Paging.extend({
+    CursorQuery.extend({
       websiteId: Id,
+      ids: Ids.optional(),
       language: Language.optional(),
       search: z.string().trim().max(200).optional(),
       filter: FilterParam.optional(),
-      perPage: z.number().int().min(1).max(1000).default(200),
     }),
   )
-  .output(z.object({ tags: z.array(Tag.extend(Translated)), totalCount: z.number() }))
+  .output(cursorPageOf(Tag.extend(Translated)))
   .handler(async ({ input, context: { tx, member } }) => {
     const website = await openWebsite(tx, member, input.websiteId);
     const language = readingLanguage(member, website, input.language);
     const pattern = input.search ? `%${escapeLike(input.search)}%` : undefined;
-    const where = and(
-      eq(tags.websiteId, website.id),
-      pattern ? or(ilike(tags.name, pattern), ilike(tags.slug, pattern)) : undefined,
-      compileFilter(TAG_FIELDS, input.filter, { me: member.userId }),
+    const page = await keysetPage(
+      tx,
+      {
+        table: tags,
+        id: tags.id,
+        sort: tags.name,
+        descending: false,
+        scope: eq(tags.websiteId, website.id),
+      },
+      and(
+        input.ids ? inArray(tags.id, input.ids) : undefined,
+        pattern ? or(ilike(tags.name, pattern), ilike(tags.slug, pattern)) : undefined,
+        compileFilter(TAG_FIELDS, input.filter, { me: member.userId }),
+      ),
+      input,
+      (where, orderBy, limit) =>
+        tx
+          .select(columns)
+          .from(tags)
+          .where(where)
+          .orderBy(...orderBy)
+          .limit(limit),
     );
-    const rows = await tx
-      .select(columns)
-      .from(tags)
-      .where(where)
-      .orderBy(asc(tags.name))
-      .limit(input.perPage)
-      .offset((input.page - 1) * input.perPage);
-    const [total] = await tx.select({ value: count() }).from(tags).where(where);
 
-    return {
-      tags: await inLanguage(tx, 'tag', rows, language, website.language),
-      totalCount: total?.value ?? 0,
-    };
+    return { ...page, data: await inLanguage(tx, 'tag', page.data, language, website.language) };
   });
 
 const openTag = async (tx: Tx, id: string) => {

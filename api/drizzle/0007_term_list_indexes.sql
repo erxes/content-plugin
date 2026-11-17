@@ -1,0 +1,2 @@
+CREATE INDEX "content_pages_website_created_idx" ON "content_pages" USING btree ("org_id","website_id","created_at" DESC NULLS LAST,"id" DESC NULLS LAST);--> statement-breakpoint
+CREATE INDEX "content_tags_website_name_idx" ON "content_tags" USING btree ("org_id","website_id","name","id");

@@ -8,11 +8,11 @@ import {
   IconTrash,
   IconUser,
 } from '@tabler/icons-react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { Button, type RecordTableColumnDef, useOpenRecord } from 'erxes-ui';
 import { ContentPage } from '~/components/ContentPage.tsx';
 import { CodeCell, head, NameCell } from '~/components/list/cells.tsx';
-import { ListBar, type ListField, useListQuery } from '~/components/list/ListBar.tsx';
+import { ListBar, type ListField } from '~/components/list/ListBar.tsx';
 import { RecordList } from '~/components/list/RecordList.tsx';
 import { moreColumn, type RowAction } from '~/components/list/RowMenu.tsx';
 import { useAccess } from '~/lib/access.tsx';
@@ -22,8 +22,9 @@ import type { Outputs } from '~/lib/types.ts';
 import { useCrud } from '~/lib/useCrud.ts';
 import { useWebsite, websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
+import { useTags } from './useTags.ts';
 
-type Tag = Outputs['tags']['list']['tags'][number];
+type Tag = Outputs['tags']['list']['data'][number];
 
 /** What the bar narrows tags by; the API applies each (`tags.list`). */
 const FIELDS: ListField[] = [
@@ -95,11 +96,7 @@ export const TagsPage = () => {
   const { can } = useAccess();
   const { openNew } = useOpenRecord();
   const { websiteId, website } = useWebsite();
-  const { filter, search, filtered } = useListQuery();
-  const { data, isPending, error } = useQuery(
-    orpc.tags.list.queryOptions({ input: { websiteId, perPage: 1000, search, filter } }),
-  );
-  const tags = data?.tags ?? [];
+  const list = useTags(websiteId);
   const columns = useTagColumns();
   const add = () => openNew(TAG_TYPE, { websiteId });
 
@@ -115,7 +112,8 @@ export const TagsPage = () => {
           id="tags"
           allLabel="All tags"
           fields={FIELDS}
-          total={isPending ? undefined : data?.totalCount}
+          total={list.total}
+          capped={list.capped}
         />
       }
       actions={
@@ -130,10 +128,12 @@ export const TagsPage = () => {
       <RecordList
         tableId="tags"
         columns={columns}
-        rows={tags}
-        loading={isPending}
-        error={error}
-        filtered={filtered}
+        rows={list.tags}
+        loading={list.loading}
+        error={list.error}
+        hasNextPage={list.hasNextPage}
+        onFetchMore={list.fetchMore}
+        filtered={list.filtered}
         empty={{
           icon: IconTags,
           title: 'No tags yet',

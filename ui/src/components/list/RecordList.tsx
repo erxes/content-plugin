@@ -3,12 +3,6 @@ import { Button, Empty, RecordTable, type RecordTableColumnDef } from 'erxes-ui'
 import type { ReactNode } from 'react';
 import { useT } from '~/i18n/i18n.ts';
 
-/** The next page number while pages loaded so far hold fewer rows than the total. */
-export const nextPage =
-  (perPage: number) =>
-  (last: { totalCount: number }, all: unknown[]): number | undefined =>
-    all.length * perPage < last.totalCount ? all.length + 1 : undefined;
-
 /** The cursor of the next keyset page (core's `cursorPageOf`), while there is one. */
 export const nextCursor = (last: {
   pageInfo: { hasNextPage: boolean; endCursor: string | null };
