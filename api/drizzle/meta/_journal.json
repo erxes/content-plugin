@@ -36,6 +36,13 @@
       "when": 1794906616849,
       "tag": "0004_schedule_job",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794907034536,
+      "tag": "0005_list_indexes",
+      "breakpoints": true
     }
   ]
 }

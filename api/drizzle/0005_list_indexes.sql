@@ -1,0 +1,2 @@
+CREATE INDEX "content_posts_website_status_created_idx" ON "content_posts" USING btree ("org_id","website_id","status","created_at" DESC NULLS LAST,"id" DESC NULLS LAST);--> statement-breakpoint
+CREATE INDEX "content_posts_website_published_idx" ON "content_posts" USING btree ("org_id","website_id","published_at" DESC NULLS LAST,"id" DESC NULLS LAST) WHERE "content_posts"."status" = 'published';

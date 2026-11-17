@@ -93,10 +93,10 @@ describe('public files', () => {
       thumbnail: coreFile('fileThumb1'),
     });
 
-    const { posts } = z
-      .object({ posts: z.array(z.object({ thumbnail: PublicFile })) })
+    const { data } = z
+      .object({ data: z.array(z.object({ thumbnail: PublicFile })) })
       .parse(await read(key, '/posts'));
-    const publicUrl = posts[0]?.thumbnail.publicUrl ?? '';
+    const publicUrl = data[0]?.thumbnail.publicUrl ?? '';
 
     expect(new URL(publicUrl).pathname).toBe(`/public/files/${orgId}/fileThumb1`);
 

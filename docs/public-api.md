@@ -13,7 +13,7 @@ Add `?language=mn` to any read to get the content in another of the website's la
 | Group     | Route                                                                           | Purpose                                                             |
 | --------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | Site      | `GET /site`                                                                     | Name, SEO, languages, post address settings                         |
-| Posts     | `GET /posts?page=&perPage=&search=&type=&categoryIds=…`                         | Published posts; `categoryIds` and `tagIds` take `a,b`              |
+| Posts     | `GET /posts?limit=&cursor=&sortField=&search=&type=&categoryIds=…`              | Published posts in pages; `categoryIds` and `tagIds` take `a,b`     |
 | Posts     | `GET /posts/{key}?by=id\|slug\|number`                                          | One post; `by` defaults to the website's post address field         |
 | Posts     | `GET /posts/most-viewed?days=7&limit=10`                                        | Most viewed in the last days                                        |
 | Posts     | `POST /posts/{id}/views`                                                        | Count one visit (call once per page view)                           |
@@ -27,6 +27,10 @@ Add `?language=mn` to any read to get the content in another of the website's la
 | Write key | `POST /categories`, `/tags`, `/pages`, `/post-types`, `/field-groups`, `/menus` | Add structure                                                       |
 | Write key | `PATCH` and `DELETE /menus/{id}`                                                | Change or delete a menu entry                                       |
 | Write key | `PUT /translations`                                                             | `{ objectType, objectId, language, title, content, excerpt }`       |
+
+## Pages of posts
+
+`GET /posts` answers a page as core's lists do: `{ data, pageInfo, totalCount, totalCapped, language }`. Send `limit` (1–100, default 30), and for the next page `cursor=<pageInfo.endCursor>` while `pageInfo.hasNextPage`. `direction=backward` pages back; `cursorMode=inclusive` starts at the cursor's post. A cursor that no longer names a published post answers 400 `INVALID_CURSOR`. `totalCount` stops at 10,000, with `totalCapped: true` past it. `sortField` is `createdAt` (default), `publishedAt`, `updatedAt`, `title`, `number` or `viewCount`, and `sortDirection` is `desc` (default) or `asc`.
 
 ## Posts as returned
 

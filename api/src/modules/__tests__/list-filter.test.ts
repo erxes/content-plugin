@@ -36,7 +36,7 @@ describe("the lists' filter bar", () => {
     await admin.posts.toggleFeatured({ id: draft.id });
 
     const ids = async (text: string) =>
-      (await admin.posts.list({ websiteId: site.id, filter: text })).posts.map((post) => post.id);
+      (await admin.posts.list({ websiteId: site.id, filter: text })).data.map((post) => post.id);
 
     await expect(
       ids(filter({ path: 'subject.status', op: 'eq', value: 'published' })),
@@ -82,7 +82,7 @@ describe("the lists' filter bar", () => {
         websiteId: site.id,
         filter: filter({ path: 'subject.authorId', op: 'in', value: ['me'] }),
       }),
-    ).resolves.toMatchObject({ posts: [{ id: mine.id }], totalCount: 1 });
+    ).resolves.toMatchObject({ data: [{ id: mine.id }], totalCount: 1 });
     // The other organisation's website is not one this member can open, filter or not.
     await expect(
       writer.posts.list({
@@ -109,7 +109,7 @@ describe("the lists' filter bar", () => {
       filter: filter({ path: 'subject.language', op: 'eq', value: 'mn' }),
     });
 
-    expect(list).toMatchObject({ language: 'mn', posts: [{ title: 'Сайн уу' }] });
+    expect(list).toMatchObject({ language: 'mn', data: [{ title: 'Сайн уу' }] });
   });
 
   it('refuses a field the list has none for, and a malformed filter', async () => {

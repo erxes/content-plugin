@@ -22,7 +22,7 @@ export const useLinkTargets = (websiteId: string, linkType: LinkType) => {
     enabled: linkType === 'page',
   });
   const posts = useQuery({
-    ...orpc.posts.list.queryOptions({ input }),
+    ...orpc.posts.list.queryOptions({ input: { websiteId, limit: 100 } }),
     enabled: linkType === 'post',
   });
   const categories = useQuery({
@@ -35,7 +35,7 @@ export const useLinkTargets = (websiteId: string, linkType: LinkType) => {
     case 'page':
       return named(pages.data?.pages);
     case 'post':
-      return (posts.data?.posts ?? []).map((row) => ({ value: row.id, label: row.title }));
+      return (posts.data?.data ?? []).map((row) => ({ value: row.id, label: row.title }));
     case 'category':
       return named(categories.data?.categories);
     case 'tag':

@@ -24,7 +24,7 @@ import type { Outputs } from '~/lib/types.ts';
 import { websitePath } from '~/lib/website.ts';
 import type { usePostActions } from './usePostActions.ts';
 
-export type PostRow = Outputs['posts']['list']['posts'][number];
+export type PostRow = Outputs['posts']['list']['data'][number];
 
 const useRowActions = (actions: ReturnType<typeof usePostActions>) => {
   const { can } = useAccess();

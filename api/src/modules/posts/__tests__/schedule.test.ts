@@ -14,7 +14,7 @@ const setup = async () => {
 
 const statusesOf = async (admin: ReturnType<typeof clientAs>, websiteId: string) =>
   Object.fromEntries(
-    (await admin.posts.list({ websiteId })).posts.map((post) => [post.title, post.status]),
+    (await admin.posts.list({ websiteId })).data.map((post) => [post.title, post.status]),
   );
 
 describe('the schedule job', () => {

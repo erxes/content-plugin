@@ -34,9 +34,11 @@ describe("a customer's posts", () => {
     // A member whose id happens to match is not the customer.
     await clientAs(orgId, { userId: 'cus-1' }).posts.create({ websiteId: news.id, title: 'Mine' });
 
-    await expect(admin.posts.ofCustomer({ customerId: 'cus-1' })).resolves.toEqual({
+    await expect(admin.posts.ofCustomer({ customerId: 'cus-1' })).resolves.toMatchObject({
       totalCount: 2,
-      posts: [
+      totalCapped: false,
+      pageInfo: { hasNextPage: false, hasPreviousPage: false },
+      data: [
         expect.objectContaining({ id: second.id, websiteName: 'Blog', title: 'Second' }),
         expect.objectContaining({ id: first.id, websiteName: 'News', status: 'draft' }),
       ],
@@ -56,7 +58,7 @@ describe("a customer's posts", () => {
 
     await expect(editor.posts.ofCustomer({ customerId: 'cus-1' })).resolves.toMatchObject({
       totalCount: 1,
-      posts: [{ id: shown.id }],
+      data: [{ id: shown.id }],
     });
   });
 
@@ -66,10 +68,9 @@ describe("a customer's posts", () => {
 
     await customerPost(orgId, site.id, 'cus-1', 'Theirs');
 
-    await expect(clientAs(newOrg()).posts.ofCustomer({ customerId: 'cus-1' })).resolves.toEqual({
-      posts: [],
-      totalCount: 0,
-    });
+    await expect(
+      clientAs(newOrg()).posts.ofCustomer({ customerId: 'cus-1' }),
+    ).resolves.toMatchObject({ data: [], totalCount: 0 });
   });
 
   it('needs post.view and all_authors', async () => {

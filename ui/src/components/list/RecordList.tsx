@@ -9,6 +9,12 @@ export const nextPage =
   (last: { totalCount: number }, all: unknown[]): number | undefined =>
     all.length * perPage < last.totalCount ? all.length + 1 : undefined;
 
+/** The cursor of the next keyset page (core's `cursorPageOf`), while there is one. */
+export const nextCursor = (last: {
+  pageInfo: { hasNextPage: boolean; endCursor: string | null };
+}): string | undefined =>
+  last.pageInfo.hasNextPage ? (last.pageInfo.endCursor ?? undefined) : undefined;
+
 /** The records behind the rows selected in the surrounding `RecordList`. */
 export const useSelectedRows = <T extends { id: string }>(rows: T[]) => {
   const selection = RecordTable.useRecordTableState((state) => state.rowSelection);

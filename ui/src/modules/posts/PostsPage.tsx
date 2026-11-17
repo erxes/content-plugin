@@ -75,6 +75,7 @@ export const PostsPage = () => {
           allLabel="All posts"
           fields={usePostFields(website)}
           total={list.total}
+          capped={list.capped}
         />
       }
     >

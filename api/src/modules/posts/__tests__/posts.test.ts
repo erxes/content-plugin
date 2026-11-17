@@ -27,7 +27,7 @@ describe('posts', () => {
       sortDirection: 'asc',
     });
 
-    expect(list.posts.map((post) => post.number)).toEqual([1, 2]);
+    expect(list.data.map((post) => post.number)).toEqual([1, 2]);
     expect(list.totalCount).toBe(2);
   });
 
@@ -93,7 +93,7 @@ describe('posts', () => {
     const mine = await writer.posts.create({ websiteId: site.id, title: 'Mine' });
 
     await expect(writer.posts.list({ websiteId: site.id })).resolves.toMatchObject({
-      posts: [{ id: mine.id }],
+      data: [{ id: mine.id }],
       totalCount: 1,
     });
     await expect(writer.posts.get({ id: theirs.id })).rejects.toMatchObject({ status: 403 });
@@ -134,7 +134,7 @@ describe('posts', () => {
     const mn = await admin.posts.list({ websiteId: site.id, language: 'mn' });
     const en = await admin.posts.get({ id: post.id });
 
-    expect(mn.posts).toMatchObject([{ title: 'Цаг агаар', content: 'Нартай', translated: true }]);
+    expect(mn.data).toMatchObject([{ title: 'Цаг агаар', content: 'Нартай', translated: true }]);
     expect(en.post).toMatchObject({ title: 'Weather', content: 'Sunny' });
     expect(en.translations).toMatchObject([{ language: 'mn', title: 'Цаг агаар' }]);
     await expect(
@@ -219,7 +219,7 @@ describe('posts', () => {
     await admin.posts.create({ websiteId: site.id, title: 'Plain' });
 
     await expect(admin.posts.list({ websiteId: site.id, type: 'event' })).resolves.toMatchObject({
-      posts: [{ title: 'Concert', type: type.id }],
+      data: [{ title: 'Concert', type: type.id }],
     });
     await expect(admin.postTypes.remove({ id: type.id })).rejects.toMatchObject({
       code: 'POST_TYPE_IN_USE',

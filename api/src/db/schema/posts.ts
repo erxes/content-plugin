@@ -91,6 +91,18 @@ export const posts = table(
       t.createdAt.desc(),
       t.id.desc(),
     ),
+    /** A website's posts by status, newest first: what its website API lists. */
+    index('content_posts_website_status_created_idx').on(
+      t.orgId,
+      t.websiteId,
+      t.status,
+      t.createdAt.desc(),
+      t.id.desc(),
+    ),
+    /** A website's published posts by publish time, for news sites' front pages. */
+    index('content_posts_website_published_idx')
+      .on(t.orgId, t.websiteId, t.publishedAt.desc(), t.id.desc())
+      .where(sql`${t.status} = 'published'`),
     /** A customer's posts, for the section on core's customer panel. */
     index('content_posts_author_idx')
       .on(t.orgId, t.authorId, t.createdAt.desc(), t.id.desc())

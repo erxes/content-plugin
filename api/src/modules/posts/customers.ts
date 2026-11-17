@@ -1,12 +1,14 @@
+import { cursorPageOf } from '@erxes/core-contract';
 import { ORPCError } from '@orpc/server';
-import { and, count, desc, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { posts } from '#/db/schema/posts.ts';
 import { websites } from '#/db/schema/websites.ts';
 import { reads } from '#/orpc.ts';
 import { canOpen, seesAllAuthors } from '../access.ts';
-import { Id, Paging } from '../inputs.ts';
+import { Id } from '../inputs.ts';
+import { CursorQuery, keysetPage } from '../keyset.ts';
 import { Post } from './query.ts';
 
 const CustomerPost = Post.pick({
@@ -24,43 +26,47 @@ const CustomerPost = Post.pick({
  * member needs `all_authors`.
  */
 const ofCustomer = reads(PERMISSIONS.view)
-  .input(Paging.extend({ customerId: Id }))
-  .output(z.object({ posts: z.array(CustomerPost), totalCount: z.number() }))
+  .input(CursorQuery.extend({ customerId: Id }))
+  .output(cursorPageOf(CustomerPost))
   .handler(async ({ input, context: { tx, member } }) => {
     if (!seesAllAuthors(member)) {
       throw new ORPCError('FORBIDDEN', { message: 'You can only work on your own posts' });
     }
 
-    const where = and(
-      eq(posts.authorKind, 'customer'),
-      eq(posts.authorId, input.customerId),
-      canOpen(member),
-    );
-    const [rows, [total]] = await Promise.all([
-      tx
-        .select({
-          id: posts.id,
-          websiteId: posts.websiteId,
-          websiteName: websites.name,
-          title: posts.title,
-          status: posts.status,
-          publishedAt: posts.publishedAt,
-          createdAt: posts.createdAt,
-        })
-        .from(posts)
-        .innerJoin(websites, eq(websites.id, posts.websiteId))
-        .where(where)
-        .orderBy(desc(posts.createdAt), desc(posts.id))
-        .limit(input.perPage)
-        .offset((input.page - 1) * input.perPage),
-      tx
-        .select({ value: count() })
-        .from(posts)
-        .innerJoin(websites, eq(websites.id, posts.websiteId))
-        .where(where),
-    ]);
+    const theirWebsites = tx.select({ id: websites.id }).from(websites).where(canOpen(member));
 
-    return { posts: rows, totalCount: total?.value ?? 0 };
+    return keysetPage(
+      tx,
+      {
+        table: posts,
+        id: posts.id,
+        sort: posts.createdAt,
+        descending: true,
+        scope: and(
+          eq(posts.authorKind, 'customer'),
+          eq(posts.authorId, input.customerId),
+          inArray(posts.websiteId, theirWebsites),
+        ),
+      },
+      undefined,
+      input,
+      (where, orderBy, limit) =>
+        tx
+          .select({
+            id: posts.id,
+            websiteId: posts.websiteId,
+            websiteName: websites.name,
+            title: posts.title,
+            status: posts.status,
+            publishedAt: posts.publishedAt,
+            createdAt: posts.createdAt,
+          })
+          .from(posts)
+          .innerJoin(websites, eq(websites.id, posts.websiteId))
+          .where(where)
+          .orderBy(...orderBy)
+          .limit(limit),
+    );
   });
 
 export const customerPostProcedures = { ofCustomer };
