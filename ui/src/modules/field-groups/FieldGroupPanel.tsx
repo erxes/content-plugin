@@ -12,7 +12,7 @@ import { useAccess } from '~/lib/access.tsx';
 import { type FieldGroup, groupDraftOf, groupFieldsOf } from '~/lib/fieldGroups.ts';
 import { useTerms } from '~/lib/terms.ts';
 import { FIELD_GROUP_TYPE } from '~/lib/records.ts';
-import { useCrud, useRemoveOptions } from '~/lib/useCrud.ts';
+import { savingOf, useCrud, useRemoveOptions } from '~/lib/useCrud.ts';
 import { orpc } from '~/orpc.ts';
 import { FieldsEditor } from './FieldsEditor.tsx';
 
@@ -57,7 +57,7 @@ const GroupForm = ({
 
   return (
     <RecordForm
-      busy={create.isPending || update.isPending}
+      busy={savingOf(create, update)}
       readOnly={!can('website.manage')}
       saveLabel={group ? undefined : 'Create group'}
       onSubmit={() =>

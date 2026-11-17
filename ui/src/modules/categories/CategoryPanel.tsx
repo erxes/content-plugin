@@ -28,7 +28,7 @@ import { useTerms } from '~/lib/terms.ts';
 import { descendantsOf, flattenTree } from '~/lib/tree.ts';
 import type { Outputs } from '~/lib/types.ts';
 import { CATEGORY_TYPE } from '~/lib/records.ts';
-import { useCrud, useRemoveOptions } from '~/lib/useCrud.ts';
+import { savingOf, useCrud, useRemoveOptions } from '~/lib/useCrud.ts';
 import { orpc } from '~/orpc.ts';
 
 export type Category = Outputs['categories']['get']['category'];
@@ -111,7 +111,7 @@ const CategoryForm = ({
 
   return (
     <RecordForm
-      busy={create.isPending || update.isPending}
+      busy={savingOf(create, update)}
       readOnly={!can('website.manage')}
       saveLabel={category ? undefined : 'Create category'}
       onSubmit={save}

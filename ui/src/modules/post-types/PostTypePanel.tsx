@@ -23,7 +23,7 @@ import { useAccess } from '~/lib/access.tsx';
 import { textOf } from '~/lib/format.ts';
 import type { Outputs } from '~/lib/types.ts';
 import { POST_KIND_TYPE } from '~/lib/records.ts';
-import { useCrud, useRemoveOptions } from '~/lib/useCrud.ts';
+import { savingOf, useCrud, useRemoveOptions } from '~/lib/useCrud.ts';
 import { orpc } from '~/orpc.ts';
 
 export type PostType = Outputs['postTypes']['list'][number];
@@ -115,7 +115,7 @@ const PostTypeForm = ({
 
   return (
     <RecordForm
-      busy={create.isPending || update.isPending}
+      busy={savingOf(create, update)}
       readOnly={!can('website.manage')}
       saveLabel={type ? undefined : 'Create post type'}
       onSubmit={save}

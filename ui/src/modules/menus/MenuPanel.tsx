@@ -27,7 +27,7 @@ import { Translations } from '~/components/Translations.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { descendantsOf, flattenTree } from '~/lib/tree.ts';
 import type { Outputs } from '~/lib/types.ts';
-import { useCrud } from '~/lib/useCrud.ts';
+import { savingOf, useCrud } from '~/lib/useCrud.ts';
 import { orpc } from '~/orpc.ts';
 import { LINK_TYPES, type LinkType } from './linkTypes.ts';
 import { useMenuActions } from './useMenuActions.ts';
@@ -163,7 +163,7 @@ const MenuForm = ({
 
   return (
     <RecordForm
-      busy={create.isPending || update.isPending}
+      busy={savingOf(create, update)}
       readOnly={!can('website.manage')}
       saveLabel={item ? undefined : 'Create entry'}
       onSubmit={() =>

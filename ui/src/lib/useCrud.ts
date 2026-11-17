@@ -25,6 +25,15 @@ export const useCrud = (queryKey: readonly unknown[]) => {
   };
 };
 
+/**
+ * Whether a panel form is saving. A create that succeeded counts until core puts the new record
+ * in the form's place: Escape would ask to discard saved work, and Enter would create it again.
+ */
+export const savingOf = (
+  create: { isPending: boolean; isSuccess: boolean },
+  update?: { isPending: boolean },
+) => create.isPending || create.isSuccess || Boolean(update?.isPending);
+
 /** A query's key as oRPC writes it for one record: `[path, { input: { id } }]`. */
 const OneRecord = z.tuple([z.unknown(), z.object({ input: z.object({ id: z.string() }) })]);
 
