@@ -58,9 +58,6 @@ export const createApp = () => {
   const app = express();
 
   app.disable('x-powered-by');
-  // Behind core's gateway or a proxy on a private network: `req.ip` is the client's address from
-  // X-Forwarded-For, as core's own limits read it.
-  app.set('trust proxy', 'loopback, linklocal, uniquelocal');
   app.use(pinoHttp({ logger }));
   // The plugin UI calls this API from web, at whatever address the organisation
   // uses (acme.app.erxes.io, its own domain). Any origin may: access is the

@@ -2,6 +2,7 @@ import type { OpenAPI } from '@orpc/openapi';
 import { and, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { type PgTable, unionAll } from 'drizzle-orm/pg-core';
 import express, { type Router } from 'express';
+import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { core } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
@@ -11,7 +12,6 @@ import { translations } from '#/db/schema/translations.ts';
 import { websites } from '#/db/schema/websites.ts';
 import { logger } from '#/logger.ts';
 import { coreFileMention, FILE_ID } from './file-urls.ts';
-import { clientOf, limitPerClient } from './rate-limit.ts';
 
 const Params = z.object({
   orgId: z.string().min(1).max(100),
@@ -19,10 +19,6 @@ const Params = z.object({
 });
 
 const REUSE_MS = 60_000;
-
-/** Links kept per replica; past this the oldest goes, so a site with many files can't grow it. */
-const LINKS_MAX = 10_000;
-
 const links = new Map<string, { url: string; until: number }>();
 
 const pathParameter = (name: string, description: string) =>
@@ -104,10 +100,6 @@ const linkOf = async (orgId: string, fileId: string) => {
 
   if (!file.downloadUrl) return null;
 
-  const [oldest] = links.keys();
-
-  if (oldest !== undefined && links.size >= LINKS_MAX) links.delete(oldest);
-
   links.set(key, { url: file.downloadUrl, until: Date.now() + REUSE_MS });
 
   return file.downloadUrl;
@@ -116,11 +108,18 @@ const linkOf = async (orgId: string, fileId: string) => {
 export const filesRouter = (): Router => {
   const router = express.Router();
 
-  // Per organisation and client address, once the address could name a file.
-  const limit = limitPerClient('files', 1200, (req) => {
-    const params = Params.safeParse(req.params);
-
-    return params.success ? { orgId: params.data.orgId, client: clientOf(req) } : null;
+  const limit = rateLimit({
+    windowMs: 60_000,
+    limit: 1200,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (req) => String(req.params.orgId),
+    validate: { keyGeneratorIpFallback: false },
+    message: {
+      code: 'RATE_LIMITED',
+      status: 429,
+      message: 'Too many requests, try again in a minute',
+    },
   });
 
   router.get('/:orgId/:fileId', limit, async (req, res) => {

@@ -20,8 +20,6 @@ export const JOBS = {
   notifySubscribers: 'posts.notify-subscribers',
   /** Scheduled posts go live and expired ones are archived (`posts/schedule.ts`). */
   settleSchedule: 'posts.settle-schedule',
-  /** Clears the request counts of minutes that are over (`public/rate-limit.ts`). */
-  sweepRateLimits: 'rate-limits.sweep',
 } as const;
 
 /** Core's events content follows: subscriptions and customers' posts move with the customer. */
@@ -128,11 +126,6 @@ export const manifest = {
       name: JOBS.settleSchedule,
       cron: '*/15 * * * *',
       retry: { attempts: 5, delay: 30, maxDelay: 600 },
-    },
-    {
-      name: JOBS.sweepRateLimits,
-      cron: '17 * * * *',
-      retry: { attempts: 3, delay: 60, maxDelay: 600 },
     },
   ],
   subscriptions: [...CUSTOMER_EVENTS],
