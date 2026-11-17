@@ -1,9 +1,13 @@
 import type { Page } from '@playwright/test';
 import { expect, expectAccessible, newWebsite, test } from './fixtures.ts';
 
-/** Opens a list's "New …" panel. */
-const openNew = async (page: Page, name: string) => {
+/**
+ * Opens a list's "New …" panel and waits for its form: the record open before it holds the same
+ * fields until the panel changes.
+ */
+const openNew = async (page: Page, name: string, create: string) => {
   await page.getByRole('button', { name, exact: true }).first().click();
+  await expect(page.getByRole('button', { name: create, exact: true })).toBeVisible();
 };
 
 /** Runs a row's menu action; a delete is confirmed in core's dialog. */
@@ -34,7 +38,7 @@ test('categories are made, nested, deactivated and deleted in their panel and li
   await page.goto(`/content/cms/${website.id}/categories`);
   await expect(page.getByText('No categories yet')).toBeVisible();
 
-  await openNew(page, 'New category');
+  await openNew(page, 'New category', 'Create category');
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('World');
   // The row's label names the picker once, then the value.
   await expect(page.getByRole('combobox', { name: /^Parent/u })).toHaveAccessibleName(
@@ -44,7 +48,7 @@ test('categories are made, nested, deactivated and deleted in their panel and li
   await page.getByRole('button', { name: 'Create category' }).click();
   await expect(rowOf(page, 'World')).toBeVisible();
 
-  await openNew(page, 'New category');
+  await openNew(page, 'New category', 'Create category');
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Asia');
   await page.getByRole('combobox', { name: /^Parent/u }).click();
   await page.getByRole('option', { name: 'World', exact: true }).click();
@@ -67,7 +71,7 @@ test('tags are made and deleted', async ({ page, content }) => {
 
   await page.goto(`/content/cms/${website.id}/tags`);
   await expect(page.getByText('No tags yet')).toBeVisible();
-  await openNew(page, 'New tag');
+  await openNew(page, 'New tag', 'Create tag');
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Sport');
   await page.getByRole('button', { name: 'Create tag' }).click();
   await expect(rowOf(page, 'Sport')).toBeVisible();
@@ -123,7 +127,7 @@ test('a menu entry links to a page by its address and is deleted', async ({ page
 
   await content.pages.create({ websiteId: website.id, name: 'About', status: 'published' });
   await page.goto(`/content/cms/${website.id}/menus`);
-  await openNew(page, 'New entry');
+  await openNew(page, 'New entry', 'Create entry');
   await page.getByRole('textbox', { name: 'Label', exact: true }).fill('About us');
   await expect(page.getByRole('combobox', { name: /^Links to/u })).toHaveAccessibleName(
     'Links to Address',
@@ -145,7 +149,7 @@ test('a post type is made and deleted', async ({ page, content }) => {
   const { website } = await newWebsite(content, 'Types');
 
   await page.goto(`/content/cms/${website.id}/custom-types`);
-  await openNew(page, 'New post type');
+  await openNew(page, 'New post type', 'Create post type');
   await page.getByRole('textbox', { name: 'Code', exact: true }).fill('event');
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Event');
   await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Events');
@@ -163,7 +167,7 @@ test('a field group is made and deleted', async ({ page, content }) => {
   const { website } = await newWebsite(content, 'Fields');
 
   await page.goto(`/content/cms/${website.id}/custom-fields`);
-  await openNew(page, 'New group');
+  await openNew(page, 'New group', 'Create group');
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Extra');
   await page.getByRole('textbox', { name: 'Code', exact: true }).fill('extra');
   await page.getByRole('button', { name: 'Add field' }).click();
