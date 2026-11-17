@@ -83,13 +83,7 @@ const CategoryForm = ({
   const { can } = useAccess();
   const crud = useCrud(orpc.categories.key());
 
-  const done = {
-    onError: crud.onError,
-    onSuccess: async (saved: { id: string }) => {
-      await crud.onSuccess();
-      onSaved?.(saved.id);
-    },
-  };
+  const done = crud.saveOptions(onSaved);
 
   const create = useMutation(orpc.categories.create.mutationOptions(done));
   const update = useMutation(orpc.categories.update.mutationOptions(done));

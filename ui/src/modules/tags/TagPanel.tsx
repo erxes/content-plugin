@@ -53,13 +53,7 @@ const TagForm = ({
   const { can } = useAccess();
   const crud = useCrud(orpc.tags.key());
 
-  const done = {
-    onError: crud.onError,
-    onSuccess: async (saved: { id: string }) => {
-      await crud.onSuccess();
-      onSaved?.(saved.id);
-    },
-  };
+  const done = crud.saveOptions(onSaved);
 
   const create = useMutation(orpc.tags.create.mutationOptions(done));
   const update = useMutation(orpc.tags.update.mutationOptions(done));

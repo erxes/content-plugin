@@ -10,9 +10,24 @@ export const useCrud = (queryKey: readonly unknown[]) => {
   const queryClient = useQueryClient();
   const { confirm } = useConfirm();
 
+  const onError = useErrorToast();
+  const onSuccess = () => queryClient.invalidateQueries({ queryKey });
+
   return {
-    onError: useErrorToast(),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey }),
+    onError,
+    onSuccess,
+    /**
+     * A panel form's create and update options. A new record opens in the form's place before
+     * the lists refresh: opened after, it would replace whatever draft the member opened next.
+     */
+    saveOptions: (onSaved?: (id: string) => void) => ({
+      onError,
+      onSuccess: (saved: { id: string }) => {
+        onSaved?.(saved.id);
+
+        return onSuccess();
+      },
+    }),
     confirmDelete: (name: string, description?: string) =>
       confirm({
         message: t('Delete “{{name}}”?', { name }),

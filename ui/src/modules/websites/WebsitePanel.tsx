@@ -69,10 +69,12 @@ export const WebsiteNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
   const create = useMutation(
     orpc.websites.create.mutationOptions({
       onError: useErrorToast(),
-      onSuccess: async (website) => {
-        await queryClient.invalidateQueries({ queryKey: orpc.websites.key() });
+      // Opened first, as every panel form does (`saveOptions`), then the lists refresh.
+      onSuccess: (website) => {
         onCreated(website.id);
         void navigate(websitePath(website.id, 'posts'));
+
+        return queryClient.invalidateQueries({ queryKey: orpc.websites.key() });
       },
     }),
   );

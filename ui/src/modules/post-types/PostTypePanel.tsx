@@ -89,13 +89,7 @@ const PostTypeForm = ({
   const { can } = useAccess();
   const crud = useCrud(orpc.postTypes.key());
 
-  const done = {
-    onError: crud.onError,
-    onSuccess: async (saved: { id: string }) => {
-      await crud.onSuccess();
-      onSaved?.(saved.id);
-    },
-  };
+  const done = crud.saveOptions(onSaved);
 
   const create = useMutation(orpc.postTypes.create.mutationOptions(done));
   const update = useMutation(orpc.postTypes.update.mutationOptions(done));

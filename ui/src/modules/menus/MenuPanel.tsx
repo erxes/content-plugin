@@ -150,13 +150,7 @@ const MenuForm = ({
   const crud = useCrud(orpc.menus.key());
   const [draft, setDraft] = useState(() => draftOf(item, kind));
 
-  const done = {
-    onError: crud.onError,
-    onSuccess: async (saved: { id: string }) => {
-      await crud.onSuccess();
-      onSaved?.(saved.id);
-    },
-  };
+  const done = crud.saveOptions(onSaved);
 
   const create = useMutation(orpc.menus.create.mutationOptions(done));
   const update = useMutation(orpc.menus.update.mutationOptions(done));

@@ -37,13 +37,7 @@ const GroupForm = ({
   const crud = useCrud(orpc.fieldGroups.key());
   const [draft, setDraft] = useState(() => groupDraftOf(group));
 
-  const done = {
-    onError: crud.onError,
-    onSuccess: async (saved: { id: string }) => {
-      await crud.onSuccess();
-      onSaved?.(saved.id);
-    },
-  };
+  const done = crud.saveOptions(onSaved);
 
   const create = useMutation(orpc.fieldGroups.create.mutationOptions(done));
   const update = useMutation(orpc.fieldGroups.update.mutationOptions(done));
