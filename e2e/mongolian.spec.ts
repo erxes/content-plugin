@@ -53,6 +53,9 @@ const englishIn = (page: Page) =>
     return [...words].toSorted();
   });
 
+/** The Latin words of names and addresses, which are data. */
+const wordsOf = (texts: string[]) => texts.flatMap((text) => text.match(/[A-Za-z]{3,}/gu) ?? []);
+
 test.use({ locale: 'mn-MN' });
 
 test('every page reads in Mongolian', async ({ page, content }) => {
@@ -77,15 +80,9 @@ test('every page reads in Mongolian', async ({ page, content }) => {
     localStorage.setItem('erxes:ui:language', JSON.stringify('mn'));
   });
 
-  // Other specs' websites show in the sidebar, and the owner as each record's author: data.
-  const data = new Set(
-    [
-      ...(await content.websites.list()).map((item) => item.name),
-      ...records.map((r) => r.slug),
-      OWNER.firstName,
-      OWNER.lastName,
-    ].flatMap((text) => text.match(/[A-Za-z]{3,}/gu) ?? []),
-  );
+  // The owner shows as each record's author, and other specs' websites in the sidebar: data.
+  // Those specs run alongside and add websites, so their names are read again on each page.
+  const data = new Set(wordsOf([...records.map((r) => r.slug), OWNER.firstName, OWNER.lastName]));
 
   const found: Record<string, string[]> = {};
 
@@ -93,7 +90,9 @@ test('every page reads in Mongolian', async ({ page, content }) => {
     // Lists and forms load their rows and labels after the frame.
     await atRest(page);
 
-    const words = (await englishIn(page)).filter((word) => !data.has(word));
+    const websites = new Set(wordsOf((await content.websites.list()).map((item) => item.name)));
+
+    const words = (await englishIn(page)).filter((word) => !data.has(word) && !websites.has(word));
 
     if (words.length) found[where] = words;
   };
