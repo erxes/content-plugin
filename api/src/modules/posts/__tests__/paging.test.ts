@@ -151,7 +151,9 @@ describe('post lists in keyset pages', () => {
       sortDirection: 'asc',
     });
 
-    expect(newest.slice(0, 3)).toEqual(['Post 3', 'Post 2', 'Post 1']);
+    // A tie is in id order, and ids are random.
+    expect(newest.slice(0, 1)).toEqual(['Post 3']);
+    expect(newest.slice(1, 3).toSorted()).toEqual(['Post 1', 'Post 2']);
     expect(newest.slice(3).toSorted()).toEqual(['Draft A', 'Draft B']);
     expect(oldest.slice(0, 2).toSorted()).toEqual(['Post 1', 'Post 2']);
     expect(oldest.slice(2, 3)).toEqual(['Post 3']);
