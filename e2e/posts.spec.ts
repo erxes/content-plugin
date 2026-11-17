@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { expect, expectAccessible, test } from './fixtures.ts';
 
 const PublicPosts = z.object({
-  data: z.array(z.object({ id: z.string(), title: z.string(), tagIds: z.array(z.string()) })),
+  posts: z.array(z.object({ id: z.string(), title: z.string(), tagIds: z.array(z.string()) })),
 });
 
 /** The website API's published posts, as a site reads them with its key. */
@@ -15,7 +15,7 @@ const publicPosts = async (request: APIRequestContext, pluginURL: string, key: s
 
   expect(response.status()).toBe(200);
 
-  return PublicPosts.parse(await response.json()).data;
+  return PublicPosts.parse(await response.json()).posts;
 };
 
 /** A website of the spec's own, with a key the site reads it with. */

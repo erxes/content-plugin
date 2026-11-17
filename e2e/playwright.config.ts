@@ -20,6 +20,9 @@ export default defineConfig<object, PluginOptions>({
   forbidOnly: Boolean(CI),
   workers: CI ? 4 : 2,
   reporter: CI ? [['github'], ['list']] : 'list',
+  // A cold page loads core's shell, its session and plugin list, then this plugin's remote:
+  // with every worker loading at once that passes Playwright's default 5 s.
+  expect: { timeout: 15_000 },
   use: {
     baseURL: E2E_BASE_URL ?? 'http://localhost:8080',
     pluginURL,

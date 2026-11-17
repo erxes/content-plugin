@@ -84,17 +84,34 @@ export const pluginClient = async (
  * each rule with the elements that break it.
  */
 export const expectAccessible = async (page: Page) => {
-  // Colours are checked at rest; spinners and pulses loop forever, so only
-  // animations that end are waited for.
-  await page.waitForFunction(() =>
-    document
-      .getAnimations()
-      .every(
-        (animation) =>
-          animation.playState !== 'running' ||
-          animation.effect?.getTiming().iterations === Infinity,
-      ),
-  );
+  // Colours are checked at rest: no skeleton left and no animation that ends still running
+  // (spinners and pulses loop forever). A list's count arrives after its rows and can start a
+  // fade of its own, so the page must stay at rest for a quarter second, not one frame.
+  await page.evaluate(() => delete document.documentElement.dataset.e2eRestSince);
+  await page.waitForFunction(() => {
+    const atRest =
+      !document.querySelector('.animate-pulse') &&
+      document
+        .getAnimations()
+        .every(
+          (animation) =>
+            animation.playState !== 'running' ||
+            animation.effect?.getTiming().iterations === Infinity,
+        );
+
+    // Kept between polls on the page itself, where this function runs.
+    const { dataset } = document.documentElement;
+
+    if (!atRest) {
+      delete dataset.e2eRestSince;
+
+      return false;
+    }
+
+    dataset.e2eRestSince ??= String(performance.now());
+
+    return performance.now() - Number(dataset.e2eRestSince) > 250;
+  });
 
   const { violations } = await new AxeBuilder({ page }).analyze();
 
