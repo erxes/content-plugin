@@ -1,7 +1,7 @@
 import type { CustomerNotificationInput } from '@erxes/core-contract';
 import { enqueueJob } from '@erxes/plugin-sdk';
 import { ORPCError } from '@orpc/server';
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
 import { core, JOBS, TIMELINES } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
 import type { PostStatus } from '#/db/enums.ts';
@@ -37,7 +37,7 @@ export const queueNotify = async (tx: Tx, orgId: string, post: Live, wasLive: bo
   });
 };
 
-/** The live post, its website and who follows it; nothing when it shouldn't go out (any more). */
+/** The live post and its website; nothing when it shouldn't go out (any more). */
 const due = (orgId: string, postId: string) =>
   withOrg(orgId, async (tx) => {
     const [post] = await tx.select(postColumns).from(posts).where(eq(posts.id, postId));
@@ -50,20 +50,28 @@ const due = (orgId: string, postId: string) =>
 
     if (post.notifiedAt || !post.notifySubscribers) return null;
 
-    // One row per customer who follows the website or one of the post's categories; email when
-    // any of those asks for it.
-    const followers = await tx
+    return { post, website };
+  });
+
+const BATCH = 500;
+
+/**
+ * The next `BATCH` customers by id after `after` who follow the website or one of the post's
+ * categories, one row each; email when any of those follows asks for it.
+ */
+const followersAfter = (orgId: string, { post, website }: Due, after: string) =>
+  withOrg(orgId, (tx) =>
+    tx
       .select({
         customerId: subscriptions.customerId,
         email: sql<boolean>`bool_or(${subscriptions.email})`,
       })
       .from(subscriptions)
-      .where(followsPost(website.id, post.categoryIds))
+      .where(and(followsPost(website.id, post.categoryIds), gt(subscriptions.customerId, after)))
       .groupBy(subscriptions.customerId)
-      .orderBy(subscriptions.customerId);
-
-    return { post, website, followers };
-  });
+      .orderBy(subscriptions.customerId)
+      .limit(BATCH),
+  );
 
 type Due = NonNullable<Awaited<ReturnType<typeof due>>>;
 
@@ -107,21 +115,14 @@ const send = async (
   }
 };
 
-const BATCH = 500;
-
-/** Each group of followers, 500 at a time, one batch after another. */
-const sendAll = async (
-  orgId: string,
-  { post, website }: Due,
-  followers: string[],
-  email: boolean,
-) => {
+/** The notification for a post, to `customerIds`, by email too with `email`. */
+const notification = ({ post, website }: Due, email: boolean) => {
   const url = website.publicUrl
     ? `${website.publicUrl.replace(/\/+$/u, '')}${postPath(website, post)}`
     : null;
   const body = [post.excerpt.trim(), url].filter(Boolean).join('\n\n').slice(0, 2000);
 
-  const input = {
+  return {
     kind: 'content.post.published',
     title: post.title.slice(0, 200),
     body: body || undefined,
@@ -132,14 +133,6 @@ const sendAll = async (
     entityId: post.id,
     channels: email ? ['email' as const] : [],
   };
-
-  let created = 0;
-
-  for (let start = 0; start < followers.length; start += BATCH) {
-    created += await send(orgId, input, followers.slice(start, start + BATCH));
-  }
-
-  return created;
 };
 
 /**
@@ -152,11 +145,23 @@ export const notifySubscribers = async (orgId: string, postId: string) => {
 
   if (!found) return;
 
-  const byEmail = found.followers.filter((row) => row.email).map((row) => row.customerId);
-  const inboxOnly = found.followers.filter((row) => !row.email).map((row) => row.customerId);
+  let created = 0;
+  let after = '';
 
-  const created =
-    (await sendAll(orgId, found, byEmail, true)) + (await sendAll(orgId, found, inboxOnly, false));
+  // A batch of followers at a time, so a site with millions sends in bounded memory.
+  for (;;) {
+    const followers = await followersAfter(orgId, found, after);
+    const byEmail = followers.filter((row) => row.email).map((row) => row.customerId);
+    const inboxOnly = followers.filter((row) => !row.email).map((row) => row.customerId);
+
+    if (byEmail.length) created += await send(orgId, notification(found, true), byEmail);
+
+    if (inboxOnly.length) created += await send(orgId, notification(found, false), inboxOnly);
+
+    if (followers.length < BATCH) break;
+
+    after = followers.at(-1)?.customerId ?? '';
+  }
 
   await withOrg(orgId, async (tx) => {
     const [marked] = await tx
