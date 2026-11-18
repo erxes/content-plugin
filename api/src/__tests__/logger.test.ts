@@ -48,4 +48,14 @@ describe('request logs', () => {
     expect(log).toContain('/ping');
     expect(log).not.toMatch(/session-secret|key-secret|cookie-secret/u);
   });
+
+  it('never hold the secret fields core redacts, at the top of a line or one level down', () => {
+    const lines: string[] = [];
+    const log = pino({ ...loggerOptions, level: 'info' }, { write: (line) => lines.push(line) });
+
+    log.info({ password: 'pass-secret', input: { clientSecret: 'client-secret' } }, 'sign in');
+
+    expect(lines.join('')).toContain('sign in');
+    expect(lines.join('')).not.toMatch(/pass-secret|client-secret/u);
+  });
 });

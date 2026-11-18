@@ -1,16 +1,15 @@
+import { LOG_REDACT } from '@erxes/plugin-sdk/logger';
 import { type LoggerOptions, pino } from 'pino';
 import { config, PLUGIN } from '#/config.ts';
 
-/** The member's session token, the website key and cookies never reach a log line. */
+/**
+ * Credentials and secret fields never reach a line: the list core's logger redacts, and the
+ * website key websites send.
+ */
 export const loggerOptions: LoggerOptions = {
   name: PLUGIN,
   level: config.logLevel,
-  redact: [
-    'req.headers.authorization',
-    'req.headers["x-api-key"]',
-    'req.headers.cookie',
-    'res.headers["set-cookie"]',
-  ],
+  redact: [...LOG_REDACT, 'req.headers["x-api-key"]'],
 };
 
 /** JSON logs on stdout. With OpenTelemetry on, each line carries its trace id. */
