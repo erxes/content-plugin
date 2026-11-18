@@ -37,7 +37,7 @@ getI18n().addResourceBundle(
     Posts: 'Нийтлэл',
     Tag: 'Шошго',
     Category: 'Ангилал',
-    'Menu entry': 'Цэсийн мөр',
+    'Menu entry': 'Цэсний мөр',
     'Post type': 'Нийтлэлийн төрөл',
     'Custom fields': 'Нэмэлт талбар',
     Website: 'Вэбсайт',
