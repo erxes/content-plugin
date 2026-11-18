@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, expectAccessible, newWebsite, test } from './fixtures.ts';
+import { OWNER } from './owner.ts';
 
 /** Runs a row's menu action; a delete is confirmed in core's dialog. */
 const rowAction = async (page: Page, name: string, action: string) => {
@@ -83,6 +84,24 @@ test('a search that finds nothing says so, and Clear filters brings every post b
   await page.getByRole('button', { name: 'Clear filters' }).click();
   await expect(rowOf(page, 'Budget vote')).toBeVisible();
   await expect(rowOf(page, 'Road works')).toBeVisible();
+});
+
+test("the Author filter lists the organisation's members, not only Me", async ({
+  page,
+  content,
+}) => {
+  const { website } = await newWebsite(content, 'Authors');
+
+  await content.posts.create({ websiteId: website.id, title: 'Budget vote' });
+  await page.goto(`/content/cms/${website.id}/posts`);
+  await expect(rowOf(page, 'Budget vote')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Filter', exact: true }).click();
+  await page.getByRole('option', { name: 'Author', exact: true }).click();
+  await expect(
+    page.getByRole('option', { name: `${OWNER.firstName} ${OWNER.lastName}` }),
+  ).toBeVisible();
+  await expectAccessible(page);
 });
 
 test('a website is made, its settings saved, and deleted', async ({ page, content }) => {

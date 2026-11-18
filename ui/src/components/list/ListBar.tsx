@@ -1,3 +1,4 @@
+import { memberQueries } from '@erxes/core-contract/client';
 import { type Icon, IconLanguage } from '@tabler/icons-react';
 import { ListFilter, type TListFilterField, ViewBar } from 'erxes-ui';
 import { useT } from '~/i18n/i18n.ts';
@@ -30,9 +31,22 @@ export const languageField = (website: Website | undefined): ListField[] =>
       ]
     : [];
 
+/** Each list's saved views are kept under its record type in core. */
+const LISTS = {
+  posts: 'content:posts',
+  pages: 'content:pages',
+  websites: 'content:websites',
+  tags: 'content:tags',
+  categories: 'content:categories',
+  menus: 'content:menus',
+  'post-types': 'content:post_types',
+  'field-groups': 'content:field_groups',
+} as const;
+
 /**
  * A list's one bar under its page header, as core's lists have it: the member's saved views as
- * tabs (`content:<id>`), then core's filter (`F`) on `fields`, its chips and the record count.
+ * tabs (`LISTS`), then core's filter (`F`) on `fields`, its chips and the record count.
+ * A `member` field picks from the organisation's members.
  */
 export const ListBar = ({
   id,
@@ -41,8 +55,7 @@ export const ListBar = ({
   total,
   capped = false,
 }: {
-  /** Unique per list. */
-  id: string;
+  id: keyof typeof LISTS;
   /** English source text. */
   allLabel: string;
   fields: ListField[];
@@ -52,8 +65,7 @@ export const ListBar = ({
   capped?: boolean;
 }) => {
   const t = useT();
-  // Saved views are kept per list: `content:orders`.
-  const recordType = `content:${id.replaceAll('-', '_')}` as const;
+  const recordType = LISTS[id];
 
   return (
     <ViewBar recordType={recordType} allLabel={t(allLabel)}>
@@ -65,6 +77,7 @@ export const ListBar = ({
           label: t(field.label),
           options: field.options?.map((option) => ({ ...option, label: t(option.label) })),
         }))}
+        members={memberQueries}
         totalCount={total}
         totalCapped={capped}
       />
