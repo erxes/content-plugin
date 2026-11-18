@@ -10,7 +10,7 @@ const Merged = z.object({ mergedIds: z.array(z.string()).min(1) });
 /**
  * Core merged or deleted a customer (`CUSTOMER_EVENTS`). A merge moves the merged customers'
  * posts and follows to the one kept, a follow both had kept once; a deletion ends their
- * follows. Their posts stay. Returns how many rows changed; other events change none.
+ * follows and keeps their posts without the customer's id. Returns how many rows changed; other events change none.
  */
 export const applyCustomerEvent = (event: DeliveredEvent) => {
   const { subjectType, subjectId, payload } = event.data;
@@ -24,7 +24,14 @@ export const applyCustomerEvent = (event: DeliveredEvent) => {
         .where(eq(subscriptions.customerId, subjectId))
         .returning({ id: subscriptions.id });
 
-      return ended.length;
+      // The posts stay, written by a customer no longer named, so none links to a missing one.
+      const kept = await tx
+        .update(posts)
+        .set({ authorId: null })
+        .where(and(eq(posts.authorKind, 'customer'), eq(posts.authorId, subjectId)))
+        .returning({ id: posts.id });
+
+      return ended.length + kept.length;
     }
 
     if (event.type !== 'core.customer.merged') return 0;

@@ -5,8 +5,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-
 import type * as CoreModule from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
 import { subscriptions } from '#/db/schema/subscriptions.ts';
+import { lockWebsite } from '#/modules/access.ts';
 import { applyCustomerEvent } from '#/modules/customer-events.ts';
 import { notifySubscribers } from '#/modules/posts/notify.ts';
+import { createPost } from '#/modules/posts/service.ts';
 import { createApp } from '#/server.ts';
 import { clientAs, eventsOf, jobsOf, newOrg } from '#/test/clients.ts';
 
@@ -317,5 +319,35 @@ describe("core's customer events", () => {
     await applyCustomerEvent(delivered(orgId, 'core.customer.deleted', 'cus-kept'));
 
     expect(await rows()).toEqual([]);
+  });
+
+  it("keeps a deleted customer's posts, written by a customer no longer named, once", async () => {
+    const { orgId, admin, site } = await setup();
+
+    const written = await withOrg(orgId, async (tx) =>
+      createPost(
+        tx,
+        await lockWebsite(tx, site.id),
+        { title: 'Letter', status: 'draft' },
+        {
+          kind: 'customer',
+          id: 'cus-gone',
+        },
+      ),
+    );
+
+    const deleted = delivered(orgId, 'core.customer.deleted', 'cus-gone');
+
+    await expect(applyCustomerEvent(deleted)).resolves.toBe(1);
+    // Core retries a delivery until it is answered: the second one changes nothing.
+    await expect(applyCustomerEvent(deleted)).resolves.toBe(0);
+
+    await expect(admin.posts.get({ id: written.id })).resolves.toMatchObject({
+      post: { title: 'Letter', authorKind: 'customer', authorId: null },
+    });
+    await expect(admin.posts.ofCustomer({ customerId: 'cus-gone' })).resolves.toEqual({
+      posts: [],
+      totalCount: 0,
+    });
   });
 });
