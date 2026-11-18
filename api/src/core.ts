@@ -1,6 +1,7 @@
 import type { PluginManifest } from '@erxes/core-contract';
 import { createCoreClient } from '@erxes/plugin-sdk';
 import { config, PLUGIN } from '#/config.ts';
+import { MONGOLIAN } from '#/mongolian.ts';
 import { RELATIONS } from '#/relations.ts';
 
 /**
@@ -104,6 +105,7 @@ const GREY = '#888888';
  */
 export const manifest = {
   title: 'Content',
+  translations: { mn: MONGOLIAN },
   description: 'Websites, posts, pages and menus for your sites',
   version: config.version,
   ui: { remote: 'content_ui', entry: config.uiEntryUrl },
