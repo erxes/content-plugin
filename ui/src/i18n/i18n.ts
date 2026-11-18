@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { getI18n, useTranslation } from 'react-i18next';
 import mn from './mn.json';
 
-export const I18N_NAMESPACE = 'content';
+const I18N_NAMESPACE = 'content';
 
 /**
  * Adds this plugin's text to the host's i18n instance. English is the source

@@ -29,6 +29,7 @@ import { RecordForm } from '~/components/RecordForm.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { useAccess } from '~/lib/access.tsx';
 import { useErrorToast } from '~/lib/errors.ts';
+import { savingOf } from '~/lib/useCrud.ts';
 import { humanize, LANGUAGE_NAMES, languageName, textOf } from '~/lib/format.ts';
 import type { Website } from '~/lib/types.ts';
 import { websitePath } from '~/lib/website.ts';
@@ -64,16 +65,20 @@ const LanguageField = () => {
 export const WebsiteNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+
   const create = useMutation(
     orpc.websites.create.mutationOptions({
       onError: useErrorToast(),
-      onSuccess: async (website) => {
-        await queryClient.invalidateQueries({ queryKey: orpc.websites.key() });
+      // Opened first, as every panel form does (`saveOptions`), then the lists refresh.
+      onSuccess: (website) => {
         onCreated(website.id);
         void navigate(websitePath(website.id, 'posts'));
+
+        return queryClient.invalidateQueries({ queryKey: orpc.websites.key() });
       },
     }),
   );
+
   const save = (form: FormData) => {
     const language = textOf(form.get('language'));
 
@@ -87,7 +92,7 @@ export const WebsiteNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
 
   return (
     <RecordForm
-      busy={create.isPending}
+      busy={savingOf(create)}
       saveLabel="Create website"
       onSubmit={save}
       onCancel={onCancel}

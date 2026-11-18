@@ -1,5 +1,11 @@
+import {
+  compileFilter,
+  escapeLike,
+  type FilterFields,
+  FilterParam,
+} from '@erxes/plugin-sdk/filter';
 import { ORPCError } from '@orpc/server';
-import { and, asc, count, eq, ilike, or, sql } from 'drizzle-orm';
+import { and, asc, count, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
@@ -7,8 +13,7 @@ import type { Tx } from '#/db/client.ts';
 import { posts, tags } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, readingLanguage, workingLanguage, type Website } from '../access.ts';
-import { escapeLike, Id, Language, Name, Paging, SlugInput } from '../inputs.ts';
-import { type FilterFields, filterSql, ListFilterParam } from '../list-filter.ts';
+import { Id, Ids, Language, Name, Paging, SlugInput } from '../inputs.ts';
 import { columnsOf, InLanguage, Removed, Translated } from '../outputs.ts';
 import { createSlug, freeSlug } from '../slugs.ts';
 import {
@@ -36,20 +41,22 @@ const TagFields = z.object({
 });
 
 /** What the tags list's filter bar narrows by. */
-const TAG_FIELDS: FilterFields = {
-  'subject.name': { column: tags.name, type: 'text' },
-  'subject.slug': { column: tags.slug, type: 'text' },
-  'subject.createdBy': { column: tags.createdBy, type: 'member' },
-  'subject.createdAt': { column: tags.createdAt, type: 'date' },
-};
+const TAG_FIELDS = {
+  'subject.name': { type: 'text', expr: tags.name },
+  'subject.slug': { type: 'text', expr: tags.slug },
+  'subject.createdBy': { type: 'member', expr: tags.createdBy },
+  'subject.createdAt': { type: 'date', expr: tags.createdAt },
+} satisfies FilterFields;
 
+/** A page of the website's tags by name; `ids` reads the ones a form has picked. */
 const list = reads(PERMISSIONS.view)
   .input(
     Paging.extend({
       websiteId: Id,
+      ids: Ids.optional(),
       language: Language.optional(),
       search: z.string().trim().max(200).optional(),
-      filter: ListFilterParam.optional(),
+      filter: FilterParam.optional(),
       perPage: z.number().int().min(1).max(1000).default(200),
     }),
   )
@@ -58,11 +65,14 @@ const list = reads(PERMISSIONS.view)
     const website = await openWebsite(tx, member, input.websiteId);
     const language = readingLanguage(member, website, input.language);
     const pattern = input.search ? `%${escapeLike(input.search)}%` : undefined;
+
     const where = and(
       eq(tags.websiteId, website.id),
+      input.ids ? inArray(tags.id, input.ids) : undefined,
       pattern ? or(ilike(tags.name, pattern), ilike(tags.slug, pattern)) : undefined,
-      input.filter ? filterSql(input.filter, TAG_FIELDS, member.userId) : undefined,
+      compileFilter(TAG_FIELDS, input.filter, { me: member.userId }),
     );
+
     const rows = await tx
       .select(columns)
       .from(tags)
@@ -70,6 +80,7 @@ const list = reads(PERMISSIONS.view)
       .orderBy(asc(tags.name))
       .limit(input.perPage)
       .offset((input.page - 1) * input.perPage);
+
     const [total] = await tx.select({ value: count() }).from(tags).where(where);
 
     return {
@@ -108,6 +119,7 @@ export const createTag = async (
   createdBy: string | null,
 ) => {
   const slug = await freeSlug(tx, tags, website.id, createSlug(fields.slug || fields.name));
+
   const [tag] = await tx
     .insert(tags)
     .values({ ...fields, slug, orgId: website.orgId, websiteId: website.id, createdBy })
@@ -144,20 +156,24 @@ const update = writes(PERMISSIONS.manage)
       const existing = await openTag(tx, id);
       const website = await openWebsite(tx, member, existing.websiteId, { lock: true });
       const language = workingLanguage(member, website, asked);
+
       const target = {
         orgId: member.orgId,
         websiteId: website.id,
         objectType: 'tag' as const,
         objectId: id,
       };
+
       const { base, translated } = splitChange('tag', fields, language, website.language);
 
       if (translated) await upsertTranslation(tx, target, { language, ...translated });
 
       const slugFrom = base.slug || base.name;
+
       const slug = slugFrom
         ? await freeSlug(tx, tags, website.id, createSlug(slugFrom), id)
         : undefined;
+
       const [tag] = await tx
         .update(tags)
         .set({ ...base, ...(slug ? { slug } : {}), updatedAt: new Date() })

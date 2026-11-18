@@ -36,18 +36,22 @@ without line-by-line review.
 
 ## This repo
 
-- Gates: `vp run check` (format, lint, types), `vp run test` (real Postgres via
-  `DATA_TEST_URL`), `pnpm check:rls`, `pnpm build`. `vp run fix` formats and fixes lint.
-- Two checks the section names aren't here yet, so their rules are `[review]`
-  in this repo: knip, and `pnpm check:generated` (CI's migration drift check is
-  the nearest).
+- Gates: `vp run check` (format, lint, types, React Doctor, knip, docs and the
+  migration drift check), `vp run test` (real Postgres via
+  `DATA_TEST_URL`), `pnpm check:rls`, `pnpm build`, and `pnpm e2e`: the daily
+  flows in Chromium, light and dark, with axe on every page, against
+  `deploy/docker-compose.yml` on a fresh database (CI's e2e job). A stack on
+  other ports sets `E2E_BASE_URL` and `E2E_PLUGIN_URL` to its `UI_PORT` and
+  `CONTENT_PORT`. `vp run fix` formats and fixes lint.
 - Core finds the plugin by these names, so they stay fixed: plugin `content`,
   remote `content_ui` exposing `./config` and `./content`, pages under `/content/*`.
 - Every table, index and constraint starts with `content_`, and every table has
   `org_id` with forced row-level security, or is listed in `tools/no-org-id.sql`
   with the reason. Core and other plugins share the database. [pnpm check:rls]
-- `tools/config/`, `tools/test/no-skips.ts` and `tools/check-rls.sql` come from
-  core unchanged, as does the quality section above. Change them in core.
+- The lint rules are `@erxes/lint`'s preset. `tools/check-generated.ts`,
+  `tools/test/no-skips.ts`, `tools/check-rls.sql` and the quality section above
+  come from core's template unchanged, as do `knip.ts` and `doctor.config.jsonc`
+  but for the entries they name. Change them in core.
 - The plugin reaches core only through `@erxes/plugin-sdk` (`api/src/core.ts`)
   and the UI's `pluginFetch`. It never reads `core_*` tables or imports core code.
 - Members are signed in by core: the UI sends a session token, the API checks it
@@ -65,17 +69,16 @@ without line-by-line review.
   organisation's website. Slugs, numbers and codes are unique per website.
 - The default language is the row itself; other languages live in
   `content_translations`. Changing a website's default language swaps them in SQL
-  (`translations/rehome.ts`). Scheduled and expiring posts settle when read, so
-  there is no worker.
+  (`translations/rehome.ts`). Reads never write: a core job publishes scheduled
+  posts and archives expired ones at their time (`posts/schedule.ts`), and its
+  cron catches any a lost job left.
 - Skills in `.agents/skills/`: `endpoint` for a procedure, `schema-change` for a
   table or column, `ui-patterns` for any page (lists, filters, forms, settings)
   so it reads as core's own, `verify` before calling a change done.
-- This repo ports the old erxes `content` plugin's CMS. Work through
-  `MIGRATION.md` with the `plugin-migrate` skill. Webbuilder is out of scope,
-  and the knowledge base is frontline's; rerunning the inventory brings both
-  back, so filter them.
-  Not ported yet: Postiz sharing (needs the agent plugin), default roles
-  (core's), and the record-detail pages. Customers follow a website or its
+- The old erxes `content` plugin's CMS lives on here, new features only: no
+  importer brings the old data over. Webbuilder is out of scope, and the
+  knowledge base is frontline's. Not here yet: Postiz sharing (needs the agent
+  plugin), default roles (core's), and the record-detail pages. Customers follow a website or its
   categories (`subscriptions/`); a post that first goes live queues a core job
   that sends it to them through core's customer notifications (`posts/notify.ts`).
 - What core promises plugins, and what counts as a breaking change, is core's

@@ -1,3 +1,9 @@
+import {
+  compileFilter,
+  escapeLike,
+  type FilterFields,
+  FilterParam,
+} from '@erxes/plugin-sdk/filter';
 import { ORPCError } from '@orpc/server';
 import { and, asc, count, eq, ilike, or, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
@@ -8,8 +14,8 @@ import { CATEGORY_STATUSES } from '#/db/enums.ts';
 import { categories, posts } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, readingLanguage, workingLanguage, type Website } from '../access.ts';
-import { escapeLike, Id, Language, Name, Paging, SlugInput } from '../inputs.ts';
-import { type FilterFields, filterSql, ListFilterParam } from '../list-filter.ts';
+import { Id, Language, Name, Paging, SlugInput } from '../inputs.ts';
+import { checkParent } from '../parents.ts';
 import { columnsOf, InLanguage, Removed, Translated } from '../outputs.ts';
 import { createSlug, freeSlug } from '../slugs.ts';
 import {
@@ -40,43 +46,19 @@ const CategoryFields = z.object({
   translations: z.array(TranslationInput).max(50).optional(),
 });
 
-/** The parent must be on the same website and must not be the category or one under it. */
-const checkParent = async (tx: Tx, websiteId: string, parentId: string, selfId?: string) => {
-  const [parent] = await tx
-    .select({ id: categories.id })
-    .from(categories)
-    .where(and(eq(categories.id, parentId), eq(categories.websiteId, websiteId)));
-
-  if (!parent)
-    throw new ORPCError('BAD_REQUEST', { message: 'The parent category is not on this website' });
-
-  if (!selfId) return;
-
-  const { rows } = await tx.execute<{ id: string }>(sql`
-    with recursive up as (
-      select id, parent_id from ${categories} where id = ${parentId}
-      union all
-      select c.id, c.parent_id from ${categories} c join up on c.id = up.parent_id
-    )
-    select id from up where id = ${selfId} limit 1`);
-
-  if (rows.length)
-    throw new ORPCError('BAD_REQUEST', { message: 'A category cannot sit under itself' });
-};
-
 /** What the categories list's filter bar narrows by. */
-const CATEGORY_FIELDS: FilterFields = {
-  'subject.name': { column: categories.name, type: 'text' },
-  'subject.slug': { column: categories.slug, type: 'text' },
-  'subject.status': { column: categories.status, type: 'select' },
-  'subject.parentId': { column: categories.parentId, type: 'select' },
-  'subject.createdAt': { column: categories.createdAt, type: 'date' },
-};
+const CATEGORY_FIELDS = {
+  'subject.name': { type: 'text', expr: categories.name },
+  'subject.slug': { type: 'text', expr: categories.slug },
+  'subject.status': { type: 'select', expr: categories.status },
+  'subject.parentId': { type: 'select', expr: categories.parentId },
+  'subject.createdAt': { type: 'date', expr: categories.createdAt },
+} satisfies FilterFields;
 
 const list = reads(PERMISSIONS.view)
   .input(
     Paging.extend({
-      filter: ListFilterParam.optional(),
+      filter: FilterParam.optional(),
       websiteId: Id,
       language: Language.optional(),
       search: z.string().trim().max(200).optional(),
@@ -89,12 +71,14 @@ const list = reads(PERMISSIONS.view)
     const website = await openWebsite(tx, member, input.websiteId);
     const language = readingLanguage(member, website, input.language);
     const pattern = input.search ? `%${escapeLike(input.search)}%` : undefined;
+
     const where = and(
       eq(categories.websiteId, website.id),
       pattern ? or(ilike(categories.name, pattern), ilike(categories.slug, pattern)) : undefined,
       input.status ? eq(categories.status, input.status) : undefined,
-      input.filter ? filterSql(input.filter, CATEGORY_FIELDS, member.userId) : undefined,
+      compileFilter(CATEGORY_FIELDS, input.filter, { me: member.userId }),
     );
+
     const rows = await tx
       .select(columns)
       .from(categories)
@@ -102,6 +86,7 @@ const list = reads(PERMISSIONS.view)
       .orderBy(asc(categories.name))
       .limit(input.perPage)
       .offset((input.page - 1) * input.perPage);
+
     const [total] = await tx.select({ value: count() }).from(categories).where(where);
 
     return {
@@ -138,9 +123,10 @@ export const createCategory = async (
   website: Website,
   { translations, ...fields }: z.infer<typeof NewCategory>,
 ) => {
-  if (fields.parentId) await checkParent(tx, website.id, fields.parentId);
+  if (fields.parentId) await checkParent(tx, categories, website.id, fields.parentId);
 
   const slug = await freeSlug(tx, categories, website.id, createSlug(fields.slug || fields.name));
+
   const [category] = await tx
     .insert(categories)
     .values({ ...fields, slug, orgId: website.orgId, websiteId: website.id })
@@ -177,22 +163,26 @@ const update = writes(PERMISSIONS.manage)
       const existing = await openCategory(tx, id);
       const website = await openWebsite(tx, member, existing.websiteId, { lock: true });
       const language = workingLanguage(member, website, asked);
+
       const target = {
         orgId: member.orgId,
         websiteId: website.id,
         objectType: 'category' as const,
         objectId: id,
       };
+
       const { base, translated } = splitChange('category', fields, language, website.language);
 
-      if (base.parentId) await checkParent(tx, website.id, base.parentId, id);
+      if (base.parentId) await checkParent(tx, categories, website.id, base.parentId, id);
 
       if (translated) await upsertTranslation(tx, target, { language, ...translated });
 
       const slugFrom = base.slug || base.name;
+
       const slug = slugFrom
         ? await freeSlug(tx, categories, website.id, createSlug(slugFrom), id)
         : undefined;
+
       const [category] = await tx
         .update(categories)
         .set({ ...base, ...(slug ? { slug } : {}), updatedAt: new Date() })

@@ -9,7 +9,7 @@ import {
   IconTrash,
   IconTypography,
 } from '@tabler/icons-react';
-import { Button, Input, Switch, Textarea } from 'erxes-ui';
+import { Button, Input, Switch, Textarea, useItemKeys } from 'erxes-ui';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
 import { FormRow, FormRowGroup, FormSection } from '~/components/FormRow.tsx';
 import { type FieldDraft, FIELD_TYPES, hasOptions } from '~/lib/fieldGroups.ts';
@@ -99,7 +99,7 @@ const FieldEntry = ({
       >
         <Input
           id={`${id}-code`}
-          className="font-mono"
+          text="code"
           value={field.code}
           onChange={(event) => onChange({ ...field, code: event.target.value })}
         />
@@ -142,6 +142,8 @@ export const FieldsEditor = ({
   onChange: (fields: FieldDraft[]) => void;
 }) => {
   const t = useT();
+  // A new field has no id yet; it keeps its key when an earlier one goes.
+  const keys = useItemKeys(fields.length);
 
   return (
     <FormSection
@@ -151,12 +153,13 @@ export const FieldsEditor = ({
           type="button"
           variant="ghost"
           size="sm"
-          onClick={() =>
+          onClick={() => {
+            keys.added();
             onChange([
               ...fields,
               { label: '', code: '', type: 'text', isRequired: false, options: '' },
-            ])
-          }
+            ]);
+          }}
         >
           <IconPlus />
           {t('Add field')}
@@ -166,7 +169,7 @@ export const FieldsEditor = ({
       {!fields.length && <p className="text-xs text-muted-foreground">{t('No fields yet')}</p>}
       {fields.map((field, index) => (
         <FieldEntry
-          key={field.id ?? `new-${index}`}
+          key={field.id ?? keys.keyAt(index)}
           index={index}
           field={field}
           onChange={(next) => onChange(fields.map((row, at) => (at === index ? next : row)))}
@@ -175,7 +178,10 @@ export const FieldsEditor = ({
               first={index === 0}
               last={index === fields.length - 1}
               onMove={(delta) => onChange(move(fields, index, delta))}
-              onRemove={() => onChange(fields.filter((_, at) => at !== index))}
+              onRemove={() => {
+                keys.removed(index);
+                onChange(fields.filter((_, at) => at !== index));
+              }}
             />
           }
         />

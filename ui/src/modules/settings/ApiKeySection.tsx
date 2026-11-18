@@ -1,10 +1,9 @@
 import { IconPlus, IconRefresh, IconTrash } from '@tabler/icons-react';
-import { Button, CopyText } from 'erxes-ui';
+import { Button, CopyText, useFormat } from 'erxes-ui';
 import { useState } from 'react';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
 import { FormValue } from '~/components/FormFields.tsx';
 import { FormGrid, FormCard } from '~/components/FormPage.tsx';
-import { dateTime } from '~/lib/format.ts';
 import { useT } from '~/i18n/i18n.ts';
 import { type KeyAccess, useApiKey } from './useApiKey.ts';
 
@@ -20,6 +19,7 @@ const ACCESS: { value: KeyAccess; label: string }[] = [
  */
 export const ApiKeySection = ({ websiteId }: { websiteId: string }) => {
   const t = useT();
+  const format = useFormat();
   const apiKey = useApiKey(websiteId);
   const { key, shown } = apiKey;
   const [access, setAccess] = useState<KeyAccess>('read');
@@ -63,7 +63,7 @@ export const ApiKeySection = ({ websiteId }: { websiteId: string }) => {
               <span className="text-muted-foreground">
                 {t('{{access}} access, made {{date}}', {
                   access: t(key.access === 'write' ? 'Write' : 'Read'),
-                  date: dateTime(key.createdAt),
+                  date: format.dateTime(key.createdAt),
                 })}
               </span>
             </span>

@@ -1,24 +1,23 @@
+import {
+  compileFilter,
+  escapeLike,
+  type FilterFields,
+  FilterParam,
+} from '@erxes/plugin-sdk/filter';
 import { randomUUID } from 'node:crypto';
 import { ORPCError } from '@orpc/server';
-import { and, count, desc, eq, ilike, or } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, inArray, or } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
+import { PAGE_STATUSES } from '#/db/enums.ts';
 import { pages } from '#/db/schema/pages.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, readingLanguage, workingLanguage, type Website } from '../access.ts';
-import {
-  escapeLike,
-  Id,
-  Language,
-  LongText,
-  MediaInput,
-  Name,
-  Paging,
-  SlugInput,
-} from '../inputs.ts';
-import { type FilterFields, filterSql, ListFilterParam, takeLanguage } from '../list-filter.ts';
+import { Id, Ids, Language, LongText, MediaInput, Name, Paging, SlugInput } from '../inputs.ts';
+import { checkParent } from '../parents.ts';
+import { takeLanguage } from '../list-filter.ts';
 import { columnsOf, InLanguage, Removed, Translated } from '../outputs.ts';
 import { type Actor, watchTranslations } from '../activity.ts';
 import { createSlug, freeSlug } from '../slugs.ts';
@@ -57,7 +56,7 @@ const PageFields = MediaInput.extend({
   description: z.string().max(100_000).optional(),
   content: LongText.optional(),
   layout: z.string().trim().max(200).optional(),
-  status: z.string().trim().max(50).optional(),
+  status: z.enum(PAGE_STATUSES).optional(),
   coverImage: z.string().trim().max(2000).optional(),
   parentId: Id.nullable().optional(),
   pageItems: z
@@ -68,34 +67,28 @@ const PageFields = MediaInput.extend({
   translations: z.array(TranslationInput).max(50).optional(),
 });
 
-const checkParent = async (tx: Tx, websiteId: string, parentId: string, selfId?: string) => {
-  const [parent] = await tx
-    .select({ id: pages.id })
-    .from(pages)
-    .where(and(eq(pages.id, parentId), eq(pages.websiteId, websiteId)));
-
-  if (!parent || parentId === selfId) {
-    throw new ORPCError('BAD_REQUEST', { message: 'The parent page is not on this website' });
-  }
-};
-
 /** What the pages list's filter bar narrows by. */
-const PAGE_FIELDS: FilterFields = {
-  'subject.name': { column: pages.name, type: 'text' },
-  'subject.slug': { column: pages.slug, type: 'text' },
-  'subject.createdBy': { column: pages.createdBy, type: 'member' },
-  'subject.createdAt': { column: pages.createdAt, type: 'date' },
-  'subject.updatedAt': { column: pages.updatedAt, type: 'date' },
-};
+const PAGE_FIELDS = {
+  'subject.name': { type: 'text', expr: pages.name },
+  'subject.slug': { type: 'text', expr: pages.slug },
+  'subject.status': { type: 'select', expr: pages.status },
+  'subject.createdBy': { type: 'member', expr: pages.createdBy },
+  'subject.createdAt': { type: 'date', expr: pages.createdAt },
+  'subject.updatedAt': { type: 'date', expr: pages.updatedAt },
+} satisfies FilterFields;
 
-/** A website's pages, newest first; `filter`'s `subject.language` picks the reading language. */
+/**
+ * A website's pages, newest first; `filter`'s `subject.language` picks the reading language.
+ * `ids` reads the ones a form has picked.
+ */
 const list = reads(PERMISSIONS.view)
   .input(
     Paging.extend({
       websiteId: Id,
+      ids: Ids.optional(),
       language: Language.optional(),
       search: z.string().trim().max(200).optional(),
-      filter: ListFilterParam.optional(),
+      filter: FilterParam.optional(),
     }),
   )
   .output(z.object({ pages: z.array(Page.extend(Translated)), totalCount: z.number() }))
@@ -104,11 +97,14 @@ const list = reads(PERMISSIONS.view)
     const picked = takeLanguage(input.filter);
     const language = readingLanguage(member, website, input.language ?? picked.language);
     const pattern = input.search ? `%${escapeLike(input.search)}%` : undefined;
+
     const where = and(
       eq(pages.websiteId, website.id),
+      input.ids ? inArray(pages.id, input.ids) : undefined,
       pattern ? or(ilike(pages.name, pattern), ilike(pages.slug, pattern)) : undefined,
-      picked.rest ? filterSql(picked.rest, PAGE_FIELDS, member.userId) : undefined,
+      compileFilter(PAGE_FIELDS, picked.rest, { me: member.userId }),
     );
+
     const rows = await tx
       .select(columns)
       .from(pages)
@@ -116,6 +112,7 @@ const list = reads(PERMISSIONS.view)
       .orderBy(desc(pages.createdAt), desc(pages.id))
       .limit(input.perPage)
       .offset((input.page - 1) * input.perPage);
+
     const [total] = await tx.select({ value: count() }).from(pages).where(where);
 
     return {
@@ -158,9 +155,10 @@ export const createPage = async (
 ) => {
   const createdBy = actor?.userId ?? null;
 
-  if (fields.parentId) await checkParent(tx, website.id, fields.parentId);
+  if (fields.parentId) await checkParent(tx, pages, website.id, fields.parentId);
 
   const slug = await freeSlug(tx, pages, website.id, createSlug(fields.slug || fields.name));
+
   const [page] = await tx
     .insert(pages)
     .values({ ...fields, slug, orgId: website.orgId, websiteId: website.id, createdBy })
@@ -198,22 +196,25 @@ const update = writes(PERMISSIONS.manage)
       const existing = await openPage(tx, id);
       const website = await openWebsite(tx, member, existing.websiteId, { lock: true });
       const language = workingLanguage(member, website, asked);
+
       const target = {
         orgId: member.orgId,
         websiteId: website.id,
         objectType: 'page' as const,
         objectId: id,
       };
+
       const { base, translated } = splitChange('page', fields, language, website.language);
       const watched = await watchTranslations(tx, 'page', id);
 
-      if (base.parentId) await checkParent(tx, website.id, base.parentId, id);
+      if (base.parentId) await checkParent(tx, pages, website.id, base.parentId, id);
 
       if (translated) await upsertTranslation(tx, target, { language, ...translated });
 
       const slug = base.slug
         ? await freeSlug(tx, pages, website.id, createSlug(base.slug), id)
         : undefined;
+
       const [page] = await tx
         .update(pages)
         .set({ ...base, slug, updatedAt: new Date() })

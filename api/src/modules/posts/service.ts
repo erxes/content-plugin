@@ -16,6 +16,7 @@ import {
 } from '../translations/fields.ts';
 import { queueNotify } from './notify.ts';
 import { postColumns, typeIdOf } from './query.ts';
+import { queueSettle } from './schedule.ts';
 
 export const PostFields = MediaInput.extend({
   /** `post`, or the code of one of the website's post types. */
@@ -38,6 +39,7 @@ export const PostFields = MediaInput.extend({
   /** Other languages to save with the post. */
   translations: z.array(TranslationInput).max(50).optional(),
 });
+
 export type PostFields = z.infer<typeof PostFields>;
 
 export interface Author {
@@ -57,13 +59,11 @@ const excerptOf = (html: string) => {
 
 /** Categories and tags must be the website's own. */
 const checkTerms = async (tx: Tx, websiteId: string, fields: PostFields) => {
-  for (const [table, ids, label] of [
-    [categories, fields.categoryIds, 'category'],
-    [tags, fields.tagIds, 'tag'],
-  ] as const) {
-    if (!ids?.length) continue;
-
+  const check = async (table: typeof categories | typeof tags, ids: string[], label: string) => {
     const unique = [...new Set(ids)];
+
+    if (!unique.length) return;
+
     const found = await tx
       .select({ id: table.id })
       .from(table)
@@ -72,7 +72,12 @@ const checkTerms = async (tx: Tx, websiteId: string, fields: PostFields) => {
     if (found.length !== unique.length) {
       throw new ORPCError('BAD_REQUEST', { message: `A ${label} is not on this website` });
     }
-  }
+  };
+
+  await Promise.all([
+    check(categories, fields.categoryIds ?? [], 'category'),
+    check(tags, fields.tagIds ?? [], 'tag'),
+  ]);
 };
 
 const timestampsFor = (status: PostStatus | undefined, publishedAt: Date | null) =>
@@ -97,7 +102,9 @@ export const createPost = async (
     .select({ number: max(posts.number) })
     .from(posts)
     .where(eq(posts.websiteId, website.id));
+
   const slug = await freeSlug(tx, posts, website.id, createSlug(fields.slug || fields.title));
+
   const [post] = await tx
     .insert(posts)
     .values({
@@ -126,6 +133,7 @@ export const createPost = async (
 
   await saveTranslations(tx, target, translations ?? [], website.language);
   await queueNotify(tx, website.orgId, post, false);
+  await queueSettle(tx, website.orgId, post);
 
   return post;
 };
@@ -146,6 +154,7 @@ export const updatePost = async (
   await checkTerms(tx, website.id, fields);
 
   const { base, translated } = splitChange('post', fields, language, website.language);
+
   const target = {
     orgId: website.orgId,
     websiteId: website.id,
@@ -165,12 +174,15 @@ export const updatePost = async (
           createSlug(base.slug || base.title || 'untitled'),
           existing.id,
         );
+
   const excerpt =
     base.content && !base.excerpt && !existing.excerpt ? excerptOf(base.content) : base.excerpt;
+
   const featured =
     base.featured === undefined || base.featured === existing.featured
       ? {}
       : { featuredAt: base.featured ? new Date() : null };
+
   const [post] = await tx
     .update(posts)
     .set({
@@ -194,6 +206,7 @@ export const updatePost = async (
     website.language,
   );
   await queueNotify(tx, website.orgId, post, existing.publishedAt !== null);
+  await queueSettle(tx, website.orgId, post);
 
   return post;
 };

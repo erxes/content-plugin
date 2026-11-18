@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
+import { useFormat } from 'erxes-ui';
 import { useWatch } from 'react-hook-form';
 import { useWebsiteId } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
-import { ChoiceField, FormValue, SwitchField, TextField } from '~/components/FormFields.tsx';
+import { ChoiceField, FormValue, SwitchField, TextInputField } from '~/components/FormFields.tsx';
 import { FormCard } from '~/components/FormPage.tsx';
 import { PostAuthor } from '~/components/PostAuthor.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
@@ -42,6 +43,7 @@ const StatusField = ({ post }: { post?: Post }) => {
  */
 const NotifyField = ({ post }: { post?: Post }) => {
   const t = useT();
+  const format = useFormat();
   const websiteId = useWebsiteId();
   const categoryIds = useWatch<PostDraft, 'categoryIds'>({ name: 'categoryIds' });
 
@@ -54,7 +56,7 @@ const NotifyField = ({ post }: { post?: Post }) => {
       <FormValue label="Subscribers">
         <span className="text-muted-foreground">
           {t('Sent to subscribers on {{date}}', {
-            date: new Date(post.notifiedAt).toLocaleString(),
+            date: format.dateTime(post.notifiedAt),
           })}
         </span>
       </FormValue>
@@ -94,9 +96,9 @@ export const PostPublishPanel = ({ post }: { post?: Post }) => {
       )}
       <StatusField post={post} />
       {status === 'scheduled' && (
-        <TextField name="scheduledAt" label="Publish at" type="datetime-local" />
+        <TextInputField name="scheduledAt" label="Publish at" type="datetime-local" />
       )}
-      <TextField
+      <TextInputField
         name="archiveAt"
         label="Archive at"
         type="datetime-local"

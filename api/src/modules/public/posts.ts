@@ -7,14 +7,7 @@ import type { Tx } from '#/db/client.ts';
 import type { Website } from '../access.ts';
 import { Language } from '../inputs.ts';
 import { Translated } from '../outputs.ts';
-import {
-  findPosts,
-  Post,
-  PostFilter,
-  postColumns,
-  settleSchedule,
-  typeIdOf,
-} from '../posts/query.ts';
+import { findPosts, Post, PostFilter, postColumns, typeIdOf } from '../posts/query.ts';
 import { publishPostCreated } from '../posts/activity.ts';
 import { createPost, PostFields } from '../posts/service.ts';
 import { countView, mostViewed, MostViewedInput, react } from '../posts/views.ts';
@@ -100,8 +93,6 @@ const mostViewedPosts = siteReads
 
 /** A published post by the website's address field, or by `by`. */
 const findPublished = async (tx: Tx, website: Website, key: string, by = website.postUrlField) => {
-  await settleSchedule(tx, website.id);
-
   if (by === 'number' && !/^\d+$/u.test(key)) return undefined;
 
   const match = {
@@ -109,6 +100,7 @@ const findPublished = async (tx: Tx, website: Website, key: string, by = website
     slug: eq(posts.slug, key),
     number: eq(posts.number, Number(key)),
   }[by];
+
   const [post] = await tx
     .select(postColumns)
     .from(posts)

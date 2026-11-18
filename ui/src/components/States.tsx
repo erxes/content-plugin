@@ -12,7 +12,7 @@ export const EmptyState = ({
   description?: ReactNode;
   className?: string;
 }) => (
-  <Empty className={cn('py-12', className)}>
+  <Empty className={cn('my-12', className)}>
     <Empty.Header>
       <Empty.Media variant="icon">
         <Icon />

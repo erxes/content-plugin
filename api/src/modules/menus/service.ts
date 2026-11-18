@@ -40,6 +40,7 @@ export const MenuFields = z.object({
   openInNewTab: z.boolean().optional(),
   translations: z.array(TranslationInput).max(50).optional(),
 });
+
 type MenuFields = z.infer<typeof MenuFields>;
 
 export const NewMenuItem = MenuFields.extend({
@@ -72,6 +73,7 @@ const linkColumns = async (
 
   if (linkType === 'url') {
     const label = fields.label ?? current?.label ?? '';
+
     const url =
       fields.url === undefined && current ? undefined : fields.url || `/${createSlug(label)}`;
 
@@ -108,6 +110,7 @@ export const createMenuItem = async (
     .select({ order: max(menuItems.order) })
     .from(menuItems)
     .where(eq(menuItems.websiteId, website.id));
+
   const [item] = await tx
     .insert(menuItems)
     .values({
@@ -146,6 +149,7 @@ export const updateMenuItem = async (
     objectType: 'menu' as const,
     objectId: existing.id,
   };
+
   const { base, translated } = splitChange('menu', fields, language, website.language);
 
   if (base.parentId === existing.id) {

@@ -11,7 +11,8 @@ import { useT } from '~/i18n/i18n.ts';
 import { useAccess } from '~/lib/access.tsx';
 import { type FieldGroup, groupDraftOf, groupFieldsOf } from '~/lib/fieldGroups.ts';
 import { useTerms } from '~/lib/terms.ts';
-import { useCrud } from '~/lib/useCrud.ts';
+import { FIELD_GROUP_TYPE } from '~/lib/records.ts';
+import { savingOf, useCrud, useRemoveOptions } from '~/lib/useCrud.ts';
 import { orpc } from '~/orpc.ts';
 import { FieldsEditor } from './FieldsEditor.tsx';
 
@@ -35,15 +36,12 @@ const GroupForm = ({
   const { types } = useTerms(websiteId);
   const crud = useCrud(orpc.fieldGroups.key());
   const [draft, setDraft] = useState(() => groupDraftOf(group));
-  const done = {
-    onError: crud.onError,
-    onSuccess: async (saved: { id: string }) => {
-      await crud.onSuccess();
-      onSaved?.(saved.id);
-    },
-  };
+
+  const done = crud.saveOptions(onSaved);
+
   const create = useMutation(orpc.fieldGroups.create.mutationOptions(done));
   const update = useMutation(orpc.fieldGroups.update.mutationOptions(done));
+
   const places = [
     { value: 'post', label: t('Posts') },
     { value: 'page', label: t('Pages') },
@@ -53,7 +51,7 @@ const GroupForm = ({
 
   return (
     <RecordForm
-      busy={create.isPending || update.isPending}
+      busy={savingOf(create, update)}
       readOnly={!can('website.manage')}
       saveLabel={group ? undefined : 'Create group'}
       onSubmit={() =>
@@ -80,7 +78,7 @@ const GroupForm = ({
         >
           <Input
             id="group-code"
-            className="font-mono"
+            text="code"
             value={draft.code}
             onChange={(event) => setDraft({ ...draft, code: event.target.value })}
           />
@@ -117,7 +115,12 @@ export const FieldGroupTitle = ({ contentId }: TRecordSlotProps) => (
 export const useFieldGroupActions = () => {
   const { can } = useAccess();
   const crud = useCrud(orpc.fieldGroups.key());
-  const remove = useMutation(orpc.fieldGroups.remove.mutationOptions(crud));
+
+  const remove = useMutation(
+    orpc.fieldGroups.remove.mutationOptions(
+      useRemoveOptions(orpc.fieldGroups.key(), FIELD_GROUP_TYPE),
+    ),
+  );
 
   return (group: Pick<FieldGroup, 'id' | 'label'>): RowAction[] =>
     can('website.manage')

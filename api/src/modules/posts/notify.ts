@@ -8,60 +8,46 @@ import type { PostStatus } from '#/db/enums.ts';
 import { posts } from '#/db/schema/posts.ts';
 import { subscriptions } from '#/db/schema/subscriptions.ts';
 import { websites } from '#/db/schema/websites.ts';
+import { inOrder } from '#/sequence.ts';
 import { logger } from '#/logger.ts';
 import { followsPost } from '../subscriptions/subscriptions.ts';
 import { publishPostNotified } from './activity.ts';
 import { postPath } from './path.ts';
-import { postColumns, settleSchedule } from './query.ts';
+import { postColumns } from './query.ts';
 
 type Live = {
   id: string;
   status: PostStatus;
-  scheduledAt: Date | null;
   notifySubscribers: boolean;
   notifiedAt: Date | null;
 };
 
 /**
- * In the transaction that publishes or schedules a post for the first time, queues sending it
- * to its subscribers: now, or at the scheduled time. `wasLive` is whether it had gone live
- * before this change (its `publishedAt`), so republishing an old post sends nothing. The job
- * checks again when it runs, so a moved or cancelled schedule sends nothing early.
+ * In the transaction that publishes a post for the first time, a member's or the schedule
+ * job's, queues sending it to its subscribers. `wasLive` is whether it had gone live before
+ * this change (its `publishedAt`), so republishing an old post sends nothing.
  */
 export const queueNotify = async (tx: Tx, orgId: string, post: Live, wasLive: boolean) => {
-  if (wasLive || post.notifiedAt || !post.notifySubscribers) return;
-
-  if (post.status !== 'published' && post.status !== 'scheduled') return;
-
-  const runAt = post.status === 'scheduled' ? (post.scheduledAt ?? undefined) : undefined;
+  if (wasLive || post.notifiedAt || !post.notifySubscribers || post.status !== 'published') return;
 
   await enqueueJob(tx, {
     orgId,
     name: JOBS.notifySubscribers,
     payload: { postId: post.id },
-    runAt,
-    dedupeKey: `post:${post.id}:${runAt?.toISOString() ?? 'now'}`,
+    dedupeKey: `post:${post.id}`,
   });
 };
 
 /** The live post, its website and who follows it; nothing when it shouldn't go out (any more). */
 const due = (orgId: string, postId: string) =>
   withOrg(orgId, async (tx) => {
-    const [found] = await tx
-      .select({ websiteId: posts.websiteId })
-      .from(posts)
-      .where(eq(posts.id, postId));
+    const [post] = await tx.select(postColumns).from(posts).where(eq(posts.id, postId));
 
-    if (!found) return null;
+    if (!post || post.status !== 'published') return null;
 
-    await settleSchedule(tx, found.websiteId);
+    const [website] = await tx.select().from(websites).where(eq(websites.id, post.websiteId));
 
-    const [[post], [website]] = await Promise.all([
-      tx.select(postColumns).from(posts).where(eq(posts.id, postId)),
-      tx.select().from(websites).where(eq(websites.id, found.websiteId)),
-    ]);
-
-    if (!post || !website || post.status !== 'published') return null;
+    if (!website) return null;
 
     if (post.notifiedAt || !post.notifySubscribers) return null;
 
@@ -134,6 +120,7 @@ const sendAll = async (
   const url = website.publicUrl
     ? `${website.publicUrl.replace(/\/+$/u, '')}${postPath(website, post)}`
     : null;
+
   const body = [post.excerpt.trim(), url].filter(Boolean).join('\n\n').slice(0, 2000);
 
   const input = {
@@ -150,9 +137,14 @@ const sendAll = async (
 
   let created = 0;
 
-  for (let start = 0; start < followers.length; start += BATCH) {
-    created += await send(orgId, input, followers.slice(start, start + BATCH));
-  }
+  const batches = Array.from({ length: Math.ceil(followers.length / BATCH) }, (_, n) =>
+    followers.slice(n * BATCH, (n + 1) * BATCH),
+  );
+
+  // One call at a time: core takes at most 500 customers a call.
+  await inOrder(batches, async (batch) => {
+    created += await send(orgId, input, batch);
+  });
 
   return created;
 };

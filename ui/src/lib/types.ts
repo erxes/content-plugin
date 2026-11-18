@@ -8,4 +8,5 @@ export type Outputs = InferClientOutputs<Client>;
 export type Inputs = InferClientInputs<Client>;
 
 export type WebsiteSummary = Outputs['websites']['list'][number];
+
 export type Website = Outputs['websites']['get'];

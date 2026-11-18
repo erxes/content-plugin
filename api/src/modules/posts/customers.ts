@@ -7,7 +7,7 @@ import { websites } from '#/db/schema/websites.ts';
 import { reads } from '#/orpc.ts';
 import { canOpen, seesAllAuthors } from '../access.ts';
 import { Id, Paging } from '../inputs.ts';
-import { Post, settleSchedule } from './query.ts';
+import { Post } from './query.ts';
 
 const CustomerPost = Post.pick({
   id: true,
@@ -36,13 +36,6 @@ const ofCustomer = reads(PERMISSIONS.view)
       eq(posts.authorId, input.customerId),
       canOpen(member),
     );
-    const theirWebsites = await tx
-      .selectDistinct({ id: posts.websiteId })
-      .from(posts)
-      .innerJoin(websites, eq(websites.id, posts.websiteId))
-      .where(where);
-
-    for (const website of theirWebsites) await settleSchedule(tx, website.id);
 
     const [rows, [total]] = await Promise.all([
       tx

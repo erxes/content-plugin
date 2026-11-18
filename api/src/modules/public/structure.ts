@@ -69,6 +69,7 @@ const categoryList = siteReads
   .output(z.array(PublicCategory))
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
+
     const rows = await tx
       .select(categoryColumns)
       .from(categories)
@@ -92,6 +93,7 @@ const category = siteReads
   .output(PublicCategory)
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
+
     const rows = await tx
       .select(categoryColumns)
       .from(categories)
@@ -123,6 +125,7 @@ const tagList = siteReads
   .output(z.array(Tag.extend(Translated)))
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
+
     const rows = await tx
       .select(tagColumns)
       .from(tags)
@@ -150,10 +153,11 @@ const pageList = siteReads
   .output(z.array(PublicPage))
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
+
     const rows = await tx
       .select(pageColumns)
       .from(pages)
-      .where(eq(pages.websiteId, website.id))
+      .where(and(eq(pages.websiteId, website.id), eq(pages.status, 'published')))
       .orderBy(desc(pages.createdAt));
 
     return presentPages(tx, website, rows, language);
@@ -165,10 +169,17 @@ const page = siteReads
   .output(PublicPage)
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
+
     const rows = await tx
       .select(pageColumns)
       .from(pages)
-      .where(and(eq(pages.websiteId, website.id), byIdOrSlug(pages, input.key)));
+      .where(
+        and(
+          eq(pages.websiteId, website.id),
+          eq(pages.status, 'published'),
+          byIdOrSlug(pages, input.key),
+        ),
+      );
 
     if (!rows.length) throw new ORPCError('NOT_FOUND', { message: 'No such page' });
 
@@ -186,6 +197,7 @@ const menuList = siteReads
   .output(z.array(MenuItem.extend(Translated)))
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
+
     const rows = await tx
       .select(menuColumns)
       .from(menuItems)
@@ -224,6 +236,7 @@ const fieldGroupList = siteReads
   .output(z.array(FieldGroup))
   .handler(async ({ input, context: { tx, website } }) => {
     const groups = await websiteFieldGroups(tx, website.id);
+
     const typeId = input.postType
       ? ((
           await tx

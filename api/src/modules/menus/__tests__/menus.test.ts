@@ -90,6 +90,7 @@ describe('menus', () => {
   it('deletes an entry with its submenu and their translations', async () => {
     const { orgId, admin, site } = await setup();
     const parent = await admin.menus.create({ websiteId: site.id, kind: 'main', label: 'Top' });
+
     const child = await admin.menus.create({
       websiteId: site.id,
       kind: 'main',
@@ -101,6 +102,7 @@ describe('menus', () => {
     await admin.menus.remove({ id: parent.id });
 
     await expect(admin.menus.list({ websiteId: site.id })).resolves.toEqual([]);
+
     const left = await withOrg(orgId, (tx) =>
       tx.select().from(translations).where(eq(translations.objectId, child.id)),
     );

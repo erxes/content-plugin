@@ -3,7 +3,8 @@ import { useMutation } from '@tanstack/react-query';
 import type { RowAction } from '~/components/list/RowMenu.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { siblingsOf } from '~/lib/menus.ts';
-import { useCrud } from '~/lib/useCrud.ts';
+import { MENU_TYPE } from '~/lib/records.ts';
+import { useCrud, useRemoveOptions } from '~/lib/useCrud.ts';
 import { client, orpc } from '~/orpc.ts';
 import type { MenuItem } from './MenuPanel.tsx';
 
@@ -20,7 +21,11 @@ interface Move {
 export const useMenuActions = (items: MenuItem[]) => {
   const { can } = useAccess();
   const crud = useCrud(orpc.menus.key());
-  const remove = useMutation(orpc.menus.remove.mutationOptions(crud));
+
+  const remove = useMutation(
+    orpc.menus.remove.mutationOptions(useRemoveOptions(orpc.menus.key(), MENU_TYPE)),
+  );
+
   const swap = useMutation({
     // The two trade places; with equal orders the moved one steps past the other.
     mutationFn: async ({ item, other, delta }: Move) => {
@@ -32,6 +37,7 @@ export const useMenuActions = (items: MenuItem[]) => {
     },
     ...crud,
   });
+
   const neighbour = (item: MenuItem, delta: -1 | 1) => {
     const siblings = siblingsOf(items, item);
 
@@ -43,6 +49,7 @@ export const useMenuActions = (items: MenuItem[]) => {
 
     if (other) swap.mutate({ item, other, delta });
   };
+
   const moves = (item: MenuItem): RowAction[] => [
     ...(neighbour(item, -1)
       ? [{ label: 'Move up', icon: IconArrowUp, onClick: () => move(item, -1) }]

@@ -10,7 +10,7 @@ import { openWebsite, readingLanguage, seesAllAuthors } from '../access.ts';
 import { Id, Language } from '../inputs.ts';
 import { Translated } from '../outputs.ts';
 import { inLanguage } from '../translations/fields.ts';
-import { Post, postColumns, settleSchedule, typeIdOf } from './query.ts';
+import { Post, postColumns, typeIdOf } from './query.ts';
 
 /** Daily view counts older than this are deleted; "most viewed" looks back at most this far. */
 export const VIEW_RETENTION_DAYS = 30;
@@ -64,6 +64,7 @@ export const react = async (tx: Tx, postId: string, reaction: Reaction, add: boo
   const next = add
     ? sql`coalesce((${posts.reactionCounts} ->> ${reaction})::int, 0) + 1`
     : sql`greatest(coalesce((${posts.reactionCounts} ->> ${reaction})::int, 0) - 1, 0)`;
+
   const [updated] = await tx
     .update(posts)
     .set({
@@ -84,6 +85,7 @@ export const MostViewedInput = z.object({
   language: Language.optional(),
   type: z.string().trim().max(100).optional(),
 });
+
 export type MostViewedInput = z.infer<typeof MostViewedInput>;
 
 /** A post in "most viewed": its views in the days asked for. */
@@ -95,15 +97,14 @@ export const mostViewed = async (
   input: MostViewedInput,
   extra: (SQL | undefined)[] = [],
 ) => {
-  await settleSchedule(tx, input.websiteId);
-
   const days = Math.min(input.days, VIEW_RETENTION_DAYS);
   const since = utcDay(new Date(Date.now() - (days - 1) * DAY));
   const recent = sum(postViews.count).mapWith(Number);
+
   const rows = await tx
     .select({ ...postColumns, recentViewCount: recent })
     .from(postViews)
-    .innerJoin(posts, and(eq(posts.orgId, postViews.orgId), eq(posts.id, postViews.postId)))
+    .innerJoin(posts, eq(posts.id, postViews.postId))
     .where(
       and(
         eq(posts.websiteId, input.websiteId),

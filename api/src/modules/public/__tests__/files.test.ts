@@ -96,6 +96,7 @@ describe('public files', () => {
     const { posts } = z
       .object({ posts: z.array(z.object({ thumbnail: PublicFile })) })
       .parse(await read(key, '/posts'));
+
     const publicUrl = posts[0]?.thumbnail.publicUrl ?? '';
 
     expect(new URL(publicUrl).pathname).toBe(`/public/files/${orgId}/fileThumb1`);
@@ -107,16 +108,18 @@ describe('public files', () => {
     expect(await photo.text()).toBe('bytes of /fileThumb1');
   });
 
-  it('serves files of the site, pages, active categories and shown translations', async () => {
+  it('serves files of the site, published pages, active categories and shown translations', async () => {
     const { orgId, admin, site, key } = await setup();
 
     await admin.websites.update({ id: site.id, siteLogo: coreFile('fileLogo') });
     await admin.pages.create({
       websiteId: site.id,
       name: 'About',
+      status: 'published',
       images: [coreFile('filePage')],
       content: '<img src="/core/v1/files/fileInline/download">',
     });
+
     const group = await admin.fieldGroups.create({
       websiteId: site.id,
       label: 'Hero',
@@ -124,6 +127,7 @@ describe('public files', () => {
       postTypeIds: ['category'],
       fields: [{ label: 'Picture', code: 'picture', type: 'image' }],
     });
+
     const fieldId = group.fields[0]?.id ?? '';
 
     await admin.categories.create({
@@ -149,6 +153,7 @@ describe('public files', () => {
     });
 
     const siteBody = z.object({ siteLogo: PublicFile }).parse(await read(key, '/site'));
+
     const [category] = z
       .array(z.object({ customFieldsMap: z.object({ hero: z.object({ picture: PublicFile }) }) }))
       .parse(await read(key, '/categories'));
@@ -159,7 +164,7 @@ describe('public files', () => {
     );
   });
 
-  it('answers 404 for a draft-only, inactive, unknown or malformed file', async () => {
+  it('answers 404 for a file only drafts, inactive categories or nothing names', async () => {
     const { orgId, admin, site } = await setup();
 
     await admin.posts.create({
@@ -177,12 +182,30 @@ describe('public files', () => {
       status: 'inactive',
       description: '<img src="/core/v1/files/fileInactive/download">',
     });
+    await admin.pages.create({
+      websiteId: site.id,
+      name: 'Coming soon',
+      coverImage: '/core/v1/files/fileDraftPage/download',
+      translations: [
+        { language: 'mn', content: '<img src="/core/v1/files/fileDraftPageMn/download">' },
+      ],
+    });
 
     await expect(
-      statuses(orgId, ['fileDraft', 'fileDraftMn', 'fileInactive', 'fileUnknown', 'bad.id']),
+      statuses(orgId, [
+        'fileDraft',
+        'fileDraftMn',
+        'fileDraftPage',
+        'fileDraftPageMn',
+        'fileInactive',
+        'fileUnknown',
+        'bad.id',
+      ]),
     ).resolves.toEqual({
       fileDraft: 404,
       fileDraftMn: 404,
+      fileDraftPage: 404,
+      fileDraftPageMn: 404,
       fileInactive: 404,
       fileUnknown: 404,
       'bad.id': 404,

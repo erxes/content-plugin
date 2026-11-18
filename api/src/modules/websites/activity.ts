@@ -20,7 +20,7 @@ type WebsiteRow = Omit<typeof websites.$inferSelect, 'orgId'>;
 type WebsiteRef = Pick<WebsiteRow, 'id' | 'name'>;
 
 /** The website's record page in erxes. */
-export const websiteLink = (id: string) => `/content/record/website/${encodeURIComponent(id)}`;
+const websiteLink = (id: string) => `/content/record/website/${encodeURIComponent(id)}`;
 
 const aboutWebsite = (actor: Actor, website: WebsiteRef, event: RecordEvent) =>
   about(

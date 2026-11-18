@@ -3,8 +3,11 @@ import type { Outputs } from './types.ts';
 
 export type Page = Outputs['pages']['get']['page'];
 
+/** A draft stays off the website; a published page shows on it. */
+export const PAGE_STATUSES = ['draft', 'published'] as const satisfies readonly Page['status'][];
+
 /** A block on a page as the editor holds it: content as text. */
-export interface BlockDraft {
+interface BlockDraft {
   id?: string;
   type: string;
   name: string;
@@ -16,6 +19,7 @@ export interface PageDraft {
   slug: string;
   description: string;
   content: string;
+  status: Page['status'];
   parentId: string | null;
   coverImage: string;
   blocks: BlockDraft[];
@@ -26,6 +30,7 @@ export const emptyPage = (): PageDraft => ({
   slug: '',
   description: '',
   content: '',
+  status: 'draft',
   parentId: null,
   coverImage: '',
   blocks: [],
@@ -40,6 +45,7 @@ export const pageDraftOf = (page: Page): PageDraft => ({
   slug: page.slug,
   description: page.description,
   content: page.content,
+  status: page.status,
   parentId: page.parentId,
   coverImage: page.coverImage,
   blocks: page.pageItems
@@ -58,6 +64,7 @@ export const pageFieldsOf = (draft: PageDraft) => ({
   ...(draft.slug.trim() ? { slug: draft.slug.trim() } : {}),
   description: draft.description,
   content: draft.content,
+  status: draft.status,
   parentId: draft.parentId,
   coverImage: draft.coverImage.trim(),
   pageItems: draft.blocks
@@ -82,12 +89,13 @@ export const pageValuesOf = (draft: PageDraft): PageValues => ({
   parentId: draft.parentId ?? NO_PARENT,
 });
 
-/** The editor's form: a page needs a name; it saves as a draft. */
+/** The editor's form: a page needs a name. */
 export const PageDraftSchema: z.ZodType<PageDraft, PageValues> = z.object({
   name: z.string().refine((name) => name.trim().length > 0, 'Give the page a name'),
   slug: z.string(),
   description: z.string(),
   content: z.string(),
+  status: z.enum(PAGE_STATUSES),
   parentId: z.string().transform((parentId) => (parentId === NO_PARENT ? null : parentId)),
   coverImage: z.string(),
   blocks: z.array(

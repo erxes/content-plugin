@@ -3,7 +3,7 @@ import { Button } from 'erxes-ui';
 import { Link, useNavigate } from 'react-router-dom';
 import { ContentPage } from '~/components/ContentPage.tsx';
 import { ListBar } from '~/components/list/ListBar.tsx';
-import { RecordList, useSelectedRows } from '~/components/list/RecordList.tsx';
+import { ListTable, useSelectedRows } from '~/components/list/ListTable.tsx';
 import { type BulkAction, SelectionBar } from '~/components/list/SelectionBar.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { useT } from '~/i18n/i18n.ts';
@@ -23,6 +23,7 @@ const PostsSelectionBar = ({
 }) => {
   const { can } = useAccess();
   const ids = useSelectedRows(posts).map((post) => post.id);
+
   const bulk: (BulkAction | false)[] = [
     can('post.approve') && {
       label: 'Publish',
@@ -51,9 +52,15 @@ export const PostsPage = () => {
   const { can } = useAccess();
   const { websiteId, website } = useWebsite();
   const { types } = useTerms(websiteId);
+  const fields = usePostFields(websiteId, website);
   const list = usePosts(websiteId);
   const actions = usePostActions(websiteId);
-  const columns = usePostColumns(actions, new Map(types.map((item) => [item.id, item.label])));
+
+  const { columns, rowMenu } = usePostColumns(
+    actions,
+    new Map(types.map((item) => [item.id, item.label])),
+  );
+
   const navigate = useNavigate();
   const canWrite = can('post.publish') || can('post.submit');
 
@@ -69,25 +76,18 @@ export const PostsPage = () => {
           </Button>
         )
       }
-      filters={
-        <ListBar
-          id="posts"
-          allLabel="All posts"
-          fields={usePostFields(website)}
-          total={list.total}
-        />
-      }
+      filters={<ListBar id="posts" allLabel="All posts" fields={fields} total={list.total} />}
     >
-      <RecordList
+      <ListTable
         tableId="posts"
         columns={columns}
+        rowMenu={rowMenu}
         rows={list.posts}
         loading={list.loading}
         error={list.error}
         hasNextPage={list.hasNextPage}
         onFetchMore={list.fetchMore}
         stickyColumns={['checkbox', 'more', 'title']}
-        filtered={list.filtered}
         empty={{
           icon: IconNews,
           title: 'No posts yet',
@@ -100,7 +100,7 @@ export const PostsPage = () => {
         }}
       >
         <PostsSelectionBar posts={list.posts} actions={actions} />
-      </RecordList>
+      </ListTable>
     </ContentPage>
   );
 };

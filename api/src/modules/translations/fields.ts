@@ -5,6 +5,7 @@ import type { Translatable } from '#/db/enums.ts';
 import { translations } from '#/db/schema/translations.ts';
 import type { CustomFieldValue } from '#/db/schema/types.ts';
 import { translationColumns } from '../outputs.ts';
+import { inOrder } from '#/sequence.ts';
 
 /** The columns a translation holds. */
 export type TranslationField = 'title' | 'content' | 'excerpt' | 'customFieldsData';
@@ -44,6 +45,7 @@ export const TranslationInput = z.object({
   excerpt: z.string().max(5000).optional(),
   customFieldsData: CustomFieldsData.optional(),
 });
+
 export type TranslationInput = z.infer<typeof TranslationInput>;
 
 type Row = typeof translations.$inferSelect;
@@ -76,6 +78,7 @@ const translator = async (
               inArray(translations.objectId, ids),
             ),
           );
+
   const byObject = new Map((found ?? []).map((row) => [row.objectId, row]));
 
   return <T extends { id: string }>(row: T): T & { translated: boolean } => {
@@ -192,9 +195,11 @@ export const saveTranslations = async (
   inputs: TranslationInput[],
   defaultLanguage: string,
 ) => {
-  for (const input of inputs) {
-    if (input.language !== defaultLanguage) await upsertTranslation(tx, target, input);
-  }
+  // One at a time: each language sets only the fields it brings.
+  await inOrder(
+    inputs.filter((input) => input.language !== defaultLanguage),
+    (input) => upsertTranslation(tx, target, input),
+  );
 };
 
 export const removeTranslations = (tx: Tx, objectType: Translatable, objectIds: string[]) =>

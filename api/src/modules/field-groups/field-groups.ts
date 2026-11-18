@@ -1,3 +1,9 @@
+import {
+  compileFilter,
+  escapeLike,
+  type FilterFields,
+  FilterParam,
+} from '@erxes/plugin-sdk/filter';
 import { randomUUID } from 'node:crypto';
 import { ORPCError } from '@orpc/server';
 import { and, asc, eq, ilike, max, or, sql } from 'drizzle-orm';
@@ -9,8 +15,7 @@ import { FIELD_TYPES } from '#/db/enums.ts';
 import { FIELD_GROUP_CODE_INDEX, fieldGroups } from '#/db/schema/pages.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, type Website } from '../access.ts';
-import { escapeLike, Id, Ids, Name } from '../inputs.ts';
-import { type FilterFields, filterSql, ListFilterParam } from '../list-filter.ts';
+import { Id, Ids, Name } from '../inputs.ts';
 import { columnsOf, Removed } from '../outputs.ts';
 
 const columns = columnsOf(fieldGroups);
@@ -78,12 +83,12 @@ const has = (column: unknown, id: string | undefined) =>
   id ? sql`${id} = any(${column})` : undefined;
 
 /** What the custom fields list's filter bar narrows by. */
-const FIELD_GROUP_FIELDS: FilterFields = {
-  'subject.label': { column: fieldGroups.label, type: 'text' },
-  'subject.code': { column: fieldGroups.code, type: 'text' },
-  'subject.postTypeIds': { column: fieldGroups.postTypeIds, type: 'select', array: true },
-  'subject.createdAt': { column: fieldGroups.createdAt, type: 'date' },
-};
+const FIELD_GROUP_FIELDS = {
+  'subject.label': { type: 'text', expr: fieldGroups.label },
+  'subject.code': { type: 'text', expr: fieldGroups.code },
+  'subject.postTypeIds': { type: 'select', expr: fieldGroups.postTypeIds, array: true },
+  'subject.createdAt': { type: 'date', expr: fieldGroups.createdAt },
+} satisfies FilterFields;
 
 /** A website's groups, filtered to those shown on a post type, page, category or post. */
 const list = reads(PERMISSIONS.view)
@@ -91,7 +96,7 @@ const list = reads(PERMISSIONS.view)
     z.object({
       websiteId: Id,
       search: z.string().trim().max(200).optional(),
-      filter: ListFilterParam.optional(),
+      filter: FilterParam.optional(),
       postType: Id.optional(),
       pageId: Id.optional(),
       categoryId: Id.optional(),
@@ -117,7 +122,7 @@ const list = reads(PERMISSIONS.view)
           has(fieldGroups.pageIds, input.pageId),
           has(fieldGroups.categoryIds, input.categoryId),
           has(fieldGroups.postIds, input.postId),
-          input.filter ? filterSql(input.filter, FIELD_GROUP_FIELDS, member.userId) : undefined,
+          compileFilter(FIELD_GROUP_FIELDS, input.filter, { me: member.userId }),
         ),
       )
       .orderBy(asc(fieldGroups.order), asc(fieldGroups.label));
@@ -158,6 +163,7 @@ export const createFieldGroup = async (
     .select({ order: max(fieldGroups.order) })
     .from(fieldGroups)
     .where(eq(fieldGroups.websiteId, website.id));
+
   const [group] = await tx
     .insert(fieldGroups)
     .values({

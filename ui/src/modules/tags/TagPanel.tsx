@@ -3,7 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { ColorPicker, Input, type TRecordDraftProps, type TRecordSlotProps } from 'erxes-ui';
 import { useState } from 'react';
 import { FormRow } from '~/components/FormRow.tsx';
-import { MoreMenu } from '~/components/list/RowMenu.tsx';
+import { MoreMenu, type RowAction } from '~/components/list/RowMenu.tsx';
 import {
   draftWebsiteId,
   Loaded,
@@ -17,7 +17,8 @@ import { Translations } from '~/components/Translations.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { textOf } from '~/lib/format.ts';
 import type { Outputs } from '~/lib/types.ts';
-import { useCrud } from '~/lib/useCrud.ts';
+import { TAG_TYPE } from '~/lib/records.ts';
+import { savingOf, useCrud, useRemoveOptions } from '~/lib/useCrud.ts';
 import { orpc } from '~/orpc.ts';
 
 export type Tag = Outputs['tags']['get']['tag'];
@@ -51,17 +52,15 @@ const TagForm = ({
 }) => {
   const { can } = useAccess();
   const crud = useCrud(orpc.tags.key());
-  const done = {
-    onError: crud.onError,
-    onSuccess: async (saved: { id: string }) => {
-      await crud.onSuccess();
-      onSaved?.(saved.id);
-    },
-  };
+
+  const done = crud.saveOptions(onSaved);
+
   const create = useMutation(orpc.tags.create.mutationOptions(done));
   const update = useMutation(orpc.tags.update.mutationOptions(done));
+
   const save = (form: FormData) => {
     const slug = textOf(form.get('slug')).trim();
+
     const fields = {
       name: textOf(form.get('name')),
       colorCode: textOf(form.get('colorCode')),
@@ -74,7 +73,7 @@ const TagForm = ({
 
   return (
     <RecordForm
-      busy={create.isPending || update.isPending}
+      busy={savingOf(create, update)}
       readOnly={!can('website.manage')}
       saveLabel={tag ? undefined : 'Create tag'}
       onSubmit={save}
@@ -106,31 +105,36 @@ export const TagTitle = ({ contentId }: TRecordSlotProps) => (
   <PanelTitle query={useTag(contentId)} title={({ tag }) => tag.name} />
 );
 
-/** The header's menu: delete. */
-export const TagActions = ({ contentId }: TRecordSlotProps) => {
+/** Delete, for its row menu and its panel's header. */
+export const useTagActions = () => {
   const { can } = useAccess();
-  const tag = useTag(contentId).data?.tag;
   const crud = useCrud(orpc.tags.key());
-  const remove = useMutation(orpc.tags.remove.mutationOptions(crud));
 
-  if (!tag || !can('website.manage')) return null;
-
-  return (
-    <MoreMenu
-      ghost
-      actions={[
-        {
-          label: 'Delete',
-          icon: IconTrash,
-          destructive: true,
-          onClick: () =>
-            void crud
-              .confirmDelete(tag.name, 'Posts lose this tag.')
-              .then(() => remove.mutate({ id: tag.id })),
-        },
-      ]}
-    />
+  const remove = useMutation(
+    orpc.tags.remove.mutationOptions(useRemoveOptions(orpc.tags.key(), TAG_TYPE)),
   );
+
+  return (tag: Pick<Tag, 'id' | 'name'>): RowAction[] =>
+    can('website.manage')
+      ? [
+          {
+            label: 'Delete',
+            icon: IconTrash,
+            destructive: true,
+            onClick: () =>
+              void crud
+                .confirmDelete(tag.name, 'Posts lose this tag.')
+                .then(() => remove.mutate({ id: tag.id })),
+          },
+        ]
+      : [];
+};
+
+export const TagActions = ({ contentId }: TRecordSlotProps) => {
+  const tag = useTag(contentId).data?.tag;
+  const actions = useTagActions();
+
+  return tag ? <MoreMenu ghost actions={actions(tag)} /> : null;
 };
 
 const TagFields = ({ tag }: { tag: Tag }) => {

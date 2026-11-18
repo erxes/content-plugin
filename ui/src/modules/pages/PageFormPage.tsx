@@ -1,17 +1,21 @@
 import { IconFileText } from '@tabler/icons-react';
 import { Spinner } from 'erxes-ui';
 import { ActivityCard } from '~/components/ActivityCard.tsx';
-import { ChoiceField, TextareaField, TextField } from '~/components/FormFields.tsx';
+import { ChoiceField, TextareaField, TextInputField } from '~/components/FormFields.tsx';
 import { FormCard, FormGrid, FormPage, PageForm } from '~/components/FormPage.tsx';
 import { EmptyState } from '~/components/States.tsx';
+import { TermPickField } from '~/components/TermPicker.tsx';
 import { Translations } from '~/components/Translations.tsx';
 import { useSaveForm } from '~/lib/useSaveForm.ts';
 import { useT } from '~/i18n/i18n.ts';
-import { PageDraftSchema } from '~/lib/pages.ts';
+import { humanize } from '~/lib/format.ts';
+import { NO_PARENT, PAGE_STATUSES, PageDraftSchema } from '~/lib/pages.ts';
 import { PAGE_TIMELINE } from '~/lib/records.ts';
 import { websitePath } from '~/lib/website.ts';
 import { BlocksEditor } from './BlocksEditor.tsx';
 import { type PageForm as Loaded, usePageForm } from './usePageForm.ts';
+
+const STATUS_CHOICES = PAGE_STATUSES.map((value) => ({ value, label: humanize(value) }));
 
 /** The page's fields, its body and its blocks in one form, saved by the bar at the bottom. */
 const PageEditor = ({ form }: { form: Loaded }) => {
@@ -19,28 +23,40 @@ const PageEditor = ({ form }: { form: Loaded }) => {
 
   return (
     <PageForm form={saving.form} onSubmit={saving.onSubmit} saving={saving.saving}>
-      <FormCard title="Page" description="Its name, address and place among the website's pages.">
+      <FormCard
+        title="Page"
+        description="Its name, address, status and place among the website's pages."
+      >
         <FormGrid>
-          <TextField name="name" label="Name" />
-          <TextField
+          <TextInputField name="name" label="Name" />
+          <TextInputField
             name="slug"
             label="Slug"
             hint="Left empty on a new page, it follows the name."
           />
-          <ChoiceField name="parentId" label="Parent" choices={form.parents} />
-          <TextField name="coverImage" label="Cover image URL" type="url" />
+          <ChoiceField
+            name="status"
+            label="Status"
+            choices={STATUS_CHOICES}
+            hint="A draft stays off the website until it is published."
+          />
+          {/* The API refuses a parent under the page itself. */}
+          <TermPickField
+            name="parentId"
+            label="Parent"
+            websiteId={form.websiteId}
+            kind="page"
+            placeholder="Parent"
+            none={{ value: NO_PARENT, label: 'No parent' }}
+            exclude={form.page ? [form.page.id] : []}
+          />
+          <TextInputField name="coverImage" label="Cover image URL" type="url" />
         </FormGrid>
         <TextareaField name="description" label="Description" rows={2} />
       </FormCard>
       {/* The body is long, so it takes the card's full width under the card's own title. */}
       <FormCard title="Content" description="HTML is kept as written.">
-        <TextareaField
-          name="content"
-          label="Content"
-          hideLabel
-          rows={12}
-          className="font-mono text-xs"
-        />
+        <TextareaField name="content" label="Content" hideLabel rows={12} text="code" />
       </FormCard>
       <BlocksEditor />
     </PageForm>

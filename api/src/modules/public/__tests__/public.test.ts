@@ -53,6 +53,7 @@ describe('website API', () => {
 
   it('shows published posts only, in the asked language', async () => {
     const { admin, site, key } = await setup();
+
     const shown = await admin.posts.create({
       websiteId: site.id,
       title: 'Shown',
@@ -70,6 +71,7 @@ describe('website API', () => {
       posts: [{ id: shown.id, title: 'Shown', type: 'post' }],
     });
     expect(mn.body).toMatchObject({ posts: [{ title: 'Харагдана' }], language: 'mn' });
+
     const [first] = z
       .object({ posts: z.array(z.record(z.string(), z.unknown())) })
       .parse(en.body).posts;
@@ -80,6 +82,7 @@ describe('website API', () => {
 
   it('finds a post by slug, number or id', async () => {
     const { admin, site, key } = await setup();
+
     const post = await admin.posts.create({
       websiteId: site.id,
       title: 'Hello world',
@@ -97,6 +100,7 @@ describe('website API', () => {
 
   it('counts views and reactions', async () => {
     const { admin, site, key } = await setup();
+
     const post = await admin.posts.create({
       websiteId: site.id,
       title: 'Liked',
@@ -117,6 +121,46 @@ describe('website API', () => {
     await expect(call(key, '/posts/most-viewed')).resolves.toMatchObject({
       body: [{ id: post.id }],
     });
+  });
+
+  it('shows published pages only, by list, id or slug', async () => {
+    const { admin, site, key } = await setup();
+
+    const shown = await admin.pages.create({
+      websiteId: site.id,
+      name: 'About',
+      status: 'published',
+    });
+
+    const draft = await admin.pages.create({ websiteId: site.id, name: 'Careers' });
+
+    expect(draft.status).toBe('draft');
+    await expect(call(key, '/pages')).resolves.toMatchObject({
+      status: 200,
+      body: [{ id: shown.id }],
+    });
+    await expect(call(key, '/pages/about')).resolves.toMatchObject({ body: { id: shown.id } });
+
+    for (const path of [`/pages/${draft.id}`, '/pages/careers']) {
+      await expect(call(key, path)).resolves.toMatchObject({ status: 404 });
+    }
+
+    await admin.pages.update({ id: draft.id, status: 'published' });
+    await expect(call(key, '/pages/careers')).resolves.toMatchObject({ body: { id: draft.id } });
+  });
+
+  it("adds a site's page as a draft unless it says published", async () => {
+    const { key } = await setup('write');
+
+    await expect(
+      call(key, '/pages', { method: 'POST', body: { name: 'Later' } }),
+    ).resolves.toMatchObject({ status: 200, body: { status: 'draft' } });
+    await expect(
+      call(key, '/pages', { method: 'POST', body: { name: 'Now', status: 'published' } }),
+    ).resolves.toMatchObject({ status: 200, body: { status: 'published' } });
+    await expect(
+      call(key, '/pages', { method: 'POST', body: { name: 'Odd', status: 'hidden' } }),
+    ).resolves.toMatchObject({ status: 400 });
   });
 
   it('writes only with a write key', async () => {
@@ -144,11 +188,13 @@ describe('website API', () => {
   it("never shows or changes another website's content", async () => {
     const mine = await setup('write');
     const theirs = await setup('write');
+
     const post = await theirs.admin.posts.create({
       websiteId: theirs.site.id,
       title: 'Theirs',
       status: 'published',
     });
+
     const menu = await theirs.admin.menus.create({
       websiteId: theirs.site.id,
       kind: 'main',

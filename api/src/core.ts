@@ -14,10 +14,12 @@ export const core = createCoreClient({
   clientSecret: config.pluginSecret,
 });
 
-/** Background jobs core runs at `/api/jobs/<name>` (`src/jobs.ts`). */
+/** Background jobs core runs at `/api/jobs/<name>` (`src/deliveries.ts`). */
 export const JOBS = {
   /** A post went live: send it to the customers who follow its website or categories. */
   notifySubscribers: 'posts.notify-subscribers',
+  /** Scheduled posts go live and expired ones are archived (`posts/schedule.ts`). */
+  settleSchedule: 'posts.settle-schedule',
 } as const;
 
 /** Core's events content follows: subscriptions and customers' posts move with the customer. */
@@ -117,7 +119,15 @@ export const manifest = {
   // notifications:write: a post that goes live reaches its subscribers (`posts/notify.ts`).
   // customers:read: core sends customer merges and deletions (`subscriptions/customers.ts`).
   scopes: ['notifications:write', 'customers:read', 'files:read'],
-  jobs: [{ name: JOBS.notifySubscribers, retry: { attempts: 8, delay: 60, maxDelay: 3600 } }],
+  jobs: [
+    { name: JOBS.notifySubscribers, retry: { attempts: 8, delay: 60, maxDelay: 3600 } },
+    // Queued for each post's time; the cron settles any a lost job left behind.
+    {
+      name: JOBS.settleSchedule,
+      cron: '*/15 * * * *',
+      retry: { attempts: 5, delay: 30, maxDelay: 600 },
+    },
+  ],
   subscriptions: [...CUSTOMER_EVENTS],
   // The websites and categories customers follow, in core's customer filter (`relations.ts`).
   relations: RELATIONS,

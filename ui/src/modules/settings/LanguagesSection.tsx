@@ -8,9 +8,11 @@ import { withDefault, type WebsiteSettingsValues } from './websiteSettings.ts';
 /** The languages a website is written in; the default one is the posts themselves. */
 export const LanguagesSection = () => {
   const t = useT();
+
   const [language, languages] = useWatch<WebsiteSettingsValues, ['language', 'languages']>({
     name: ['language', 'languages'],
   });
+
   const items = Object.keys(LANGUAGE_NAMES).map((value) => ({
     value,
     label: t(languageName(value)),

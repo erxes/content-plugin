@@ -1,4 +1,4 @@
-import { PickField, TextareaField, TextField } from '~/components/FormFields.tsx';
+import { PickField, TextareaField, TextInputField } from '~/components/FormFields.tsx';
 import { FormCard } from '~/components/FormPage.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { humanize } from '~/lib/format.ts';
@@ -13,10 +13,10 @@ export const PostSeoPanel = () => {
       title="Search and media"
       description="What search results show, and the post's media."
     >
-      <TextField name="seoTitle" label="SEO title" hint="Left empty, the title is used." />
+      <TextInputField name="seoTitle" label="SEO title" hint="Left empty, the title is used." />
       <TextareaField name="seoDescription" label="SEO description" rows={2} />
-      <TextField name="thumbnailUrl" label="Thumbnail URL" type="url" />
-      <TextField name="videoUrl" label="Video URL" type="url" />
+      <TextInputField name="thumbnailUrl" label="Thumbnail URL" type="url" />
+      <TextInputField name="videoUrl" label="Video URL" type="url" />
       <PickField
         name="reactions"
         label="Reactions"

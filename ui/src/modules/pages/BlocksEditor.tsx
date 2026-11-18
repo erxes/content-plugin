@@ -1,7 +1,7 @@
 import { IconArrowDown, IconArrowUp, IconPlus, IconTrash } from '@tabler/icons-react';
 import { Button } from 'erxes-ui';
 import { useFieldArray, useFormContext, useWatch } from 'react-hook-form';
-import { TextareaField, TextField } from '~/components/FormFields.tsx';
+import { TextareaField, TextInputField } from '~/components/FormFields.tsx';
 import { FormCard, FormGrid } from '~/components/FormPage.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import type { PageValues } from '~/lib/pages.ts';
@@ -60,15 +60,10 @@ const BlockFields = ({
         </div>
       </div>
       <FormGrid>
-        <TextField name={`blocks.${index}.type`} label="Block type" hint="Such as hero" />
-        <TextField name={`blocks.${index}.name`} label="Block name" />
+        <TextInputField name={`blocks.${index}.type`} label="Block type" hint="Such as hero" />
+        <TextInputField name={`blocks.${index}.name`} label="Block name" />
       </FormGrid>
-      <TextareaField
-        name={`blocks.${index}.content`}
-        label="Block content"
-        rows={4}
-        className="font-mono text-xs"
-      />
+      <TextareaField name={`blocks.${index}.content`} label="Block content" rows={4} text="code" />
     </div>
   );
 };

@@ -21,7 +21,9 @@ import {
 import { queueNotify } from './notify.ts';
 import { openPost, requireStatusChange } from './posts.ts';
 import { Post, postColumns } from './query.ts';
+import { queueSettle } from './schedule.ts';
 import { createPost } from './service.ts';
+import { inOrder } from '#/sequence.ts';
 
 /** Opens each of the posts the member may change, or refuses them all; with their websites. */
 const openAll = async (tx: Tx, member: PluginMember, input: string[]) => {
@@ -30,11 +32,11 @@ const openAll = async (tx: Tx, member: PluginMember, input: string[]) => {
 
   if (found.length !== ids.length) throw new ORPCError('NOT_FOUND', { message: 'No such post' });
 
-  const websites = [];
-
-  for (const websiteId of new Set(found.map((post) => post.websiteId))) {
-    websites.push(await openWebsite(tx, member, websiteId));
-  }
+  const websites = await Promise.all(
+    [...new Set(found.map((post) => post.websiteId))].map((websiteId) =>
+      openWebsite(tx, member, websiteId),
+    ),
+  );
 
   for (const post of found) requireAuthorAccess(member, post);
 
@@ -89,10 +91,15 @@ const setStatus = writes(PERMISSIONS.view)
       })
       .where(inArray(posts.id, ids))
       .returning(postColumns);
+
     const before = new Map(found.map((post) => [post.id, post.status]));
     const wasLive = new Set(found.filter((post) => post.publishedAt).map((post) => post.id));
 
-    for (const post of moved) await queueNotify(tx, member.orgId, post, wasLive.has(post.id));
+    // Core queues each job in this transaction, one call at a time.
+    await inOrder(moved, async (post) => {
+      await queueNotify(tx, member.orgId, post, wasLive.has(post.id));
+      await queueSettle(tx, member.orgId, post);
+    });
 
     await publishStatuses(
       tx,

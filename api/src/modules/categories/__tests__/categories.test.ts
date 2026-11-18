@@ -12,6 +12,7 @@ describe('categories and tags', () => {
   it('builds a tree and refuses a cycle', async () => {
     const { admin, site } = await setup();
     const news = await admin.categories.create({ websiteId: site.id, name: 'News' });
+
     const sport = await admin.categories.create({
       websiteId: site.id,
       name: 'Sport',
@@ -41,6 +42,7 @@ describe('categories and tags', () => {
     const { admin, site } = await setup();
     const category = await admin.categories.create({ websiteId: site.id, name: 'News' });
     const tag = await admin.tags.create({ websiteId: site.id, name: 'Hot' });
+
     const post = await admin.posts.create({
       websiteId: site.id,
       title: 'Story',

@@ -1,9 +1,9 @@
-import { TextareaField, TextField } from '~/components/FormFields.tsx';
+import { TextareaField, TextInputField } from '~/components/FormFields.tsx';
 import { FormCard, FormGrid } from '~/components/FormPage.tsx';
 
 /** Title, address, summary and body: the text each language has its own of. */
 export const PostTextFields = ({ isDefault }: { isDefault: boolean }) => {
-  const title = <TextField name="title" label="Title" />;
+  const title = <TextInputField name="title" label="Title" />;
 
   return (
     <>
@@ -11,7 +11,7 @@ export const PostTextFields = ({ isDefault }: { isDefault: boolean }) => {
         {isDefault ? (
           <FormGrid>
             {title}
-            <TextField name="slug" label="Slug" hint="Left empty, it follows the title." />
+            <TextInputField name="slug" label="Slug" hint="Left empty, it follows the title." />
           </FormGrid>
         ) : (
           title
@@ -25,13 +25,7 @@ export const PostTextFields = ({ isDefault }: { isDefault: boolean }) => {
       </FormCard>
       {/* The body is long, so it takes the card's full width under the card's own title. */}
       <FormCard title="Content" description="HTML is kept as written.">
-        <TextareaField
-          name="content"
-          label="Content"
-          hideLabel
-          rows={18}
-          className="font-mono text-xs"
-        />
+        <TextareaField name="content" label="Content" hideLabel rows={18} text="code" />
       </FormCard>
     </>
   );

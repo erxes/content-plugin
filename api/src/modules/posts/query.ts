@@ -1,32 +1,20 @@
+import { escapeLike } from '@erxes/plugin-sdk/filter';
 import { ORPCError } from '@orpc/server';
-import {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  gte,
-  ilike,
-  isNotNull,
-  lte,
-  or,
-  sql,
-  type SQL,
-} from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, ilike, lte, or, sql, type SQL } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
 import { POST_STATUSES } from '#/db/enums.ts';
 import { postTypes, posts } from '#/db/schema/posts.ts';
 import { translations } from '#/db/schema/translations.ts';
-import { escapeLike, Id, Ids, Language, Paging } from '../inputs.ts';
+import { Id, Ids, Language, Paging } from '../inputs.ts';
 import { columnsOf } from '../outputs.ts';
-import { publishStatuses } from './activity.ts';
 
 const columns = columnsOf(posts);
 
 export const postColumns = columns;
 export const Post = createSelectSchema(posts).omit({ orgId: true });
+
 export type Post = z.infer<typeof Post>;
 
 const SORTABLE = [
@@ -38,6 +26,7 @@ const SORTABLE = [
   'number',
   'viewCount',
 ] as const;
+
 const DATE_FIELDS = ['createdAt', 'updatedAt', 'publishedAt', 'scheduledAt'] as const;
 
 /** The filters every post list takes, from members and from websites. */
@@ -58,48 +47,8 @@ export const PostFilter = Paging.extend({
   sortField: z.enum(SORTABLE).default('createdAt'),
   sortDirection: z.enum(['asc', 'desc']).default('desc'),
 });
+
 export type PostFilter = z.infer<typeof PostFilter>;
-
-/**
- * Publishes the website's scheduled posts whose time has come and archives
- * published posts past their archive time. Lists and lookups call it first,
- * so a post goes live on time without a background job.
- */
-export const settleSchedule = async (tx: Tx, websiteId: string) => {
-  const now = new Date();
-  const published = await tx
-    .update(posts)
-    .set({
-      status: 'published',
-      publishedAt: sql`coalesce(${posts.publishedAt}, ${posts.scheduledAt})`,
-    })
-    .where(
-      and(
-        eq(posts.websiteId, websiteId),
-        eq(posts.status, 'scheduled'),
-        lte(posts.scheduledAt, now),
-      ),
-    )
-    .returning(columns);
-  const archived = await tx
-    .update(posts)
-    .set({ status: 'archived' })
-    .where(
-      and(
-        eq(posts.websiteId, websiteId),
-        eq(posts.status, 'published'),
-        isNotNull(posts.archiveAt),
-        lte(posts.archiveAt, now),
-      ),
-    )
-    .returning(columns);
-
-  // The schedule moved them: no member did.
-  await publishStatuses(tx, null, [
-    ...published.map((post) => ({ before: 'scheduled' as const, post })),
-    ...archived.map((post) => ({ before: 'published' as const, post })),
-  ]);
-};
 
 /** The value stored in `posts.type` for a type code: `post`, or the website's post type id. */
 export const typeIdOf = async (tx: Tx, websiteId: string, code: string) => {
@@ -119,6 +68,7 @@ export const typeIdOf = async (tx: Tx, websiteId: string, code: string) => {
 /** Matches the base text, and the text in `language` when the website keeps it as a translation. */
 const searchCondition = (search: string, language?: string) => {
   const pattern = `%${escapeLike(search)}%`;
+
   const inBase = or(
     ilike(posts.title, pattern),
     ilike(posts.slug, pattern),
@@ -156,12 +106,11 @@ const conditions = async (tx: Tx, filter: PostFilter, extra: (SQL | undefined)[]
   );
 };
 
-/** One page of posts and the total, after the schedule is settled. */
+/** One page of posts and the total. */
 export const findPosts = async (tx: Tx, filter: PostFilter, extra: (SQL | undefined)[] = []) => {
-  await settleSchedule(tx, filter.websiteId);
-
   const where = await conditions(tx, filter, extra);
   const order = filter.sortDirection === 'asc' ? asc : desc;
+
   const [rows, [total]] = await Promise.all([
     tx
       .select(columns)

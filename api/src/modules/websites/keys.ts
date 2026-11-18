@@ -52,10 +52,12 @@ const replace = writes(PERMISSIONS.manage)
 
     const key = `ck_${member.orgId}_${randomBytes(32).toString('hex')}`;
     const preview = `ck_…${key.slice(-4)}`;
+
     const replaced = await tx
       .delete(websiteKeys)
       .where(eq(websiteKeys.websiteId, input.websiteId))
       .returning({ websiteId: websiteKeys.websiteId });
+
     await tx.insert(websiteKeys).values({
       keyHash: hashKey(key),
       orgId: member.orgId,
@@ -74,6 +76,7 @@ const remove = writes(PERMISSIONS.manage)
   .output(Key.pick({ websiteId: true }))
   .handler(async ({ input, context: { tx, member } }) => {
     const website = await openWebsite(tx, member, input.websiteId, { lock: true });
+
     const [deleted] = await tx
       .delete(websiteKeys)
       .where(eq(websiteKeys.websiteId, input.websiteId))

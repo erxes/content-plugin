@@ -16,7 +16,7 @@ import { Button, RecordTable, type RecordTableColumnDef, RecordTableInlineCell }
 import { Link } from 'react-router-dom';
 import { DateCell, head } from '~/components/list/cells.tsx';
 import { PostAuthor } from '~/components/PostAuthor.tsx';
-import { moreColumn, type RowAction } from '~/components/list/RowMenu.tsx';
+import { type Menu, MORE_COLUMN, type RowAction } from '~/components/list/RowMenu.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { useT } from '~/i18n/i18n.ts';
@@ -87,58 +87,61 @@ const TitleCell = ({ post }: { post: PostRow }) => {
 export const usePostColumns = (
   actions: ReturnType<typeof usePostActions>,
   typeLabels: Map<string, string>,
-): RecordTableColumnDef<PostRow>[] => {
+): { columns: RecordTableColumnDef<PostRow>[]; rowMenu: (row: PostRow) => Menu } => {
   const t = useT();
   const rowActions = useRowActions(actions);
 
-  return [
-    RecordTable.checkboxColumnOf<PostRow>(),
-    moreColumn<PostRow>((post) => ({ name: post.title, actions: rowActions(post) })),
-    {
-      id: 'title',
-      header: head(IconLetterCase, 'Title'),
-      size: 360,
-      cell: ({ row }) => <TitleCell post={row.original} />,
-    },
-    {
-      id: 'status',
-      header: head(IconCircleDashed, 'Status'),
-      size: 120,
-      cell: ({ row }) => (
-        <RecordTableInlineCell>
-          <StatusBadge status={row.original.status} />
-        </RecordTableInlineCell>
-      ),
-    },
-    {
-      id: 'type',
-      header: head(IconLayoutList, 'Type'),
-      size: 140,
-      cell: ({ row }) => (
-        <span className="truncate px-2">{typeLabels.get(row.original.type) ?? t('Post')}</span>
-      ),
-    },
-    {
-      id: 'author',
-      header: head(IconUser, 'Author'),
-      size: 200,
-      cell: ({ row }) => (
-        <RecordTableInlineCell>
-          <PostAuthor post={row.original} />
-        </RecordTableInlineCell>
-      ),
-    },
-    {
-      id: 'publishedAt',
-      header: head(IconCalendarCheck, 'Published'),
-      size: 160,
-      cell: ({ row }) => <DateCell value={row.original.publishedAt} />,
-    },
-    {
-      id: 'updatedAt',
-      header: head(IconCalendar, 'Updated'),
-      size: 160,
-      cell: ({ row }) => <DateCell value={row.original.updatedAt} />,
-    },
-  ];
+  return {
+    rowMenu: (post) => ({ name: post.title, actions: rowActions(post) }),
+    columns: [
+      RecordTable.checkboxColumnOf<PostRow>(),
+      MORE_COLUMN,
+      {
+        id: 'title',
+        header: head(IconLetterCase, 'Title'),
+        size: 360,
+        cell: ({ row }) => <TitleCell post={row.original} />,
+      },
+      {
+        id: 'status',
+        header: head(IconCircleDashed, 'Status'),
+        size: 120,
+        cell: ({ row }) => (
+          <RecordTableInlineCell>
+            <StatusBadge status={row.original.status} />
+          </RecordTableInlineCell>
+        ),
+      },
+      {
+        id: 'type',
+        header: head(IconLayoutList, 'Type'),
+        size: 140,
+        cell: ({ row }) => (
+          <span className="truncate px-2">{typeLabels.get(row.original.type) ?? t('Post')}</span>
+        ),
+      },
+      {
+        id: 'author',
+        header: head(IconUser, 'Author'),
+        size: 200,
+        cell: ({ row }) => (
+          <RecordTableInlineCell>
+            <PostAuthor post={row.original} />
+          </RecordTableInlineCell>
+        ),
+      },
+      {
+        id: 'publishedAt',
+        header: head(IconCalendarCheck, 'Published'),
+        size: 160,
+        cell: ({ row }) => <DateCell value={row.original.publishedAt} />,
+      },
+      {
+        id: 'updatedAt',
+        header: head(IconCalendar, 'Updated'),
+        size: 160,
+        cell: ({ row }) => <DateCell value={row.original.updatedAt} />,
+      },
+    ],
+  };
 };

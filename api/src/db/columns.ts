@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
-import { bigint, text, timestamp } from 'drizzle-orm/pg-core';
+import { text, timestamp } from 'drizzle-orm/pg-core';
 
 /** A text id; imported records keep theirs. */
 export const id = () =>
@@ -10,9 +10,6 @@ export const id = () =>
 
 /** The core organisation. Row-level security shows a transaction only its own rows. */
 export const orgId = () => text().notNull();
-
-/** Money in the organisation's currency's smallest unit (₮1,500 → 150000), as core keeps it. */
-export const money = () => bigint({ mode: 'number' });
 
 /** `clock_timestamp()`: rows written in one transaction keep their order. */
 export const createdAt = () =>

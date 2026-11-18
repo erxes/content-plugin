@@ -4,6 +4,7 @@ import { ALL_PERMISSIONS, clientAs, newOrg } from '#/test/clients.ts';
 describe('me', () => {
   it('lists the content actions the member holds; owners hold all', async () => {
     const orgId = newOrg();
+
     const viewer = clientAs(orgId, {
       userId: 'viewer',
       permissions: ['content.post.view', 'core.users.view'],

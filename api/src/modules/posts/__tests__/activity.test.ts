@@ -1,5 +1,6 @@
 import { call } from '@orpc/server';
 import { describe, expect, it } from 'vite-plus/test';
+import { settleSchedule } from '#/modules/posts/schedule.ts';
 import { publicPosts } from '#/modules/public/posts.ts';
 import { websiteWithEvents as setup } from '#/test/clients.ts';
 
@@ -60,6 +61,7 @@ describe("a post's timeline", () => {
 
   it("puts a customer's post on the customer's timeline too", async () => {
     const { orgId, admin, site, since } = await setup();
+
     const post = await call(
       publicPosts.create,
       { title: 'My story' },
@@ -96,16 +98,16 @@ describe("a post's timeline", () => {
   });
 
   it('publishes a scheduled post going live once, by nobody', async () => {
-    const { admin, site, since } = await setup();
-    const post = await admin.posts.create({
+    const { orgId, admin, site, since } = await setup();
+
+    await admin.posts.create({
       websiteId: site.id,
       title: 'Later',
       status: 'scheduled',
       scheduledAt: new Date(Date.now() - 60_000),
     });
-
-    await admin.posts.get({ id: post.id });
-    await admin.posts.get({ id: post.id });
+    await settleSchedule(orgId);
+    await settleSchedule(orgId);
 
     expect((await since()).map((event) => [event.type, event.actorUserId])).toEqual([
       ['content.post.created', 'ann'],

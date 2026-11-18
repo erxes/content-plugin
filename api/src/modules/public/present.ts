@@ -58,6 +58,7 @@ export const customFieldsMap = (
   values: CustomFieldValue[],
 ) => {
   const byField = new Map(values.map((value) => [value.field, value.value]));
+
   const valueOf = (field: Group['fields'][number]) => {
     const value = byField.get(field.id) ?? null;
 
@@ -88,6 +89,7 @@ export const presentPosts = async <T extends Post>(
 ) => {
   const categoryIds = [...new Set(rows.flatMap((row) => row.categoryIds))];
   const tagIds = [...new Set(rows.flatMap((row) => row.tagIds))];
+
   const [groups, categoryRows, tagRows, typeRows] = await Promise.all([
     websiteFieldGroups(tx, websiteId),
     categoryIds.length
@@ -107,6 +109,7 @@ export const presentPosts = async <T extends Post>(
       .from(postTypes)
       .where(eq(postTypes.websiteId, websiteId)),
   ]);
+
   const categoryById = new Map(categoryRows.map((row) => [row.id, row]));
   const tagById = new Map(tagRows.map((row) => [row.id, row]));
   const typeById = new Map(typeRows.map((row) => [row.id, row]));

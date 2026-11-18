@@ -27,7 +27,8 @@ import { textOf } from '~/lib/format.ts';
 import { useTerms } from '~/lib/terms.ts';
 import { descendantsOf, flattenTree } from '~/lib/tree.ts';
 import type { Outputs } from '~/lib/types.ts';
-import { useCrud } from '~/lib/useCrud.ts';
+import { CATEGORY_TYPE } from '~/lib/records.ts';
+import { savingOf, useCrud, useRemoveOptions } from '~/lib/useCrud.ts';
 import { orpc } from '~/orpc.ts';
 
 export type Category = Outputs['categories']['get']['category'];
@@ -81,18 +82,16 @@ const CategoryForm = ({
 }) => {
   const { can } = useAccess();
   const crud = useCrud(orpc.categories.key());
-  const done = {
-    onError: crud.onError,
-    onSuccess: async (saved: { id: string }) => {
-      await crud.onSuccess();
-      onSaved?.(saved.id);
-    },
-  };
+
+  const done = crud.saveOptions(onSaved);
+
   const create = useMutation(orpc.categories.create.mutationOptions(done));
   const update = useMutation(orpc.categories.update.mutationOptions(done));
+
   const save = (form: FormData) => {
     const slug = textOf(form.get('slug')).trim();
     const parentId = textOf(form.get('parentId'));
+
     const fields = {
       name: textOf(form.get('name')),
       description: textOf(form.get('description')),
@@ -106,7 +105,7 @@ const CategoryForm = ({
 
   return (
     <RecordForm
-      busy={create.isPending || update.isPending}
+      busy={savingOf(create, update)}
       readOnly={!can('website.manage')}
       saveLabel={category ? undefined : 'Create category'}
       onSubmit={save}
@@ -154,7 +153,10 @@ export const useCategoryActions = () => {
   const { can } = useAccess();
   const crud = useCrud(orpc.categories.key());
   const toggle = useMutation(orpc.categories.toggleStatus.mutationOptions(crud));
-  const remove = useMutation(orpc.categories.remove.mutationOptions(crud));
+
+  const remove = useMutation(
+    orpc.categories.remove.mutationOptions(useRemoveOptions(orpc.categories.key(), CATEGORY_TYPE)),
+  );
 
   return (category: Pick<Category, 'id' | 'name' | 'status'>) =>
     can('website.manage')

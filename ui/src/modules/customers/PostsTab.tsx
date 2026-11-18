@@ -1,10 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import { Skeleton, type TRelationTabProps, useOpenRecord } from 'erxes-ui';
+import { Skeleton, type TRelationTabProps, useFormat, useOpenRecord } from 'erxes-ui';
 import { Muted } from '~/components/Panel.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { useAccess } from '~/lib/access.tsx';
-import { dateTime } from '~/lib/format.ts';
 import { POST_TYPE } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
 
@@ -17,6 +16,7 @@ const LIMIT = 30;
  */
 export const PostsTab = ({ customerIds }: TRelationTabProps) => {
   const t = useT();
+  const format = useFormat();
   const { open } = useOpenRecord();
   const { can, loading } = useAccess();
   const allowed = can('post.view') && can('post.all_authors');
@@ -62,7 +62,7 @@ export const PostsTab = ({ customerIds }: TRelationTabProps) => {
             <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
               <span className="truncate">{post.websiteName}</span>
               <span className="ml-auto flex-none">
-                {dateTime(post.publishedAt ?? post.createdAt)}
+                {format.dateTime(post.publishedAt ?? post.createdAt)}
               </span>
             </span>
           </button>

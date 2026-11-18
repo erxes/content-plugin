@@ -5,23 +5,22 @@ import {
   IconPencil,
   IconPlus,
   IconTags,
-  IconTrash,
   IconUser,
 } from '@tabler/icons-react';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button, type RecordTableColumnDef, useOpenRecord } from 'erxes-ui';
+import { useQuery } from '@tanstack/react-query';
+import { Button, type RecordTableColumnDef, useOpenRecord, useListFilterParams } from 'erxes-ui';
 import { ContentPage } from '~/components/ContentPage.tsx';
 import { CodeCell, head, NameCell } from '~/components/list/cells.tsx';
-import { ListBar, type ListField, useListQuery } from '~/components/list/ListBar.tsx';
-import { RecordList } from '~/components/list/RecordList.tsx';
-import { moreColumn, type RowAction } from '~/components/list/RowMenu.tsx';
+import { ListBar, type ListField } from '~/components/list/ListBar.tsx';
+import { ListTable } from '~/components/list/ListTable.tsx';
+import { type Menu, MORE_COLUMN, type RowAction } from '~/components/list/RowMenu.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { TAG_TYPE } from '~/lib/records.ts';
 import type { Outputs } from '~/lib/types.ts';
-import { useCrud } from '~/lib/useCrud.ts';
 import { useWebsite, websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
+import { useTagActions } from './TagPanel.tsx';
 
 type Tag = Outputs['tags']['list']['tags'][number];
 
@@ -47,11 +46,11 @@ const TagName = ({ tag }: { tag: Tag }) => {
   );
 };
 
-const useTagColumns = (): RecordTableColumnDef<Tag>[] => {
+const useTagColumns = (): { columns: RecordTableColumnDef<Tag>[]; rowMenu: (row: Tag) => Menu } => {
   const { can } = useAccess();
   const { open } = useOpenRecord();
-  const crud = useCrud(orpc.tags.key());
-  const remove = useMutation(orpc.tags.remove.mutationOptions(crud));
+  const tagActions = useTagActions();
+
   const actions = (tag: Tag): RowAction[] =>
     can('website.manage')
       ? [
@@ -60,33 +59,28 @@ const useTagColumns = (): RecordTableColumnDef<Tag>[] => {
             icon: IconPencil,
             onClick: () => open({ contentType: TAG_TYPE, contentId: tag.id }),
           },
-          {
-            label: 'Delete',
-            icon: IconTrash,
-            destructive: true,
-            onClick: () =>
-              void crud
-                .confirmDelete(tag.name, 'Posts lose this tag.')
-                .then(() => remove.mutate({ id: tag.id })),
-          },
+          ...tagActions(tag),
         ]
       : [];
 
-  return [
-    moreColumn<Tag>((tag) => ({ name: tag.name, actions: actions(tag) })),
-    {
-      id: 'name',
-      header: head(IconLetterCase, 'Name'),
-      size: 280,
-      cell: ({ row }) => <TagName tag={row.original} />,
-    },
-    {
-      id: 'slug',
-      header: head(IconLink, 'Slug'),
-      size: 240,
-      cell: ({ row }) => <CodeCell>{row.original.slug}</CodeCell>,
-    },
-  ];
+  return {
+    rowMenu: (tag) => ({ name: tag.name, actions: actions(tag) }),
+    columns: [
+      MORE_COLUMN,
+      {
+        id: 'name',
+        header: head(IconLetterCase, 'Name'),
+        size: 280,
+        cell: ({ row }) => <TagName tag={row.original} />,
+      },
+      {
+        id: 'slug',
+        header: head(IconLink, 'Slug'),
+        size: 240,
+        cell: ({ row }) => <CodeCell>{row.original.slug}</CodeCell>,
+      },
+    ],
+  };
 };
 
 /** `cms/:websiteId/tags`: the website's tags under core's list bar; each opens in core's side panel. */
@@ -95,12 +89,14 @@ export const TagsPage = () => {
   const { can } = useAccess();
   const { openNew } = useOpenRecord();
   const { websiteId, website } = useWebsite();
-  const { filter, search, filtered } = useListQuery();
+  const { filter, search } = useListFilterParams();
+
   const { data, isPending, error } = useQuery(
     orpc.tags.list.queryOptions({ input: { websiteId, perPage: 1000, search, filter } }),
   );
+
   const tags = data?.tags ?? [];
-  const columns = useTagColumns();
+  const { columns, rowMenu } = useTagColumns();
   const add = () => openNew(TAG_TYPE, { websiteId });
 
   return (
@@ -127,13 +123,13 @@ export const TagsPage = () => {
         )
       }
     >
-      <RecordList
+      <ListTable
         tableId="tags"
         columns={columns}
+        rowMenu={rowMenu}
         rows={tags}
         loading={isPending}
         error={error}
-        filtered={filtered}
         empty={{
           icon: IconTags,
           title: 'No tags yet',

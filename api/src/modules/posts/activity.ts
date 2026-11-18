@@ -21,7 +21,7 @@ type PostRow = Omit<typeof posts.$inferSelect, 'orgId'>;
 type PostRef = Pick<PostRow, 'id' | 'title' | 'authorKind' | 'authorId'>;
 
 /** The post's own page in erxes. */
-export const postLink = (id: string) => `/content/post/${encodeURIComponent(id)}`;
+const postLink = (id: string) => `/content/post/${encodeURIComponent(id)}`;
 
 const subjectOf = (post: PostRef) =>
   post.authorKind === 'customer' && post.authorId

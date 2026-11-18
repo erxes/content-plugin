@@ -27,6 +27,7 @@ const TARGETS = {
 
 const find = async (tx: Tx, linkType: LinkTarget, websiteId: string, keys: string[]) => {
   const { table, title, number } = TARGETS[linkType];
+
   const rows = await tx
     .select({ id: table.id, title, slug: table.slug, ...(number ? { number } : {}) })
     .from(table)
@@ -51,6 +52,7 @@ export const resolveTarget = async (
     .trim()
     .replaceAll(/^\/+|\/+$/gu, '')
     .replace(new RegExp(`^${linkType}/`, 'u'), '');
+
   const [found] = await find(tx, linkType, websiteId, [key]);
 
   if (!found)
@@ -80,19 +82,20 @@ type MenuItem = Omit<typeof menuItems.$inferSelect, 'orgId'>;
  * no address and `linked: null`.
  */
 const targetsOf = async (tx: Tx, website: Website, items: MenuItem[]) => {
-  const byType = new Map<LinkTarget, Map<string, Target>>();
+  // One query per kind of target, whatever the number of entries.
+  const found = await Promise.all(
+    LINK_TARGETS.map(async (linkType) => {
+      const ids = items
+        .filter((item) => item.linkType === linkType && item.targetId)
+        .map((item) => item.targetId ?? '');
 
-  for (const linkType of LINK_TARGETS) {
-    const ids = items
-      .filter((item) => item.linkType === linkType && item.targetId)
-      .map((item) => item.targetId ?? '');
+      const rows = ids.length ? await find(tx, linkType, website.id, ids) : [];
 
-    if (ids.length) {
-      const rows = await find(tx, linkType, website.id, ids);
+      return [linkType, new Map(rows.map((row) => [row.id, row]))] as const;
+    }),
+  );
 
-      byType.set(linkType, new Map(rows.map((row) => [row.id, row])));
-    }
-  }
+  const byType = new Map<LinkTarget, Map<string, Target>>(found);
 
   return <T extends MenuItem>(item: T) => {
     if (item.linkType === 'url') return { ...item, linked: null };

@@ -2,7 +2,9 @@ import { z } from 'zod';
 import type { Inputs, Outputs } from './types.ts';
 
 export type Post = Outputs['posts']['get']['post'];
+
 type PostStatus = Post['status'];
+
 type Reaction = Post['reactions'][number];
 
 export const POST_STATUSES: PostStatus[] = ['draft', 'published', 'scheduled', 'archived'];

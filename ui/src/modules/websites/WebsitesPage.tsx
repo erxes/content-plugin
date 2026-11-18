@@ -16,12 +16,13 @@ import {
   type RecordTableColumnDef,
   RecordTableInlineCell,
   useOpenRecord,
+  useListFilterParams,
 } from 'erxes-ui';
 import { ContentPage } from '~/components/ContentPage.tsx';
 import { head, NameCell } from '~/components/list/cells.tsx';
-import { ListBar, type ListField, useListQuery } from '~/components/list/ListBar.tsx';
-import { RecordList } from '~/components/list/RecordList.tsx';
-import { moreColumn } from '~/components/list/RowMenu.tsx';
+import { ListBar, type ListField } from '~/components/list/ListBar.tsx';
+import { ListTable } from '~/components/list/ListTable.tsx';
+import { type Menu, MORE_COLUMN } from '~/components/list/RowMenu.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { LANGUAGE_NAMES, languageName } from '~/lib/format.ts';
 import { useT } from '~/i18n/i18n.ts';
@@ -31,7 +32,7 @@ import { websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
 import { useWebsiteActions } from './WebsitePanel.tsx';
 
-const LANGUAGES = Object.entries(LANGUAGE_NAMES).map(([value, label]) => ({ value, label }));
+const LANGUAGE_OPTIONS = Object.entries(LANGUAGE_NAMES).map(([value, label]) => ({ value, label }));
 
 /** What the bar narrows websites by; the API applies each (`websites.list`). */
 const FIELDS: ListField[] = [
@@ -42,14 +43,14 @@ const FIELDS: ListField[] = [
     label: 'Default language',
     type: 'select',
     icon: IconLanguage,
-    options: LANGUAGES,
+    options: LANGUAGE_OPTIONS,
   },
   {
     path: 'subject.languages',
     label: 'Languages',
     type: 'select',
     icon: IconLanguage,
-    options: LANGUAGES,
+    options: LANGUAGE_OPTIONS,
   },
   { path: 'subject.createdBy', label: 'Created by', type: 'member', icon: IconUser },
   { path: 'subject.createdAt', label: 'Created', type: 'date', icon: IconCalendar },
@@ -77,13 +78,16 @@ const WebsiteName = ({ website }: { website: WebsiteSummary }) => {
   );
 };
 
-const useWebsiteColumns = (): RecordTableColumnDef<WebsiteSummary>[] => {
+const useWebsiteColumns = (): {
+  columns: RecordTableColumnDef<WebsiteSummary>[];
+  rowMenu: (row: WebsiteSummary) => Menu;
+} => {
   const t = useT();
   const { open } = useOpenRecord();
   const actions = useWebsiteActions();
 
-  return [
-    moreColumn<WebsiteSummary>((website) => ({
+  return {
+    rowMenu: (website) => ({
       name: website.name,
       actions: website.canOpen
         ? [
@@ -95,36 +99,39 @@ const useWebsiteColumns = (): RecordTableColumnDef<WebsiteSummary>[] => {
             ...actions(website),
           ]
         : [],
-    })),
-    {
-      id: 'name',
-      header: head(IconLetterCase, 'Name'),
-      size: 280,
-      cell: ({ row }) => <WebsiteName website={row.original} />,
-    },
-    {
-      id: 'domain',
-      header: head(IconWorldWww, 'Domain'),
-      size: 240,
-      cell: ({ row }) => (
-        <span className="truncate px-2">{row.original.domain || t('No domain')}</span>
-      ),
-    },
-    {
-      id: 'languages',
-      header: head(IconLanguage, 'Languages'),
-      size: 240,
-      cell: ({ row }) => (
-        <RecordTableInlineCell>
-          {row.original.languages.map((code) => (
-            <Badge key={code} variant={code === row.original.language ? 'info' : 'secondary'}>
-              {t(languageName(code))}
-            </Badge>
-          ))}
-        </RecordTableInlineCell>
-      ),
-    },
-  ];
+    }),
+    columns: [
+      MORE_COLUMN,
+      {
+        id: 'name',
+        header: head(IconLetterCase, 'Name'),
+        size: 280,
+        cell: ({ row }) => <WebsiteName website={row.original} />,
+      },
+      {
+        id: 'domain',
+        header: head(IconWorldWww, 'Domain'),
+        size: 240,
+        cell: ({ row }) => (
+          <span className="truncate px-2">{row.original.domain || t('No domain')}</span>
+        ),
+      },
+      {
+        id: 'languages',
+        header: head(IconLanguage, 'Languages'),
+        size: 240,
+        cell: ({ row }) => (
+          <RecordTableInlineCell>
+            {row.original.languages.map((code) => (
+              <Badge key={code} variant={code === row.original.language ? 'info' : 'secondary'}>
+                {t(languageName(code))}
+              </Badge>
+            ))}
+          </RecordTableInlineCell>
+        ),
+      },
+    ],
+  };
 };
 
 /** `/content/cms`: every website in the organisation, under core's list bar. */
@@ -132,13 +139,15 @@ export const WebsitesPage = () => {
   const t = useT();
   const { can } = useAccess();
   const { openNew } = useOpenRecord();
-  const { filter, search, filtered } = useListQuery();
+  const { filter, search } = useListFilterParams();
+
   const {
     data = [],
     isPending,
     error,
   } = useQuery(orpc.websites.list.queryOptions({ input: { search, filter } }));
-  const columns = useWebsiteColumns();
+
+  const { columns, rowMenu } = useWebsiteColumns();
   const add = () => openNew(WEBSITE_TYPE);
 
   return (
@@ -162,13 +171,13 @@ export const WebsitesPage = () => {
         )
       }
     >
-      <RecordList
+      <ListTable
         tableId="websites"
         columns={columns}
+        rowMenu={rowMenu}
         rows={data}
         loading={isPending}
         error={error}
-        filtered={filtered}
         empty={{
           icon: IconWorld,
           title: 'No websites yet',

@@ -30,7 +30,7 @@ export const filesPaths = {
       operationId: 'publicFile',
       summary: 'A file of published content, with no key',
       description:
-        "Use it in `<img src>`: the `publicUrl` next to each file in these answers. It redirects to the file's short-lived storage link and answers 404 for a file no published post, page, active category, menu, translation or site setting names.",
+        "Use it in `<img src>`: the `publicUrl` next to each file in these answers. It redirects to the file's short-lived storage link and answers 404 for a file no published post or page, active category, menu, translation or site setting names.",
       security: [],
       parameters: [
         pathParameter('orgId', 'The organisation, as in the website key'),
@@ -50,13 +50,17 @@ const mentions = (table: PgTable, fileId: string) =>
 const livePosts = (tx: Tx) =>
   tx.select({ id: posts.id }).from(posts).where(eq(posts.status, 'published'));
 
+const publishedPages = (tx: Tx) =>
+  tx.select({ id: pages.id }).from(pages).where(eq(pages.status, 'published'));
+
 const activeCategories = (tx: Tx) =>
   tx.select({ id: categories.id }).from(categories).where(eq(categories.status, 'active'));
 
 const shownTranslation = (tx: Tx): SQL | undefined =>
   or(
-    inArray(translations.objectType, ['page', 'menu', 'tag']),
+    inArray(translations.objectType, ['menu', 'tag']),
     and(eq(translations.objectType, 'post'), inArray(translations.objectId, livePosts(tx))),
+    and(eq(translations.objectType, 'page'), inArray(translations.objectId, publishedPages(tx))),
     and(
       eq(translations.objectType, 'category'),
       inArray(translations.objectId, activeCategories(tx)),
@@ -71,7 +75,10 @@ const isPublic = (orgId: string, fileId: string) =>
         .select({ id: posts.id })
         .from(posts)
         .where(and(eq(posts.status, 'published'), mentions(posts, fileId))),
-      tx.select({ id: pages.id }).from(pages).where(mentions(pages, fileId)),
+      tx
+        .select({ id: pages.id })
+        .from(pages)
+        .where(and(eq(pages.status, 'published'), mentions(pages, fileId))),
       tx
         .select({ id: categories.id })
         .from(categories)
@@ -107,6 +114,7 @@ const linkOf = async (orgId: string, fileId: string) => {
 
 export const filesRouter = (): Router => {
   const router = express.Router();
+
   const limit = rateLimit({
     windowMs: 60_000,
     limit: 1200,

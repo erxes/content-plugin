@@ -145,7 +145,7 @@ describe('following a website', () => {
 });
 
 describe('a post going live', () => {
-  it('is queued once, when it first goes live, and at the scheduled time', async () => {
+  it('is queued once, when it first goes live; a scheduled one waits for the schedule job', async () => {
     const { orgId, admin, site, follow } = await setup();
     const draft = await admin.posts.create({ websiteId: site.id, title: 'Draft' });
 
@@ -156,6 +156,7 @@ describe('a post going live', () => {
       title: 'Live',
       status: 'published',
     });
+
     const at = new Date(Date.now() + 3_600_000);
 
     const later = await admin.posts.create({
@@ -178,17 +179,18 @@ describe('a post going live', () => {
 
     expect(await jobsOf(orgId)).toEqual([
       { name: 'posts.notify-subscribers', payload: { postId: live.id }, runAt: null },
-      {
-        name: 'posts.notify-subscribers',
-        payload: { postId: later.id },
-        runAt: at.toISOString(),
-      },
+      { name: 'posts.settle-schedule', payload: {}, runAt: at.toISOString() },
       { name: 'posts.notify-subscribers', payload: { postId: draft.id }, runAt: null },
     ]);
 
-    // A job for a post whose schedule moved later sends nothing yet.
+    // A post still waiting for its time sends nothing.
     await follow('cus-site', [{}]);
     await notifySubscribers(orgId, later.id);
+    expect(core.sent).toEqual([]);
+
+    // Deleted before its job ran: the job finishes and sends nothing.
+    await admin.posts.removeMany({ ids: [live.id] });
+    await notifySubscribers(orgId, live.id);
     expect(core.sent).toEqual([]);
   });
 

@@ -49,7 +49,7 @@ export const CodeCell = ({ children }: { children: ReactNode }) => (
 );
 
 /** A column head as core's lists draw one: the field's icon and its name (English source text). */
-export const Head = ({ icon, label }: { icon: Icon; label: string }) => {
+const Head = ({ icon, label }: { icon: Icon; label: string }) => {
   const t = useT();
 
   return <RecordTable.InlineHead icon={icon} label={t(label)} />;

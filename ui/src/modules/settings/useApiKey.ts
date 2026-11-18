@@ -17,6 +17,7 @@ export const useApiKey = (websiteId: string) => {
   const [shown, setShown] = useState<string>();
   const current = useQuery(orpc.websiteKeys.get.queryOptions({ input: { websiteId } }));
   const refresh = () => queryClient.invalidateQueries({ queryKey: orpc.websiteKeys.key() });
+
   const replace = useMutation(
     orpc.websiteKeys.replace.mutationOptions({
       onError,
@@ -26,6 +27,7 @@ export const useApiKey = (websiteId: string) => {
       },
     }),
   );
+
   const remove = useMutation(
     orpc.websiteKeys.remove.mutationOptions({
       onError,
@@ -35,6 +37,7 @@ export const useApiKey = (websiteId: string) => {
       },
     }),
   );
+
   const ask = (message: string, okLabel: string) =>
     confirm({
       message,
@@ -44,6 +47,7 @@ export const useApiKey = (websiteId: string) => {
         variants: { ok: 'destructive' },
       },
     });
+
   const key = current.data;
 
   return {

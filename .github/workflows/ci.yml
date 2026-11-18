@@ -1,5 +1,6 @@
-# The content plugin: static checks, tests on Postgres, and the image with a
-# vulnerability scan and a smoke test inside core's published stack. The image
+# The content plugin: static checks, tests on Postgres, the image with a
+# vulnerability scan and a smoke test inside core's published stack, and the
+# daily flows in Chromium on that image. The image
 # goes to GHCR on pushes to main only after all of them pass. Require the
 # `Check` job in branch protection.
 name: CI
@@ -47,17 +48,8 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Format, lint and types
+      - name: Format, lint, types, React Doctor, knip, docs, and migrations matching the schema
         run: pnpm exec vp run check
-      - name: Migrations match the Drizzle schema
-        run: |
-          pnpm db:check
-          pnpm db:generate
-          if [ -n "$(git status --porcelain -- api/drizzle)" ]; then
-            git status --porcelain -- api/drizzle
-            echo 'Schema changed without a migration: run pnpm db:generate and commit api/drizzle'
-            exit 1
-          fi
       - name: Applied migrations unchanged
         run: tools/check-applied-migrations.sh "$BASE_SHA"
       - name: No critical advisories in production dependencies
@@ -131,7 +123,7 @@ jobs:
             echo "$problems"
             exit 1
           fi
-      - name: Keep the tested image for the push
+      - name: Keep the tested image for e2e and the push
         run: docker save "$CONTENT_IMAGE" | gzip > content-plugin.tar.gz
       - uses: actions/upload-artifact@v7
         with:
@@ -142,10 +134,53 @@ jobs:
         if: always()
         run: docker compose -f deploy/docker-compose.yml --env-file deploy/.env logs --no-color --tail 300 || true
 
+  e2e:
+    # The daily flows (e2e/*.spec.ts) in Chromium with an axe check on every page they visit,
+    # in core's web with the plugin installed, on the image the images job tested.
+    name: Daily flows in Chromium, light and dark, with axe
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: content-image
+      - name: Start core's stack with the plugin
+        run: |
+          gunzip -c content-plugin.tar.gz | docker load
+          deploy/make-secrets.sh
+          docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Chromium (headless shell) and its system libraries
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+      - name: Wait for the stack
+        run: |
+          timeout 180 sh -c 'until curl -fsS http://localhost:8080/core/v1/setup >/dev/null && curl -fsS http://localhost:3399/health >/dev/null; do sleep 2; done'
+      - name: Daily flows
+        run: pnpm e2e
+        env:
+          E2E_BASE_URL: http://localhost:8080
+      - name: Traces and screenshots of failed specs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-traces
+          path: e2e/test-results/
+          retention-days: 14
+      - name: Stack logs
+        if: failure()
+        run: docker compose -f deploy/docker-compose.yml --env-file deploy/.env logs --no-color --tail 300 || true
+
   check:
     # The job to require. It fails when any job above failed, was cancelled or was skipped.
     name: Check
-    needs: [static, integration, images]
+    needs: [static, integration, images, e2e]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -157,7 +192,7 @@ jobs:
           echo "$RESULTS" | jq -e 'all(.[]; .result == "success")' > /dev/null
 
   push:
-    # The image the images job scanned and smoke tested.
+    # The image the images job scanned and smoke tested, and e2e ran on.
     name: Push the image to Docker Hub
     needs: check
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

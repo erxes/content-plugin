@@ -1,11 +1,16 @@
+import {
+  compileFilter,
+  escapeLike,
+  type FilterFields,
+  FilterParam,
+} from '@erxes/plugin-sdk/filter';
 import { and, asc, eq, ilike, or } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { menuItems } from '#/db/schema/pages.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, readingLanguage, workingLanguage } from '../access.ts';
-import { escapeLike, Id, Language } from '../inputs.ts';
-import { type FilterFields, filterSql, ListFilterParam } from '../list-filter.ts';
+import { Id, Language } from '../inputs.ts';
 import { InLanguage, Removed, Translated } from '../outputs.ts';
 import { inLanguage, inLanguageOne, translationsOf } from '../translations/fields.ts';
 import { withLink, withLinks } from './links.ts';
@@ -21,13 +26,13 @@ import {
 } from './service.ts';
 
 /** What the menus list's filter bar narrows by. */
-const MENU_FIELDS: FilterFields = {
-  'subject.label': { column: menuItems.label, type: 'text' },
-  'subject.kind': { column: menuItems.kind, type: 'select' },
-  'subject.linkType': { column: menuItems.linkType, type: 'select' },
-  'subject.url': { column: menuItems.url, type: 'text' },
-  'subject.openInNewTab': { column: menuItems.openInNewTab, type: 'boolean' },
-};
+const MENU_FIELDS = {
+  'subject.label': { type: 'text', expr: menuItems.label },
+  'subject.kind': { type: 'select', expr: menuItems.kind },
+  'subject.linkType': { type: 'select', expr: menuItems.linkType },
+  'subject.url': { type: 'text', expr: menuItems.url },
+  'subject.openInNewTab': { type: 'boolean', expr: menuItems.openInNewTab },
+} satisfies FilterFields;
 
 /** A website's menu entries in order; `search` matches the label and the typed address. */
 const list = reads(PERMISSIONS.view)
@@ -37,7 +42,7 @@ const list = reads(PERMISSIONS.view)
       kind: z.string().trim().max(100).optional(),
       language: Language.optional(),
       search: z.string().trim().max(200).optional(),
-      filter: ListFilterParam.optional(),
+      filter: FilterParam.optional(),
     }),
   )
   .output(z.array(MenuItem.extend(Translated)))
@@ -45,6 +50,7 @@ const list = reads(PERMISSIONS.view)
     const website = await openWebsite(tx, member, input.websiteId);
     const language = readingLanguage(member, website, input.language);
     const pattern = input.search ? `%${escapeLike(input.search)}%` : undefined;
+
     const rows = await tx
       .select(menuColumns)
       .from(menuItems)
@@ -53,7 +59,7 @@ const list = reads(PERMISSIONS.view)
           eq(menuItems.websiteId, website.id),
           input.kind ? eq(menuItems.kind, input.kind) : undefined,
           pattern ? or(ilike(menuItems.label, pattern), ilike(menuItems.url, pattern)) : undefined,
-          input.filter ? filterSql(input.filter, MENU_FIELDS, member.userId) : undefined,
+          compileFilter(MENU_FIELDS, input.filter, { me: member.userId }),
         ),
       )
       .orderBy(asc(menuItems.order), asc(menuItems.createdAt));
@@ -68,6 +74,7 @@ const get = reads(PERMISSIONS.view)
     const found = await openMenuItem(tx, input.id);
     const website = await openWebsite(tx, member, found.websiteId);
     const language = readingLanguage(member, website, input.language);
+
     const item = await withLink(
       tx,
       website,

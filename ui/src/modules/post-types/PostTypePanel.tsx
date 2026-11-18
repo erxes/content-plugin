@@ -22,7 +22,8 @@ import { RecordForm } from '~/components/RecordForm.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { textOf } from '~/lib/format.ts';
 import type { Outputs } from '~/lib/types.ts';
-import { useCrud } from '~/lib/useCrud.ts';
+import { POST_KIND_TYPE } from '~/lib/records.ts';
+import { savingOf, useCrud, useRemoveOptions } from '~/lib/useCrud.ts';
 import { orpc } from '~/orpc.ts';
 
 export type PostType = Outputs['postTypes']['list'][number];
@@ -87,15 +88,12 @@ const PostTypeForm = ({
 }) => {
   const { can } = useAccess();
   const crud = useCrud(orpc.postTypes.key());
-  const done = {
-    onError: crud.onError,
-    onSuccess: async (saved: { id: string }) => {
-      await crud.onSuccess();
-      onSaved?.(saved.id);
-    },
-  };
+
+  const done = crud.saveOptions(onSaved);
+
   const create = useMutation(orpc.postTypes.create.mutationOptions(done));
   const update = useMutation(orpc.postTypes.update.mutationOptions(done));
+
   const save = (form: FormData) => {
     const fields = {
       code: textOf(form.get('code')),
@@ -111,7 +109,7 @@ const PostTypeForm = ({
 
   return (
     <RecordForm
-      busy={create.isPending || update.isPending}
+      busy={savingOf(create, update)}
       readOnly={!can('website.manage')}
       saveLabel={type ? undefined : 'Create post type'}
       onSubmit={save}
@@ -139,7 +137,10 @@ export const PostTypeTitle = ({ contentId }: TRecordSlotProps) => (
 export const usePostTypeActions = () => {
   const { can } = useAccess();
   const crud = useCrud(orpc.postTypes.key());
-  const remove = useMutation(orpc.postTypes.remove.mutationOptions(crud));
+
+  const remove = useMutation(
+    orpc.postTypes.remove.mutationOptions(useRemoveOptions(orpc.postTypes.key(), POST_KIND_TYPE)),
+  );
 
   return (type: Pick<PostType, 'id' | 'label'>): RowAction[] =>
     can('website.manage')
