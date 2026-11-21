@@ -11,26 +11,31 @@ export const POST_STATUSES: PostStatus[] = ['draft', 'published', 'scheduled', '
 
 export const REACTIONS: Reaction[] = ['like', 'love', 'haha', 'wow', 'sad', 'angry', 'happy'];
 
+const oneOf = <T extends string>(values: readonly T[]) =>
+  z.custom<T>((value) => values.some((item) => item === value));
+
 /** The editor's state: text fields as typed, dates as `datetime-local` values. */
-export interface PostDraft {
-  title: string;
-  slug: string;
-  content: string;
-  excerpt: string;
-  status: PostStatus;
-  type: string;
-  categoryIds: string[];
-  tagIds: string[];
-  featured: boolean;
-  notifySubscribers: boolean;
-  scheduledAt: string;
-  archiveAt: string;
-  seoTitle: string;
-  seoDescription: string;
-  thumbnailUrl: string;
-  videoUrl: string;
-  reactions: Reaction[];
-}
+const PostDraftFields = z.object({
+  title: z.string(),
+  slug: z.string(),
+  content: z.string(),
+  excerpt: z.string(),
+  status: oneOf(POST_STATUSES),
+  type: z.string(),
+  categoryIds: z.array(z.string()),
+  tagIds: z.array(z.string()),
+  featured: z.boolean(),
+  notifySubscribers: z.boolean(),
+  scheduledAt: z.string(),
+  archiveAt: z.string(),
+  seoTitle: z.string(),
+  seoDescription: z.string(),
+  thumbnailUrl: z.string(),
+  videoUrl: z.string(),
+  reactions: z.array(oneOf(REACTIONS)),
+});
+
+export type PostDraft = z.infer<typeof PostDraftFields>;
 
 export const emptyDraft = (status: PostStatus = 'draft'): PostDraft => ({
   title: '',
@@ -137,32 +142,9 @@ export const draftProblems = (draft: PostDraft): DraftProblems => {
   };
 };
 
-const oneOf = <T extends string>(values: readonly T[]) =>
-  z.custom<T>((value) => values.some((item) => item === value));
-
 /** The editor's form: each of `draftProblems` shows under its field. */
-export const PostDraftSchema: z.ZodType<PostDraft, PostDraft> = z
-  .object({
-    title: z.string(),
-    slug: z.string(),
-    content: z.string(),
-    excerpt: z.string(),
-    status: oneOf(POST_STATUSES),
-    type: z.string(),
-    categoryIds: z.array(z.string()),
-    tagIds: z.array(z.string()),
-    featured: z.boolean(),
-    notifySubscribers: z.boolean(),
-    scheduledAt: z.string(),
-    archiveAt: z.string(),
-    seoTitle: z.string(),
-    seoDescription: z.string(),
-    thumbnailUrl: z.string(),
-    videoUrl: z.string(),
-    reactions: z.array(oneOf(REACTIONS)),
-  })
-  .superRefine((draft, ctx) => {
-    for (const [path, message] of Object.entries(draftProblems(draft))) {
-      ctx.addIssue({ code: 'custom', path: [path], message });
-    }
-  });
+export const PostDraftSchema = PostDraftFields.superRefine((draft, ctx) => {
+  for (const [path, message] of Object.entries(draftProblems(draft))) {
+    ctx.addIssue({ code: 'custom', path: [path], message });
+  }
+});

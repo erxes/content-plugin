@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { Attachment, PdfAttachment } from '#/db/schema/shapes.ts';
 import { CustomFieldsData } from './translations/fields.ts';
 
 /** Inputs several modules share. Each module's own fields live next to its procedures. */
@@ -20,14 +21,6 @@ export const LongText = z.string().max(2_000_000);
 /** A slug someone typed; the server still makes it URL-safe and unique. */
 export const SlugInput = z.string().trim().max(200);
 
-export const Attachment = z.object({
-  url: z.string().trim().min(1).max(2000),
-  name: z.string().max(500).default(''),
-  type: z.string().max(200).default(''),
-  size: z.number().int().nonnegative().optional(),
-  duration: z.number().nonnegative().optional(),
-});
-
 /** The media columns of posts and pages, every one optional on a change. */
 export const MediaInput = z.object({
   thumbnail: Attachment.nullable().optional(),
@@ -36,10 +29,7 @@ export const MediaInput = z.object({
   audio: Attachment.nullable().optional(),
   documents: z.array(Attachment).max(200).optional(),
   attachments: z.array(Attachment).max(200).optional(),
-  pdfAttachment: z
-    .object({ pdf: Attachment, pages: z.array(Attachment).max(500).default([]) })
-    .nullable()
-    .optional(),
+  pdfAttachment: PdfAttachment.nullable().optional(),
   videoUrl: z.string().trim().max(2000).optional(),
   customFieldsData: CustomFieldsData.optional(),
 });

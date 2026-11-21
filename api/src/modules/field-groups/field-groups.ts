@@ -11,8 +11,8 @@ import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { uniqueViolation, type Tx } from '#/db/client.ts';
-import { FIELD_TYPES } from '#/db/enums.ts';
 import { FIELD_GROUP_CODE_INDEX, fieldGroups } from '#/db/schema/pages.ts';
+import { Field } from '#/db/schema/shapes.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, type Website } from '../access.ts';
 import { Id, Ids, Name } from '../inputs.ts';
@@ -24,26 +24,11 @@ export const fieldGroupColumns = columns;
 
 export const FieldGroup = createSelectSchema(fieldGroups).omit({ orgId: true });
 
-const Code = z
-  .string()
-  .trim()
-  .min(1)
-  .max(100)
-  .regex(/^[a-zA-Z0-9_]+$/u, 'Letters, digits and _ only');
-
-const FieldInput = z.object({
-  id: z.string().max(100).optional(),
-  label: Name,
-  code: Code,
-  type: z.enum(FIELD_TYPES).default('text'),
-  description: z.string().max(5000).default(''),
-  isRequired: z.boolean().default(false),
-  options: z.array(z.string().max(500)).max(500).default([]),
-});
+const Code = Field.shape.code;
 
 /** Fields get ids once; a code is unique within its group, since websites read values by code. */
 const Fields = z
-  .array(FieldInput)
+  .array(Field.extend({ id: Field.shape.id.optional() }))
   .max(200)
   .refine(
     (fields) => new Set(fields.map((f) => f.code)).size === fields.length,

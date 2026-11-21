@@ -2,7 +2,7 @@ import { jsonb, text, uniqueIndex } from 'drizzle-orm/pg-core';
 import { createdAt, id, orgId, updatedAt, websiteId } from '../columns.ts';
 import { TRANSLATABLE } from '../enums.ts';
 import { table } from '../table.ts';
-import type { CustomFieldValue } from './types.ts';
+import type { CustomFieldValue } from './shapes.ts';
 import { websiteRef } from './website-ref.ts';
 
 export const TRANSLATION_KEY = 'content_translations_object_language_key';

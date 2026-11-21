@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { config } from '#/config.ts';
-import type { Attachment, PdfAttachment } from '#/db/schema/types.ts';
+import type { Attachment, PdfAttachment } from '#/db/schema/shapes.ts';
 
 export const FILE_ID = /^[A-Za-z0-9_-]{1,100}$/u;
 

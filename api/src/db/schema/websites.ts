@@ -3,7 +3,7 @@ import { boolean, check, foreignKey, jsonb, text, uniqueIndex } from 'drizzle-or
 import { createdAt, emptyTextArray, id, orgId, updatedAt } from '../columns.ts';
 import { ACCESS_POLICIES, KEY_ACCESS, POST_STATUSES, POST_URL_FIELDS } from '../enums.ts';
 import { table } from '../table.ts';
-import type { Attachment } from './types.ts';
+import type { Attachment } from './shapes.ts';
 
 /**
  * A website whose content this plugin manages. Every post, page, menu and
