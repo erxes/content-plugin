@@ -47,8 +47,8 @@ The org id is the one in the website key (`ck_<org id>_…`). For a file inside 
 Customers sign in to the website through core, with a code core sends to their email. Each website has its own customer accounts.
 
 1. In the website's Settings > Customer sign-in, add the **web addresses** its pages run on (`https://blog.example.com`, or `http://localhost:3000` while developing) and save. Copy the **website id** shown there.
-2. Ask core for a code: `POST https://<core address>/core/v1/customer-auth/code` with `{ "website": "<website id>", "kind": "email", "value": "ann@example.com" }`.
-3. Sign in with it: `POST https://<core address>/core/v1/customer-auth/sign-in` with `{ "website", "kind", "value", "code" }`. It answers `{ accessToken, refreshToken, expiresIn, customer, created }`. The access token lasts 15 minutes; `POST /core/v1/customer-auth/refresh` with `{ "refreshToken" }` gives new ones.
+2. Create an account: `GET https://<core address>/core/v1/customer-auth/fields?website=<website id>` lists the extra fields readers may fill in. `POST /core/v1/customer-auth/sign-up` with `{ "website", "kind": "email", "value": "ann@example.com", "firstName", "lastName"?, "birthDate"?, "customFields"? }` emails a code; `POST /core/v1/customer-auth/sign-up/confirm` with `{ "website", "kind", "value", "code" }` makes the account and signs in. An address that already has one gets a code too, and confirming it signs in.
+3. Sign in: `POST /core/v1/customer-auth/code` with `{ "website", "kind", "value" }` emails a code to an address with an account (any other gets none, with the same answer), then `POST /core/v1/customer-auth/sign-in` with the `code`. Both ways answer `{ accessToken, refreshToken, expiresIn, customer, created }`. The access token lasts 15 minutes; `POST /core/v1/customer-auth/refresh` with `{ "refreshToken" }` gives new ones.
 
 Browsers may make these calls only from one of the website's web addresses; mobile apps and servers send no `Origin`. Phone codes wait until core can send texts.
 
