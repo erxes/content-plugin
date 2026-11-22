@@ -44,8 +44,16 @@ The org id is the one in the website key (`ck_<org id>_…`). For a file inside 
 
 ## Customers
 
-A signed-in erxes customer's token goes in `Authorization: Bearer <token>` next to `x-api-key`. A post added with it is the customer's; one added without it belongs to the website. A token that is invalid or for another organisation answers 401.
+Customers sign in to the website through core, with a code core sends to their email. Each website has its own customer accounts.
+
+1. In the website's Settings > Customer sign-in, add the **web addresses** its pages run on (`https://blog.example.com`, or `http://localhost:3000` while developing) and save. Copy the **website id** shown there.
+2. Ask core for a code: `POST https://<core address>/core/v1/customer-auth/code` with `{ "website": "<website id>", "kind": "email", "value": "ann@example.com" }`.
+3. Sign in with it: `POST https://<core address>/core/v1/customer-auth/sign-in` with `{ "website", "kind", "value", "code" }`. It answers `{ accessToken, refreshToken, expiresIn, customer, created }`. The access token lasts 15 minutes; `POST /core/v1/customer-auth/refresh` with `{ "refreshToken" }` gives new ones.
+
+Browsers may make these calls only from one of the website's web addresses; mobile apps and servers send no `Origin`. Phone codes wait until core can send texts.
+
+The access token goes in `Authorization: Bearer <token>` next to `x-api-key`. A post added with it is the customer's; one added without it belongs to the website. A token that is invalid, or from a sign-in to another website, answers 401. A browser sending one from an address not in the website's list gets 403.
 
 A signed-in customer can follow the website or some of its categories, with a read key. `PUT /subscriptions` with `{}` follows the website, and with `{ "categoryId": "…" }` a category; `"email": true` also sends new posts by email. `DELETE` takes the same body, and each call answers what they now follow.
 
-When a post first goes live, published or at its scheduled time, it goes once to every customer who follows the website or one of its categories, unless the editor turned off "Send to subscribers". It lands in their inbox in core: read it with the same token at core's `GET /customer/notifications?source=content`. `kind` is `content.post.published`, `entityId` is the post, and `data` holds `websiteId`, `postId`, `slug` and `url`. `url` is the post's address when the website's settings give a public URL, and an email carries it too.
+When a post first goes live, published or at its scheduled time, it goes once to every customer who follows the website or one of its categories, unless the editor turned off "Send to subscribers". It lands in their inbox on this website in core: read it with the same token at core's `GET /customer/notifications?source=content`. `kind` is `content.post.published`, `entityId` is the post, and `data` holds `websiteId`, `postId`, `slug` and `url`. `url` is the post's address when the website's settings give a public URL, and an email carries it too.

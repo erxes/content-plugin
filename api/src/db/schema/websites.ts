@@ -41,6 +41,10 @@ export const websites = table(
     accessPolicy: text({ enum: ACCESS_POLICIES }).notNull().default('open'),
     /** Who may open the website when `accessPolicy` is `assigned`. */
     memberIds: text().array().notNull().default(emptyTextArray),
+    /** Where the website's pages run (`https://host[:port]`): customers sign in from these only. */
+    origins: text().array().notNull().default(emptyTextArray),
+    /** The website's id in core (`websites.save`), which sign-in calls and customer tokens name. */
+    coreWebsiteId: text(),
     createdBy: text().notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -48,6 +52,7 @@ export const websites = table(
   (t) => [
     // Child tables reference (org_id, id), so a row can never point at another organisation's website.
     uniqueIndex('content_websites_org_id_key').on(t.orgId, t.id),
+    uniqueIndex('content_websites_core_website_id_key').on(t.orgId, t.coreWebsiteId),
     check('content_websites_language_check', sql`${t.language} = any(${t.languages})`),
   ],
 );

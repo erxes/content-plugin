@@ -52,6 +52,7 @@ const FIELDS: readonly TrackedField<keyof WebsiteRow>[] = [
   { key: 'postUrlPrefix', label: 'post address prefix' },
   { key: 'accessPolicy', label: 'access' },
   { key: 'memberIds', label: 'members' },
+  { key: 'origins', label: 'web addresses' },
 ];
 
 export const publishWebsiteCreated = (tx: Tx, actor: Actor, website: WebsiteRow) =>

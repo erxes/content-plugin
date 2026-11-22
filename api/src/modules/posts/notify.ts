@@ -11,6 +11,7 @@ import { websites } from '#/db/schema/websites.ts';
 import { inOrder } from '#/sequence.ts';
 import { logger } from '#/logger.ts';
 import { followsPost } from '../subscriptions/subscriptions.ts';
+import { coreWebsiteIdOf } from '../websites/sign-in.ts';
 import { publishPostNotified } from './activity.ts';
 import { postPath } from './path.ts';
 import { postColumns } from './query.ts';
@@ -66,7 +67,8 @@ const due = (orgId: string, postId: string) =>
     return { post, website, followers };
   });
 
-type Due = NonNullable<Awaited<ReturnType<typeof due>>>;
+/** A post due to go out, and the website's id in core: the notification shows there only. */
+type Due = NonNullable<Awaited<ReturnType<typeof due>>> & { coreWebsiteId: string };
 
 const isUnknownRecipient = (error: unknown) =>
   error instanceof ORPCError && error.code === 'INVALID_RECIPIENT';
@@ -113,7 +115,7 @@ const BATCH = 500;
 /** Each group of followers, 500 at a time, one batch after another. */
 const sendAll = async (
   orgId: string,
-  { post, website }: Due,
+  { post, website, coreWebsiteId }: Due,
   followers: string[],
   email: boolean,
 ) => {
@@ -125,6 +127,7 @@ const sendAll = async (
 
   const input = {
     kind: 'content.post.published',
+    websiteId: coreWebsiteId,
     title: post.title.slice(0, 200),
     body: body || undefined,
     data: { websiteId: website.id, postId: post.id, slug: post.slug, url },
@@ -159,11 +162,18 @@ export const notifySubscribers = async (orgId: string, postId: string) => {
 
   if (!found) return;
 
+  const coreWebsiteId = await coreWebsiteIdOf(orgId, found.website);
+
+  if (!coreWebsiteId) return;
+
   const byEmail = found.followers.filter((row) => row.email).map((row) => row.customerId);
   const inboxOnly = found.followers.filter((row) => !row.email).map((row) => row.customerId);
 
+  const sending = { ...found, coreWebsiteId };
+
   const created =
-    (await sendAll(orgId, found, byEmail, true)) + (await sendAll(orgId, found, inboxOnly, false));
+    (await sendAll(orgId, sending, byEmail, true)) +
+    (await sendAll(orgId, sending, inboxOnly, false));
 
   await withOrg(orgId, async (tx) => {
     const [marked] = await tx

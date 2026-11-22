@@ -21,6 +21,8 @@ export const JOBS = {
   notifySubscribers: 'posts.notify-subscribers',
   /** Scheduled posts go live and expired ones are archived (`posts/schedule.ts`). */
   settleSchedule: 'posts.settle-schedule',
+  /** A website was added, renamed, moved or deleted: core's copy follows (`websites/sign-in.ts`). */
+  saveWebsite: 'websites.save-in-core',
 } as const;
 
 /** Core's events content follows: subscriptions and customers' posts move with the customer. */
@@ -120,9 +122,11 @@ export const manifest = {
   },
   // notifications:write: a post that goes live reaches its subscribers (`posts/notify.ts`).
   // customers:read: core sends customer merges and deletions (`subscriptions/customers.ts`).
-  scopes: ['notifications:write', 'customers:read', 'files:read'],
+  // websites:write: each website is one customers sign in to (`websites/sign-in.ts`).
+  scopes: ['notifications:write', 'customers:read', 'files:read', 'websites:write'],
   jobs: [
     { name: JOBS.notifySubscribers, retry: { attempts: 8, delay: 60, maxDelay: 3600 } },
+    { name: JOBS.saveWebsite, retry: { attempts: 8, delay: 30, maxDelay: 3600 } },
     // Queued for each post's time; the cron settles any a lost job left behind.
     {
       name: JOBS.settleSchedule,

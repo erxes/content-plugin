@@ -78,7 +78,9 @@ without line-by-line review.
 - The old erxes `content` plugin's CMS lives on here, new features only: no
   importer brings the old data over. Webbuilder is out of scope, and the
   knowledge base is frontline's. Not here yet: Postiz sharing (needs the agent
-  plugin), default roles (core's), and the record-detail pages. Customers follow a website or its
+  plugin), default roles (core's), and the record-detail pages. Each website is one customers sign
+  in to in core (`websites/sign-in.ts`): a job keeps core's copy (name, web addresses) in step,
+  and a customer token opens only the website it was signed in to. Customers follow a website or its
   categories (`subscriptions/`); a post that first goes live queues a core job
   that sends it to them through core's customer notifications (`posts/notify.ts`).
 - What core promises plugins, and what counts as a breaking change, is core's

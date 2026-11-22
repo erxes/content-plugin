@@ -14,6 +14,7 @@ import { AccessSection } from './AccessSection.tsx';
 import { ApiKeySection } from './ApiKeySection.tsx';
 import { GeneralSection, PostsSection, SearchEnginesSection } from './GeneralSection.tsx';
 import { LanguagesSection } from './LanguagesSection.tsx';
+import { SignInSection } from './SignInSection.tsx';
 import { settingsOf, WebsiteSettings } from './websiteSettings.ts';
 
 /** The website's settings in one form, saved by the bar at the bottom. */
@@ -39,6 +40,7 @@ const WebsiteSettingsForm = ({ website }: { website: Website }) => {
       <PostsSection />
       <LanguagesSection />
       <AccessSection />
+      <SignInSection website={website} />
     </PageForm>
   );
 };
