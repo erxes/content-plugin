@@ -7,11 +7,11 @@ const englishIn = (page: Page) =>
   page.evaluate(() => {
     // Codes, addresses and typed values are data, not interface text; dnd-kit's spoken help is
     // core's table's own (a core gap, in English).
-    const DATA =
-      'code, pre, input, textarea, [contenteditable], time, [id^="DndDescribedBy"], [id^="DndLiveRegion"]';
+    const DATA = 'code, pre, input, textarea, [contenteditable], time, [id^="DndLiveRegion"]';
 
-    // Names of standards stay as they are in Mongolian.
-    const KEPT = new Set(['API', 'URL', 'SEO', 'HTML', 'JSON', 'ID']);
+    // Names of standards, and of keys as the keyboard prints them (a sortable list's screen
+    // reader instructions say "Space" and "Escape"), stay as they are in Mongolian.
+    const KEPT = new Set(['API', 'URL', 'SEO', 'HTML', 'JSON', 'ID', 'Space', 'Escape', 'Enter']);
 
     // Core's shell and table controls, named in English by core (a core gap).
     const CORE = new Set([
