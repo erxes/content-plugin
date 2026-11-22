@@ -25,6 +25,8 @@ const memberOf = (permissions: string[], canChange = true): PluginMember => ({
   can: (action) => permissions.includes(action),
   tier: 'pro',
   access: canChange ? 'full' : 'read_only',
+  saas: false,
+  bundles: [],
   canChange: () => canChange,
 });
 

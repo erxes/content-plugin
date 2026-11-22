@@ -27,6 +27,8 @@ export const clientAs = (
     can: (action) => permissions.includes(action),
     tier: 'pro',
     access: 'full',
+    saas: false,
+    bundles: [],
     canChange: () => true,
   };
 
