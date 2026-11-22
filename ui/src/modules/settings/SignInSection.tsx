@@ -42,18 +42,18 @@ export const SignInSection = ({ website }: { website: Website }) => {
   return (
     <FormCard
       title="Customer sign-in"
-      description="Customers sign in to this website with a code core sends them."
+      description="Customers sign in to this website with a code sent to their email."
     >
       <TextareaField
         name="origins"
         label="Web addresses"
-        hint="One per line, such as https://blog.example.com or http://localhost:3000. Browsers can sign customers in from these only."
+        hint="One address per line, without a path. Browsers can sign customers in from these only."
         rows={3}
       />
       <FormValue label="Website id">
         <CoreWebsiteId website={website} />
         <p className="mt-1.5 text-muted-foreground">
-          {t("For website developers: send it as website in core's sign-in calls.")}
+          {t('For website developers: send it in the sign-in calls as')} <code>website</code>
         </p>
       </FormValue>
     </FormCard>
