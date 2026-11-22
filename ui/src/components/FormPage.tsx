@@ -1,5 +1,5 @@
 import { IconDeviceFloppy } from '@tabler/icons-react';
-import { Button, cn, Form, ScrollArea, Spinner } from 'erxes-ui';
+import { Button, cn, type Crumb, Form, ScrollArea, Spinner } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import type { FieldValues, UseFormReturn } from 'react-hook-form';
 import { ContentPage } from './ContentPage.tsx';
@@ -18,8 +18,8 @@ export const FormPage = ({
   wide = false,
   children,
 }: {
-  icon: React.ElementType;
-  crumbs: { label: string; to?: string }[];
+  icon: NonNullable<Crumb['icon']>;
+  crumbs: Crumb[];
   /** In the header: what the page shows rather than does, such as the language edited. */
   actions?: ReactNode;
   wide?: boolean;
