@@ -4,6 +4,7 @@ import {
   type FilterFields,
   FilterParam,
 } from '@erxes/plugin-sdk/filter';
+import { WebOrigin } from '@erxes/core-contract';
 import { ORPCError } from '@orpc/server';
 import { and, asc, eq, ilike, or } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
@@ -17,6 +18,7 @@ import { Attachment, Id, Language, Name } from '../inputs.ts';
 import { columnsOf, Removed } from '../outputs.ts';
 import { rehomeContent } from '../translations/rehome.ts';
 import { publishWebsiteChanged, publishWebsiteCreated } from './activity.ts';
+import { queueSaveInCore, signInProcedures } from './sign-in.ts';
 
 const columns = columnsOf(websites);
 
@@ -52,6 +54,11 @@ const WebsiteFields = z.object({
   postUrlPrefix: PostUrlPrefix,
   accessPolicy: z.enum(ACCESS_POLICIES),
   memberIds: z.array(Id).max(1000),
+  /** Where customers sign in from, as core takes them. */
+  origins: z
+    .array(WebOrigin)
+    .max(20)
+    .refine((list) => new Set(list).size === list.length, 'each web address once'),
 });
 
 /** The default language is always one of the website's languages, listed first. */
@@ -121,6 +128,7 @@ const create = writes(PERMISSIONS.manage)
     if (!website) throw new ORPCError('INTERNAL_SERVER_ERROR');
 
     await publishWebsiteCreated(tx, member, website);
+    await queueSaveInCore(tx, member.orgId, website.id);
 
     return website;
   });
@@ -150,18 +158,23 @@ const update = writes(PERMISSIONS.manage)
 
     await publishWebsiteChanged(tx, member, current, website);
 
+    if (website.name !== current.name || website.origins.join() !== current.origins.join()) {
+      await queueSaveInCore(tx, member.orgId, website.id);
+    }
+
     return website;
   });
 
-/** Deletes the website with everything on it, its API key included. */
+/** Deletes the website with everything on it, its API key and core's sign-in included. */
 const remove = writes(PERMISSIONS.manage)
   .input(z.object({ id: Id }))
   .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {
     await openWebsite(tx, member, input.id, { lock: true });
     await tx.delete(websites).where(eq(websites.id, input.id));
+    await queueSaveInCore(tx, member.orgId, input.id);
 
     return { id: input.id };
   });
 
-export const websiteProcedures = { list, get, create, update, remove };
+export const websiteProcedures = { list, get, create, update, remove, ...signInProcedures };

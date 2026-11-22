@@ -71,7 +71,7 @@ describe("a post's timeline", () => {
             orgId,
             websiteId: site.id,
             access: 'write',
-            customer: { orgId, customerId: 'cus-1', clientId: 'content' },
+            customer: { orgId, customerId: 'cus-1', websiteId: 'web-1' },
           },
         },
       },

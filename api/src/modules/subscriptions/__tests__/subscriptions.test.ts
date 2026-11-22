@@ -19,10 +19,14 @@ const core = vi.hoisted(() => ({
 }));
 
 // Core's customer inbox: each call is kept; one naming a customer it lacks is refused whole.
+// A website saved in core is `core-<its id>`.
 vi.mock('#/core.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof CoreModule>()),
   core: {
     forOrg: () => ({
+      websites: {
+        save: async ({ recordId }: { recordId: string }) => ({ id: `core-${recordId}` }),
+      },
       customerNotifications: {
         create: async (input: (typeof core.sent)[number]) => {
           if (input.customerIds.some((id) => core.gone.has(id))) {
@@ -38,13 +42,15 @@ vi.mock('#/core.ts', async (importOriginal) => ({
   },
 }));
 
-// A customer token is `<org id>|<customer id>` here; core signs real ones.
+// A customer token is `<org id>|<customer id>|<core website id>` here; core signs real ones.
 vi.mock('@erxes/plugin-sdk', async (importOriginal) => ({
   ...(await importOriginal<typeof Sdk>()),
   verifyCustomerToken: async (authorization: string) => {
-    const [orgId = '', customerId = ''] = authorization.replace('Bearer ', '').split('|');
+    const [orgId = '', customerId = '', websiteId = ''] = authorization
+      .replace('Bearer ', '')
+      .split('|');
 
-    return { orgId, customerId, clientId: 'web' };
+    return { orgId, customerId, websiteId };
   },
 }));
 
@@ -77,20 +83,26 @@ const setup = async () => {
   const admin = clientAs(orgId, { userId: 'ann' });
   const site = await admin.websites.create({ name: 'Blog' });
 
-  await admin.websites.update({ id: site.id, publicUrl: 'https://blog.example.com' });
+  await admin.websites.update({
+    id: site.id,
+    publicUrl: 'https://blog.example.com',
+    origins: ['https://blog.example.com'],
+  });
+
+  const { coreWebsiteId } = await admin.websites.signIn({ id: site.id });
 
   const news = await admin.categories.create({ websiteId: site.id, name: 'News' });
   const events = await admin.categories.create({ websiteId: site.id, name: 'Events' });
   const { key } = await admin.websiteKeys.replace({ websiteId: site.id, access: 'read' });
 
-  /** The website API as this customer (or signed out). */
+  /** The website API as this customer (or signed out), signed in to the website in core. */
   const asCustomer = (customerId?: string) => async (method: string, body?: unknown) => {
     const response = await fetch(`${base}/subscriptions`, {
       method,
       headers: {
         'x-api-key': key,
         'content-type': 'application/json',
-        ...(customerId ? { authorization: `Bearer ${orgId}|${customerId}` } : {}),
+        ...(customerId ? { authorization: `Bearer ${orgId}|${customerId}|${coreWebsiteId}` } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
@@ -151,7 +163,10 @@ describe('a post going live', () => {
     const { orgId, admin, site, follow } = await setup();
     const draft = await admin.posts.create({ websiteId: site.id, title: 'Draft' });
 
-    expect(await jobsOf(orgId)).toEqual([]);
+    const posting = async () =>
+      (await jobsOf(orgId)).filter((job) => job.name !== 'websites.save-in-core');
+
+    expect(await posting()).toEqual([]);
 
     const live = await admin.posts.create({
       websiteId: site.id,
@@ -179,7 +194,7 @@ describe('a post going live', () => {
     await admin.posts.setStatus({ ids: [live.id], status: 'draft' });
     await admin.posts.setStatus({ ids: [live.id], status: 'published' });
 
-    expect(await jobsOf(orgId)).toEqual([
+    expect(await posting()).toEqual([
       { name: 'posts.notify-subscribers', payload: { postId: live.id }, runAt: null },
       { name: 'posts.settle-schedule', payload: {}, runAt: at.toISOString() },
       { name: 'posts.notify-subscribers', payload: { postId: draft.id }, runAt: null },
@@ -222,6 +237,8 @@ describe('a post going live', () => {
     expect(core.sent[0]).toMatchObject({
       body: 'We open at 9.\n\nhttps://blog.example.com/posts/' + post.id,
       dedupeKey: `post:${post.id}`,
+      // It shows on this website only.
+      websiteId: `core-${site.id}`,
     });
     expect((await eventsOf(orgId)).at(-1)).toMatchObject({
       type: 'content.post.notified',
