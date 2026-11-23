@@ -17,6 +17,8 @@ const POST_URL_FIELDS = [
 
 const ACCESS_POLICIES = ['open', 'assigned'] as const satisfies readonly Website['accessPolicy'][];
 
+const PORTAL_ACCESS = ['read', 'write'] as const satisfies readonly Website['portalAccess'][];
+
 /**
  * A web address as core takes it (its `WebOrigin`): `https://host[:port]`, or `http://localhost`
  * while developing. The API checks it with core's own schema.
@@ -59,6 +61,7 @@ export const WebsiteSettings = z
     languages: z.array(z.string()).max(50, 'Too many languages'),
     accessPolicy: z.enum(ACCESS_POLICIES),
     memberIds: z.array(z.string()),
+    portalAccess: z.enum(PORTAL_ACCESS),
     origins: z
       .string()
       .refine(
@@ -94,5 +97,6 @@ export const settingsOf = (website: Website): WebsiteSettingsValues => ({
   languages: website.languages,
   accessPolicy: website.accessPolicy,
   memberIds: website.memberIds,
+  portalAccess: website.portalAccess,
   origins: website.origins.join('\n'),
 });

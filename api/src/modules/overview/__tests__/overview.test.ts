@@ -78,7 +78,11 @@ describe('overview', () => {
 
   it('gives a member who sees only their own posts their own figures', async () => {
     const { orgId, admin, site } = await setup();
-    const writer = clientAs(orgId, { permissions: [P.view, P.publish], userId: 'writer' });
+
+    const writer = clientAs(orgId, {
+      permissions: [P.view, P.publish, P.allLanguages],
+      userId: 'writer',
+    });
 
     await admin.posts.create({ websiteId: site.id, title: 'Theirs', status: 'published' });
     await writer.posts.create({ websiteId: site.id, title: 'Mine', status: 'published' });

@@ -19,40 +19,33 @@ const core = vi.hoisted(() => ({
 }));
 
 // Core's customer inbox: each call is kept; one naming a customer it lacks is refused whole.
-// A website saved in core is `core-<its id>`.
-vi.mock('#/core.ts', async (importOriginal) => ({
-  ...(await importOriginal<typeof CoreModule>()),
-  core: {
-    forOrg: () => ({
-      websites: {
-        save: async ({ recordId }: { recordId: string }) => ({ id: `core-${recordId}` }),
-      },
-      customerNotifications: {
-        create: async (input: (typeof core.sent)[number]) => {
-          if (input.customerIds.some((id) => core.gone.has(id))) {
-            throw new ORPCError('INVALID_RECIPIENT', { status: 400 });
-          }
+vi.mock('#/core.ts', async (importOriginal) => {
+  const { portalsStandIn } = await import('#/test/portals.ts');
 
-          core.sent.push(input);
+  return {
+    ...(await importOriginal<typeof CoreModule>()),
+    core: {
+      forOrg: () => ({
+        portals: portalsStandIn,
+        customerNotifications: {
+          create: async (input: (typeof core.sent)[number]) => {
+            if (input.customerIds.some((id) => core.gone.has(id))) {
+              throw new ORPCError('INVALID_RECIPIENT', { status: 400 });
+            }
 
-          return { created: input.customerIds.length, skipped: 0 };
+            core.sent.push(input);
+
+            return { created: input.customerIds.length, skipped: 0 };
+          },
         },
-      },
-    }),
-  },
-}));
+      }),
+    },
+  };
+});
 
-// A customer token is `<org id>|<customer id>|<core website id>` here; core signs real ones.
-vi.mock('@erxes/plugin-sdk', async (importOriginal) => ({
-  ...(await importOriginal<typeof Sdk>()),
-  verifyCustomerToken: async (authorization: string) => {
-    const [orgId = '', customerId = '', websiteId = ''] = authorization
-      .replace('Bearer ', '')
-      .split('|');
-
-    return { orgId, customerId, websiteId };
-  },
-}));
+vi.mock('@erxes/plugin-sdk', async (importOriginal) =>
+  (await import('#/test/portals.ts')).sdkStandIn(await importOriginal<typeof Sdk>()),
+);
 
 let base = '';
 let server: ReturnType<ReturnType<typeof createApp>['listen']>;
@@ -89,20 +82,19 @@ const setup = async () => {
     origins: ['https://blog.example.com'],
   });
 
-  const { coreWebsiteId } = await admin.websites.signIn({ id: site.id });
+  const { portalId } = await admin.websites.signIn({ id: site.id });
 
   const news = await admin.categories.create({ websiteId: site.id, name: 'News' });
   const events = await admin.categories.create({ websiteId: site.id, name: 'Events' });
-  const { key } = await admin.websiteKeys.replace({ websiteId: site.id, access: 'read' });
 
-  /** The website API as this customer (or signed out), signed in to the website in core. */
+  /** The website API as this customer (or signed out), signed in to the website's portal. */
   const asCustomer = (customerId?: string) => async (method: string, body?: unknown) => {
     const response = await fetch(`${base}/subscriptions`, {
       method,
       headers: {
-        'x-api-key': key,
+        'x-portal-token': `${orgId}|${portalId}`,
         'content-type': 'application/json',
-        ...(customerId ? { authorization: `Bearer ${orgId}|${customerId}|${coreWebsiteId}` } : {}),
+        ...(customerId ? { authorization: `Bearer ${orgId}|${customerId}|${portalId}` } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
@@ -238,7 +230,7 @@ describe('a post going live', () => {
       body: 'We open at 9.\n\nhttps://blog.example.com/posts/' + post.id,
       dedupeKey: `post:${post.id}`,
       // It shows on this website only.
-      websiteId: `core-${site.id}`,
+      portalId: `portal-${site.id}`,
     });
     expect((await eventsOf(orgId)).at(-1)).toMatchObject({
       type: 'content.post.notified',

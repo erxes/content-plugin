@@ -12,8 +12,7 @@ import {
 } from '../activity.ts';
 
 // What happens to a website, published in the transaction that changes it, on the website's
-// timeline (`content.website`): its settings, languages and API key. A key's secret and preview
-// never go in an event.
+// timeline (`content.website`): its settings and languages.
 
 type WebsiteRow = Omit<typeof websites.$inferSelect, 'orgId'>;
 
@@ -53,6 +52,7 @@ const FIELDS: readonly TrackedField<keyof WebsiteRow>[] = [
   { key: 'accessPolicy', label: 'access' },
   { key: 'memberIds', label: 'members' },
   { key: 'origins', label: 'web addresses' },
+  { key: 'portalAccess', label: 'portal access' },
 ];
 
 export const publishWebsiteCreated = (tx: Tx, actor: Actor, website: WebsiteRow) =>
@@ -98,29 +98,4 @@ export const publishWebsiteChanged = (
         payload: { language },
       }),
     ),
-  ]);
-
-/** A new key, or one in place of `replaced`; only its access level is published. */
-export const publishKeyCreated = (
-  tx: Tx,
-  actor: Actor,
-  website: WebsiteRef,
-  access: string,
-  replaced: boolean,
-) =>
-  publishEvents(tx, [
-    aboutWebsite(actor, website, {
-      type: replaced ? EVENTS.websiteKeyReplaced : EVENTS.websiteKeyCreated,
-      summary: `${replaced ? 'Replaced' : 'Created'} the ${access} API key of ${named(website.name)}`,
-      payload: { access },
-    }),
-  ]);
-
-export const publishKeyDeleted = (tx: Tx, actor: Actor, website: WebsiteRef, access: string) =>
-  publishEvents(tx, [
-    aboutWebsite(actor, website, {
-      type: EVENTS.websiteKeyDeleted,
-      summary: `Deleted the ${access} API key of ${named(website.name)}`,
-      payload: { access },
-    }),
   ]);

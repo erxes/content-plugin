@@ -13,7 +13,6 @@ import { viewProcedures } from '#/modules/posts/views.ts';
 import { subscriptionProcedures } from '#/modules/subscriptions/subscriptions.ts';
 import { tagProcedures } from '#/modules/tags/tags.ts';
 import { translationProcedures } from '#/modules/translations/translations.ts';
-import { keyProcedures } from '#/modules/websites/keys.ts';
 import { websiteProcedures } from '#/modules/websites/websites.ts';
 
 /** Every procedure, served at `/api/rpc/<group>/<name>`. */
@@ -21,7 +20,6 @@ export const router = {
   me,
   overview: overviewProcedures,
   websites: websiteProcedures,
-  websiteKeys: keyProcedures,
   posts: {
     ...postProcedures,
     ...postActionProcedures,

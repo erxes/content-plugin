@@ -38,15 +38,15 @@ const logOf = async (headers: Record<string, string>) => {
 };
 
 describe('request logs', () => {
-  it('never hold a session token, a website key or a cookie', async () => {
+  it('never hold a session token, a portal token or a cookie', async () => {
     const log = await logOf({
       authorization: 'Bearer session-secret',
-      'x-api-key': 'ck_org_key-secret',
+      'x-portal-token': 'portal-token-secret',
       cookie: 'session=cookie-secret',
     });
 
     expect(log).toContain('/ping');
-    expect(log).not.toMatch(/session-secret|key-secret|cookie-secret/u);
+    expect(log).not.toMatch(/session-secret|token-secret|cookie-secret/u);
   });
 
   it('never hold the secret fields core redacts, at the top of a line or one level down', () => {

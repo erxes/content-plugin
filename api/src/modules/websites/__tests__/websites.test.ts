@@ -100,23 +100,4 @@ describe('websites', () => {
     });
     expect(inEn.translations.map((t) => t.language)).toEqual(['en']);
   });
-
-  it('shows a website API key once and stores only its hash', async () => {
-    const client = clientAs(newOrg());
-    const site = await client.websites.create({ name: 'Keyed' });
-
-    const { key, preview } = await client.websiteKeys.replace({
-      websiteId: site.id,
-      access: 'write',
-    });
-
-    expect(key).toMatch(/^ck_org-[\w-]+_[0-9a-f]{64}$/u);
-    await expect(client.websiteKeys.get({ websiteId: site.id })).resolves.toMatchObject({
-      preview,
-      access: 'write',
-    });
-    await expect(clientAs(newOrg()).websiteKeys.get({ websiteId: site.id })).rejects.toMatchObject({
-      status: 404,
-    });
-  });
 });

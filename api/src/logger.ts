@@ -4,12 +4,12 @@ import { config, PLUGIN } from '#/config.ts';
 
 /**
  * Credentials and secret fields never reach a line: the list core's logger redacts, and the
- * website key websites send.
+ * portal token a portal's server sends.
  */
 export const loggerOptions: LoggerOptions = {
   name: PLUGIN,
   level: config.logLevel,
-  redact: [...LOG_REDACT, 'req.headers["x-api-key"]'],
+  redact: [...LOG_REDACT, 'req.headers["x-portal-token"]'],
 };
 
 /** JSON logs on stdout. With OpenTelemetry on, each line carries its trace id. */

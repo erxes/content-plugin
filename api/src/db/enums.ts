@@ -4,7 +4,7 @@ export const POST_STATUSES = ['draft', 'published', 'scheduled', 'archived'] as 
 
 export type PostStatus = (typeof POST_STATUSES)[number];
 
-/** Who wrote a post: a team member, a signed-in customer, or the website's server through its API key. */
+/** Who wrote a post: a team member, a signed-in customer, or the website's server through its portal's token. */
 export const AUTHOR_KINDS = ['member', 'customer', 'website'] as const;
 
 export const REACTIONS = ['like', 'love', 'angry', 'sad', 'happy', 'haha', 'wow'] as const;
@@ -60,5 +60,5 @@ export const FIELD_TYPES = [
 
 export type FieldType = (typeof FIELD_TYPES)[number];
 
-/** What a website's API key may do. */
-export const KEY_ACCESS = ['read', 'write'] as const;
+/** What the website's portal may do through the website API: read, or also add content. */
+export const PORTAL_ACCESS = ['read', 'write'] as const;

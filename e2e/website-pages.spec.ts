@@ -1,20 +1,20 @@
 import type { APIRequestContext } from '@playwright/test';
 import { z } from 'zod';
-import { expect, expectAccessible, newWebsite, test } from './fixtures.ts';
+import { expect, expectAccessible, newWebsite, portalTokenOf, test } from './fixtures.ts';
 
 const PublicPages = z.array(z.object({ name: z.string() }));
 
-/** The names of the pages the website API shows, as a site reads them with its key. */
+/** The names of the pages the website API shows, as a site's server reads them with its portal's token. */
 const publicPages = async (
   request: APIRequestContext,
   pluginURL: string,
-  key: string,
+  token: string,
   language?: string,
 ) => {
   const query = language ? `?language=${language}` : '';
 
   const response = await request.get(`${pluginURL}/public/v1/pages${query}`, {
-    headers: { 'x-api-key': key },
+    headers: { 'x-portal-token': token },
   });
 
   expect(response.status()).toBe(200);
@@ -25,10 +25,12 @@ const publicPages = async (
 test('a new page is a draft, off the website until it is published from the list', async ({
   page,
   errors,
+  api,
   content,
   pluginURL,
 }) => {
-  const { website, key } = await newWebsite(content, 'Pages');
+  const { website } = await newWebsite(content, 'Pages');
+  const token = await portalTokenOf(api, content, website.id);
 
   await content.pages.create({ websiteId: website.id, name: 'About', status: 'published' });
 
@@ -39,7 +41,7 @@ test('a new page is a draft, off the website until it is published from the list
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/content/cms/${website.id}/pages/detail/`));
 
-  await expect(publicPages(page.request, pluginURL, key)).resolves.toEqual(['About']);
+  await expect(publicPages(page.request, pluginURL, token)).resolves.toEqual(['About']);
 
   await page.goto(`/content/cms/${website.id}/pages`);
 
@@ -52,7 +54,7 @@ test('a new page is a draft, off the website until it is published from the list
   await expect(row).toContainText('Published');
   await expectAccessible(page);
 
-  await expect(publicPages(page.request, pluginURL, key)).resolves.toEqual([
+  await expect(publicPages(page.request, pluginURL, token)).resolves.toEqual([
     'Opening hours',
     'About',
   ]);
@@ -62,10 +64,12 @@ test('a new page is a draft, off the website until it is published from the list
 test("a page's translation is saved in its editor and read in that language", async ({
   page,
   errors,
+  api,
   content,
   pluginURL,
 }) => {
-  const { website, key } = await newWebsite(content, 'Languages');
+  const { website } = await newWebsite(content, 'Languages');
+  const token = await portalTokenOf(api, content, website.id);
 
   await content.websites.update({ id: website.id, languages: ['en', 'mn'] });
 
@@ -92,8 +96,10 @@ test("a page's translation is saved in its editor and read in that language", as
   await save.click();
   await expect(discard).toBeDisabled();
 
-  await expect(publicPages(page.request, pluginURL, key, 'mn')).resolves.toEqual(['Бидний тухай']);
-  await expect(publicPages(page.request, pluginURL, key)).resolves.toEqual(['About']);
+  await expect(publicPages(page.request, pluginURL, token, 'mn')).resolves.toEqual([
+    'Бидний тухай',
+  ]);
+  await expect(publicPages(page.request, pluginURL, token)).resolves.toEqual(['About']);
 
   // What was saved is what the editor shows after a reload.
   await page.reload();

@@ -7,18 +7,18 @@ import type { Website } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
 
 /**
- * The id the website's sign-in calls send core. A website made before customer sign-in gets it
- * the first time this shows.
+ * The id of the portal the website runs in core, which sign-in calls send and customer keys name.
+ * A website made before customer sign-in gets it the first time this shows.
  */
-const CoreWebsiteId = ({ website }: { website: Website }) => {
+export const PortalId = ({ website }: { website: Website }) => {
   const t = useT();
 
   const saved = useQuery({
     ...orpc.websites.signIn.queryOptions({ input: { id: website.id } }),
-    enabled: !website.coreWebsiteId,
+    enabled: !website.portalId,
   });
 
-  const id = website.coreWebsiteId ?? saved.data?.coreWebsiteId;
+  const id = website.portalId ?? saved.data?.portalId;
 
   if (id) {
     return (
@@ -35,7 +35,7 @@ const CoreWebsiteId = ({ website }: { website: Website }) => {
   return <Spinner size="sm" />;
 };
 
-/** Where the website's customers sign in from, and the id its sign-in form sends core. */
+/** Where the website's customers sign in from, and the portal id its sign-in form sends core. */
 export const SignInSection = ({ website }: { website: Website }) => {
   const t = useT();
 
@@ -50,10 +50,10 @@ export const SignInSection = ({ website }: { website: Website }) => {
         hint="One address per line, without a path. Browsers can sign customers in from these only."
         rows={3}
       />
-      <FormValue label="Website id">
-        <CoreWebsiteId website={website} />
+      <FormValue label="Portal id">
+        <PortalId website={website} />
         <p className="mt-1.5 text-muted-foreground">
-          {t('For website developers: send it in the sign-in calls as')} <code>website</code>
+          {t('For website developers: send it in the sign-in calls as')} <code>portal</code>
         </p>
       </FormValue>
     </FormCard>

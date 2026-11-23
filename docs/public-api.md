@@ -4,7 +4,7 @@ For a website that shows its posts, pages and menus from erxes. It shows publish
 
 **Address:** `https://<plugin address>/public/v1`
 
-**Key:** create one in the website's Settings > API key and send it as `x-api-key`. A key opens one website. A **read** key reads published content and may sit in browser code. A **write** key can also add content: keep it on your server. Replacing a key stops the old one at once.
+**Token:** each website runs a portal in core; its id is in the website's Settings > Website API. Make a customer key for that portal in erxes Settings › API keys › Customer keys and keep it on your server. Trade it at `POST https://<core address>/core/v1/portal-auth/token` with `{ "key" }` for a 15-minute token, and send the token as `X-Portal-Token`. A token opens the one website on its portal. The website's Settings > Website API sets what it may do: **Read** reads published content; **Write** can also add content. Revoking a key in core stops its tokens within 15 minutes.
 
 Errors are `{ "code", "status", "message" }`. Limits are per website: 1200 requests a minute, and 120 a minute for changes (every `POST` that adds something, `PATCH`, `PUT` and `DELETE`).
 
@@ -24,10 +24,10 @@ Add `?language=mn` to any read to get the content in another of the website's la
 | Structure | `GET /post-types`, `GET /field-groups?postType=`                                | Post types and custom field definitions                             |
 | Structure | `GET /products?ids=a,b`                                                         | Products a `products` custom field picked; see Custom fields below  |
 | Customer  | `GET`, `PUT` and `DELETE /subscriptions`                                        | What the signed-in customer follows; see Customers below            |
-| Write key | `POST /posts`                                                                   | Add a post; with a customer token it is theirs                      |
-| Write key | `POST /categories`, `/tags`, `/pages`, `/post-types`, `/field-groups`, `/menus` | Add structure; a page is a draft unless `status` is `published`     |
-| Write key | `PATCH` and `DELETE /menus/{id}`                                                | Change or delete a menu entry                                       |
-| Write key | `PUT /translations`                                                             | `{ objectType, objectId, language, title, content, excerpt }`       |
+| Write     | `POST /posts`                                                                   | Add a post; with a customer token it is theirs                      |
+| Write     | `POST /categories`, `/tags`, `/pages`, `/post-types`, `/field-groups`, `/menus` | Add structure; a page is a draft unless `status` is `published`     |
+| Write     | `PATCH` and `DELETE /menus/{id}`                                                | Change or delete a menu entry                                       |
+| Write     | `PUT /translations`                                                             | `{ objectType, objectId, language, title, content, excerpt }`       |
 
 ## Posts as returned
 
@@ -44,24 +44,24 @@ A value has the shape of its field's `type`: text for most, a number, `true`, a 
 
 ## Files
 
-Files are core's, and `url` (`/core/v1/files/<file id>/download`) opens only for a signed-in member. Each file in a post, a page, the site's `metaImage`, `siteLogo` and `favicon`, and an `image` or `file` custom field value also has `publicUrl`, which opens with no key, so it works in `<img src>`:
+Files are core's, and `url` (`/core/v1/files/<file id>/download`) opens only for a signed-in member. Each file in a post, a page, the site's `metaImage`, `siteLogo` and `favicon`, and an `image` or `file` custom field value also has `publicUrl`, which opens with no token, so it works in `<img src>`:
 
 `https://<plugin address>/public/files/<org id>/<file id>`
 
-The org id is the one in the website key (`ck_<org id>_…`). Images and file links inside a post's or a page's `content` already use that address. It redirects to a storage link that lasts a few minutes; browsers may keep the redirect for a minute. It answers 404 unless a published post or page, an active category, a menu entry, a translation of one of them, or the site's settings names the file. A draft's file stays private.
+The org id is your erxes organisation's. Images and file links inside a post's or a page's `content` already use that address. It redirects to a storage link that lasts a few minutes; browsers may keep the redirect for a minute. It answers 404 unless a published post or page, an active category, a menu entry, a translation of one of them, or the site's settings names the file. A draft's file stays private.
 
 ## Customers
 
-Customers sign in to the website through core, with a code core sends to their email. Each website has its own customer accounts.
+Customers sign in to the website's portal through core, with a code core sends to their email. Each portal has its own customer accounts.
 
-1. In the website's Settings > Customer sign-in, add the **web addresses** its pages run on (`https://blog.example.com`, or `http://localhost:3000` while developing) and save. Copy the **website id** shown there.
-2. Create an account: `GET https://<core address>/core/v1/customer-auth/fields?website=<website id>` lists the extra fields readers may fill in. `POST /core/v1/customer-auth/sign-up` with `{ "website", "kind": "email", "value": "ann@example.com", "firstName", "lastName"?, "birthDate"?, "customFields"? }` emails a code; `POST /core/v1/customer-auth/sign-up/confirm` with `{ "website", "kind", "value", "code" }` makes the account and signs in. An address that already has one gets a code too, and confirming it signs in.
-3. Sign in: `POST /core/v1/customer-auth/code` with `{ "website", "kind", "value" }` emails a code to an address with an account (any other gets none, with the same answer), then `POST /core/v1/customer-auth/sign-in` with the `code`. Both ways answer `{ accessToken, refreshToken, expiresIn, customer, created }`. The access token lasts 15 minutes; `POST /core/v1/customer-auth/refresh` with `{ "refreshToken" }` gives new ones.
+1. In the website's Settings > Customer sign-in, add the **web addresses** its pages run on (`https://blog.example.com`, or `http://localhost:3000` while developing) and save. Copy the **portal id** shown there.
+2. Create an account: `GET https://<core address>/core/v1/customer-auth/fields?portal=<portal id>` lists the extra fields readers may fill in. `POST /core/v1/customer-auth/sign-up` with `{ "portal", "kind": "email", "value": "ann@example.com", "firstName", "lastName"?, "birthDate"?, "customFields"? }` emails a code; `POST /core/v1/customer-auth/sign-up/confirm` with `{ "portal", "kind", "value", "code" }` makes the account and signs in. An address that already has one gets a code too, and confirming it signs in.
+3. Sign in: `POST /core/v1/customer-auth/code` with `{ "portal", "kind", "value" }` emails a code to an address with an account (any other gets none, with the same answer), then `POST /core/v1/customer-auth/sign-in` with the `code`. Both ways answer `{ accessToken, refreshToken, expiresIn, customer, created }`. The access token lasts 15 minutes; `POST /core/v1/customer-auth/refresh` with `{ "refreshToken" }` gives new ones.
 
 Browsers may make these calls only from one of the website's web addresses; mobile apps and servers send no `Origin`. Phone codes wait until core can send texts.
 
-The access token goes in `Authorization: Bearer <token>` next to `x-api-key`. A post added with it is the customer's; one added without it belongs to the website. A token that is invalid, or from a sign-in to another website, answers 401. A browser sending one from an address not in the website's list gets 403.
+The access token goes in `Authorization: Bearer <token>` next to `X-Portal-Token`. A post added with it is the customer's; one added without it belongs to the website. A token that is invalid, or from a sign-in to another portal, answers 401. A browser sending one from an address not in the website's list gets 403.
 
-A signed-in customer can follow the website or some of its categories, with a read key. `PUT /subscriptions` with `{}` follows the website, and with `{ "categoryId": "…" }` a category; `"email": true` also sends new posts by email. `DELETE` takes the same body, and each call answers what they now follow.
+A signed-in customer can follow the website or some of its categories, with read access. `PUT /subscriptions` with `{}` follows the website, and with `{ "categoryId": "…" }` a category; `"email": true` also sends new posts by email. `DELETE` takes the same body, and each call answers what they now follow.
 
-When a post first goes live, published or at its scheduled time, it goes once to every customer who follows the website or one of its categories, unless the editor turned off "Send to subscribers". It lands in their inbox on this website in core: read it with the same token at core's `GET /customer/notifications?source=content`. `kind` is `content.post.published`, `entityId` is the post, and `data` holds `websiteId`, `postId`, `slug` and `url`. `url` is the post's address when the website's settings give a public URL, and an email carries it too.
+When a post first goes live, published or at its scheduled time, it goes once to every customer who follows the website or one of its categories, unless the editor turned off "Send to subscribers". It lands in their inbox on this portal in core: read it with the same token at core's `GET /customer/notifications?source=content`. `kind` is `content.post.published`, `entityId` is the post, and `data` holds `websiteId`, `postId`, `slug` and `url`. `url` is the post's address when the website's settings give a public URL, and an email carries it too.

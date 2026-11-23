@@ -1,4 +1,4 @@
-import { verifyCustomerToken } from '@erxes/plugin-sdk';
+import { verifyCustomerToken, verifyPortalToken } from '@erxes/plugin-sdk';
 import { OpenAPIHandler } from '@orpc/openapi/node';
 import { onError, ORPCError } from '@orpc/server';
 import cors from 'cors';
@@ -7,10 +7,9 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { rateLimit } from 'express-rate-limit';
 import { config } from '#/config.ts';
 import { withOrg } from '#/db/client.ts';
-import { websiteKeys, websites } from '#/db/schema/websites.ts';
+import { websites } from '#/db/schema/websites.ts';
 import { logger } from '#/logger.ts';
 import { publicSubscriptions } from '../subscriptions/subscriptions.ts';
-import { hashKey, orgOfKey } from '../websites/keys.ts';
 import { publicPosts } from './posts.ts';
 import { publicProducts } from './products.ts';
 import type { Site } from './site.ts';
@@ -30,44 +29,36 @@ const fail = (res: Response, status: 401 | 403, message: string) => {
 };
 
 /**
- * The website a key opens: the key names its organisation, and its hash must be on file there.
- * Its core id and web addresses check a customer's token.
+ * The website a portal token opens: core signed the token for one of the portal's customer keys,
+ * and the website runs that portal. Its web addresses check a customer's token.
  */
-const siteOf = async (key: string) => {
-  const orgId = orgOfKey(key);
+const siteOf = async (token: string) => {
+  const portal = await verifyPortalToken(token, { coreUrl: config.coreUrl }).catch(() => null);
 
-  if (!orgId) return null;
+  if (!portal) return null;
 
-  const [row] = await withOrg(orgId, (tx) =>
+  const [row] = await withOrg(portal.orgId, (tx) =>
     tx
-      .select({
-        websiteId: websiteKeys.websiteId,
-        access: websiteKeys.access,
-        coreWebsiteId: websites.coreWebsiteId,
-        origins: websites.origins,
-      })
-      .from(websiteKeys)
-      .innerJoin(websites, eq(websites.id, websiteKeys.websiteId))
-      .where(eq(websiteKeys.keyHash, hashKey(key))),
+      .select({ websiteId: websites.id, access: websites.portalAccess, origins: websites.origins })
+      .from(websites)
+      .where(eq(websites.portalId, portal.portalId)),
   );
 
-  return row ? { orgId, ...row } : null;
+  return row ? { orgId: portal.orgId, portalId: portal.portalId, ...row } : null;
 };
 
 type Found = NonNullable<Awaited<ReturnType<typeof siteOf>>>;
 
 /**
- * A customer token is optional, but must be valid and from a sign-in to the key's website, in
- * its organisation: a token for another website, or another plugin's, opens nothing here.
+ * A customer token is optional, but must be valid and from a sign-in to the token's portal, in
+ * its organisation: a customer of another portal opens nothing here.
  */
 const customerOf = async (authorization: string, found: Found) => {
   const customer = await verifyCustomerToken(authorization, { coreUrl: config.coreUrl }).catch(
     () => null,
   );
 
-  return customer?.orgId === found.orgId && customer.websiteId === found.coreWebsiteId
-    ? customer
-    : null;
+  return customer?.orgId === found.orgId && customer.portalId === found.portalId ? customer : null;
 };
 
 /** A browser sends a customer's token only from one of the website's web addresses. */
@@ -79,11 +70,11 @@ const fromWebsite = (req: Request, found: Found) => {
 
 const sites = new WeakMap<Request, Site>();
 
-const websiteKey = async (req: Request, res: Response, next: NextFunction) => {
-  const key = req.header('x-api-key');
-  const found = key ? await siteOf(key) : null;
+const portalToken = async (req: Request, res: Response, next: NextFunction) => {
+  const token = req.header('x-portal-token');
+  const found = token ? await siteOf(token) : null;
 
-  if (!found) return fail(res, 401, key ? 'Invalid API key' : 'API key required');
+  if (!found) return fail(res, 401, token ? 'Invalid portal token' : 'Portal token required');
 
   const { authorization } = req.headers;
 
@@ -125,10 +116,10 @@ const logFailure = (error: unknown) => {
 };
 
 /**
- * `/public/v1`: what a website calls with its API key. Published content is
- * public, so any origin may read with a read key; a write key belongs on the
- * website's server only. A customer's token comes only from the website's web
- * addresses (or with no origin, from an app or a server).
+ * `/public/v1`: what a website calls with its portal's token (`X-Portal-Token`), which its server
+ * gets from core for a customer key. Published content is public, so any origin may read; adding
+ * content needs the website's portal access set to write. A customer's token comes only from the
+ * website's web addresses (or with no origin, from an app or a server).
  */
 export const websiteApi = () => {
   const router = express.Router();
@@ -138,10 +129,10 @@ export const websiteApi = () => {
     cors({
       origin: true,
       maxAge: 600,
-      allowedHeaders: ['x-api-key', 'authorization', 'content-type'],
+      allowedHeaders: ['x-portal-token', 'authorization', 'content-type'],
     }),
   );
-  router.use(websiteKey);
+  router.use(portalToken);
   router.use(limit(1200));
   router.post(
     ['/posts', '/categories', '/tags', '/pages', '/menus', '/post-types', '/field-groups'],
@@ -153,7 +144,7 @@ export const websiteApi = () => {
   router.use(async (req, res, next) => {
     const site = sites.get(req);
 
-    if (!site) return fail(res, 401, 'API key required');
+    if (!site) return fail(res, 401, 'Portal token required');
 
     const { matched } = await handler.handle(req, res, { prefix: '/public/v1', context: { site } });
 

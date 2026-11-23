@@ -1,7 +1,22 @@
+import type * as Sdk from '@erxes/plugin-sdk';
 import { z } from 'zod';
-import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
+import type * as CoreModule from '#/core.ts';
 import { createApp } from '#/server.ts';
-import { clientAs, newOrg } from '#/test/clients.ts';
+import { clientAs, newOrg, portalTokenOf } from '#/test/clients.ts';
+
+vi.mock('#/core.ts', async (importOriginal) => {
+  const { portalsStandIn } = await import('#/test/portals.ts');
+
+  return {
+    ...(await importOriginal<typeof CoreModule>()),
+    core: { forOrg: () => ({ portals: portalsStandIn }) },
+  };
+});
+
+vi.mock('@erxes/plugin-sdk', async (importOriginal) =>
+  (await import('#/test/portals.ts')).sdkStandIn(await importOriginal<typeof Sdk>()),
+);
 
 let base = '';
 let server: ReturnType<ReturnType<typeof createApp>['listen']>;
@@ -22,37 +37,46 @@ afterAll(() => {
   server.close();
 });
 
-const call = async (key: string, path: string, init: { method?: string; body?: unknown } = {}) => {
+const call = async (
+  token: string,
+  path: string,
+  init: { method?: string; body?: unknown } = {},
+) => {
   const response = await fetch(`${base}${path}`, {
     method: init.method ?? 'GET',
-    headers: { 'x-api-key': key, 'content-type': 'application/json' },
+    headers: { 'x-portal-token': token, 'content-type': 'application/json' },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
   });
 
   return { status: response.status, body: await response.json() };
 };
 
-const setup = async (access: 'read' | 'write' = 'read') => {
-  const admin = clientAs(newOrg());
-  const site = await admin.websites.create({ name: 'Blog', languages: ['en', 'mn'] });
-  const { key } = await admin.websiteKeys.replace({ websiteId: site.id, access });
+const setup = async (portalAccess: 'read' | 'write' = 'read') => {
+  const orgId = newOrg();
+  const admin = clientAs(orgId);
+  const site = await admin.websites.create({ name: 'Blog', languages: ['en', 'mn'], portalAccess });
+  const token = await portalTokenOf(orgId, site.id);
 
-  return { admin, site, key };
+  return { admin, site, token };
 };
 
 describe('website API', () => {
-  it('needs a valid key', async () => {
+  it('needs a valid token of a portal a website runs', async () => {
     expect((await fetch(`${base}/posts`)).status).toBe(401);
-    await expect(call('ck_forged', '/posts')).resolves.toMatchObject({ status: 401 });
+    await expect(call('forged', '/posts')).resolves.toMatchObject({ status: 401 });
 
-    const { key } = await setup();
-    const forged = `${key.slice(0, -64)}${'0'.repeat(64)}`;
+    const { token } = await setup();
+    const [orgId] = token.split('|');
 
-    await expect(call(forged, '/posts')).resolves.toMatchObject({ status: 401 });
+    // A portal with no website here, or the same portal in another organisation.
+    await expect(call(`${orgId}|portal-other`, '/posts')).resolves.toMatchObject({ status: 401 });
+    await expect(call(token.replace(/^[^|]+/u, newOrg()), '/posts')).resolves.toMatchObject({
+      status: 401,
+    });
   });
 
   it('shows published posts only, in the asked language', async () => {
-    const { admin, site, key } = await setup();
+    const { admin, site, token } = await setup();
 
     const shown = await admin.posts.create({
       websiteId: site.id,
@@ -63,8 +87,8 @@ describe('website API', () => {
 
     await admin.posts.create({ websiteId: site.id, title: 'Hidden', status: 'draft' });
 
-    const en = await call(key, '/posts');
-    const mn = await call(key, '/posts?language=mn');
+    const en = await call(token, '/posts');
+    const mn = await call(token, '/posts?language=mn');
 
     expect(en.body).toMatchObject({
       totalCount: 1,
@@ -77,11 +101,11 @@ describe('website API', () => {
       .parse(en.body).posts;
 
     expect(first).not.toHaveProperty('orgId');
-    await expect(call(key, '/posts?language=de')).resolves.toMatchObject({ status: 400 });
+    await expect(call(token, '/posts?language=de')).resolves.toMatchObject({ status: 400 });
   });
 
   it('finds a post by slug, number or id', async () => {
-    const { admin, site, key } = await setup();
+    const { admin, site, token } = await setup();
 
     const post = await admin.posts.create({
       websiteId: site.id,
@@ -89,17 +113,21 @@ describe('website API', () => {
       status: 'published',
     });
 
-    await expect(call(key, '/posts/hello-world?by=slug')).resolves.toMatchObject({
+    await expect(call(token, '/posts/hello-world?by=slug')).resolves.toMatchObject({
       status: 200,
       body: { id: post.id },
     });
-    await expect(call(key, '/posts/1?by=number')).resolves.toMatchObject({ body: { id: post.id } });
-    await expect(call(key, `/posts/${post.id}`)).resolves.toMatchObject({ body: { id: post.id } });
-    await expect(call(key, '/posts/nope?by=slug')).resolves.toMatchObject({ status: 404 });
+    await expect(call(token, '/posts/1?by=number')).resolves.toMatchObject({
+      body: { id: post.id },
+    });
+    await expect(call(token, `/posts/${post.id}`)).resolves.toMatchObject({
+      body: { id: post.id },
+    });
+    await expect(call(token, '/posts/nope?by=slug')).resolves.toMatchObject({ status: 404 });
   });
 
   it('counts views and reactions', async () => {
-    const { admin, site, key } = await setup();
+    const { admin, site, token } = await setup();
 
     const post = await admin.posts.create({
       websiteId: site.id,
@@ -108,23 +136,25 @@ describe('website API', () => {
       reactions: ['like'],
     });
 
-    await call(key, `/posts/${post.id}/views`, { method: 'POST' });
-    await expect(call(key, `/posts/${post.id}/views`, { method: 'POST' })).resolves.toMatchObject({
-      body: { viewCount: 2 },
-    });
+    await call(token, `/posts/${post.id}/views`, { method: 'POST' });
+    await expect(call(token, `/posts/${post.id}/views`, { method: 'POST' })).resolves.toMatchObject(
+      {
+        body: { viewCount: 2 },
+      },
+    );
     await expect(
-      call(key, `/posts/${post.id}/reactions`, { method: 'POST', body: { reaction: 'like' } }),
+      call(token, `/posts/${post.id}/reactions`, { method: 'POST', body: { reaction: 'like' } }),
     ).resolves.toMatchObject({ body: { reactionCounts: { like: 1 } } });
     await expect(
-      call(key, `/posts/${post.id}/reactions`, { method: 'POST', body: { reaction: 'wow' } }),
+      call(token, `/posts/${post.id}/reactions`, { method: 'POST', body: { reaction: 'wow' } }),
     ).resolves.toMatchObject({ status: 400 });
-    await expect(call(key, '/posts/most-viewed')).resolves.toMatchObject({
+    await expect(call(token, '/posts/most-viewed')).resolves.toMatchObject({
       body: [{ id: post.id }],
     });
   });
 
   it('shows published pages only, by list, id or slug', async () => {
-    const { admin, site, key } = await setup();
+    const { admin, site, token } = await setup();
 
     const shown = await admin.pages.create({
       websiteId: site.id,
@@ -135,43 +165,43 @@ describe('website API', () => {
     const draft = await admin.pages.create({ websiteId: site.id, name: 'Careers' });
 
     expect(draft.status).toBe('draft');
-    await expect(call(key, '/pages')).resolves.toMatchObject({
+    await expect(call(token, '/pages')).resolves.toMatchObject({
       status: 200,
       body: [{ id: shown.id }],
     });
-    await expect(call(key, '/pages/about')).resolves.toMatchObject({ body: { id: shown.id } });
+    await expect(call(token, '/pages/about')).resolves.toMatchObject({ body: { id: shown.id } });
 
     for (const path of [`/pages/${draft.id}`, '/pages/careers']) {
-      await expect(call(key, path)).resolves.toMatchObject({ status: 404 });
+      await expect(call(token, path)).resolves.toMatchObject({ status: 404 });
     }
 
     await admin.pages.update({ id: draft.id, status: 'published' });
-    await expect(call(key, '/pages/careers')).resolves.toMatchObject({ body: { id: draft.id } });
+    await expect(call(token, '/pages/careers')).resolves.toMatchObject({ body: { id: draft.id } });
   });
 
   it("adds a site's page as a draft unless it says published", async () => {
-    const { key } = await setup('write');
+    const { token } = await setup('write');
 
     await expect(
-      call(key, '/pages', { method: 'POST', body: { name: 'Later' } }),
+      call(token, '/pages', { method: 'POST', body: { name: 'Later' } }),
     ).resolves.toMatchObject({ status: 200, body: { status: 'draft' } });
     await expect(
-      call(key, '/pages', { method: 'POST', body: { name: 'Now', status: 'published' } }),
+      call(token, '/pages', { method: 'POST', body: { name: 'Now', status: 'published' } }),
     ).resolves.toMatchObject({ status: 200, body: { status: 'published' } });
     await expect(
-      call(key, '/pages', { method: 'POST', body: { name: 'Odd', status: 'hidden' } }),
+      call(token, '/pages', { method: 'POST', body: { name: 'Odd', status: 'hidden' } }),
     ).resolves.toMatchObject({ status: 400 });
   });
 
-  it('writes only with a write key', async () => {
+  it('writes only when the website gives its portal write access', async () => {
     const read = await setup('read');
     const write = await setup('write');
 
     await expect(
-      call(read.key, '/posts', { method: 'POST', body: { title: 'No' } }),
+      call(read.token, '/posts', { method: 'POST', body: { title: 'No' } }),
     ).resolves.toMatchObject({ status: 403 });
 
-    const created = await call(write.key, '/posts', {
+    const created = await call(write.token, '/posts', {
       method: 'POST',
       body: { title: 'From the site' },
     });
@@ -181,7 +211,7 @@ describe('website API', () => {
       body: { title: 'From the site', authorKind: 'website', authorId: null, status: 'draft' },
     });
     await expect(
-      call(write.key, '/tags', { method: 'POST', body: { name: 'Hot' } }),
+      call(write.token, '/tags', { method: 'POST', body: { name: 'Hot' } }),
     ).resolves.toMatchObject({ body: { slug: 'hot' } });
   });
 
@@ -201,12 +231,16 @@ describe('website API', () => {
       label: 'Theirs',
     });
 
-    await expect(call(mine.key, `/posts/${post.id}?by=id`)).resolves.toMatchObject({ status: 404 });
-    await expect(call(mine.key, `/menus/${menu.id}`, { method: 'DELETE' })).resolves.toMatchObject({
+    await expect(call(mine.token, `/posts/${post.id}?by=id`)).resolves.toMatchObject({
       status: 404,
     });
     await expect(
-      call(mine.key, '/translations', {
+      call(mine.token, `/menus/${menu.id}`, { method: 'DELETE' }),
+    ).resolves.toMatchObject({
+      status: 404,
+    });
+    await expect(
+      call(mine.token, '/translations', {
         method: 'PUT',
         body: { objectType: 'post', objectId: post.id, language: 'mn', title: 'X' },
       }),
@@ -214,8 +248,8 @@ describe('website API', () => {
   });
 
   it('shows the site without its members or access', async () => {
-    const { key, site } = await setup();
-    const { body } = await call(key, '/site');
+    const { token, site } = await setup();
+    const { body } = await call(token, '/site');
 
     expect(body).toMatchObject({ id: site.id, language: 'en' });
     expect(body).not.toHaveProperty('memberIds');

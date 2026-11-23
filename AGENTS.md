@@ -57,12 +57,14 @@ without line-by-line review.
 - Members are signed in by core: the UI sends a session token, the API checks it
   with `verifyPluginSession`. The same procedures are REST at `/api/v1` for
   scripts, which get the token from core with an API key; `/api/openapi/member.json`
-  documents them, `/api/openapi/website.json` documents `/public/v1`, and core's
+  documents them, `/api/openapi/portal.json` documents `/public/v1`, and core's
   Settings › Developer › API reference shows both (the manifest's `api.docs`).
-  Renaming a procedure breaks those scripts. Websites call `/public/v1` (`docs/public-api.md`)
-  with a website key, `ck_<org id>_<secret>`: the key names the organisation, so
-  even the key lookup runs under row-level security. `/public/files/<org id>/<file id>`
-  needs no key: it redirects to a core file only while published content names it
+  Renaming a procedure breaks those scripts. A website's server calls `/public/v1`
+  (`docs/public-api.md`) with its portal's token (`X-Portal-Token`, `verifyPortalToken`): core
+  gives it for a customer key made in Settings › API keys, and the token's organisation and
+  portal find the website under row-level security. The plugin issues no keys; what the portal
+  may do (read, or also write) is the website's `portalAccess`. `/public/files/<org id>/<file id>`
+  needs no token: it redirects to a core file only while published content names it
   (`public/files.ts`), and the website API puts that address in each file's `publicUrl`.
 - A website is the unit everything belongs to; tables point at it with
   `(org_id, website_id)` foreign keys, so no row can name another
@@ -78,9 +80,9 @@ without line-by-line review.
 - The old erxes `content` plugin's CMS lives on here, new features only: no
   importer brings the old data over. Webbuilder is out of scope, and the
   knowledge base is frontline's. Not here yet: Postiz sharing (needs the agent
-  plugin), default roles (core's), and the record-detail pages. Each website is one customers sign
-  in to in core (`websites/sign-in.ts`): a job keeps core's copy (name, web addresses) in step,
-  and a customer token opens only the website it was signed in to. Customers follow a website or its
+  plugin), default roles (core's), and the record-detail pages. Each website runs a portal customers sign
+  in to in core (`websites/sign-in.ts`, `portals.save` with scope `portals:write`): a job keeps the
+  portal's name and web addresses in step, and a customer token opens only the website on its portal. Customers follow a website or its
   categories (`subscriptions/`); a post that first goes live queues a core job
   that sends it to them through core's customer notifications (`posts/notify.ts`).
 - What core promises plugins, and what counts as a breaking change, is core's

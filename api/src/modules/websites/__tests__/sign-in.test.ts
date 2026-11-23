@@ -9,20 +9,20 @@ const core = vi.hoisted(() => ({
   saved: new Map<string, { name: string; origins: string[] }>(),
 }));
 
-// Core's websites, by record id; a website saved there is `core-<record id>`.
+// Core's portals, by record id; a website's portal is `portal-<record id>`.
 vi.mock('#/core.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof CoreModule>()),
   core: {
     forOrg: () => ({
-      websites: {
+      portals: {
         save: async (input: { recordId: string; name: string; origins: string[] }) => {
           core.saved.set(input.recordId, { name: input.name, origins: input.origins });
 
-          return { id: `core-${input.recordId}` };
+          return { id: `portal-${input.recordId}` };
         },
-        remove: async ({ recordId }: { recordId: string }) => {
+        detach: async ({ recordId }: { recordId: string }) => {
           if (!core.saved.delete(recordId)) {
-            throw new ORPCError('UNKNOWN_WEBSITE', { status: 400 });
+            throw new ORPCError('UNKNOWN_PORTAL', { status: 400 });
           }
 
           return { ok: true };
@@ -39,17 +39,17 @@ beforeEach(() => {
 const saves = async (orgId: string) =>
   (await jobsOf(orgId)).filter((job) => job.name === 'websites.save-in-core').length;
 
-describe("a website's sign-in in core", () => {
+describe("a website's portal in core", () => {
   it('follows the website: added, renamed, given web addresses and deleted', async () => {
     const orgId = newOrg();
     const admin = clientAs(orgId);
     const site = await admin.websites.create({ name: 'Shop' });
 
     expect(await saves(orgId)).toBe(1);
-    await expect(saveInCore(orgId, site.id)).resolves.toBe(`core-${site.id}`);
+    await expect(saveInCore(orgId, site.id)).resolves.toBe(`portal-${site.id}`);
     expect(core.saved.get(site.id)).toEqual({ name: 'Shop', origins: [] });
     await expect(admin.websites.get({ id: site.id })).resolves.toMatchObject({
-      coreWebsiteId: `core-${site.id}`,
+      portalId: `portal-${site.id}`,
     });
 
     // Only the name and web addresses are core's.
@@ -93,7 +93,7 @@ describe("a website's sign-in in core", () => {
     }
   });
 
-  it('gives a website made before sign-in its core id the first time a member asks', async () => {
+  it('gives a website made before sign-in its portal id the first time a member asks', async () => {
     const orgId = newOrg();
     const admin = clientAs(orgId, { userId: 'ann' });
 
@@ -104,7 +104,7 @@ describe("a website's sign-in in core", () => {
     });
 
     await expect(admin.websites.signIn({ id: site.id })).resolves.toEqual({
-      coreWebsiteId: `core-${site.id}`,
+      portalId: `portal-${site.id}`,
     });
     expect(core.saved.get(site.id)).toEqual({ name: 'Blog', origins: [] });
 

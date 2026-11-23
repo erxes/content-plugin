@@ -1,7 +1,7 @@
 import {
   CUSTOMER_TOKEN_SCHEME,
   PLUGIN_SESSION_SCHEME,
-  WEBSITE_KEY_SCHEME,
+  PORTAL_TOKEN_SCHEME,
 } from '@erxes/core-contract';
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
 import { z } from 'zod';
@@ -72,15 +72,15 @@ describe('server', () => {
     expect(doc.security).toEqual([{ [PLUGIN_SESSION_SCHEME]: [] }]);
   });
 
-  it('documents /public/v1 for websites, a key and an optional customer token', async () => {
-    const doc = await docAt('website.json');
+  it('documents /public/v1 for portals, a portal token and an optional customer token', async () => {
+    const doc = await docAt('portal.json');
 
     expect(doc.servers).toEqual([{ url: config.publicUrl }]);
     expect(Object.keys(doc.paths)).toContain('/public/v1/posts');
     expect(doc.paths['/public/files/{orgId}/{fileId}']).toMatchObject({ get: { security: [] } });
     expect(doc.security).toEqual([
-      { [WEBSITE_KEY_SCHEME]: [] },
-      { [WEBSITE_KEY_SCHEME]: [], [CUSTOMER_TOKEN_SCHEME]: [] },
+      { [PORTAL_TOKEN_SCHEME]: [] },
+      { [PORTAL_TOKEN_SCHEME]: [], [CUSTOMER_TOKEN_SCHEME]: [] },
     ]);
   });
 

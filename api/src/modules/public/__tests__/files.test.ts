@@ -1,23 +1,33 @@
 import { createServer, type Server } from 'node:http';
+import type * as Sdk from '@erxes/plugin-sdk';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { z } from 'zod';
 import { config } from '#/config.ts';
 import type * as CoreModule from '#/core.ts';
 import { createApp } from '#/server.ts';
-import { clientAs, newOrg } from '#/test/clients.ts';
+import { clientAs, newOrg, portalTokenOf } from '#/test/clients.ts';
 
 const storage = vi.hoisted(() => ({ url: '' }));
 
-vi.mock('#/core.ts', async (importOriginal) => ({
-  ...(await importOriginal<typeof CoreModule>()),
-  core: {
-    forOrg: () => ({
-      files: {
-        get: async ({ id }: { id: string }) => ({ id, downloadUrl: `${storage.url}/${id}` }),
-      },
-    }),
-  },
-}));
+vi.mock('#/core.ts', async (importOriginal) => {
+  const { portalsStandIn } = await import('#/test/portals.ts');
+
+  return {
+    ...(await importOriginal<typeof CoreModule>()),
+    core: {
+      forOrg: () => ({
+        portals: portalsStandIn,
+        files: {
+          get: async ({ id }: { id: string }) => ({ id, downloadUrl: `${storage.url}/${id}` }),
+        },
+      }),
+    },
+  };
+});
+
+vi.mock('@erxes/plugin-sdk', async (importOriginal) =>
+  (await import('#/test/portals.ts')).sdkStandIn(await importOriginal<typeof Sdk>()),
+);
 
 let base = '';
 let app: Server;
@@ -66,8 +76,10 @@ const statuses = async (orgId: string, fileIds: string[]) =>
 
 const openUrl = (url: string) => open(new URL(url).pathname);
 
-const read = async (key: string, path: string) => {
-  const response = await fetch(`${base}/public/v1${path}`, { headers: { 'x-api-key': key } });
+const read = async (token: string, path: string) => {
+  const response = await fetch(`${base}/public/v1${path}`, {
+    headers: { 'x-portal-token': token },
+  });
 
   return z.unknown().parse(await response.json());
 };
@@ -78,9 +90,9 @@ const setup = async () => {
   const orgId = newOrg();
   const admin = clientAs(orgId);
   const site = await admin.websites.create({ name: 'Shop', languages: ['en', 'mn'] });
-  const { key } = await admin.websiteKeys.replace({ websiteId: site.id, access: 'read' });
+  const token = await portalTokenOf(orgId, site.id);
 
-  return { orgId, admin, site, key };
+  return { orgId, admin, site, token };
 };
 
 /** A body with an image as the editor stores it, and a file link with core's origin in front. */
@@ -89,8 +101,8 @@ const bodyWith = (id: string) =>
   `<a href="https://acme.erxes.io/core/v1/files/${id}Pdf/download">Route</a>`;
 
 describe('public files', () => {
-  it('serves a published post image with no key, at the address the website API gives', async () => {
-    const { orgId, admin, site, key } = await setup();
+  it('serves a published post image with no token, at the address the website API gives', async () => {
+    const { orgId, admin, site, token } = await setup();
 
     await admin.posts.create({
       websiteId: site.id,
@@ -101,7 +113,7 @@ describe('public files', () => {
 
     const { posts } = z
       .object({ posts: z.array(z.object({ thumbnail: PublicFile })) })
-      .parse(await read(key, '/posts'));
+      .parse(await read(token, '/posts'));
 
     const publicUrl = posts[0]?.thumbnail.publicUrl ?? '';
 
@@ -115,7 +127,7 @@ describe('public files', () => {
   });
 
   it('gives the images and file links inside content at their public address', async () => {
-    const { orgId, admin, site, key } = await setup();
+    const { orgId, admin, site, token } = await setup();
 
     await admin.posts.create({
       websiteId: site.id,
@@ -133,8 +145,8 @@ describe('public files', () => {
 
     const Content = z.object({ content: z.string() });
 
-    const { posts } = z.object({ posts: z.array(Content) }).parse(await read(key, '/posts'));
-    const page = Content.parse(await read(key, '/pages/about'));
+    const { posts } = z.object({ posts: z.array(Content) }).parse(await read(token, '/posts'));
+    const page = Content.parse(await read(token, '/pages/about'));
     const files = `${config.publicUrl}/public/files/${orgId}`;
 
     expect(posts[0]?.content).toBe(
@@ -151,7 +163,7 @@ describe('public files', () => {
   });
 
   it('serves files of the site, published pages, active categories and shown translations', async () => {
-    const { orgId, admin, site, key } = await setup();
+    const { orgId, admin, site, token } = await setup();
 
     await admin.websites.update({ id: site.id, siteLogo: coreFile('fileLogo') });
     await admin.pages.create({
@@ -194,11 +206,11 @@ describe('public files', () => {
       fileMn: 200,
     });
 
-    const siteBody = z.object({ siteLogo: PublicFile }).parse(await read(key, '/site'));
+    const siteBody = z.object({ siteLogo: PublicFile }).parse(await read(token, '/site'));
 
     const [category] = z
       .array(z.object({ customFieldsMap: z.object({ hero: z.object({ picture: PublicFile }) }) }))
-      .parse(await read(key, '/categories'));
+      .parse(await read(token, '/categories'));
 
     expect(new URL(siteBody.siteLogo.publicUrl).pathname).toBe(`/public/files/${orgId}/fileLogo`);
     expect(new URL(category?.customFieldsMap.hero.picture.publicUrl ?? '').pathname).toBe(

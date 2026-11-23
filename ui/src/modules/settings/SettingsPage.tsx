@@ -12,7 +12,6 @@ import { useRemoveOptions } from '~/lib/useCrud.ts';
 import { useWebsite, websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
 import { AccessSection } from './AccessSection.tsx';
-import { ApiKeySection } from './ApiKeySection.tsx';
 import {
   AppearanceSection,
   GeneralSection,
@@ -21,6 +20,7 @@ import {
 } from './GeneralSection.tsx';
 import { LanguagesSection } from './LanguagesSection.tsx';
 import { SignInSection } from './SignInSection.tsx';
+import { WebsiteApiSection } from './WebsiteApiSection.tsx';
 import { settingsOf, WebsiteSettings } from './websiteSettings.ts';
 
 /** One settings page's form, over every setting, saved by the bar at the bottom. */
@@ -69,7 +69,7 @@ const DeleteWebsiteSection = ({ website }: { website: Website }) => {
     void confirm({
       message: t('Delete “{{name}}”?', { name: website.name }),
       options: {
-        description: t('Its posts, pages, menus and API key go too. This cannot be undone.'),
+        description: t('Its posts, pages and menus go too. This cannot be undone.'),
         okLabel: t('Delete'),
         variants: { ok: 'destructive' },
       },
@@ -78,7 +78,7 @@ const DeleteWebsiteSection = ({ website }: { website: Website }) => {
   return (
     <FormCard
       title="Delete website"
-      description="Its posts, pages, menus and API key go too. This cannot be undone."
+      description="Its posts, pages and menus go too. This cannot be undone."
       actions={
         <Button
           type="button"
@@ -184,9 +184,9 @@ export const SignInSettingsPage = () => (
   </FormSettings>
 );
 
-/** `settings/api`: the key the website's code calls the content API with; no form. */
+/** `settings/api`: what the website's server may do with its portal's token. */
 export const WebsiteApiSettingsPage = () => (
-  <SettingsFrame name="Website API">
-    {(website) => <ApiKeySection websiteId={website.id} />}
-  </SettingsFrame>
+  <FormSettings name="Website API">
+    {(website) => <WebsiteApiSection website={website} />}
+  </FormSettings>
 );

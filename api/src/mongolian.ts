@@ -36,7 +36,4 @@ export const MONGOLIAN = {
   'Settings changed': 'Тохиргоо өөрчилсөн',
   'Language added': 'Хэл нэмсэн',
   'Language removed': 'Хэл хассан',
-  'API key created': 'API түлхүүр үүсгэсэн',
-  'API key replaced': 'API түлхүүр сольсон',
-  'API key deleted': 'API түлхүүр устгасан',
 };

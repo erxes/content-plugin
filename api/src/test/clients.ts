@@ -89,3 +89,13 @@ export const websiteWithEvents = async () => {
 
   return { orgId, admin, site, since };
 };
+
+/**
+ * A token of the portal the website runs, as its server gets one from core: with
+ * `test/portals.ts` standing in for core, `<org id>|<portal id>`.
+ */
+export const portalTokenOf = async (orgId: string, websiteId: string) => {
+  const { portalId } = await clientAs(orgId).websites.signIn({ id: websiteId });
+
+  return `${orgId}|${portalId}`;
+};

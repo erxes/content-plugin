@@ -133,12 +133,25 @@ export const expectAccessible = async (page: Page) => {
   expect(blocking, `axe on ${page.url()}`).toEqual([]);
 };
 
-/** A website of the spec's own, with a key the site reads it with. */
-export const newWebsite = async (content: Client, name: string) => {
-  const website = await content.websites.create({ name: `${name} ${crypto.randomUUID()}` });
-  const { key } = await content.websiteKeys.replace({ websiteId: website.id });
+/** A website of the spec's own. */
+export const newWebsite = async (content: Client, name: string) => ({
+  website: await content.websites.create({ name: `${name} ${crypto.randomUUID()}` }),
+});
 
-  return { website, key };
+/**
+ * A token of the portal the website runs, as its server gets one: a customer key made in
+ * Settings › API keys, traded at core.
+ */
+export const portalTokenOf = async (
+  api: ReturnType<typeof coreClient>,
+  content: Client,
+  websiteId: string,
+) => {
+  const { portalId } = await content.websites.signIn({ id: websiteId });
+  const { secret } = await api.portals.createKey({ id: portalId, name: 'e2e' });
+  const { accessToken } = await api.portalAuth.token({ key: secret });
+
+  return accessToken;
 };
 
 export const test = base.extend<

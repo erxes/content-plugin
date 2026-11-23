@@ -10,7 +10,7 @@ import { and, asc, eq, ilike, or } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
-import { ACCESS_POLICIES, POST_STATUSES, POST_URL_FIELDS } from '#/db/enums.ts';
+import { ACCESS_POLICIES, PORTAL_ACCESS, POST_STATUSES, POST_URL_FIELDS } from '#/db/enums.ts';
 import { Attachment } from '#/db/schema/shapes.ts';
 import { websites } from '#/db/schema/websites.ts';
 import { reads, writes } from '#/orpc.ts';
@@ -60,6 +60,8 @@ const WebsiteFields = z.object({
     .array(WebOrigin)
     .max(20)
     .refine((list) => new Set(list).size === list.length, 'each web address once'),
+  /** Whether the portal's server may also add content through the website API. */
+  portalAccess: z.enum(PORTAL_ACCESS),
 });
 
 /** The default language is always one of the website's languages, listed first. */
@@ -166,7 +168,7 @@ const update = writes(PERMISSIONS.manage)
     return website;
   });
 
-/** Deletes the website with everything on it, its API key and core's sign-in included. */
+/** Deletes the website with everything on it, and takes it off its portal in core. */
 const remove = writes(PERMISSIONS.manage)
   .input(z.object({ id: Id }))
   .output(Removed)

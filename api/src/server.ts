@@ -33,14 +33,14 @@ const memberDoc = pluginOpenApi(router, {
   prefix: '/v1',
 });
 
-/** `/public/v1`, outside `api.url`: a website's key, and a signed-in customer's token if any. */
-const websiteDoc = pluginOpenApi(websiteRouter, {
+/** `/public/v1`, outside `api.url`: the portal's token, and a signed-in customer's token if any. */
+const portalDoc = pluginOpenApi(websiteRouter, {
   plugin: PLUGIN,
-  audience: 'website',
+  audience: 'portal',
   title: `${manifest.title} website API`,
   version: manifest.version,
   description:
-    'What a website calls with its API key (docs/public-api.md). Files of published content open with no key at `/public/files`.',
+    "What a website's server calls with its portal's token (docs/public-api.md). Files of published content open with no token at `/public/files`.",
   server: config.publicUrl,
   prefix: '/public/v1',
 }).then((doc) => ({ ...doc, paths: { ...doc.paths, ...filesPaths } }));
@@ -77,8 +77,8 @@ export const createApp = () => {
     res.json(await memberDoc);
   });
 
-  app.get('/api/openapi/website.json', async (_req, res) => {
-    res.json(await websiteDoc);
+  app.get('/api/openapi/portal.json', async (_req, res) => {
+    res.json(await portalDoc);
   });
 
   // A 5-minute session token core issued for this member and plugin: erxes-ui's pluginFetch
@@ -106,7 +106,7 @@ export const createApp = () => {
   app.post('/api/jobs/:name', express.text({ type: '*/*' }), coreJob);
   app.post('/api/events', express.text({ type: '*/*', limit: '1mb' }), coreEvent);
 
-  // A website's own server or pages, with the website's API key.
+  // A website's own server or pages, with its portal's token.
   app.use('/public/v1', websiteApi());
   app.use('/public/files', filesRouter());
 

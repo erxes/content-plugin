@@ -1,15 +1,15 @@
 import type { APIRequestContext } from '@playwright/test';
 import { z } from 'zod';
-import { expect, expectAccessible, newWebsite, test } from './fixtures.ts';
+import { expect, expectAccessible, newWebsite, portalTokenOf, test } from './fixtures.ts';
 
 const PublicPosts = z.object({
   posts: z.array(z.object({ id: z.string(), title: z.string(), tagIds: z.array(z.string()) })),
 });
 
-/** The website API's published posts, as a site reads them with its key. */
-const publicPosts = async (request: APIRequestContext, pluginURL: string, key: string) => {
+/** The website API's published posts, as a site's server reads them with its portal's token. */
+const publicPosts = async (request: APIRequestContext, pluginURL: string, token: string) => {
   const response = await request.get(`${pluginURL}/public/v1/posts`, {
-    headers: { 'x-api-key': key },
+    headers: { 'x-portal-token': token },
   });
 
   expect(response.status()).toBe(200);
@@ -20,10 +20,12 @@ const publicPosts = async (request: APIRequestContext, pluginURL: string, key: s
 test('a post written, tagged and published in the editor shows on the website API', async ({
   page,
   errors,
+  api,
   content,
   pluginURL,
 }) => {
-  const { website, key } = await newWebsite(content, 'Editor');
+  const { website } = await newWebsite(content, 'Editor');
+  const token = await portalTokenOf(api, content, website.id);
 
   // More tags than the picker shows at once: the one wanted sorts last, so only a search finds it.
   await Promise.all(
@@ -60,7 +62,7 @@ test('a post written, tagged and published in the editor shows on the website AP
   await expect(page.getByRole('row').filter({ hasText: 'Polls open at seven' })).toHaveCount(1);
   await expectAccessible(page);
 
-  await expect(publicPosts(page.request, pluginURL, key)).resolves.toEqual([
+  await expect(publicPosts(page.request, pluginURL, token)).resolves.toEqual([
     expect.objectContaining({ title: 'Polls open at seven', tagIds: [tag.id] }),
   ]);
   expect(errors).toEqual([]);
@@ -85,10 +87,12 @@ const PublicMedia = z.object({
 test('images uploaded in the editor show on the website at their public address', async ({
   page,
   errors,
+  api,
   content,
   pluginURL,
 }) => {
-  const { website, key } = await newWebsite(content, 'Uploads');
+  const { website } = await newWebsite(content, 'Uploads');
+  const token = await portalTokenOf(api, content, website.id);
 
   await page.goto(`/content/cms/${website.id}/posts/add`);
   await page.getByRole('textbox', { name: 'Title', exact: true }).fill('Harvest photos');
@@ -108,7 +112,7 @@ test('images uploaded in the editor show on the website at their public address'
   await expect(page).toHaveURL(new RegExp(`/content/cms/${website.id}/posts$`));
 
   const response = await page.request.get(`${pluginURL}/public/v1/posts`, {
-    headers: { 'x-api-key': key },
+    headers: { 'x-portal-token': token },
   });
 
   const [post] = PublicMedia.parse(await response.json()).posts;
@@ -131,10 +135,12 @@ const PublicCustom = z.object({
 test('custom fields filled in the editor reach the website by their codes', async ({
   page,
   errors,
+  api,
   content,
   pluginURL,
 }) => {
-  const { website, key } = await newWebsite(content, 'Custom');
+  const { website } = await newWebsite(content, 'Custom');
+  const token = await portalTokenOf(api, content, website.id);
 
   await content.fieldGroups.create({
     websiteId: website.id,
@@ -163,7 +169,7 @@ test('custom fields filled in the editor reach the website by their codes', asyn
   await expect(page).toHaveURL(new RegExp(`/content/cms/${website.id}/posts$`));
 
   const response = await page.request.get(`${pluginURL}/public/v1/posts`, {
-    headers: { 'x-api-key': key },
+    headers: { 'x-portal-token': token },
   });
 
   expect(PublicCustom.parse(await response.json()).posts[0]?.customFieldsMap).toEqual({
@@ -204,10 +210,12 @@ test('a post type has its own list in the sidebar, where new posts start as that
 test("a scheduled post stays off the website until core's job publishes it", async ({
   page,
   errors,
+  api,
   content,
   pluginURL,
 }) => {
-  const { website, key } = await newWebsite(content, 'Schedule');
+  const { website } = await newWebsite(content, 'Schedule');
+  const token = await portalTokenOf(api, content, website.id);
 
   await content.posts.create({
     websiteId: website.id,
@@ -216,12 +224,15 @@ test("a scheduled post stays off the website until core's job publishes it", asy
     scheduledAt: new Date(Date.now() + 5000),
   });
 
-  await expect(publicPosts(page.request, pluginURL, key)).resolves.toEqual([]);
+  await expect(publicPosts(page.request, pluginURL, token)).resolves.toEqual([]);
   await expect
-    .poll(async () => (await publicPosts(page.request, pluginURL, key)).map((post) => post.title), {
-      timeout: 60_000,
-      intervals: [1000],
-    })
+    .poll(
+      async () => (await publicPosts(page.request, pluginURL, token)).map((post) => post.title),
+      {
+        timeout: 60_000,
+        intervals: [1000],
+      },
+    )
     .toEqual(['Results tonight']);
 
   await page.goto(`/content/cms/${website.id}/posts`);

@@ -11,7 +11,7 @@ import { websites } from '#/db/schema/websites.ts';
 import { inOrder } from '#/sequence.ts';
 import { logger } from '#/logger.ts';
 import { followsPost } from '../subscriptions/subscriptions.ts';
-import { coreWebsiteIdOf } from '../websites/sign-in.ts';
+import { portalIdOf } from '../websites/sign-in.ts';
 import { publishPostNotified } from './activity.ts';
 import { postPath } from './path.ts';
 import { postColumns } from './query.ts';
@@ -68,7 +68,7 @@ const due = (orgId: string, postId: string) =>
   });
 
 /** A post due to go out, and the website's id in core: the notification shows there only. */
-type Due = NonNullable<Awaited<ReturnType<typeof due>>> & { coreWebsiteId: string };
+type Due = NonNullable<Awaited<ReturnType<typeof due>>> & { portalId: string };
 
 const isUnknownRecipient = (error: unknown) =>
   error instanceof ORPCError && error.code === 'INVALID_RECIPIENT';
@@ -115,7 +115,7 @@ const BATCH = 500;
 /** Each group of followers, 500 at a time, one batch after another. */
 const sendAll = async (
   orgId: string,
-  { post, website, coreWebsiteId }: Due,
+  { post, website, portalId }: Due,
   followers: string[],
   email: boolean,
 ) => {
@@ -127,7 +127,7 @@ const sendAll = async (
 
   const input = {
     kind: 'content.post.published',
-    websiteId: coreWebsiteId,
+    portalId,
     title: post.title.slice(0, 200),
     body: body || undefined,
     data: { websiteId: website.id, postId: post.id, slug: post.slug, url },
@@ -162,14 +162,14 @@ export const notifySubscribers = async (orgId: string, postId: string) => {
 
   if (!found) return;
 
-  const coreWebsiteId = await coreWebsiteIdOf(orgId, found.website);
+  const portalId = await portalIdOf(orgId, found.website);
 
-  if (!coreWebsiteId) return;
+  if (!portalId) return;
 
   const byEmail = found.followers.filter((row) => row.email).map((row) => row.customerId);
   const inboxOnly = found.followers.filter((row) => !row.email).map((row) => row.customerId);
 
-  const sending = { ...found, coreWebsiteId };
+  const sending = { ...found, portalId };
 
   const created =
     (await sendAll(orgId, sending, byEmail, true)) +

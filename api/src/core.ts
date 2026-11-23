@@ -21,7 +21,7 @@ export const JOBS = {
   notifySubscribers: 'posts.notify-subscribers',
   /** Scheduled posts go live and expired ones are archived (`posts/schedule.ts`). */
   settleSchedule: 'posts.settle-schedule',
-  /** A website was added, renamed, moved or deleted: core's copy follows (`websites/sign-in.ts`). */
+  /** A website was added, renamed, moved or deleted: its portal in core follows (`websites/sign-in.ts`). */
   saveWebsite: 'websites.save-in-core',
 } as const;
 
@@ -43,7 +43,7 @@ export const PERMISSIONS = {
   delete: 'content.post.delete',
   /** Work on everyone's posts; without it a member sees and changes only their own. */
   allAuthors: 'content.post.all_authors',
-  /** Websites, their settings and API keys, pages, menus, categories, tags, types and fields. */
+  /** Websites and their settings, pages, menus, categories, tags, types and fields. */
   manage: 'content.website.manage',
   /** Write in every language; otherwise only the languages below. */
   allLanguages: 'content.language.all',
@@ -77,9 +77,6 @@ export const EVENTS = {
   websiteChanged: 'content.website.changed',
   websiteLanguageAdded: 'content.website.language_added',
   websiteLanguageRemoved: 'content.website.language_removed',
-  websiteKeyCreated: 'content.website.key_created',
-  websiteKeyReplaced: 'content.website.key_replaced',
-  websiteKeyDeleted: 'content.website.key_deleted',
 } as const;
 
 /**
@@ -112,25 +109,19 @@ export const manifest = {
   version: config.version,
   ui: { remote: 'content_ui', entry: config.uiEntryUrl },
   // `server.ts` serves the procedures as REST at /api/v1 and their documents here,
-  // the website one for /public/v1.
+  // the portal one for /public/v1.
   api: {
     url: `${config.publicUrl}/api`,
     docs: [
       { audience: 'member', path: '/openapi/member.json' },
-      { audience: 'website', path: '/openapi/website.json' },
+      { audience: 'portal', path: '/openapi/portal.json' },
     ],
   },
   // notifications:write: a post that goes live reaches its subscribers (`posts/notify.ts`).
   // customers:read: core sends customer merges and deletions (`subscriptions/customers.ts`).
-  // websites:write: each website is one customers sign in to (`websites/sign-in.ts`).
+  // portals:write: each website runs a portal customers sign in to (`websites/sign-in.ts`).
   // products:read: a products custom field's products, for websites (`/public/v1/products`).
-  scopes: [
-    'notifications:write',
-    'customers:read',
-    'files:read',
-    'websites:write',
-    'products:read',
-  ],
+  scopes: ['notifications:write', 'customers:read', 'files:read', 'portals:write', 'products:read'],
   jobs: [
     { name: JOBS.notifySubscribers, retry: { attempts: 8, delay: 60, maxDelay: 3600 } },
     { name: JOBS.saveWebsite, retry: { attempts: 8, delay: 30, maxDelay: 3600 } },
@@ -211,14 +202,6 @@ export const manifest = {
       icon: 'IconMessage',
       color: RED,
     },
-    { type: EVENTS.websiteKeyCreated, label: 'API key created', icon: 'IconTicket', color: GREEN },
-    {
-      type: EVENTS.websiteKeyReplaced,
-      label: 'API key replaced',
-      icon: 'IconTicket',
-      color: YELLOW,
-    },
-    { type: EVENTS.websiteKeyDeleted, label: 'API key deleted', icon: 'IconTicket', color: RED },
   ],
   events: [
     { type: EVENTS.postCreated, label: 'Post created', subject: 'customer' },
@@ -242,8 +225,5 @@ export const manifest = {
     { type: EVENTS.websiteChanged, label: 'Website setting changed' },
     { type: EVENTS.websiteLanguageAdded, label: 'Website language added' },
     { type: EVENTS.websiteLanguageRemoved, label: 'Website language removed' },
-    { type: EVENTS.websiteKeyCreated, label: 'Website API key created' },
-    { type: EVENTS.websiteKeyReplaced, label: 'Website API key replaced' },
-    { type: EVENTS.websiteKeyDeleted, label: 'Website API key deleted' },
   ],
 } satisfies PluginManifest;

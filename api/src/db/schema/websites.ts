@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
-import { boolean, check, foreignKey, jsonb, text, uniqueIndex } from 'drizzle-orm/pg-core';
+import { boolean, check, jsonb, text, uniqueIndex } from 'drizzle-orm/pg-core';
 import { createdAt, emptyTextArray, id, orgId, updatedAt } from '../columns.ts';
-import { ACCESS_POLICIES, KEY_ACCESS, POST_STATUSES, POST_URL_FIELDS } from '../enums.ts';
+import { ACCESS_POLICIES, PORTAL_ACCESS, POST_STATUSES, POST_URL_FIELDS } from '../enums.ts';
 import { table } from '../table.ts';
 import type { Attachment } from './shapes.ts';
 
@@ -43,8 +43,10 @@ export const websites = table(
     memberIds: text().array().notNull().default(emptyTextArray),
     /** Where the website's pages run (`https://host[:port]`): customers sign in from these only. */
     origins: text().array().notNull().default(emptyTextArray),
-    /** The website's id in core (`websites.save`), which sign-in calls and customer tokens name. */
-    coreWebsiteId: text(),
+    /** The portal the website runs in core (`portals.save`), which sign-in calls and tokens name. */
+    portalId: text(),
+    /** Whether the portal's server may also add content through the website API, or only read. */
+    portalAccess: text({ enum: PORTAL_ACCESS }).notNull().default('read'),
     createdBy: text().notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -52,33 +54,7 @@ export const websites = table(
   (t) => [
     // Child tables reference (org_id, id), so a row can never point at another organisation's website.
     uniqueIndex('content_websites_org_id_key').on(t.orgId, t.id),
-    uniqueIndex('content_websites_core_website_id_key').on(t.orgId, t.coreWebsiteId),
+    uniqueIndex('content_websites_portal_id_key').on(t.orgId, t.portalId),
     check('content_websites_language_check', sql`${t.language} = any(${t.languages})`),
-  ],
-);
-
-/**
- * A website's API key: only its hash, and the website it opens. The key names
- * its organisation (`ck_<org id>_<secret>`), so it is looked up under
- * row-level security like every other table.
- */
-export const websiteKeys = table(
-  'website_keys',
-  {
-    keyHash: text().primaryKey(),
-    orgId: orgId(),
-    websiteId: text().notNull(),
-    access: text({ enum: KEY_ACCESS }).notNull().default('read'),
-    preview: text().notNull(),
-    createdBy: text().notNull(),
-    createdAt: createdAt(),
-  },
-  (t) => [
-    uniqueIndex('content_website_keys_website_id_key').on(t.websiteId),
-    foreignKey({
-      name: 'content_website_keys_website_fkey',
-      columns: [t.orgId, t.websiteId],
-      foreignColumns: [websites.orgId, websites.id],
-    }).onDelete('cascade'),
   ],
 );
