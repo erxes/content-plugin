@@ -2,20 +2,20 @@ import { ORPCError } from '@orpc/server';
 import { and, eq, sql } from 'drizzle-orm';
 import type { Tx } from '#/db/client.ts';
 import { pages } from '#/db/schema/pages.ts';
-import type { categories } from '#/db/schema/posts.ts';
+import { type categories, tags } from '#/db/schema/posts.ts';
 
 /**
- * A category's or page's parent must be on the same website and must not be the record or one
- * under it. `selfId` is the record a change moves; a new one has none under it.
+ * A category's, tag's or page's parent must be on the same website and must not be the record or
+ * one under it. `selfId` is the record a change moves; a new one has none under it.
  */
 export const checkParent = async (
   tx: Tx,
-  table: typeof categories | typeof pages,
+  table: typeof categories | typeof tags | typeof pages,
   websiteId: string,
   parentId: string,
   selfId?: string,
 ) => {
-  const noun = table === pages ? 'page' : 'category';
+  const noun = table === pages ? 'page' : table === tags ? 'tag' : 'category';
 
   const [parent] = await tx
     .select({ id: table.id })

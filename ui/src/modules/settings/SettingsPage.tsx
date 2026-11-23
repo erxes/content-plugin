@@ -1,6 +1,7 @@
 import { IconSettings, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button, Spinner, useConfirm } from 'erxes-ui';
+import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PageForm, FormPage as Page, FormCard } from '~/components/FormPage.tsx';
 import { useSaveForm } from '~/lib/useSaveForm.ts';
@@ -12,13 +13,18 @@ import { useWebsite, websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
 import { AccessSection } from './AccessSection.tsx';
 import { ApiKeySection } from './ApiKeySection.tsx';
-import { GeneralSection, PostsSection, SearchEnginesSection } from './GeneralSection.tsx';
+import {
+  AppearanceSection,
+  GeneralSection,
+  PostsSection,
+  SearchEnginesSection,
+} from './GeneralSection.tsx';
 import { LanguagesSection } from './LanguagesSection.tsx';
 import { SignInSection } from './SignInSection.tsx';
 import { settingsOf, WebsiteSettings } from './websiteSettings.ts';
 
-/** The website's settings in one form, saved by the bar at the bottom. */
-const WebsiteSettingsForm = ({ website }: { website: Website }) => {
+/** One settings page's form, over every setting, saved by the bar at the bottom. */
+const SettingsForm = ({ website, children }: { website: Website; children: ReactNode }) => {
   const queryClient = useQueryClient();
 
   const update = useMutation(
@@ -27,6 +33,7 @@ const WebsiteSettingsForm = ({ website }: { website: Website }) => {
     }),
   );
 
+  // The form holds every setting, so a page saves its own and sends the rest as they were.
   const { form, saving, onSubmit } = useSaveForm({
     schema: WebsiteSettings,
     defaults: settingsOf(website),
@@ -35,12 +42,7 @@ const WebsiteSettingsForm = ({ website }: { website: Website }) => {
 
   return (
     <PageForm form={form} onSubmit={onSubmit} saving={saving}>
-      <GeneralSection />
-      <SearchEnginesSection />
-      <PostsSection />
-      <LanguagesSection />
-      <AccessSection />
-      <SignInSection website={website} />
+      {children}
     </PageForm>
   );
 };
@@ -93,8 +95,15 @@ const DeleteWebsiteSection = ({ website }: { website: Website }) => {
   );
 };
 
-/** `cms/:websiteId/settings`: everything about the website besides its content. */
-export const SettingsPage = () => {
+/** A settings page: the breadcrumb to it under the website's settings, then its cards. */
+const SettingsFrame = ({
+  name,
+  children,
+}: {
+  /** English source text, as the settings sidebar names the page. */
+  name: string;
+  children: (website: Website) => ReactNode;
+}) => {
   const { website } = useWebsite();
 
   if (!website) return <Spinner className="m-6" />;
@@ -104,13 +113,80 @@ export const SettingsPage = () => {
       icon={IconSettings}
       crumbs={[
         { label: website.name, to: websitePath(website.id, 'posts') },
-        { label: 'Settings' },
+        { label: 'Settings', to: websitePath(website.id, 'settings') },
+        { label: name },
       ]}
     >
-      {/* Saved settings come back with a new `updatedAt`, and the form starts from them. */}
-      <WebsiteSettingsForm key={website.updatedAt.toString()} website={website} />
-      <ApiKeySection websiteId={website.id} />
-      <DeleteWebsiteSection website={website} />
+      {children(website)}
     </Page>
   );
 };
+
+/**
+ * A settings page of one form. Saved settings come back with a new `updatedAt`, and the form
+ * starts again from them.
+ */
+const FormSettings = ({
+  name,
+  children,
+}: {
+  /** English source text, as the settings sidebar names the page. */
+  name: string;
+  /** The page's cards; `website` for the ones that read it. */
+  children: (website: Website) => ReactNode;
+}) => (
+  <SettingsFrame name={name}>
+    {(website) => (
+      <SettingsForm key={website.updatedAt.toString()} website={website}>
+        {children(website)}
+      </SettingsForm>
+    )}
+  </SettingsFrame>
+);
+
+/** `settings/details`: the website's name and addresses, and deleting it. */
+export const DetailsSettingsPage = () => (
+  <SettingsFrame name="Website details">
+    {(website) => (
+      <>
+        <SettingsForm key={website.updatedAt.toString()} website={website}>
+          <GeneralSection />
+        </SettingsForm>
+        <DeleteWebsiteSection website={website} />
+      </>
+    )}
+  </SettingsFrame>
+);
+
+export const AppearanceSettingsPage = () => (
+  <FormSettings name="Appearance">{() => <AppearanceSection />}</FormSettings>
+);
+
+export const SearchSettingsPage = () => (
+  <FormSettings name="Search engines">{() => <SearchEnginesSection />}</FormSettings>
+);
+
+export const PostsSettingsPage = () => (
+  <FormSettings name="Posts">{() => <PostsSection />}</FormSettings>
+);
+
+export const LanguagesSettingsPage = () => (
+  <FormSettings name="Languages">{() => <LanguagesSection />}</FormSettings>
+);
+
+export const PermissionsSettingsPage = () => (
+  <FormSettings name="Permissions">{() => <AccessSection />}</FormSettings>
+);
+
+export const SignInSettingsPage = () => (
+  <FormSettings name="Customer sign-in">
+    {(website) => <SignInSection website={website} />}
+  </FormSettings>
+);
+
+/** `settings/api`: the key the website's code calls the content API with; no form. */
+export const WebsiteApiSettingsPage = () => (
+  <SettingsFrame name="Website API">
+    {(website) => <ApiKeySection websiteId={website.id} />}
+  </SettingsFrame>
+);

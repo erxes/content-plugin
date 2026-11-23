@@ -3,6 +3,7 @@ import { categoryProcedures } from '#/modules/categories/categories.ts';
 import { fieldGroupProcedures } from '#/modules/field-groups/field-groups.ts';
 import { me } from '#/modules/me.ts';
 import { menuProcedures } from '#/modules/menus/menus.ts';
+import { overviewProcedures } from '#/modules/overview/overview.ts';
 import { pageProcedures } from '#/modules/pages/pages.ts';
 import { postTypeProcedures } from '#/modules/post-types/post-types.ts';
 import { postActionProcedures } from '#/modules/posts/actions.ts';
@@ -18,6 +19,7 @@ import { websiteProcedures } from '#/modules/websites/websites.ts';
 /** Every procedure, served at `/api/rpc/<group>/<name>`. */
 export const router = {
   me,
+  overview: overviewProcedures,
   websites: websiteProcedures,
   websiteKeys: keyProcedures,
   posts: {

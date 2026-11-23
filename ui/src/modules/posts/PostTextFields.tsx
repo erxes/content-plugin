@@ -1,4 +1,4 @@
-import { TextareaField, TextInputField } from '~/components/FormFields.tsx';
+import { RichTextField, TextareaField, TextInputField } from '~/components/FormFields.tsx';
 import { FormCard, FormGrid } from '~/components/FormPage.tsx';
 
 /** Title, address, summary and body: the text each language has its own of. */
@@ -24,8 +24,8 @@ export const PostTextFields = ({ isDefault }: { isDefault: boolean }) => {
         />
       </FormCard>
       {/* The body is long, so it takes the card's full width under the card's own title. */}
-      <FormCard title="Content" description="HTML is kept as written.">
-        <TextareaField name="content" label="Content" hideLabel rows={18} text="code" />
+      <FormCard title="Content" description="Type / for headings, lists, tables, images and files.">
+        <RichTextField name="content" label="Content" hideLabel />
       </FormCard>
     </>
   );

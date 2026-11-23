@@ -1,4 +1,15 @@
-import { cn, Form, Input, Select, Switch, Textarea } from 'erxes-ui';
+import {
+  cn,
+  DatePicker,
+  Editor,
+  Form,
+  Input,
+  Select,
+  Switch,
+  Textarea,
+  TimeField,
+  toIsoDay,
+} from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useFormContext } from 'react-hook-form';
 import type { Choice } from './ChoiceSelect.tsx';
@@ -13,6 +24,8 @@ interface FieldProps {
   hint?: string;
   /** For a card whose title already names its one field, such as a body editor. */
   hideLabel?: boolean;
+  /** Marks the field as one the form can't be saved without. */
+  required?: boolean;
 }
 
 /** A field's label above its control, the hint and then the error under it. */
@@ -21,6 +34,7 @@ export const FormField = ({
   label,
   hint,
   hideLabel = false,
+  required = false,
   render,
 }: FieldProps & {
   render: (field: { value: unknown; onChange: (value: unknown) => void }) => ReactNode;
@@ -34,7 +48,9 @@ export const FormField = ({
       name={name}
       render={({ field }) => (
         <Form.Item>
-          <Form.Label className={cn(hideLabel && 'sr-only')}>{t(label)}</Form.Label>
+          <Form.Label className={cn(hideLabel && 'sr-only')} required={required}>
+            {t(label)}
+          </Form.Label>
           {render(field)}
           {hint && <Form.Description>{t(hint)}</Form.Description>}
           <Form.Message />
@@ -54,7 +70,7 @@ export const TextInputField = ({
   ...props
 }: FieldProps & {
   suffix?: string;
-  type?: 'text' | 'password' | 'email' | 'url' | 'datetime-local';
+  type?: 'text' | 'password' | 'email' | 'url';
   inputMode?: 'decimal' | 'numeric';
   autoComplete?: string;
   placeholder?: string;
@@ -102,6 +118,98 @@ export const TextareaField = ({
     )}
   />
 );
+
+/**
+ * Rich text kept as HTML, in core's block editor: "/" offers headings, lists,
+ * tables, images and files, and images upload to core as they are added.
+ */
+export const RichText = ({
+  value,
+  onChange,
+  label,
+  className,
+}: {
+  value: string;
+  onChange: (html: string) => void;
+  /** Already translated: what screen readers call the editor. */
+  label: string;
+  className?: string;
+}) => (
+  // BlockNote's sheet reverts the size of every unsized icon in the editor, and its rule is
+  // unlayered, so it beats erxes-ui's `size-4` on the slash menu's icons (24px, not 16px, in
+  // core too). An important utility wins over it from inside the layer. The menu's rows, `h-7`
+  // in a capped list, were held at that height only by those icons.
+  <div className="[&_.erxes-suggestion-menu_button]:shrink-0 [&_.erxes-suggestion-menu_svg]:size-4!">
+    <Editor initialContent={value} onChange={onChange} isHTML label={label} className={className} />
+  </div>
+);
+
+/** A body in the rich text editor, as tall as its content and at least 24rem. */
+export const RichTextField = (props: FieldProps) => {
+  const t = useT();
+
+  return (
+    <FormField
+      {...props}
+      render={(field) => (
+        <RichText
+          value={typeof field.value === 'string' ? field.value : ''}
+          onChange={field.onChange}
+          label={t(props.label)}
+          className="h-auto min-h-96"
+        />
+      )}
+    />
+  );
+};
+
+const dayOf = (value: string) => value.slice(0, 10);
+
+const timeOf = (value: string) => value.slice(11, 16);
+
+/**
+ * A day and a time as one `yyyy-MM-ddTHH:mm` value: core's calendar for the day and its time
+ * field beside it. A day picked first starts at 09:00; the time waits until there is a day.
+ */
+export const DateTimeField = (props: FieldProps) => {
+  const t = useT();
+
+  return (
+    <FormField
+      {...props}
+      render={(field) => {
+        const value = typeof field.value === 'string' ? field.value : '';
+
+        return (
+          <div className="flex gap-2">
+            <div className="min-w-0 flex-1">
+              <Form.Control>
+                <DatePicker
+                  value={dayOf(value) || undefined}
+                  clearable
+                  onChange={(date) =>
+                    field.onChange(
+                      date instanceof Date ? `${toIsoDay(date)}T${timeOf(value) || '09:00'}` : '',
+                    )
+                  }
+                />
+              </Form.Control>
+            </div>
+            <TimeField
+              aria-label={t('Time')}
+              className="w-28"
+              value={timeOf(value)}
+              disabled={!value}
+              onChange={(event) =>
+                field.onChange(`${dayOf(value)}T${event.target.value || '00:00'}`)
+              }
+            />
+          </div>
+        );
+      }}
+    />
+  );
+};
 
 /** One of a fixed set of values. */
 export const ChoiceField = ({ choices, ...props }: FieldProps & { choices: Choice<string>[] }) => {
@@ -171,7 +279,7 @@ export const PickField = ({
 );
 
 /** An on/off setting: the switch, its label and the hint beside it. */
-export const SwitchField = ({ name, label, hint }: FieldProps) => {
+export const SwitchField = ({ name, label, hint, required = false }: FieldProps) => {
   const t = useT();
   const { control } = useFormContext();
 
@@ -190,7 +298,7 @@ export const SwitchField = ({ name, label, hint }: FieldProps) => {
               />
             </Form.Control>
             <div className="space-y-1">
-              <Form.Label>{t(label)}</Form.Label>
+              <Form.Label required={required}>{t(label)}</Form.Label>
               {hint && <Form.Description>{t(hint)}</Form.Description>}
               <Form.Message />
             </div>

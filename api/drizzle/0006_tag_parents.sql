@@ -1,0 +1,2 @@
+ALTER TABLE "content_tags" ADD COLUMN "parent_id" text;--> statement-breakpoint
+ALTER TABLE "content_tags" ADD CONSTRAINT "content_tags_parent_fkey" FOREIGN KEY ("parent_id") REFERENCES "public"."content_tags"("id") ON DELETE set null ON UPDATE no action;

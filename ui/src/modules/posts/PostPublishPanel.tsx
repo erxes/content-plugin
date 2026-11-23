@@ -3,7 +3,7 @@ import { useFormat } from 'erxes-ui';
 import { useWatch } from 'react-hook-form';
 import { useWebsiteId } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
-import { ChoiceField, FormValue, SwitchField, TextInputField } from '~/components/FormFields.tsx';
+import { DateTimeField, FormValue, ChoiceField, SwitchField } from '~/components/FormFields.tsx';
 import { FormCard } from '~/components/FormPage.tsx';
 import { PostAuthor } from '~/components/PostAuthor.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
@@ -95,13 +95,10 @@ export const PostPublishPanel = ({ post }: { post?: Post }) => {
         </FormValue>
       )}
       <StatusField post={post} />
-      {status === 'scheduled' && (
-        <TextInputField name="scheduledAt" label="Publish at" type="datetime-local" />
-      )}
-      <TextInputField
+      {status === 'scheduled' && <DateTimeField name="scheduledAt" label="Publish at" />}
+      <DateTimeField
         name="archiveAt"
         label="Archive at"
-        type="datetime-local"
         hint="Optional: it leaves the site then."
       />
       <SwitchField

@@ -1,6 +1,7 @@
 import { createServer, type Server } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { z } from 'zod';
+import { config } from '#/config.ts';
 import type * as CoreModule from '#/core.ts';
 import { createApp } from '#/server.ts';
 import { clientAs, newOrg } from '#/test/clients.ts';
@@ -82,6 +83,11 @@ const setup = async () => {
   return { orgId, admin, site, key };
 };
 
+/** A body with an image as the editor stores it, and a file link with core's origin in front. */
+const bodyWith = (id: string) =>
+  `<p>Map</p><img src="/core/v1/files/${id}/download" alt="Map">` +
+  `<a href="https://acme.erxes.io/core/v1/files/${id}Pdf/download">Route</a>`;
+
 describe('public files', () => {
   it('serves a published post image with no key, at the address the website API gives', async () => {
     const { orgId, admin, site, key } = await setup();
@@ -106,6 +112,42 @@ describe('public files', () => {
     expect(photo.status).toBe(200);
     expect(photo.headers.get('content-type')).toBe('image/webp');
     expect(await photo.text()).toBe('bytes of /fileThumb1');
+  });
+
+  it('gives the images and file links inside content at their public address', async () => {
+    const { orgId, admin, site, key } = await setup();
+
+    await admin.posts.create({
+      websiteId: site.id,
+      title: 'Route',
+      status: 'published',
+      content: bodyWith('filePost'),
+    });
+
+    await admin.pages.create({
+      websiteId: site.id,
+      name: 'About',
+      status: 'published',
+      content: bodyWith('filePage'),
+    });
+
+    const Content = z.object({ content: z.string() });
+
+    const { posts } = z.object({ posts: z.array(Content) }).parse(await read(key, '/posts'));
+    const page = Content.parse(await read(key, '/pages/about'));
+    const files = `${config.publicUrl}/public/files/${orgId}`;
+
+    expect(posts[0]?.content).toBe(
+      `<p>Map</p><img src="${files}/filePost" alt="Map"><a href="${files}/filePostPdf">Route</a>`,
+    );
+    expect(page.content).toBe(
+      `<p>Map</p><img src="${files}/filePage" alt="Map"><a href="${files}/filePagePdf">Route</a>`,
+    );
+    expect(await statuses(orgId, ['filePost', 'filePostPdf', 'filePage'])).toEqual({
+      filePost: 200,
+      filePostPdf: 200,
+      filePage: 200,
+    });
   });
 
   it('serves files of the site, published pages, active categories and shown translations', async () => {

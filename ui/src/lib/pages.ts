@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { valuesOf } from './customFields.ts';
+import { MediaSchema, mediaOf, noMedia } from './media.ts';
 import type { Outputs } from './types.ts';
 
 export type Page = Outputs['pages']['get']['page'];
@@ -17,6 +19,8 @@ export const emptyPage = (): PageDraft => ({
   parentId: null,
   coverImage: '',
   blocks: [],
+  custom: {},
+  ...noMedia,
 });
 
 /** Text stays text; anything else the API holds shows as JSON. */
@@ -39,6 +43,8 @@ export const pageDraftOf = (page: Page): PageDraft => ({
       name: item.name ?? '',
       content: textOf(item.content),
     })),
+  custom: valuesOf(page.customFieldsData),
+  ...mediaOf(page),
 });
 
 /** What the API takes; blocks are numbered in the order shown, and empty ones left out. */
@@ -59,6 +65,7 @@ export const pageFieldsOf = (draft: PageDraft) => ({
       content: block.content,
       order,
     })),
+  ...mediaOf(draft),
 });
 
 /** The parent picker's "no parent", which the form holds as text. */
@@ -89,4 +96,6 @@ export const PageDraftSchema = z.object({
       content: z.string(),
     }),
   ),
+  custom: z.record(z.string(), z.unknown()),
+  ...MediaSchema,
 });

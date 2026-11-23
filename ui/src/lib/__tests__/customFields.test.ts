@@ -1,0 +1,171 @@
+import { describe, expect, it } from 'vite-plus/test';
+import {
+  customFieldsDataOf,
+  customProblems,
+  type Field,
+  groupFields,
+  groupsFor,
+  languageValues,
+  sameValues,
+} from '~/lib/customFields.ts';
+import type { FieldGroup } from '~/lib/fieldGroups.ts';
+
+const field = (id: string, type: Field['type'], extra: Partial<Field> = {}): Field => ({
+  id,
+  label: id,
+  code: id,
+  type,
+  description: '',
+  isRequired: false,
+  options: [],
+  ...extra,
+});
+
+const group = (id: string, extra: Partial<FieldGroup>): FieldGroup => ({
+  id,
+  websiteId: 'w1',
+  parentId: null,
+  label: id,
+  code: id,
+  order: 0,
+  postTypeIds: [],
+  pageIds: [],
+  categoryIds: [],
+  postIds: [],
+  fields: [field(`${id}-f`, 'text')],
+  createdAt: new Date(0),
+  updatedAt: new Date(0),
+  ...extra,
+});
+
+describe('custom fields', () => {
+  it('shows a group where the website API does', () => {
+    const groups = [
+      group('posts', { postTypeIds: ['post'] }),
+      group('events', { postTypeIds: ['type-event'] }),
+      group('news', { categoryIds: ['cat-news'] }),
+      group('one', { postIds: ['p1'] }),
+      group('pages', { postTypeIds: ['page'] }),
+      group('about', { pageIds: ['pg1'] }),
+      group('empty', { postTypeIds: ['post'], fields: [] }),
+    ];
+
+    const ids = (owner: Parameters<typeof groupsFor>[1]) =>
+      groupsFor(groups, owner).map((each) => each.id);
+
+    expect(ids({ kind: 'post', id: 'p1', type: 'post', categoryIds: ['cat-news'] })).toEqual([
+      'posts',
+      'news',
+      'one',
+    ]);
+    expect(ids({ kind: 'post', type: 'type-event', categoryIds: [] })).toEqual(['events']);
+    expect(ids({ kind: 'page', id: 'pg1' })).toEqual(['pages', 'about']);
+    expect(ids({ kind: 'category', id: 'cat-news' })).toEqual(['news']);
+  });
+
+  it('saves values as their types are read, leaves empty ones out and keeps hidden ones', () => {
+    const shown = [
+      field('n', 'number'),
+      field('b', 'boolean'),
+      field('m', 'multiselect'),
+      field('t', 'text'),
+    ];
+
+    const data = customFieldsDataOf(
+      [
+        { field: 'hidden', value: 'kept' },
+        { field: 't', value: 'old' },
+      ],
+      shown,
+      { n: ' 42.5 ', b: false, m: ['a', 'b'], t: '   ' },
+    );
+
+    expect(data).toEqual([
+      { field: 'hidden', value: 'kept' },
+      { field: 'n', value: 42.5 },
+      { field: 'm', value: ['a', 'b'] },
+    ]);
+  });
+
+  it('saves a spreadsheet without its empty rows and columns at the end, and products as ids', () => {
+    const shown = [
+      field('sheet', 'spreadsheet'),
+      field('picks', 'products'),
+      field('none', 'spreadsheet'),
+    ];
+
+    expect(
+      customFieldsDataOf([], shown, {
+        sheet: [
+          ['Size', 'Price', ''],
+          ['S', '10', ''],
+          ['', '', ''],
+        ],
+        picks: ['p1', 'p2'],
+        none: [
+          ['', ''],
+          [' ', ''],
+        ],
+      }),
+    ).toEqual([
+      {
+        field: 'sheet',
+        value: [
+          ['Size', 'Price'],
+          ['S', '10'],
+        ],
+      },
+      { field: 'picks', value: ['p1', 'p2'] },
+    ]);
+  });
+
+  it("starts another language from the default's values until it has its own", () => {
+    const base = [{ field: 'f', value: 'default' }];
+
+    expect(languageValues([], base)).toEqual({ f: 'default' });
+    expect(languageValues([{ field: 'f', value: 'own' }], base)).toEqual({ f: 'own' });
+  });
+
+  it('tells untouched values from changed ones, as the API would store them', () => {
+    const shown = [field('n', 'number'), field('t', 'text')];
+
+    expect(sameValues(shown, { n: '7', t: 'a' }, { n: 7, t: 'a' })).toBe(true);
+    expect(sameValues(shown, { n: '8', t: 'a' }, { n: 7, t: 'a' })).toBe(false);
+  });
+
+  it('names what blocks saving, by field', () => {
+    const shown = [
+      field('name', 'text', { isRequired: true }),
+      field('agree', 'boolean', { isRequired: true }),
+      field('mail', 'email'),
+      field('site', 'url'),
+      field('age', 'number'),
+      field('note', 'text'),
+    ];
+
+    expect(
+      customProblems(shown, {
+        name: ' ',
+        agree: false,
+        mail: 'ann',
+        site: 'example.com',
+        age: 'x',
+      }),
+    ).toEqual({
+      name: 'Fill this in.',
+      agree: 'Fill this in.',
+      mail: 'Enter an email address.',
+      site: 'Enter a full address, like https://example.com',
+      age: 'Enter a number.',
+    });
+    expect(
+      customProblems(shown, {
+        name: 'Ann',
+        agree: true,
+        mail: 'ann@example.com',
+        site: 'https://example.com',
+      }),
+    ).toEqual({});
+    expect(groupFields([group('g', {})]).map((each) => each.id)).toEqual(['g-f']);
+  });
+});

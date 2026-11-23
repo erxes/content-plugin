@@ -1,6 +1,5 @@
 import {
   IconAlignLeft,
-  IconHierarchy,
   IconLetterCase,
   IconLink,
   IconToggleLeft,
@@ -8,16 +7,17 @@ import {
 } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Input, Textarea, type TRecordDraftProps, type TRecordSlotProps } from 'erxes-ui';
-import { useState } from 'react';
-import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
+import { CustomFieldRows } from '~/components/custom-fields/CustomFieldRows.tsx';
+import { useCustomValues } from '~/components/custom-fields/useCustomValues.ts';
 import { FormRow } from '~/components/FormRow.tsx';
 import { MoreMenu } from '~/components/list/RowMenu.tsx';
+import { ParentRow, parentOf } from '~/components/ParentRow.tsx';
 import {
   draftWebsiteId,
   Loaded,
   NoWebsite,
   PanelTitle,
-  Section,
+  DetailForm,
   useResetKey,
 } from '~/components/Panel.tsx';
 import { RecordForm } from '~/components/RecordForm.tsx';
@@ -25,7 +25,6 @@ import { Translations } from '~/components/Translations.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { textOf } from '~/lib/format.ts';
 import { useTerms } from '~/lib/terms.ts';
-import { descendantsOf, flattenTree } from '~/lib/tree.ts';
 import type { Outputs } from '~/lib/types.ts';
 import { CATEGORY_TYPE } from '~/lib/records.ts';
 import { savingOf, useCrud, useRemoveOptions } from '~/lib/useCrud.ts';
@@ -33,40 +32,8 @@ import { orpc } from '~/orpc.ts';
 
 export type Category = Outputs['categories']['get']['category'];
 
-const NONE = 'none';
-
 /** The category the panel shows; its slots share this one query. */
 const useCategory = (id: string) => useQuery(orpc.categories.get.queryOptions({ input: { id } }));
-
-/** Parents a category can take: any other, except those under it. */
-const parentChoices = (categories: Category[], self?: Category) => {
-  const excluded = self ? descendantsOf(categories, self.id) : new Set<string>();
-
-  return [
-    { value: NONE, label: 'No parent' },
-    ...flattenTree(categories)
-      .filter((row) => !excluded.has(row.id))
-      .map((row) => ({ value: row.id, label: `${'— '.repeat(row.depth)}${row.name}` })),
-  ];
-};
-
-/** The parent pick, sent with the form as `parentId`. */
-const ParentField = ({ websiteId, self }: { websiteId: string; self?: Category }) => {
-  const { categories } = useTerms(websiteId);
-  const [parentId, setParentId] = useState(self?.parentId ?? NONE);
-
-  return (
-    <FormRow label="Parent" icon={IconHierarchy}>
-      <input type="hidden" name="parentId" value={parentId} />
-      <ChoiceSelect
-        label="Parent"
-        value={parentId}
-        choices={parentChoices(categories, self)}
-        onChange={setParentId}
-      />
-    </FormRow>
-  );
-};
 
 /** A new category (`category` undefined) or a change to one, in core's form rows. */
 const CategoryForm = ({
@@ -82,21 +49,32 @@ const CategoryForm = ({
 }) => {
   const { can } = useAccess();
   const crud = useCrud(orpc.categories.key());
+  const { categories } = useTerms(websiteId);
 
   const done = crud.saveOptions(onSaved);
 
   const create = useMutation(orpc.categories.create.mutationOptions(done));
   const update = useMutation(orpc.categories.update.mutationOptions(done));
 
+  const custom = useCustomValues({
+    websiteId,
+    owner: { kind: 'category', id: category?.id },
+    saved: category?.customFieldsData ?? [],
+  });
+
   const save = (form: FormData) => {
+    const customFieldsData = custom.check();
+
+    if (!customFieldsData) return;
+
     const slug = textOf(form.get('slug')).trim();
-    const parentId = textOf(form.get('parentId'));
 
     const fields = {
       name: textOf(form.get('name')),
       description: textOf(form.get('description')),
-      parentId: parentId === NONE || !parentId ? null : parentId,
+      parentId: parentOf(form),
       ...(slug ? { slug } : {}),
+      customFieldsData,
     };
 
     if (category) update.mutate({ id: category.id, ...fields });
@@ -122,7 +100,7 @@ const CategoryForm = ({
       >
         <Input id="category-slug" name="slug" defaultValue={category?.slug} />
       </FormRow>
-      <ParentField websiteId={websiteId} self={category} />
+      <ParentRow items={categories} selfId={category?.id} initial={category?.parentId ?? null} />
       <FormRow id="category-description" label="Description" icon={IconAlignLeft}>
         <Textarea
           id="category-description"
@@ -131,6 +109,7 @@ const CategoryForm = ({
           defaultValue={category?.description}
         />
       </FormRow>
+      <CustomFieldRows {...custom} />
     </RecordForm>
   );
 };
@@ -193,14 +172,14 @@ const CategoryFields = ({ category }: { category: Category }) => {
   const reset = useResetKey(category.updatedAt);
 
   return (
-    <Section title="Category">
+    <DetailForm>
       <CategoryForm
         key={reset.key}
         websiteId={category.websiteId}
         category={category}
         onCancel={reset.reset}
       />
-    </Section>
+    </DetailForm>
   );
 };
 
@@ -215,7 +194,15 @@ export const CategoryDetail = ({ contentId }: TRecordSlotProps) => (
 export const CategoryTranslations = ({ contentId }: TRecordSlotProps) => (
   <Loaded query={useCategory(contentId)}>
     {({ category }) => (
-      <Translations objectType="category" objectId={category.id} websiteId={category.websiteId} />
+      <Translations
+        objectType="category"
+        objectId={category.id}
+        websiteId={category.websiteId}
+        custom={{
+          owner: { kind: 'category', id: category.id },
+          base: category.customFieldsData,
+        }}
+      />
     )}
   </Loaded>
 );

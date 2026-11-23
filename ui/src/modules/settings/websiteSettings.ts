@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AttachmentSchema } from '~/lib/files.ts';
 import type { Website } from '~/lib/types.ts';
 
 const POST_STATUSES = [
@@ -47,6 +48,9 @@ export const WebsiteSettings = z
     publicUrl: z.string().trim().max(2000, 'Too long'),
     metaTitle: z.string().max(500, 'Too long'),
     metaDescription: z.string().max(5000, 'Too long'),
+    metaImage: AttachmentSchema.nullable(),
+    siteLogo: AttachmentSchema.nullable(),
+    favicon: AttachmentSchema.nullable(),
     defaultPostStatus: z.enum(POST_STATUSES),
     allowComments: z.boolean(),
     postUrlField: z.enum(POST_URL_FIELDS),
@@ -79,6 +83,9 @@ export const settingsOf = (website: Website): WebsiteSettingsValues => ({
   publicUrl: website.publicUrl,
   metaTitle: website.metaTitle,
   metaDescription: website.metaDescription,
+  metaImage: website.metaImage,
+  siteLogo: website.siteLogo,
+  favicon: website.favicon,
   defaultPostStatus: website.defaultPostStatus,
   allowComments: website.allowComments,
   postUrlField: website.postUrlField,

@@ -22,7 +22,7 @@ export const AccessSection = () => {
   }));
 
   return (
-    <FormCard title="Access" description="Who can open the website. Owners always can.">
+    <FormCard title="Permissions" description="Who can open the website. Owners always can.">
       <ChoiceField name="accessPolicy" label="Who can open it" choices={POLICIES} />
       {policy === 'assigned' && (
         <PickField

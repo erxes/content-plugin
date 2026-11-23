@@ -1,5 +1,5 @@
 import { type Query, useQueryClient } from '@tanstack/react-query';
-import { useConfirm, useOpenRecord } from 'erxes-ui';
+import { useConfirm, useOpenRecord, useToast } from 'erxes-ui';
 import { z } from 'zod';
 import { useErrorToast } from './errors.ts';
 import { useT } from '~/i18n/i18n.ts';
@@ -9,6 +9,7 @@ export const useCrud = (queryKey: readonly unknown[]) => {
   const t = useT();
   const queryClient = useQueryClient();
   const { confirm } = useConfirm();
+  const { toast } = useToast();
 
   const onError = useErrorToast();
   const onSuccess = () => queryClient.invalidateQueries({ queryKey });
@@ -17,12 +18,14 @@ export const useCrud = (queryKey: readonly unknown[]) => {
     onError,
     onSuccess,
     /**
-     * A panel form's create and update options. A new record opens in the form's place before
-     * the lists refresh: opened after, it would replace whatever draft the member opened next.
+     * A panel form's create and update options: a toast says it saved, as the record pages' do.
+     * A new record opens in the form's place before the lists refresh: opened after, it would
+     * replace whatever draft the member opened next.
      */
     saveOptions: (onSaved?: (id: string) => void) => ({
       onError,
       onSuccess: (saved: { id: string }) => {
+        toast({ title: t('Saved') });
         onSaved?.(saved.id);
 
         return onSuccess();

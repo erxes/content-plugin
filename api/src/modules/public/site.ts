@@ -40,4 +40,10 @@ const inSite = (change: boolean) =>
 
 export const siteReads = base.use(inSite(false));
 
+/**
+ * A website procedure that calls core. It runs outside any transaction, so a slow core call holds
+ * no connection; it opens one only for what it reads (`context.site` names the organisation).
+ */
+export const siteCallsCore = base;
+
 export const siteWrites = base.use(inSite(true));

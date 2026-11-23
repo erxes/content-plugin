@@ -140,6 +140,7 @@ export const tags = table(
     id: id(),
     orgId: orgId(),
     websiteId: websiteId(),
+    parentId: text(),
     name: text().notNull(),
     slug: text().notNull(),
     colorCode: text().notNull().default(''),
@@ -149,11 +150,16 @@ export const tags = table(
   },
   (t) => [
     websiteRef('content_tags_website_fkey', t),
+    foreignKey({
+      name: 'content_tags_parent_fkey',
+      columns: [t.parentId],
+      foreignColumns: [t.id],
+    }).onDelete('set null'),
     uniqueIndex(TAG_SLUG_INDEX).on(t.orgId, t.websiteId, t.slug),
   ],
 );
 
-/** Views per post per UTC day, kept 30 days, for "most viewed". */
+/** Views per post per UTC day, kept 400 days, for "most viewed" and the overview. */
 export const postViews = table(
   'post_views',
   {

@@ -18,6 +18,7 @@ import {
   type TRecordDraftProps,
   type TRecordSlotProps,
   useFormat,
+  useToast,
 } from 'erxes-ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -63,6 +64,8 @@ const LanguageField = () => {
 
 /** A new website in core's side panel: Save puts it in the draft's place and opens its posts. */
 export const WebsiteNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
+  const t = useT();
+  const { toast } = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -71,6 +74,7 @@ export const WebsiteNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
       onError: useErrorToast(),
       // Opened first, as every panel form does (`saveOptions`), then the lists refresh.
       onSuccess: (website) => {
+        toast({ title: t('Saved') });
         onCreated(website.id);
         void navigate(websitePath(website.id, 'posts'));
 

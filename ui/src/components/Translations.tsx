@@ -1,19 +1,20 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { IconAlignLeft, IconLetterCase } from '@tabler/icons-react';
-import { Button, Input, Label, Spinner, Textarea } from 'erxes-ui';
-import { type ReactNode, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Button, Spinner } from 'erxes-ui';
+import type { ReactNode } from 'react';
 import { useAccess } from '~/lib/access.tsx';
-import { useErrorToast } from '~/lib/errors.ts';
-import { languageName } from '~/lib/format.ts';
+import { type CustomFieldValue, groupFields, groupsFor, type Owner } from '~/lib/customFields.ts';
+import { useFieldGroups } from '~/lib/useFieldGroups.ts';
 import { useT } from '~/i18n/i18n.ts';
 import type { Website } from '~/lib/types.ts';
-import { client, orpc } from '~/orpc.ts';
-import { FormGrid } from './FormPage.tsx';
-import { FormRow, FormSection } from './FormRow.tsx';
-import { Loaded, Muted } from './Panel.tsx';
+import { orpc } from '~/orpc.ts';
+import { DetailForm, Loaded, Muted } from './Panel.tsx';
 import { RecordForm } from './RecordForm.tsx';
-
-type ObjectType = 'category' | 'tag' | 'page' | 'menu';
+import { LanguageBox, LanguageFields } from './translations/LanguageFields.tsx';
+import {
+  type ObjectType,
+  type TranslationsState,
+  useTranslations,
+} from './translations/useTranslations.ts';
 
 type Layout = 'panel' | 'page';
 
@@ -25,165 +26,31 @@ const LABELS: Record<ObjectType, { title: string; content?: string }> = {
   menu: { title: 'Label' },
 };
 
-interface Text {
-  title: string;
-  content: string;
+/** A record with custom fields: what its groups show on, and its own values. */
+interface CustomOf {
+  owner: Owner;
+  base: CustomFieldValue[];
 }
-
-/** The saved translations, edits on top, and saving them all: cleared ones are deleted. */
-const useTranslations = (objectType: ObjectType, objectId: string) => {
-  const queryClient = useQueryClient();
-  const target = { objectType, objectId };
-  const existing = useQuery(orpc.translations.list.queryOptions({ input: target }));
-  const [edits, setEdits] = useState<Record<string, Text>>({});
-  const rowOf = (language: string) => existing.data?.find((row) => row.language === language);
-
-  const save = useMutation({
-    mutationFn: () =>
-      Promise.all(
-        Object.entries(edits).flatMap(([language, text]) => {
-          const row = rowOf(language);
-
-          if (text.title.trim() || text.content.trim()) {
-            return [client.translations.upsert({ ...target, language, ...text })];
-          }
-
-          return row ? [client.translations.remove({ id: row.id })] : [];
-        }),
-      ),
-    onError: useErrorToast(),
-    onSuccess: async () => {
-      setEdits({});
-      await queryClient.invalidateQueries();
-    },
-  });
-
-  return {
-    loading: existing.isPending,
-    textOf: (language: string): Text =>
-      edits[language] ?? {
-        title: rowOf(language)?.title ?? '',
-        content: rowOf(language)?.content ?? '',
-      },
-    set: (language: string, text: Text) => setEdits({ ...edits, [language]: text }),
-    dirty: Object.keys(edits).length > 0,
-    reset: () => setEdits({}),
-    save,
-  };
-};
-
-const LanguageFields = ({
-  language,
-  labels,
-  text,
-  onChange,
-}: {
-  language: string;
-  labels: { title: string; content?: string };
-  text: Text;
-  onChange: (text: Text) => void;
-}) => {
-  const t = useT();
-  const id = `translation-${language}`;
-
-  return (
-    <FormSection title={t(languageName(language))}>
-      <FormRow id={`${id}-title`} label={labels.title} icon={IconLetterCase}>
-        <Input
-          id={`${id}-title`}
-          value={text.title}
-          onChange={(event) => onChange({ ...text, title: event.target.value })}
-        />
-      </FormRow>
-      {labels.content && (
-        <FormRow id={`${id}-content`} label={labels.content} icon={IconAlignLeft}>
-          <Textarea
-            id={`${id}-content`}
-            rows={3}
-            value={text.content}
-            onChange={(event) => onChange({ ...text, content: event.target.value })}
-          />
-        </FormRow>
-      )}
-    </FormSection>
-  );
-};
-
-/** A field as a page draws it: its label above it. */
-const PageField = ({ id, label, children }: { id: string; label: string; children: ReactNode }) => {
-  const t = useT();
-
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={id}>{t(label)}</Label>
-      {children}
-    </div>
-  );
-};
-
-/** One language on a page: its name as a heading, then its fields with labels above them. */
-const LanguageBox = ({
-  language,
-  labels,
-  text,
-  onChange,
-}: {
-  language: string;
-  labels: { title: string; content?: string };
-  text: Text;
-  onChange: (text: Text) => void;
-}) => {
-  const t = useT();
-  const id = `translation-${language}`;
-
-  const title = (
-    <PageField id={`${id}-title`} label={labels.title}>
-      <Input
-        id={`${id}-title`}
-        value={text.title}
-        onChange={(event) => onChange({ ...text, title: event.target.value })}
-      />
-    </PageField>
-  );
-
-  return (
-    <div className="space-y-4 rounded-md border p-4">
-      <h3 className="text-sm font-medium">{t(languageName(language))}</h3>
-      {labels.content ? (
-        <FormGrid>
-          {title}
-          <PageField id={`${id}-content`} label={labels.content}>
-            <Textarea
-              id={`${id}-content`}
-              rows={3}
-              value={text.content}
-              onChange={(event) => onChange({ ...text, content: event.target.value })}
-            />
-          </PageField>
-        </FormGrid>
-      ) : (
-        title
-      )}
-    </div>
-  );
-};
 
 /**
  * The record's text in each of its website's other languages the member writes in: a tab of
  * its panel in core's side panel (`layout="panel"`, rows), or a card of the page editor
- * (`layout="page"`, labels above the fields). Save writes them all; a cleared language is
- * deleted.
+ * (`layout="page"`, labels above the fields). A record with custom fields (`custom`) has its
+ * values per language too, starting as a copy of the default language's. Save writes them all;
+ * a cleared language is deleted.
  */
 export const Translations = ({
   objectType,
   objectId,
   websiteId,
   layout = 'panel',
+  custom,
 }: {
   objectType: ObjectType;
   objectId: string;
   websiteId: string;
   layout?: Layout;
+  custom?: CustomOf;
 }) => {
   const website = useQuery(orpc.websites.get.queryOptions({ input: { id: websiteId } }));
 
@@ -195,9 +62,50 @@ export const Translations = ({
           objectId={objectId}
           website={loaded}
           layout={layout}
+          custom={custom}
         />
       )}
     </Loaded>
+  );
+};
+
+/** The languages on a page: their boxes, then Discard and Save translations under them. */
+const PageTranslations = ({
+  translations,
+  readOnly,
+  note,
+  children,
+}: {
+  translations: TranslationsState;
+  readOnly: boolean;
+  note: ReactNode;
+  children: ReactNode;
+}) => {
+  const t = useT();
+
+  return (
+    <form action={translations.submit} className="flex flex-col gap-4">
+      {note}
+      <fieldset disabled={readOnly} className="flex flex-col gap-4">
+        {children}
+      </fieldset>
+      {!readOnly && (
+        <div className="flex justify-end gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={!translations.dirty}
+            onClick={translations.reset}
+          >
+            {t('Discard')}
+          </Button>
+          <Button type="submit" disabled={translations.saving || !translations.dirty}>
+            {translations.saving && <Spinner size="sm" />}
+            {t('Save translations')}
+          </Button>
+        </div>
+      )}
+    </form>
   );
 };
 
@@ -206,16 +114,40 @@ const TranslationsForm = ({
   objectId,
   website,
   layout,
+  custom,
 }: {
   objectType: ObjectType;
   objectId: string;
   website: Website;
   layout: Layout;
+  custom?: CustomOf;
 }) => {
-  const t = useT();
   const { writesIn, can } = useAccess();
-  const translations = useTranslations(objectType, objectId);
+  const fieldGroups = useFieldGroups(website.id).data ?? [];
+  const groups = custom ? groupsFor(fieldGroups, custom.owner) : [];
+
+  const translations = useTranslations(objectType, objectId, {
+    shown: groupFields(groups),
+    base: custom?.base ?? [],
+  });
+
   const languages = website.languages.filter((code) => code !== website.language && writesIn(code));
+
+  const fieldsOf = (language: string) => ({
+    language,
+    labels: LABELS[objectType],
+    text: translations.textOf(language),
+    onChange: (text: Parameters<typeof translations.set>[1]) => translations.set(language, text),
+    groups,
+    errors: translations.errorsOf(language),
+  });
+
+  const note = groups.length > 0 && (
+    <Muted
+      inset={layout === 'panel'}
+      text="This language's own values once saved: later changes in the default language don't reach them."
+    />
+  );
 
   if (translations.loading) return <Spinner area="lg" />;
 
@@ -223,59 +155,28 @@ const TranslationsForm = ({
     return <Muted inset={layout === 'panel'} text="No other language to write in." />;
 
   if (layout === 'page') {
-    const readOnly = !can('website.manage');
-
     return (
-      <form action={() => translations.save.mutate()} className="flex flex-col gap-4">
-        <fieldset disabled={readOnly} className="flex flex-col gap-4">
-          {languages.map((language) => (
-            <LanguageBox
-              key={language}
-              language={language}
-              labels={LABELS[objectType]}
-              text={translations.textOf(language)}
-              onChange={(text) => translations.set(language, text)}
-            />
-          ))}
-        </fieldset>
-        {!readOnly && (
-          <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={!translations.dirty}
-              onClick={translations.reset}
-            >
-              {t('Discard')}
-            </Button>
-            <Button type="submit" disabled={translations.save.isPending || !translations.dirty}>
-              {translations.save.isPending && <Spinner size="sm" />}
-              {t('Save translations')}
-            </Button>
-          </div>
-        )}
-      </form>
+      <PageTranslations translations={translations} readOnly={!can('website.manage')} note={note}>
+        {languages.map((language) => (
+          <LanguageBox key={language} {...fieldsOf(language)} />
+        ))}
+      </PageTranslations>
     );
   }
 
   return (
-    <div className="p-3">
+    <DetailForm>
+      {note}
       <RecordForm
-        busy={translations.save.isPending}
+        busy={translations.saving}
         readOnly={!can('website.manage')}
-        onSubmit={() => translations.save.mutate()}
+        onSubmit={translations.submit}
         onCancel={translations.reset}
       >
         {languages.map((language) => (
-          <LanguageFields
-            key={language}
-            language={language}
-            labels={LABELS[objectType]}
-            text={translations.textOf(language)}
-            onChange={(text) => translations.set(language, text)}
-          />
+          <LanguageFields key={language} {...fieldsOf(language)} />
         ))}
       </RecordForm>
-    </div>
+    </DetailForm>
   );
 };

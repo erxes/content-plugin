@@ -19,9 +19,10 @@ Add `?language=mn` to any read to get the content in another of the website's la
 | Posts     | `POST /posts/{id}/views`                                                        | Count one visit (call once per page view)                           |
 | Posts     | `POST /posts/{id}/reactions`                                                    | `{ "reaction": "like", "action": "add" \| "remove" }`               |
 | Structure | `GET /categories`, `GET /categories/{id or slug}`                               | Active categories; `parentId` builds the tree                       |
-| Structure | `GET /tags`, `GET /pages`, `GET /pages/{id or slug}`                            | Tags and published pages                                            |
+| Structure | `GET /tags`, `GET /pages`, `GET /pages/{id or slug}`                            | Tags and published pages; a tag's `parentId` builds its tree        |
 | Structure | `GET /menus?kind=main`                                                          | Menu entries in order, each with its `url`; `parentId` for submenus |
 | Structure | `GET /post-types`, `GET /field-groups?postType=`                                | Post types and custom field definitions                             |
+| Structure | `GET /products?ids=a,b`                                                         | Products a `products` custom field picked; see Custom fields below  |
 | Customer  | `GET`, `PUT` and `DELETE /subscriptions`                                        | What the signed-in customer follows; see Customers below            |
 | Write key | `POST /posts`                                                                   | Add a post; with a customer token it is theirs                      |
 | Write key | `POST /categories`, `/tags`, `/pages`, `/post-types`, `/field-groups`, `/menus` | Add structure; a page is a draft unless `status` is `published`     |
@@ -34,13 +35,20 @@ Each post has its `type` code, `categories` and `tags` (`id`, `name`, `slug`), `
 
 Scheduled posts appear at their time, and posts with an archive time leave when it passes: core runs the plugin's schedule job then, usually within seconds. Reads never change a post, so answers can be cached.
 
+## Custom fields
+
+A value has the shape of its field's `type`: text for most, a number, `true`, a list of options, a file, and two more:
+
+- `spreadsheet`: rows of text cells, `[["Size", "Price"], ["S", "10"]]`. The first row is the heading.
+- `products`: core product ids, `["…", "…"]`. `GET /products?ids=` (up to 50) gives each one's `id`, `kind`, `name`, `code`, `description`, `unit`, `price` and `currency`, in the order asked. It leaves out archived products and any that no published content names. Prices are integers in the currency's smallest unit. Until the organisation's owner approves the plugin reading products in core, it answers 503.
+
 ## Files
 
 Files are core's, and `url` (`/core/v1/files/<file id>/download`) opens only for a signed-in member. Each file in a post, a page, the site's `metaImage`, `siteLogo` and `favicon`, and an `image` or `file` custom field value also has `publicUrl`, which opens with no key, so it works in `<img src>`:
 
 `https://<plugin address>/public/files/<org id>/<file id>`
 
-The org id is the one in the website key (`ck_<org id>_…`). For a file inside HTML, such as a post's `content`, swap `/core/v1/files/<file id>/download` for that address. It redirects to a storage link that lasts a few minutes; browsers may keep the redirect for a minute. It answers 404 unless a published post or page, an active category, a menu entry, a translation of one of them, or the site's settings names the file. A draft's file stays private.
+The org id is the one in the website key (`ck_<org id>_…`). Images and file links inside a post's or a page's `content` already use that address. It redirects to a storage link that lasts a few minutes; browsers may keep the redirect for a minute. It answers 404 unless a published post or page, an active category, a menu entry, a translation of one of them, or the site's settings names the file. A draft's file stays private.
 
 ## Customers
 

@@ -38,6 +38,28 @@ describe('categories and tags', () => {
     ).rejects.toMatchObject({ status: 400 });
   });
 
+  it('nests tags as categories nest, and refuses a cycle or a foreign parent', async () => {
+    const { admin, site } = await setup();
+    const other = await admin.websites.create({ name: 'Other' });
+    const places = await admin.tags.create({ websiteId: site.id, name: 'Places' });
+    const city = await admin.tags.create({ websiteId: site.id, name: 'City', parentId: places.id });
+    const foreign = await admin.tags.create({ websiteId: other.id, name: 'Elsewhere' });
+
+    expect(city).toMatchObject({ parentId: places.id, slug: 'city' });
+    await expect(admin.tags.update({ id: places.id, parentId: city.id })).rejects.toMatchObject({
+      status: 400,
+    });
+    await expect(
+      admin.tags.create({ websiteId: site.id, name: 'Here', parentId: foreign.id }),
+    ).rejects.toMatchObject({ status: 400 });
+
+    // Deleting a parent moves the tags under it to the top level.
+    await admin.tags.remove({ id: places.id });
+    await expect(admin.tags.get({ id: city.id })).resolves.toMatchObject({
+      tag: { parentId: null },
+    });
+  });
+
   it('takes a deleted category or tag off its posts', async () => {
     const { admin, site } = await setup();
     const category = await admin.categories.create({ websiteId: site.id, name: 'News' });

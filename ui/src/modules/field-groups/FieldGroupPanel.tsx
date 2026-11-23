@@ -4,8 +4,15 @@ import { Input, type TRecordDraftProps, type TRecordSlotProps } from 'erxes-ui';
 import { useState } from 'react';
 import { FormRow, FormSection } from '~/components/FormRow.tsx';
 import { MoreMenu, type RowAction } from '~/components/list/RowMenu.tsx';
-import { MultiPick } from '~/components/MultiPick.tsx';
-import { draftWebsiteId, Loaded, NoWebsite, PanelTitle, useResetKey } from '~/components/Panel.tsx';
+import { CheckList } from '~/components/CheckList.tsx';
+import {
+  DetailForm,
+  draftWebsiteId,
+  Loaded,
+  NoWebsite,
+  PanelTitle,
+  useResetKey,
+} from '~/components/Panel.tsx';
 import { RecordForm } from '~/components/RecordForm.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { useAccess } from '~/lib/access.tsx';
@@ -46,7 +53,7 @@ const GroupForm = ({
     { value: 'post', label: t('Posts') },
     { value: 'page', label: t('Pages') },
     { value: 'category', label: t('Categories') },
-    ...types.map((type) => ({ value: type.id, label: type.pluralLabel })),
+    ...types.map((type) => ({ value: type.id, label: type.pluralLabel || type.label })),
   ];
 
   return (
@@ -84,12 +91,12 @@ const GroupForm = ({
           />
         </FormRow>
         <FormRow id="group-places" label="Shows on" icon={IconListCheck}>
-          <MultiPick
+          <CheckList
             id="group-places"
+            label={t('Shows on')}
             items={places}
             value={draft.postTypeIds}
             onChange={(postTypeIds) => setDraft({ ...draft, postTypeIds })}
-            placeholder="Posts, pages or categories"
           />
         </FormRow>
       </FormSection>
@@ -149,9 +156,9 @@ const GroupDetailForm = ({ group }: { group: FieldGroup }) => {
   const reset = useResetKey(group.updatedAt);
 
   return (
-    <div className="p-3">
+    <DetailForm>
       <GroupForm key={reset.key} websiteId={group.websiteId} group={group} onCancel={reset.reset} />
-    </div>
+    </DetailForm>
   );
 };
 

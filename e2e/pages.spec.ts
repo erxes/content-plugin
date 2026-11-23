@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { Client } from '@content/api';
-import { expect, expectAccessible, test } from './fixtures.ts';
+import { expect, expectAccessible, newWebsite, test } from './fixtures.ts';
 import { WEBSITE } from './owner.ts';
 
 /** The owner's website, which the setup project made. */
@@ -43,6 +43,7 @@ const opensThroughSidebar = async (page: Page, href: string, errors: string[]) =
 };
 
 const WEBSITE_PAGES = [
+  'overview',
   'posts',
   'pages',
   'categories',
@@ -50,7 +51,18 @@ const WEBSITE_PAGES = [
   'menus',
   'custom-types',
   'custom-fields',
-  'settings',
+];
+
+/** The website's settings, each a page of the settings sidebar, under `settings/`. */
+const SETTINGS_PAGES = [
+  'details',
+  'appearance',
+  'search',
+  'posts',
+  'languages',
+  'permissions',
+  'sign-in',
+  'api',
 ];
 
 test('the sidebar lists every website page the specs open', async ({ page, errors, content }) => {
@@ -58,7 +70,24 @@ test('the sidebar lists every website page the specs open', async ({ page, error
 
   await page.goto(`/content/cms/${website.id}/posts`);
 
-  expect((await sidebarPaths(page, website.id)).toSorted()).toEqual(WEBSITE_PAGES.toSorted());
+  // The content pages, and the website's settings at the sidebar's foot.
+  expect((await sidebarPaths(page, website.id)).toSorted()).toEqual(
+    [...WEBSITE_PAGES, 'settings'].toSorted(),
+  );
+  expect(errors).toEqual([]);
+});
+
+test("the sidebar's foot opens the website's settings, in their own sidebar", async ({
+  page,
+  errors,
+  content,
+}) => {
+  const website = await websiteOf(content);
+
+  await page.goto(`/content/cms/${website.id}/posts`);
+  await page.getByRole('link', { name: 'Website settings', exact: true }).click();
+  await expect(page).toHaveURL(`/content/cms/${website.id}/settings/details`);
+  await expect(page.getByRole('link', { name: 'Back to the website' })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -84,3 +113,48 @@ for (const [index, name] of WEBSITE_PAGES.entries()) {
     await opensThroughSidebar(page, `/content/cms/${website.id}/${name}`, errors);
   });
 }
+
+for (const [index, name] of SETTINGS_PAGES.entries()) {
+  test(`the website's ${name} settings open through the settings sidebar and pass axe`, async ({
+    page,
+    errors,
+    content,
+  }) => {
+    const website = await websiteOf(content);
+    const other = SETTINGS_PAGES[(index + 1) % SETTINGS_PAGES.length] ?? name;
+
+    await page.goto(`/content/cms/${website.id}/settings/${other}`);
+    await opensThroughSidebar(page, `/content/cms/${website.id}/settings/${name}`, errors);
+  });
+}
+
+test('the switcher opens the same page of another website, and /content returns to it', async ({
+  page,
+  errors,
+  content,
+}) => {
+  const website = await websiteOf(content);
+  const { website: other } = await newWebsite(content, 'Switch');
+
+  await page.goto(`/content/cms/${website.id}/settings/permissions`);
+  await page.getByRole('button', { name: /Switch website/u }).click();
+  await page.getByRole('menuitem', { name: other.name }).click();
+  await expect(page).toHaveURL(`/content/cms/${other.id}/settings/permissions`);
+  await expectAccessible(page);
+
+  // A link that names no website opens the one used last.
+  await page.goto('/content');
+  await expect(page).toHaveURL(`/content/cms/${other.id}/posts`);
+  expect(errors).toEqual([]);
+});
+
+test('an address naming no website says so, with the way to the others', async ({
+  page,
+  errors,
+}) => {
+  await page.goto('/content/cms/no-such-website/posts');
+  await expect(page.getByText('This website does not exist')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'See all websites' })).toBeVisible();
+  await expectAccessible(page);
+  expect(errors).toEqual([]);
+});

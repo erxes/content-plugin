@@ -10,3 +10,6 @@ export type Inputs = InferClientInputs<Client>;
 export type WebsiteSummary = Outputs['websites']['list'][number];
 
 export type Website = Outputs['websites']['get'];
+
+/** A file core stores, as posts, pages and the website keep it. */
+export type Attachment = NonNullable<Outputs['posts']['get']['post']['thumbnail']>;

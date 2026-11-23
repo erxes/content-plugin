@@ -18,6 +18,7 @@ import { useT } from '~/i18n/i18n.ts';
 import { CATEGORY_TYPE } from '~/lib/records.ts';
 import { useTerms } from '~/lib/terms.ts';
 import { flattenTree } from '~/lib/tree.ts';
+import { useTreeFold } from '~/components/list/useTreeFold.ts';
 import { useWebsite, websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
 import { useCategoryColumns } from './categoryColumns.tsx';
@@ -61,8 +62,8 @@ export const CategoriesPage = () => {
     orpc.categories.list.queryOptions({ input: { websiteId, perPage: 1000, search, filter } }),
   );
 
-  const rows = flattenTree(list.data?.categories ?? []);
-  const { columns, rowMenu } = useCategoryColumns();
+  const tree = useTreeFold('categories', flattenTree(list.data?.categories ?? []));
+  const { columns, rowMenu } = useCategoryColumns(tree.fold);
   const add = () => openNew(CATEGORY_TYPE, { websiteId });
 
   return (
@@ -93,7 +94,7 @@ export const CategoriesPage = () => {
         tableId="categories"
         columns={columns}
         rowMenu={rowMenu}
-        rows={rows}
+        rows={tree.rows}
         loading={list.isPending}
         error={list.error}
         stickyColumns={['more', 'name']}

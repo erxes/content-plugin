@@ -26,8 +26,8 @@ export const ApiKeySection = ({ websiteId }: { websiteId: string }) => {
 
   return (
     <FormCard
-      title="API key"
-      description="What the website's code calls the content API with."
+      title="Website API"
+      description="Your website calls it with its key."
       actions={
         <>
           {key && (

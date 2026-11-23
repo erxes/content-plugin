@@ -1,13 +1,22 @@
 import { IconFileText } from '@tabler/icons-react';
 import { Spinner } from 'erxes-ui';
 import { ActivityCard } from '~/components/ActivityCard.tsx';
-import { ChoiceField, TextareaField, TextInputField } from '~/components/FormFields.tsx';
+import { CustomFieldCards } from '~/components/custom-fields/CustomFieldCards.tsx';
+import {
+  ChoiceField,
+  RichTextField,
+  TextareaField,
+  TextInputField,
+} from '~/components/FormFields.tsx';
 import { FormCard, FormGrid, FormPage, PageForm } from '~/components/FormPage.tsx';
+import { ImageUrlField } from '~/components/media/ImageFields.tsx';
+import { FilesCard, MediaCard } from '~/components/media/MediaCards.tsx';
 import { EmptyState } from '~/components/States.tsx';
 import { TermPickField } from '~/components/TermPicker.tsx';
 import { Translations } from '~/components/Translations.tsx';
 import { useSaveForm } from '~/lib/useSaveForm.ts';
 import { useT } from '~/i18n/i18n.ts';
+import { customProblems, groupFields } from '~/lib/customFields.ts';
 import { humanize } from '~/lib/format.ts';
 import { NO_PARENT, PAGE_STATUSES, PageDraftSchema } from '~/lib/pages.ts';
 import { PAGE_TIMELINE } from '~/lib/records.ts';
@@ -19,7 +28,15 @@ const STATUS_CHOICES = PAGE_STATUSES.map((value) => ({ value, label: humanize(va
 
 /** The page's fields, its body and its blocks in one form, saved by the bar at the bottom. */
 const PageEditor = ({ form }: { form: Loaded }) => {
-  const saving = useSaveForm({ schema: PageDraftSchema, defaults: form.saved, save: form.save });
+  const shown = groupFields(form.customGroups);
+
+  const schema = PageDraftSchema.superRefine((draft, ctx) => {
+    for (const [id, message] of Object.entries(customProblems(shown, draft.custom))) {
+      ctx.addIssue({ code: 'custom', path: ['custom', id], message });
+    }
+  });
+
+  const saving = useSaveForm({ schema, defaults: form.saved, save: form.save });
 
   return (
     <PageForm form={saving.form} onSubmit={saving.onSubmit} saving={saving.saving}>
@@ -50,14 +67,19 @@ const PageEditor = ({ form }: { form: Loaded }) => {
             none={{ value: NO_PARENT, label: 'No parent' }}
             exclude={form.page ? [form.page.id] : []}
           />
-          <TextInputField name="coverImage" label="Cover image URL" type="url" />
         </FormGrid>
         <TextareaField name="description" label="Description" rows={2} />
+        <FormGrid>
+          <ImageUrlField name="coverImage" label="Cover image" />
+        </FormGrid>
       </FormCard>
       {/* The body is long, so it takes the card's full width under the card's own title. */}
-      <FormCard title="Content" description="HTML is kept as written.">
-        <TextareaField name="content" label="Content" hideLabel rows={12} text="code" />
+      <FormCard title="Content" description="Type / for headings, lists, tables, images and files.">
+        <RichTextField name="content" label="Content" hideLabel />
       </FormCard>
+      <MediaCard />
+      <FilesCard />
+      <CustomFieldCards groups={form.customGroups} />
       <BlocksEditor />
     </PageForm>
   );
@@ -85,13 +107,14 @@ export const PageFormPage = () => {
         // Its own form, saved apart from the page's: the page's Save is for the page.
         <FormCard
           title="Translations"
-          description="The page's name and description in the website's other languages."
+          description="The page's name, description and custom fields in the website's other languages."
         >
           <Translations
             objectType="page"
             objectId={form.page.id}
             websiteId={form.websiteId}
             layout="page"
+            custom={{ owner: { kind: 'page', id: form.page.id }, base: form.page.customFieldsData }}
           />
         </FormCard>
       )}

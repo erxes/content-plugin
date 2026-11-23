@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAccess } from '~/lib/access.tsx';
+import { languageValues } from '~/lib/customFields.ts';
 import {
   draftOf,
   emptyDraft,
@@ -13,10 +14,15 @@ import {
 import type { Outputs } from '~/lib/types.ts';
 import { useWebsite, websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
+import { usePostCustomFields } from './usePostCustomFields.ts';
+import { usePostLists } from './usePostLists.ts';
 
-type Translation = Outputs['posts']['get']['translations'][number];
+export type Translation = Outputs['posts']['get']['translations'][number];
 
-/** The draft in `language`: the post itself in the default one, else its translation's text. */
+/**
+ * The draft in `language`: the post itself in the default one, else its translation's text and
+ * custom values (a copy of the default's until the language has its own).
+ */
 const draftIn = (
   post: Post,
   typeCode: string,
@@ -35,6 +41,7 @@ const draftIn = (
     title: translation?.title ?? '',
     content: translation?.content ?? '',
     excerpt: translation?.excerpt ?? '',
+    custom: languageValues(translation?.customFieldsData ?? [], post.customFieldsData),
   };
 };
 
@@ -50,6 +57,8 @@ export const usePostForm = () => {
   const { postId } = useParams<{ postId: string }>();
   const { websiteId, website, loading: websiteLoading } = useWebsite();
   const types = useQuery(orpc.postTypes.list.queryOptions({ input: { websiteId } }));
+  const lists = usePostLists(websiteId);
+  const [search] = useSearchParams();
 
   const loaded = useQuery({
     ...orpc.posts.get.queryOptions({ input: { id: postId ?? '' } }),
@@ -69,28 +78,44 @@ export const usePostForm = () => {
 
   const saved = post
     ? draftIn(post, typeCode, loaded.data?.translations ?? [], language, defaultLanguage)
-    : emptyDraft(website?.defaultPostStatus);
+    : { ...emptyDraft(website?.defaultPostStatus), type: lists.startType(search.get('type')) };
 
   const create = useMutation(orpc.posts.create.mutationOptions());
   const update = useMutation(orpc.posts.update.mutationOptions());
   const isDefault = language === defaultLanguage;
 
+  const custom = usePostCustomFields({
+    websiteId,
+    types: types.data ?? [],
+    post,
+    isDefault,
+    saved: saved.custom,
+    translation: loaded.data?.translations.find((row) => row.language === language),
+  });
+
+  const toList = (type: string) => void navigate(websitePath(websiteId, lists.listOf(type).path));
+
+  /**
+   * Saves this language and goes back to the list of the post's type. Another language's unsaved
+   * changes keep the editor open, since leaving would lose them.
+   */
   const save = async (draft: PostDraft) => {
-    if (!post) {
-      const created = await create.mutateAsync({ websiteId, language, ...fieldsOf(draft) });
+    const changes = {
+      ...(isDefault || !post ? fieldsOf(draft) : { language, ...translatedFieldsOf(draft) }),
+      ...custom.dataOf(draft),
+    };
 
-      setStash({});
-      await queryClient.invalidateQueries({ queryKey: orpc.posts.key() });
-      void navigate(websitePath(websiteId, `posts/detail/${created.id}`), { replace: true });
+    await (post
+      ? update.mutateAsync({ id: post.id, ...changes })
+      : create.mutateAsync({ websiteId, language, ...changes }));
 
-      return;
-    }
+    // A new post saves in one language, so no other language waits.
+    const { [language]: _saved, ...unsaved } = post ? stash : {};
 
-    await (isDefault
-      ? update.mutateAsync({ id: post.id, ...fieldsOf(draft) })
-      : update.mutateAsync({ id: post.id, language, ...translatedFieldsOf(draft) }));
-    setStash(({ [language]: _saved, ...others }) => others);
+    setStash(unsaved);
     await queryClient.invalidateQueries({ queryKey: orpc.posts.key() });
+
+    if (Object.keys(unsaved).length === 0) toList(draft.type);
   };
 
   return {
@@ -98,7 +123,8 @@ export const usePostForm = () => {
     website,
     post,
     /** The form starts from these, so it waits for all of them. */
-    loading: websiteLoading || types.isPending || (Boolean(postId) && loaded.isPending),
+    loading:
+      websiteLoading || types.isPending || custom.loading || (Boolean(postId) && loaded.isPending),
     notFound: Boolean(postId) && loaded.isError,
     /** The saved draft in this language, where the form starts and Discard returns. */
     saved,
@@ -115,6 +141,10 @@ export const usePostForm = () => {
     },
     /** Fields other than the text belong to the post, so they change in the default language. */
     isDefault: isDefault || !post,
+    /** The field groups that show on the post as the draft has it. */
+    customGroupsFor: custom.groupsFor,
+    /** The list the post belongs in: all posts, or its type's own. */
+    list: lists.listOf(saved.type),
     save,
   };
 };

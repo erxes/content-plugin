@@ -52,6 +52,10 @@ export const FIELD_TYPES = [
   'file',
   'image',
   'richtext',
+  /** Rows of cells, the first the header: `string[][]`. */
+  'spreadsheet',
+  /** Core product ids: `string[]`; websites read the products at `/public/v1/products`. */
+  'products',
 ] as const;
 
 export type FieldType = (typeof FIELD_TYPES)[number];

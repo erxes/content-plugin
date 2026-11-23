@@ -1,18 +1,22 @@
 import { IconNews, IconTrash } from '@tabler/icons-react';
 import { Button, Spinner } from 'erxes-ui';
+import { useWatch } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { ActivityCard } from '~/components/ActivityCard.tsx';
+import { CustomFieldCards } from '~/components/custom-fields/CustomFieldCards.tsx';
 import { FormCard, FormColumns, FormPage, PageForm } from '~/components/FormPage.tsx';
 import { LanguageSelect } from '~/components/LanguageSelect.tsx';
+import { FilesCard, MediaCard } from '~/components/media/MediaCards.tsx';
 import { EmptyState } from '~/components/States.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { useSaveForm } from '~/lib/useSaveForm.ts';
 import { useT } from '~/i18n/i18n.ts';
-import { type Post, PostDraftSchema } from '~/lib/posts.ts';
+import { customProblems, groupFields } from '~/lib/customFields.ts';
+import { type Post, type PostDraft, PostDraftSchema } from '~/lib/posts.ts';
 import { POST_TIMELINE } from '~/lib/records.ts';
 import { websitePath } from '~/lib/website.ts';
 import { PostPublishPanel } from './PostPublishPanel.tsx';
-import { PostSeoPanel } from './PostSeoPanel.tsx';
+import { PostSeoPanel, PostThumbnailPanel } from './PostSeoPanel.tsx';
 import { PostTermsPanel } from './PostTermsPanel.tsx';
 import { PostTextFields } from './PostTextFields.tsx';
 import { usePostActions } from './usePostActions.ts';
@@ -47,12 +51,38 @@ const DeletePostCard = ({ post }: { post: Post }) => {
   );
 };
 
+/** The custom fields of the groups that show on the post, following its type and categories. */
+const PostCustomFields = ({ form }: { form: PostForm }) => {
+  const type = useWatch<PostDraft, 'type'>({ name: 'type' });
+  const categoryIds = useWatch<PostDraft, 'categoryIds'>({ name: 'categoryIds' });
+
+  return (
+    <CustomFieldCards
+      groups={form.customGroupsFor({ type, categoryIds })}
+      description={
+        form.isDefault
+          ? undefined
+          : "This language's own values once saved: later changes in the default language don't reach them."
+      }
+    />
+  );
+};
+
 /** One language's form: the text in the main column, what the post shares beside it. */
 const PostEditor = ({ form, crumbs }: { form: PostForm; crumbs: Crumbs }) => {
   const { can } = useAccess();
 
+  // Custom values are checked against the groups that show on the post as it is being saved.
+  const schema = PostDraftSchema.superRefine((draft, ctx) => {
+    const problems = customProblems(groupFields(form.customGroupsFor(draft)), draft.custom);
+
+    for (const [id, message] of Object.entries(problems)) {
+      ctx.addIssue({ code: 'custom', path: ['custom', id], message });
+    }
+  });
+
   const saving = useSaveForm({
-    schema: PostDraftSchema,
+    schema,
     defaults: form.saved,
     changes: form.stashed,
     save: form.save,
@@ -81,6 +111,7 @@ const PostEditor = ({ form, crumbs }: { form: PostForm; crumbs: Crumbs }) => {
             form.isDefault ? (
               <>
                 <PostPublishPanel post={form.post} />
+                <PostThumbnailPanel />
                 <PostTermsPanel websiteId={form.websiteId} />
                 <PostSeoPanel />
               </>
@@ -93,6 +124,14 @@ const PostEditor = ({ form, crumbs }: { form: PostForm; crumbs: Crumbs }) => {
           }
         >
           <PostTextFields isDefault={form.isDefault} />
+          {/* Media belong to the post, so they change in the default language, as status does. */}
+          {form.isDefault && (
+            <>
+              <MediaCard />
+              <FilesCard />
+            </>
+          )}
+          <PostCustomFields form={form} />
         </FormColumns>
       </PageForm>
       {form.post && <ActivityCard type={POST_TIMELINE} id={form.post.id} />}
@@ -107,9 +146,15 @@ export const PostFormPage = () => {
   const form = usePostForm();
 
   const crumbs = [
-    { label: form.website?.name ?? 'Website', to: '/content/cms' },
-    { label: 'Posts', to: websitePath(form.websiteId, 'posts') },
-    { label: form.post ? form.post.title || 'Untitled' : 'New post' },
+    { label: form.website?.name ?? 'Website', to: websitePath(form.websiteId, 'posts') },
+    { label: form.list.label, to: websitePath(form.websiteId, form.list.path) },
+    {
+      label: form.post
+        ? form.post.title || 'Untitled'
+        : form.list.item
+          ? t('New {{name}}', { name: form.list.item })
+          : 'New post',
+    },
   ];
 
   if (form.loading || form.notFound) {

@@ -1,3 +1,4 @@
+import { CORE_API_PREFIX } from '@erxes/core-contract';
 import { z } from 'zod';
 import { config } from '#/config.ts';
 import type { Attachment, PdfAttachment } from '#/db/schema/shapes.ts';
@@ -10,6 +11,19 @@ export const coreFileMention = (fileId: string) => `/files/${fileId}/download`;
 
 const publicFileUrl = (orgId: string, fileId: string) =>
   `${config.publicUrl}/public/files/${encodeURIComponent(orgId)}/${encodeURIComponent(fileId)}`;
+
+/**
+ * Core file addresses in HTML, as the editor stores them (`/core/v1/files/<id>/download`),
+ * with core's origin in front or not: an image or a file link in a post's body.
+ */
+const CORE_FILE_IN_HTML = new RegExp(
+  `(?:https?://[A-Za-z0-9.-]+(?::\\d+)?)?${CORE_API_PREFIX}/files/([A-Za-z0-9_-]{1,100})/download`,
+  'gu',
+);
+
+/** HTML with each core file address swapped for its public one, so `<img src>` works on the site. */
+const withPublicLinks = (orgId: string, html: string) =>
+  html.replaceAll(CORE_FILE_IN_HTML, (_address, fileId: string) => publicFileUrl(orgId, fileId));
 
 const publicUrlOf = (orgId: string, url: string) => {
   const fileId = CORE_FILE.exec(url)?.[1];
@@ -43,6 +57,7 @@ export const PublicSiteImages = {
 };
 
 interface Media {
+  content: string;
   thumbnail: Attachment | null;
   images: Attachment[];
   video: Attachment | null;
@@ -70,6 +85,7 @@ export const withPublicMedia = <T extends Media>(orgId: string, row: T) => {
 
   return {
     ...row,
+    content: withPublicLinks(orgId, row.content),
     thumbnail: maybe(row.thumbnail),
     images: row.images.map(one),
     video: maybe(row.video),

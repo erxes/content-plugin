@@ -11,6 +11,7 @@ import { Button, useOpenRecord, useListFilterParams } from 'erxes-ui';
 import { ContentPage } from '~/components/ContentPage.tsx';
 import { ListBar, type ListField } from '~/components/list/ListBar.tsx';
 import { ListTable } from '~/components/list/ListTable.tsx';
+import { useTreeFold } from '~/components/list/useTreeFold.ts';
 import { useAccess } from '~/lib/access.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { groupMenus } from '~/lib/menus.ts';
@@ -72,7 +73,8 @@ export const MenusPage = () => {
   const { openNew } = useOpenRecord();
   const { websiteId, website } = useWebsite();
   const menus = useMenus(websiteId);
-  const { columns, rowMenu } = useMenuColumns(menus.items);
+  const tree = useTreeFold('menus', menus.rows);
+  const { columns, rowMenu } = useMenuColumns(menus.items, tree.fold);
   const add = () => openNew(MENU_TYPE, { websiteId });
 
   return (
@@ -103,7 +105,7 @@ export const MenusPage = () => {
         tableId="menus"
         columns={columns}
         rowMenu={rowMenu}
-        rows={menus.rows}
+        rows={tree.rows}
         loading={menus.loading}
         error={menus.error}
         stickyColumns={['more', 'label']}

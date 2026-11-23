@@ -12,13 +12,16 @@ import { useT } from '~/i18n/i18n.ts';
 import { MENU_TYPE } from '~/lib/records.ts';
 import type { MenuItem } from './MenuPanel.tsx';
 import { useMenuActions } from './useMenuActions.ts';
+import type { TreePlace } from '~/lib/tree.ts';
+import type { TreeFold } from '~/components/list/useTreeFold.ts';
 
 /** A menu entry with its place in the menu's tree. */
-type MenuRow = MenuItem & { depth: number };
+type MenuRow = MenuItem & TreePlace;
 
 /** Menu entries as a table, menu by menu: each label sits indented under its parent. */
 export const useMenuColumns = (
   items: MenuItem[],
+  fold: TreeFold,
 ): { columns: RecordTableColumnDef<MenuRow>[]; rowMenu: (row: MenuRow) => Menu } => {
   const t = useT();
   const { open } = useOpenRecord();
@@ -39,7 +42,7 @@ export const useMenuColumns = (
         header: head(IconLetterCase, 'Label'),
         size: 300,
         cell: ({ row }) => (
-          <NameCell depth={row.original.depth} onClick={openOf(row.original)}>
+          <NameCell tree={row.original} fold={fold} onClick={openOf(row.original)}>
             <span className="truncate">{row.original.label}</span>
             {row.original.openInNewTab && (
               <IconExternalLink

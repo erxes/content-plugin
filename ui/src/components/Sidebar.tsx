@@ -1,23 +1,34 @@
 import {
   IconCategory,
+  IconChevronLeft,
   IconFileText,
   IconForms,
+  IconLayoutDashboard,
+  IconLayoutGrid,
   IconLayoutList,
   IconMenu2,
   IconNews,
+  IconNotes,
   IconSettings,
   IconTags,
   IconWorld,
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { NavigationMenuLinkItem, Sidebar } from 'erxes-ui';
+import { AppLayoutFooterLink, NavigationMenuLinkItem, Sidebar } from 'erxes-ui';
 import { useMatch } from 'react-router-dom';
 import { useAccess } from '~/lib/access.tsx';
 import { useT } from '~/i18n/i18n.ts';
+import { useWebsites } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
+import { WebsiteSwitcher } from './WebsiteSwitcher.tsx';
+import { settingsPath, SETTINGS_NAV } from '@/settings/settingsNav.ts';
 
-/** A website's sections, under `/content/cms/:websiteId/`; each route checks the same permission. */
+/**
+ * A website's content, under `/content/cms/:websiteId/`; each route checks the same permission.
+ * Its settings are apart, behind the link at the sidebar's foot (`WebsiteSettingsLink`).
+ */
 const WEBSITE_NAV = [
+  { name: 'Overview', path: 'overview', action: 'post.view', icon: IconLayoutDashboard },
   { name: 'Posts', path: 'posts', action: 'post.view', icon: IconNews },
   { name: 'Pages', path: 'pages', action: 'post.view', icon: IconFileText },
   { name: 'Categories', path: 'categories', action: 'post.view', icon: IconCategory },
@@ -25,15 +36,46 @@ const WEBSITE_NAV = [
   { name: 'Menus', path: 'menus', action: 'post.view', icon: IconMenu2 },
   { name: 'Post types', path: 'custom-types', action: 'website.manage', icon: IconLayoutList },
   { name: 'Custom fields', path: 'custom-fields', action: 'website.manage', icon: IconForms },
-  { name: 'Settings', path: 'settings', action: 'website.manage', icon: IconSettings },
 ];
 
-/** The website open in the address, if any. */
-const useOpenWebsiteId = () => useMatch('/content/cms/:websiteId/*')?.params.websiteId;
+type NavItem = (typeof WEBSITE_NAV)[number];
 
-const WebsitePicker = ({ current }: { current?: string }) => {
+/**
+ * The website's sections, each active post type's own list right after Posts. A type shows as
+ * soon as it is made, and leaves when it is turned off or deleted.
+ */
+const useWebsiteNav = (websiteId: string): NavItem[] => {
+  const types = useQuery(orpc.postTypes.list.queryOptions({ input: { websiteId } })).data ?? [];
+
+  const typeItems = types
+    .filter((type) => type.isActive)
+    .map((type) => ({
+      name: type.pluralLabel || type.label,
+      path: `types/${type.code}`,
+      action: 'post.view',
+      icon: IconNotes,
+    }));
+
+  return WEBSITE_NAV.flatMap((item) => (item.path === 'posts' ? [item, ...typeItems] : [item]));
+};
+
+/**
+ * The website open in the address, once it is known to exist and this member may open it; the
+ * sidebar shows no pages of a deleted or closed one, whose page says so.
+ */
+const useOpenWebsiteId = () => {
+  const websiteId = useMatch('/content/cms/:websiteId/*')?.params.websiteId;
+  const { websites } = useWebsites();
+
+  return websites.some((website) => website.id === websiteId && website.canOpen)
+    ? websiteId
+    : undefined;
+};
+
+/** The websites the member may open, on the websites list. */
+const WebsitePicker = () => {
   const t = useT();
-  const { data: websites = [] } = useQuery(orpc.websites.list.queryOptions());
+  const { websites } = useWebsites();
 
   return (
     <Sidebar.Group>
@@ -43,8 +85,7 @@ const WebsitePicker = ({ current }: { current?: string }) => {
           <NavigationMenuLinkItem
             name={t('All websites')}
             to="/content/cms"
-            icon={IconWorld}
-            isActive={!current}
+            icon={IconLayoutGrid}
           />
           {websites
             .filter((website) => website.canOpen)
@@ -53,7 +94,7 @@ const WebsitePicker = ({ current }: { current?: string }) => {
                 key={website.id}
                 name={website.name}
                 to={`/content/cms/${website.id}/posts`}
-                isActive={website.id === current}
+                icon={IconWorld}
               />
             ))}
         </Sidebar.Menu>
@@ -62,30 +103,102 @@ const WebsitePicker = ({ current }: { current?: string }) => {
   );
 };
 
-export const ContentSidebar = () => {
+/** The open website's sections. */
+const WebsiteNav = ({ websiteId }: { websiteId: string }) => {
+  const t = useT();
+  const { can } = useAccess();
+  const items = useWebsiteNav(websiteId);
+
+  return (
+    <Sidebar.Group>
+      <Sidebar.GroupContent>
+        <Sidebar.Menu>
+          {items
+            .filter((item) => can(item.action))
+            .map(({ path, name, icon }) => (
+              <NavigationMenuLinkItem
+                key={path}
+                to={`/content/cms/${websiteId}/${path}`}
+                icon={icon}
+                name={t(name)}
+              />
+            ))}
+        </Sidebar.Menu>
+      </Sidebar.GroupContent>
+    </Sidebar.Group>
+  );
+};
+
+/** At the sidebar's foot, as eCommerce's store settings: the open website's settings. */
+export const WebsiteSettingsLink = () => {
   const t = useT();
   const { can } = useAccess();
   const websiteId = useOpenWebsiteId();
 
+  if (!websiteId || !can('website.manage')) return null;
+
+  return (
+    <AppLayoutFooterLink
+      to={`/content/cms/${websiteId}/settings`}
+      name={t('Website settings')}
+      icon={IconSettings}
+    />
+  );
+};
+
+/** The settings' own sidebar: the way back to the website's content, then each settings page. */
+export const SettingsSidebar = () => {
+  const t = useT();
+  const websiteId = useOpenWebsiteId();
+
+  if (!websiteId) return <WebsitePicker />;
+
   return (
     <>
-      {websiteId && (
-        <Sidebar.Group>
-          <Sidebar.GroupContent>
-            <Sidebar.Menu>
-              {WEBSITE_NAV.filter((item) => can(item.action)).map(({ path, name, icon }) => (
-                <NavigationMenuLinkItem
-                  key={path}
-                  to={`/content/cms/${websiteId}/${path}`}
-                  icon={icon}
-                  name={t(name)}
-                />
-              ))}
-            </Sidebar.Menu>
-          </Sidebar.GroupContent>
-        </Sidebar.Group>
-      )}
-      <WebsitePicker current={websiteId} />
+      <WebsiteSwitcher websiteId={websiteId} />
+      <Sidebar.Group>
+        <Sidebar.Menu>
+          <NavigationMenuLinkItem
+            to={`/content/cms/${websiteId}/posts`}
+            icon={IconChevronLeft}
+            name={t('Back to the website')}
+            label={<span className="min-w-0 flex-1 truncate">{t('Back to the website')}</span>}
+          />
+        </Sidebar.Menu>
+      </Sidebar.Group>
+      <Sidebar.Group>
+        <Sidebar.GroupContent>
+          <Sidebar.Menu>
+            {SETTINGS_NAV.map(({ path, name, icon }) => (
+              <NavigationMenuLinkItem
+                key={path}
+                to={`/content/cms/${websiteId}/${settingsPath(path)}`}
+                icon={icon}
+                name={t(name)}
+                // Its own label: the default one capitalizes every word.
+                label={<span className="min-w-0 flex-1 truncate">{t(name)}</span>}
+              />
+            ))}
+          </Sidebar.Menu>
+        </Sidebar.GroupContent>
+      </Sidebar.Group>
     </>
+  );
+};
+
+/**
+ * The content sidebar: in a website, the switcher and the website's pages; on the websites list,
+ * the websites, as eCommerce's stores page lists its stores.
+ */
+export const ContentSidebar = () => {
+  const websiteId = useOpenWebsiteId();
+
+  return websiteId ? (
+    <>
+      <WebsiteSwitcher websiteId={websiteId} />
+      <WebsiteNav websiteId={websiteId} />
+    </>
+  ) : (
+    <WebsitePicker />
   );
 };

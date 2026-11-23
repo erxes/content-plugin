@@ -21,6 +21,8 @@ export const FIELD_TYPES: FieldType[] = [
   'file',
   'image',
   'richtext',
+  'spreadsheet',
+  'products',
 ];
 
 /** Types whose values come from a fixed list. */

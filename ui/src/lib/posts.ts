@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { valuesOf } from './customFields.ts';
+import { MediaSchema, mediaOf, noMedia } from './media.ts';
 import type { Inputs, Outputs } from './types.ts';
 
 export type Post = Outputs['posts']['get']['post'];
@@ -14,7 +16,7 @@ export const REACTIONS: Reaction[] = ['like', 'love', 'haha', 'wow', 'sad', 'ang
 const oneOf = <T extends string>(values: readonly T[]) =>
   z.custom<T>((value) => values.some((item) => item === value));
 
-/** The editor's state: text fields as typed, dates as `datetime-local` values. */
+/** The editor's state: text fields as typed, dates as local `yyyy-MM-ddTHH:mm` values. */
 const PostDraftFields = z.object({
   title: z.string(),
   slug: z.string(),
@@ -30,9 +32,10 @@ const PostDraftFields = z.object({
   archiveAt: z.string(),
   seoTitle: z.string(),
   seoDescription: z.string(),
-  thumbnailUrl: z.string(),
-  videoUrl: z.string(),
   reactions: z.array(oneOf(REACTIONS)),
+  /** Custom field values by field id, as their controls hold them. */
+  custom: z.record(z.string(), z.unknown()),
+  ...MediaSchema,
 });
 
 export type PostDraft = z.infer<typeof PostDraftFields>;
@@ -52,14 +55,14 @@ export const emptyDraft = (status: PostStatus = 'draft'): PostDraft => ({
   archiveAt: '',
   seoTitle: '',
   seoDescription: '',
-  thumbnailUrl: '',
-  videoUrl: '',
   reactions: [],
+  custom: {},
+  ...noMedia,
 });
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
-/** A date as an `<input type="datetime-local">` value in local time. */
+/** A date as a local `yyyy-MM-ddTHH:mm` value, as `DateTimeField` holds it. */
 export const toLocalInput = (value: Date | string | null) => {
   if (!value) return '';
 
@@ -86,9 +89,9 @@ export const draftOf = (post: Post, typeCode: string): PostDraft => ({
   archiveAt: toLocalInput(post.archiveAt),
   seoTitle: post.seoTitle,
   seoDescription: post.seoDescription,
-  thumbnailUrl: post.thumbnail?.url ?? '',
-  videoUrl: post.videoUrl,
   reactions: post.reactions,
+  custom: valuesOf(post.customFieldsData),
+  ...mediaOf(post),
 });
 
 type Fields = Omit<Inputs['posts']['update'], 'id' | 'language'>;
@@ -109,11 +112,8 @@ export const fieldsOf = (draft: PostDraft): Fields & { title: string } => ({
   archiveAt: fromLocalInput(draft.archiveAt),
   seoTitle: draft.seoTitle,
   seoDescription: draft.seoDescription,
-  thumbnail: draft.thumbnailUrl.trim()
-    ? { url: draft.thumbnailUrl.trim(), name: 'thumbnail' }
-    : null,
-  videoUrl: draft.videoUrl.trim(),
   reactions: draft.reactions,
+  ...mediaOf(draft),
 });
 
 /** What another language saves: only the text a translation holds. */

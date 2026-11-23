@@ -1,5 +1,6 @@
 import {
   IconCalendar,
+  IconHierarchy,
   IconLetterCase,
   IconLink,
   IconPencil,
@@ -20,23 +21,40 @@ import { TAG_TYPE } from '~/lib/records.ts';
 import type { Outputs } from '~/lib/types.ts';
 import { useWebsite, websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
-import { useTagActions } from './TagPanel.tsx';
+import { flattenTree, type TreePlace } from '~/lib/tree.ts';
+import { type TreeFold, useTreeFold } from '~/components/list/useTreeFold.ts';
+import { useTagActions, useWebsiteTags } from './TagPanel.tsx';
 
-type Tag = Outputs['tags']['list']['tags'][number];
+type Tag = Outputs['tags']['list']['tags'][number] & TreePlace;
 
 /** What the bar narrows tags by; the API applies each (`tags.list`). */
-const FIELDS: ListField[] = [
-  { path: 'subject.name', label: 'Name', type: 'text', icon: IconLetterCase },
-  { path: 'subject.slug', label: 'Slug', type: 'text', icon: IconLink },
-  { path: 'subject.createdBy', label: 'Created by', type: 'member', icon: IconUser },
-  { path: 'subject.createdAt', label: 'Created', type: 'date', icon: IconCalendar },
-];
+const useFields = (websiteId: string): ListField[] => {
+  const tags = useWebsiteTags(websiteId);
 
-const TagName = ({ tag }: { tag: Tag }) => {
+  return [
+    { path: 'subject.name', label: 'Name', type: 'text', icon: IconLetterCase },
+    { path: 'subject.slug', label: 'Slug', type: 'text', icon: IconLink },
+    {
+      path: 'subject.parentId',
+      label: 'Parent',
+      type: 'select',
+      icon: IconHierarchy,
+      options: tags.map((item) => ({ value: item.id, label: item.name })),
+    },
+    { path: 'subject.createdBy', label: 'Created by', type: 'member', icon: IconUser },
+    { path: 'subject.createdAt', label: 'Created', type: 'date', icon: IconCalendar },
+  ];
+};
+
+const TagName = ({ tag, fold }: { tag: Tag; fold: TreeFold }) => {
   const { open } = useOpenRecord();
 
   return (
-    <NameCell onClick={() => open({ contentType: TAG_TYPE, contentId: tag.id })}>
+    <NameCell
+      tree={tag}
+      fold={fold}
+      onClick={() => open({ contentType: TAG_TYPE, contentId: tag.id })}
+    >
       <span
         className="size-3 shrink-0 rounded-full border bg-(--tag-color)"
         style={{ '--tag-color': tag.colorCode || 'transparent' }}
@@ -46,7 +64,9 @@ const TagName = ({ tag }: { tag: Tag }) => {
   );
 };
 
-const useTagColumns = (): { columns: RecordTableColumnDef<Tag>[]; rowMenu: (row: Tag) => Menu } => {
+const useTagColumns = (
+  fold: TreeFold,
+): { columns: RecordTableColumnDef<Tag>[]; rowMenu: (row: Tag) => Menu } => {
   const { can } = useAccess();
   const { open } = useOpenRecord();
   const tagActions = useTagActions();
@@ -71,7 +91,7 @@ const useTagColumns = (): { columns: RecordTableColumnDef<Tag>[]; rowMenu: (row:
         id: 'name',
         header: head(IconLetterCase, 'Name'),
         size: 280,
-        cell: ({ row }) => <TagName tag={row.original} />,
+        cell: ({ row }) => <TagName tag={row.original} fold={fold} />,
       },
       {
         id: 'slug',
@@ -83,7 +103,10 @@ const useTagColumns = (): { columns: RecordTableColumnDef<Tag>[]; rowMenu: (row:
   };
 };
 
-/** `cms/:websiteId/tags`: the website's tags under core's list bar; each opens in core's side panel. */
+/**
+ * `cms/:websiteId/tags`: the website's tags as a tree under core's list bar; each opens in core's
+ * side panel.
+ */
 export const TagsPage = () => {
   const t = useT();
   const { can } = useAccess();
@@ -95,8 +118,9 @@ export const TagsPage = () => {
     orpc.tags.list.queryOptions({ input: { websiteId, perPage: 1000, search, filter } }),
   );
 
-  const tags = data?.tags ?? [];
-  const { columns, rowMenu } = useTagColumns();
+  // Each tag under its parent, as categories are; one whose parent is filtered out sits at the top.
+  const tree = useTreeFold('tags', flattenTree(data?.tags ?? []));
+  const { columns, rowMenu } = useTagColumns(tree.fold);
   const add = () => openNew(TAG_TYPE, { websiteId });
 
   return (
@@ -110,7 +134,7 @@ export const TagsPage = () => {
         <ListBar
           id="tags"
           allLabel="All tags"
-          fields={FIELDS}
+          fields={useFields(websiteId)}
           total={isPending ? undefined : data?.totalCount}
         />
       }
@@ -127,7 +151,7 @@ export const TagsPage = () => {
         tableId="tags"
         columns={columns}
         rowMenu={rowMenu}
-        rows={tags}
+        rows={tree.rows}
         loading={isPending}
         error={error}
         empty={{

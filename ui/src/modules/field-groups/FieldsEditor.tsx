@@ -10,6 +10,7 @@ import {
   IconTypography,
 } from '@tabler/icons-react';
 import { Button, Input, Switch, Textarea, useItemKeys } from 'erxes-ui';
+import { useEffect, useRef, useState } from 'react';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
 import { FormRow, FormRowGroup, FormSection } from '~/components/FormRow.tsx';
 import { type FieldDraft, FIELD_TYPES, hasOptions } from '~/lib/fieldGroups.ts';
@@ -73,19 +74,36 @@ const FieldEntry = ({
   field,
   onChange,
   buttons,
+  justAdded,
+  onShown,
 }: {
   index: number;
   field: FieldDraft;
   onChange: (field: FieldDraft) => void;
   buttons: React.ReactNode;
+  /** Added by Add field just now: it comes into view with its label ready to type. */
+  justAdded: boolean;
+  onShown: () => void;
 }) => {
   const t = useT();
   const id = `group-field-${index}`;
+  const label = useRef<HTMLInputElement>(null);
+
+  // A field added at the end may be below the panel's fold: bring it to the middle, so its
+  // settings show under the label, and focus the label without a second jump.
+  useEffect(() => {
+    if (!justAdded || !label.current) return;
+
+    label.current.focus({ preventScroll: true });
+    label.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    onShown();
+  }, [justAdded, onShown]);
 
   return (
     <FormRowGroup title={field.label || t('New field')} actions={buttons}>
       <FormRow id={`${id}-label`} label="Label" icon={IconLetterCase} required>
         <Input
+          ref={label}
           id={`${id}-label`}
           value={field.label}
           onChange={(event) => onChange({ ...field, label: event.target.value })}
@@ -123,7 +141,8 @@ const FieldEntry = ({
         <FormRow id={`${id}-options`} label="Options" icon={IconList} hint="One option per line">
           <Textarea
             id={`${id}-options`}
-            rows={3}
+            // Every option in view, with a line to type the next, up to 12 before it scrolls.
+            rows={Math.min(12, Math.max(3, field.options.split('\n').length + 1))}
             value={field.options}
             onChange={(event) => onChange({ ...field, options: event.target.value })}
           />
@@ -144,6 +163,7 @@ export const FieldsEditor = ({
   const t = useT();
   // A new field has no id yet; it keeps its key when an earlier one goes.
   const keys = useItemKeys(fields.length);
+  const [added, setAdded] = useState<number | null>(null);
 
   return (
     <FormSection
@@ -155,6 +175,7 @@ export const FieldsEditor = ({
           size="sm"
           onClick={() => {
             keys.added();
+            setAdded(fields.length);
             onChange([
               ...fields,
               { label: '', code: '', type: 'text', isRequired: false, options: '' },
@@ -172,6 +193,8 @@ export const FieldsEditor = ({
           key={field.id ?? keys.keyAt(index)}
           index={index}
           field={field}
+          justAdded={index === added}
+          onShown={() => setAdded(null)}
           onChange={(next) => onChange(fields.map((row, at) => (at === index ? next : row)))}
           buttons={
             <RowButtons

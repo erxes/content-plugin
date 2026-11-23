@@ -11,6 +11,34 @@ describe('post drafts', () => {
     expect(fields.thumbnail).toBeNull();
   });
 
+  it('sends the files as they are, and the video link trimmed', () => {
+    const image = {
+      url: '/core/v1/files/f1/download',
+      name: 'a.webp',
+      type: 'image/webp',
+      size: 9,
+    };
+
+    const fields = fieldsOf({
+      ...emptyDraft(),
+      title: 'Gallery',
+      thumbnail: image,
+      images: [image],
+      documents: [{ ...image, name: 'report.pdf', type: 'application/pdf' }],
+      videoUrl: '  https://youtu.be/x  ',
+    });
+
+    expect(fields).toMatchObject({
+      thumbnail: image,
+      images: [image],
+      documents: [{ name: 'report.pdf' }],
+      attachments: [],
+      video: null,
+      audio: null,
+      videoUrl: 'https://youtu.be/x',
+    });
+  });
+
   it('sends a schedule only for scheduled posts', () => {
     const draft = { ...emptyDraft('scheduled'), title: 'Soon', scheduledAt: '2030-01-02T03:04' };
 

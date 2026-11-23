@@ -1,7 +1,8 @@
 import { AppLayout, Spinner } from 'erxes-ui';
 import { type ComponentType, lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { ContentSidebar } from '~/components/Sidebar.tsx';
+import { ContentSidebar, SettingsSidebar, WebsiteSettingsLink } from '~/components/Sidebar.tsx';
+import { InLastWebsite, WebsiteGate } from '~/components/WebsiteGate.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { AccessGuard } from '~/lib/access.tsx';
 import { addContentStyles } from '~/pluginStyles.ts';
@@ -12,6 +13,7 @@ addContentStyles();
 const page = <K extends string>(loader: () => Promise<Record<K, ComponentType>>, name: K) =>
   lazy(async () => ({ default: (await loader())[name] }));
 
+const OverviewPage = page(() => import('@/overview/OverviewPage.tsx'), 'OverviewPage');
 const PostsPage = page(() => import('@/posts/PostsPage.tsx'), 'PostsPage');
 const PostFormPage = page(() => import('@/posts/PostFormPage.tsx'), 'PostFormPage');
 const PagesPage = page(() => import('@/pages/PagesPage.tsx'), 'PagesPage');
@@ -21,7 +23,7 @@ const TagsPage = page(() => import('@/tags/TagsPage.tsx'), 'TagsPage');
 const MenusPage = page(() => import('@/menus/MenusPage.tsx'), 'MenusPage');
 const PostTypesPage = page(() => import('@/post-types/PostTypesPage.tsx'), 'PostTypesPage');
 const FieldGroupsPage = page(() => import('@/field-groups/FieldGroupsPage.tsx'), 'FieldGroupsPage');
-const SettingsPage = page(() => import('@/settings/SettingsPage.tsx'), 'SettingsPage');
+const settingsPage = () => import('@/settings/SettingsPage.tsx');
 const WebsitesPage = page(() => import('@/websites/WebsitesPage.tsx'), 'WebsitesPage');
 const RecordRoute = page(() => import('@/records/RecordRoutes.tsx'), 'RecordRoute');
 const PostRoute = page(() => import('@/records/RecordRoutes.tsx'), 'PostRoute');
@@ -31,19 +33,33 @@ const PostRoute = page(() => import('@/records/RecordRoutes.tsx'), 'PostRoute');
  * permission that opens each, without `content.`.
  */
 const WEBSITE_ROUTES: { path: string; Component: ComponentType; action: string }[] = [
+  { path: 'overview', Component: OverviewPage, action: 'post.view' },
   { path: 'posts', Component: PostsPage, action: 'post.view' },
   { path: 'posts/add', Component: PostFormPage, action: 'post.view' },
   { path: 'posts/detail/:postId', Component: PostFormPage, action: 'post.view' },
+  // A post type's own list, from its place in the sidebar.
+  { path: 'types/:typeCode', Component: PostsPage, action: 'post.view' },
+  { path: 'custom-types', Component: PostTypesPage, action: 'website.manage' },
+  { path: 'custom-fields', Component: FieldGroupsPage, action: 'website.manage' },
   { path: 'pages', Component: PagesPage, action: 'post.view' },
   { path: 'pages/detail', Component: PageFormPage, action: 'website.manage' },
   { path: 'pages/detail/:pageId', Component: PageFormPage, action: 'post.view' },
   { path: 'categories', Component: CategoriesPage, action: 'post.view' },
   { path: 'tags', Component: TagsPage, action: 'post.view' },
   { path: 'menus', Component: MenusPage, action: 'post.view' },
-  { path: 'custom-types', Component: PostTypesPage, action: 'website.manage' },
-  { path: 'custom-fields', Component: FieldGroupsPage, action: 'website.manage' },
-  { path: 'settings', Component: SettingsPage, action: 'website.manage' },
 ];
+
+/** A website's settings under `/content/cms/:websiteId/settings/`, in the settings sidebar's order. */
+const SETTINGS_ROUTES: Record<string, ComponentType> = {
+  details: page(settingsPage, 'DetailsSettingsPage'),
+  appearance: page(settingsPage, 'AppearanceSettingsPage'),
+  search: page(settingsPage, 'SearchSettingsPage'),
+  posts: page(settingsPage, 'PostsSettingsPage'),
+  languages: page(settingsPage, 'LanguagesSettingsPage'),
+  permissions: page(settingsPage, 'PermissionsSettingsPage'),
+  'sign-in': page(settingsPage, 'SignInSettingsPage'),
+  api: page(settingsPage, 'WebsiteApiSettingsPage'),
+};
 
 const Loading = () => (
   <div className="flex h-full items-center justify-center">
@@ -69,12 +85,45 @@ const WebsitePages = () => (
   </Routes>
 );
 
-/** The page module web renders under `/content/*` (loaded as `content_ui/content`). */
-export const Content = () => {
+/** A website's settings, in their own layout: the settings sidebar and the way back. */
+const WebsiteSettings = () => {
   const t = useT();
 
   return (
-    <AppLayout id="content" title={t('Content')} sidebar={<ContentSidebar />}>
+    <AppLayout id="content:settings" title={t('Website settings')} sidebar={<SettingsSidebar />}>
+      <WebsiteGate>
+        <Suspense fallback={<Loading />}>
+          <Routes>
+            {Object.entries(SETTINGS_ROUTES).map(([path, Component]) => (
+              <Route
+                key={path}
+                path={path}
+                element={
+                  <AccessGuard action="website.manage">
+                    <Component />
+                  </AccessGuard>
+                }
+              />
+            ))}
+            <Route path="*" element={<Navigate to="details" replace />} />
+          </Routes>
+        </Suspense>
+      </WebsiteGate>
+    </AppLayout>
+  );
+};
+
+/** The content pages, in the content sidebar with the website's settings at its foot. */
+const ContentPages = () => {
+  const t = useT();
+
+  return (
+    <AppLayout
+      id="content"
+      title={t('Content')}
+      sidebar={<ContentSidebar />}
+      footer={<WebsiteSettingsLink />}
+    >
       <Suspense fallback={<Loading />}>
         <Routes>
           <Route
@@ -85,7 +134,14 @@ export const Content = () => {
               </AccessGuard>
             }
           />
-          <Route path="cms/:websiteId/*" element={<WebsitePages />} />
+          <Route
+            path="cms/:websiteId/*"
+            element={
+              <WebsiteGate>
+                <WebsitePages />
+              </WebsiteGate>
+            }
+          />
           <Route
             path="record/:kind/:id"
             element={
@@ -102,9 +158,20 @@ export const Content = () => {
               </AccessGuard>
             }
           />
-          <Route path="*" element={<Navigate to="/content/cms" replace />} />
+          <Route path="*" element={<InLastWebsite />} />
         </Routes>
       </Suspense>
     </AppLayout>
   );
 };
+
+/**
+ * The page module web renders under `/content/*` (loaded as `content_ui/content`). A website's
+ * settings have their own layout, as eCommerce's store settings do.
+ */
+export const Content = () => (
+  <Routes>
+    <Route path="cms/:websiteId/settings/*" element={<WebsiteSettings />} />
+    <Route path="*" element={<ContentPages />} />
+  </Routes>
+);

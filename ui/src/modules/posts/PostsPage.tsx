@@ -1,6 +1,6 @@
 import { IconArchive, IconNews, IconPlus, IconSend, IconTrash } from '@tabler/icons-react';
 import { Button } from 'erxes-ui';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { ContentPage } from '~/components/ContentPage.tsx';
 import { ListBar } from '~/components/list/ListBar.tsx';
 import { ListTable, useSelectedRows } from '~/components/list/ListTable.tsx';
@@ -12,6 +12,7 @@ import { useWebsite, websitePath } from '~/lib/website.ts';
 import { type PostRow, usePostColumns } from './postColumns.tsx';
 import { usePostFields } from './postFields.ts';
 import { usePostActions } from './usePostActions.ts';
+import { useListType } from './usePostLists.ts';
 import { usePosts } from './usePosts.ts';
 
 const PostsSelectionBar = ({
@@ -46,15 +47,32 @@ const PostsSelectionBar = ({
   return <SelectionBar ids={ids} actions={bulk.filter((action) => action !== false)} />;
 };
 
-/** `cms/:websiteId/posts`: the website's posts under the filter bar. */
+/**
+ * `cms/:websiteId/posts`: the website's posts under the filter bar. `types/:typeCode` is one
+ * post type's own list: its posts only, named by the type, and new posts start as that type.
+ */
 export const PostsPage = () => {
   const t = useT();
   const { can } = useAccess();
   const { websiteId, website } = useWebsite();
   const { types } = useTerms(websiteId);
-  const fields = usePostFields(websiteId, website);
-  const list = usePosts(websiteId);
+  const listType = useListType(websiteId);
+  const allFields = usePostFields(websiteId, website);
+  const list = usePosts(websiteId, listType.code);
   const actions = usePostActions(websiteId);
+
+  // In a type's own list the type is the list, not a filter.
+  const fields = listType.code
+    ? allFields.filter((field) => field.path !== 'subject.type')
+    : allFields;
+
+  const listName = listType.type ? listType.type.pluralLabel || listType.type.label : 'Posts';
+  const newLabel = listType.type ? t('New {{name}}', { name: listType.type.label }) : t('New post');
+
+  const addPath = websitePath(
+    websiteId,
+    `posts/add${listType.code ? `?type=${listType.code}` : ''}`,
+  );
 
   const { columns, rowMenu } = usePostColumns(
     actions,
@@ -64,19 +82,31 @@ export const PostsPage = () => {
   const navigate = useNavigate();
   const canWrite = can('post.publish') || can('post.submit');
 
+  if (listType.missing) return <Navigate to={websitePath(websiteId, 'posts')} replace />;
+
   return (
     <ContentPage
       icon={IconNews}
-      crumbs={[{ label: website?.name ?? 'Website', to: '/content/cms' }, { label: 'Posts' }]}
+      crumbs={[
+        { label: website?.name ?? 'Website', to: websitePath(websiteId, 'posts') },
+        { label: listName },
+      ]}
       actions={
         canWrite && (
-          <Button render={<Link to={websitePath(websiteId, 'posts/add')} />}>
+          <Button render={<Link to={addPath} />}>
             <IconPlus />
-            {t('New post')}
+            {newLabel}
           </Button>
         )
       }
-      filters={<ListBar id="posts" allLabel="All posts" fields={fields} total={list.total} />}
+      filters={
+        <ListBar
+          id="posts"
+          allLabel={listType.type ? listName : 'All posts'}
+          fields={fields}
+          total={list.total}
+        />
+      }
     >
       <ListTable
         tableId="posts"
@@ -93,9 +123,9 @@ export const PostsPage = () => {
           title: 'No posts yet',
           description: 'Posts are the articles and news the website shows.',
           action: canWrite && {
-            label: 'New post',
+            label: newLabel,
             icon: IconPlus,
-            onClick: () => void navigate(websitePath(websiteId, 'posts/add')),
+            onClick: () => void navigate(addPath),
           },
         }}
       >

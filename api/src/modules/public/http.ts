@@ -12,12 +12,14 @@ import { logger } from '#/logger.ts';
 import { publicSubscriptions } from '../subscriptions/subscriptions.ts';
 import { hashKey, orgOfKey } from '../websites/keys.ts';
 import { publicPosts } from './posts.ts';
+import { publicProducts } from './products.ts';
 import type { Site } from './site.ts';
 import { publicStructure } from './structure.ts';
 import { publicWrites } from './writes.ts';
 
 export const websiteRouter = {
   ...publicPosts,
+  ...publicProducts,
   ...publicStructure,
   ...publicWrites,
   subscriptions: publicSubscriptions,

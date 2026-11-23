@@ -102,6 +102,7 @@ test('every page reads in Mongolian', async ({ page, content }) => {
   await read('websites');
 
   for (const [path, add] of [
+    ['overview', null],
     ['posts', 'Шинэ нийтлэл'],
     ['pages', 'Шинэ хуудас'],
     ['categories', 'Шинэ ангилал'],
@@ -109,7 +110,14 @@ test('every page reads in Mongolian', async ({ page, content }) => {
     ['menus', 'Шинэ мөр'],
     ['custom-types', 'Шинэ нийтлэлийн төрөл'],
     ['custom-fields', 'Шинэ бүлэг'],
-    ['settings', null],
+    ['settings/details', null],
+    ['settings/appearance', null],
+    ['settings/search', null],
+    ['settings/posts', null],
+    ['settings/languages', null],
+    ['settings/permissions', null],
+    ['settings/sign-in', null],
+    ['settings/api', null],
   ] as const) {
     await page.goto(`/content/cms/${website.id}/${path}`);
     await expect(page.locator('main')).not.toBeEmpty();

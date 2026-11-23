@@ -123,7 +123,14 @@ export const manifest = {
   // notifications:write: a post that goes live reaches its subscribers (`posts/notify.ts`).
   // customers:read: core sends customer merges and deletions (`subscriptions/customers.ts`).
   // websites:write: each website is one customers sign in to (`websites/sign-in.ts`).
-  scopes: ['notifications:write', 'customers:read', 'files:read', 'websites:write'],
+  // products:read: a products custom field's products, for websites (`/public/v1/products`).
+  scopes: [
+    'notifications:write',
+    'customers:read',
+    'files:read',
+    'websites:write',
+    'products:read',
+  ],
   jobs: [
     { name: JOBS.notifySubscribers, retry: { attempts: 8, delay: 60, maxDelay: 3600 } },
     { name: JOBS.saveWebsite, retry: { attempts: 8, delay: 30, maxDelay: 3600 } },

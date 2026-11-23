@@ -13,7 +13,7 @@ import { inLanguage } from '../translations/fields.ts';
 import { Post, postColumns, typeIdOf } from './query.ts';
 
 /** Daily view counts older than this are deleted; "most viewed" looks back at most this far. */
-export const VIEW_RETENTION_DAYS = 30;
+export const VIEW_RETENTION_DAYS = 400;
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -91,7 +91,7 @@ export type MostViewedInput = z.infer<typeof MostViewedInput>;
 /** A post in "most viewed": its views in the days asked for. */
 export const ViewedPost = Post.extend({ recentViewCount: z.number(), ...Translated });
 
-/** Posts by views over the last `days` (at most 30), with `recentViewCount`. */
+/** Posts by views over the last `days` (at most `VIEW_RETENTION_DAYS`), with `recentViewCount`. */
 export const mostViewed = async (
   tx: Tx,
   input: MostViewedInput,

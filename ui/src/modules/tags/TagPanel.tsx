@@ -4,12 +4,13 @@ import { ColorPicker, Input, type TRecordDraftProps, type TRecordSlotProps } fro
 import { useState } from 'react';
 import { FormRow } from '~/components/FormRow.tsx';
 import { MoreMenu, type RowAction } from '~/components/list/RowMenu.tsx';
+import { ParentRow, parentOf } from '~/components/ParentRow.tsx';
 import {
   draftWebsiteId,
   Loaded,
   NoWebsite,
   PanelTitle,
-  Section,
+  DetailForm,
   useResetKey,
 } from '~/components/Panel.tsx';
 import { RecordForm } from '~/components/RecordForm.tsx';
@@ -22,6 +23,10 @@ import { savingOf, useCrud, useRemoveOptions } from '~/lib/useCrud.ts';
 import { orpc } from '~/orpc.ts';
 
 export type Tag = Outputs['tags']['get']['tag'];
+
+/** The website's tags, for the tree and the parent pick: the first 1000 by name, as the list. */
+export const useWebsiteTags = (websiteId: string) =>
+  useQuery(orpc.tags.list.queryOptions({ input: { websiteId, perPage: 1000 } })).data?.tags ?? [];
 
 /** The tag the panel shows; its slots share this one query. */
 const useTag = (id: string) => useQuery(orpc.tags.get.queryOptions({ input: { id } }));
@@ -52,6 +57,7 @@ const TagForm = ({
 }) => {
   const { can } = useAccess();
   const crud = useCrud(orpc.tags.key());
+  const tags = useWebsiteTags(websiteId);
 
   const done = crud.saveOptions(onSaved);
 
@@ -64,6 +70,7 @@ const TagForm = ({
     const fields = {
       name: textOf(form.get('name')),
       colorCode: textOf(form.get('colorCode')),
+      parentId: parentOf(form),
       ...(slug ? { slug } : {}),
     };
 
@@ -85,6 +92,7 @@ const TagForm = ({
       <FormRow id="tag-slug" label="Slug" icon={IconLink} hint="Left empty, it follows the name.">
         <Input id="tag-slug" name="slug" defaultValue={tag?.slug} />
       </FormRow>
+      <ParentRow items={tags} selfId={tag?.id} initial={tag?.parentId ?? null} />
       <FormRow id="tag-color" label="Colour" icon={IconPalette}>
         <TagColor initial={tag?.colorCode || '#2563eb'} />
       </FormRow>
@@ -141,9 +149,9 @@ const TagFields = ({ tag }: { tag: Tag }) => {
   const reset = useResetKey(tag.updatedAt);
 
   return (
-    <Section title="Tag">
+    <DetailForm>
       <TagForm key={reset.key} websiteId={tag.websiteId} tag={tag} onCancel={reset.reset} />
-    </Section>
+    </DetailForm>
   );
 };
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { descendantsOf, flattenTree, move } from '~/lib/tree.ts';
+import { descendantsOf, flattenTree, foldTree, move } from '~/lib/tree.ts';
 
 const rows = [
   { id: 'b', parentId: 'a' },
@@ -16,6 +16,28 @@ describe('trees', () => {
       ['c', 2],
       ['d', 0],
     ]);
+  });
+
+  it('counts the rows right under each, and folds them away', () => {
+    const tree = [
+      { id: 'a', parentId: null },
+      { id: 'a1', parentId: 'a' },
+      { id: 'a1x', parentId: 'a1' },
+      { id: 'a2', parentId: 'a' },
+      { id: 'b', parentId: null },
+    ];
+
+    const flat = flattenTree(tree);
+
+    expect(flat.map(({ id, children }) => [id, children])).toEqual([
+      ['a', 2],
+      ['a1', 1],
+      ['a1x', 0],
+      ['a2', 0],
+      ['b', 0],
+    ]);
+    expect(foldTree(flat, new Set(['a1'])).map((row) => row.id)).toEqual(['a', 'a1', 'a2', 'b']);
+    expect(foldTree(flat, new Set(['a'])).map((row) => row.id)).toEqual(['a', 'b']);
   });
 
   it('survives a cycle', () => {

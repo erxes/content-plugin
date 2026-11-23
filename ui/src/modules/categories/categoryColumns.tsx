@@ -6,12 +6,16 @@ import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { CATEGORY_TYPE } from '~/lib/records.ts';
 import type { Outputs } from '~/lib/types.ts';
 import { useCategoryActions } from './CategoryPanel.tsx';
+import type { TreePlace } from '~/lib/tree.ts';
+import type { TreeFold } from '~/components/list/useTreeFold.ts';
 
 /** A category with its place in the tree. */
-type CategoryRow = Outputs['categories']['list']['categories'][number] & { depth: number };
+type CategoryRow = Outputs['categories']['list']['categories'][number] & TreePlace;
 
 /** The category tree as a table: each name sits indented under its parent. */
-export const useCategoryColumns = (): {
+export const useCategoryColumns = (
+  fold: TreeFold,
+): {
   columns: RecordTableColumnDef<CategoryRow>[];
   rowMenu: (row: CategoryRow) => Menu;
 } => {
@@ -35,7 +39,7 @@ export const useCategoryColumns = (): {
         header: head(IconLetterCase, 'Name'),
         size: 320,
         cell: ({ row }) => (
-          <NameCell depth={row.original.depth} onClick={openOf(row.original)}>
+          <NameCell tree={row.original} fold={fold} onClick={openOf(row.original)}>
             <span className="truncate">{row.original.name}</span>
           </NameCell>
         ),

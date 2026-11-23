@@ -15,7 +15,7 @@ import {
   Loaded,
   NoWebsite,
   PanelTitle,
-  Section,
+  DetailForm,
   useResetKey,
 } from '~/components/Panel.tsx';
 import { RecordForm } from '~/components/RecordForm.tsx';
@@ -167,9 +167,9 @@ const PostTypeDetailForm = ({ type }: { type: PostType }) => {
   const reset = useResetKey(type.updatedAt);
 
   return (
-    <Section title="Post type">
+    <DetailForm>
       <PostTypeForm key={reset.key} websiteId={type.websiteId} type={type} onCancel={reset.reset} />
-    </Section>
+    </DetailForm>
   );
 };
 

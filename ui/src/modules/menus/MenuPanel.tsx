@@ -18,7 +18,7 @@ import {
   Loaded,
   NoWebsite,
   PanelTitle,
-  Section,
+  DetailForm,
   useResetKey,
 } from '~/components/Panel.tsx';
 import { RecordForm } from '~/components/RecordForm.tsx';
@@ -239,7 +239,7 @@ const MenuFields = ({ item }: { item: MenuItem }) => {
   const reset = useResetKey(item.updatedAt);
 
   return (
-    <Section title="Menu entry">
+    <DetailForm>
       <MenuForm
         key={reset.key}
         websiteId={item.websiteId}
@@ -247,7 +247,7 @@ const MenuFields = ({ item }: { item: MenuItem }) => {
         kind={item.kind}
         onCancel={reset.reset}
       />
-    </Section>
+    </DetailForm>
   );
 };
 

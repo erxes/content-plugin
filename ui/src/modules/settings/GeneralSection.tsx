@@ -5,6 +5,7 @@ import {
   TextInputField,
 } from '~/components/FormFields.tsx';
 import { FormGrid, FormCard } from '~/components/FormPage.tsx';
+import { ImageField } from '~/components/media/ImageFields.tsx';
 import { humanize } from '~/lib/format.ts';
 import { POST_STATUSES } from '~/lib/posts.ts';
 
@@ -18,7 +19,7 @@ const URL_FIELDS = [
 
 /** Name and addresses. */
 export const GeneralSection = () => (
-  <FormCard title="General" description="The website's name and where it is read.">
+  <FormCard title="Website details" description="The website's name and where it is read.">
     <FormGrid>
       <TextInputField name="name" label="Name" />
       <TextInputField name="domain" label="Domain" />
@@ -38,6 +39,23 @@ export const SearchEnginesSection = () => (
   <FormCard title="Search engines" description="What search results show for the website.">
     <TextInputField name="metaTitle" label="SEO title" />
     <TextareaField name="metaDescription" label="SEO description" rows={2} />
+    <FormGrid>
+      <ImageField
+        name="metaImage"
+        label="Share image"
+        hint="Shown where a link to the website is shared."
+      />
+    </FormGrid>
+  </FormCard>
+);
+
+/** The website's logo and the icon browsers show for it. */
+export const AppearanceSection = () => (
+  <FormCard title="Appearance" description="The website's logo and the icon browser tabs show.">
+    <FormGrid>
+      <ImageField name="siteLogo" label="Logo" />
+      <ImageField name="favicon" label="Favicon" hint="A square image, at least 48 by 48 pixels." />
+    </FormGrid>
   </FormCard>
 );
 

@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
+import { stored } from 'erxes-ui';
 import { useParams } from 'react-router-dom';
+import { z } from 'zod';
 import { orpc } from '~/orpc.ts';
 
 /** `/content/cms/<website>/…`: the website a page belongs to. */
@@ -19,4 +21,43 @@ export const useWebsite = () => {
   });
 
   return { websiteId, website: query.data, loading: query.isPending, error: query.error };
+};
+
+/** The website this browser opened last, for links that name none; null when there is none. */
+export const lastWebsiteState = stored({
+  key: 'erxes:content:last-website',
+  schema: z.string().nullable(),
+  initial: null,
+});
+
+/** The organisation's websites, by name, each saying whether this member may open it. */
+export const useWebsites = () => {
+  const { data = [], isPending } = useQuery(orpc.websites.list.queryOptions());
+
+  return { websites: data, loading: isPending };
+};
+
+/** The pages every website has; a post type's own list, a record or a form is the website's. */
+const SECTIONS = [
+  'overview',
+  'posts',
+  'pages',
+  'categories',
+  'tags',
+  'menus',
+  'custom-types',
+  'custom-fields',
+];
+
+/**
+ * The page of a website the address is on, without a record (`tags`, `settings/permissions`),
+ * so switching websites opens the same page of the other one; its posts when the page is this
+ * website's own, such as one post or a post type's list.
+ */
+export const sectionOf = (pathname: string) => {
+  const [first = '', second = ''] = pathname.split('/').slice(4);
+
+  if (first === 'settings') return second ? `settings/${second}` : 'settings';
+
+  return SECTIONS.includes(first) ? first : 'posts';
 };

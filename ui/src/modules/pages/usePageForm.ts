@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
+import { customFieldsDataOf, groupFields, groupsFor } from '~/lib/customFields.ts';
+import { useFieldGroups } from '~/lib/useFieldGroups.ts';
 import { emptyPage, type PageDraft, pageDraftOf, pageFieldsOf, pageValuesOf } from '~/lib/pages.ts';
 import { useWebsite, websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
@@ -17,18 +19,31 @@ export const usePageForm = () => {
   });
 
   const page = loaded.data?.page;
+  const groups = useFieldGroups(websiteId);
+  const customGroups = groupsFor(groups.data ?? [], { kind: 'page', id: page?.id });
+
+  /** The page's fields and its custom values, those of groups no longer shown kept. */
+  const fieldsOf = (draft: PageDraft) => ({
+    ...pageFieldsOf(draft),
+    customFieldsData: customFieldsDataOf(
+      page?.customFieldsData ?? [],
+      groupFields(customGroups),
+      draft.custom,
+    ),
+  });
+
   const create = useMutation(orpc.pages.create.mutationOptions());
   const update = useMutation(orpc.pages.update.mutationOptions());
 
   const save = async (draft: PageDraft) => {
     if (page) {
-      await update.mutateAsync({ id: page.id, ...pageFieldsOf(draft) });
+      await update.mutateAsync({ id: page.id, ...fieldsOf(draft) });
       await queryClient.invalidateQueries({ queryKey: orpc.pages.key() });
 
       return;
     }
 
-    const created = await create.mutateAsync({ websiteId, ...pageFieldsOf(draft) });
+    const created = await create.mutateAsync({ websiteId, ...fieldsOf(draft) });
 
     await queryClient.invalidateQueries({ queryKey: orpc.pages.key() });
     void navigate(websitePath(websiteId, `pages/detail/${created.id}`), { replace: true });
@@ -38,10 +53,12 @@ export const usePageForm = () => {
     websiteId,
     website,
     page,
-    loading: Boolean(pageId) && loaded.isPending,
+    loading: groups.isPending || (Boolean(pageId) && loaded.isPending),
     notFound: Boolean(pageId) && loaded.isError,
     /** Where the form starts, and where Discard returns. */
     saved: pageValuesOf(page ? pageDraftOf(page) : emptyPage()),
+    /** The field groups that show on the page. */
+    customGroups,
     save,
   };
 };

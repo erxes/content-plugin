@@ -118,19 +118,25 @@ test('a website is made, its settings saved, and deleted', async ({ page, conten
 
   if (!website) throw new Error(`no website named ${name}`);
 
-  await page.goto(`/content/cms/${website.id}/settings`);
+  // Each settings page saves its own settings.
+  await page.goto(`/content/cms/${website.id}/settings/details`);
   await page.getByRole('textbox', { name: 'Domain', exact: true }).fill('weekly.example.com');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+
+  await page.goto(`/content/cms/${website.id}/settings/posts`);
   await page.getByRole('combobox', { name: 'Status of new posts', exact: true }).click();
   await page.getByRole('option', { name: 'Published', exact: true }).click();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
 
-  // What was saved is what the page shows after a reload.
+  // What was saved is what the pages show after a reload.
   await page.reload();
+  await expect(page.getByRole('combobox', { name: 'Status of new posts' })).toHaveText('Published');
+  await page.goto(`/content/cms/${website.id}/settings/details`);
   await expect(page.getByRole('textbox', { name: 'Domain', exact: true })).toHaveValue(
     'weekly.example.com',
   );
-  await expect(page.getByRole('combobox', { name: 'Status of new posts' })).toHaveText('Published');
   await expectAccessible(page);
 
   await page.getByRole('button', { name: 'Delete website', exact: true }).click();

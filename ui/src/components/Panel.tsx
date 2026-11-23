@@ -9,6 +9,14 @@ import { addContentStyles } from '~/pluginStyles.ts';
 addContentStyles();
 
 /** A group of a record's rows in core's side panel, under a plain heading (English source text). */
+/**
+ * A Detail tab's form, filling the tab, so core's Cancel and Save bar sits at the panel's bottom
+ * as in a new record's draft, and core's toasts start above it instead of over the fields.
+ */
+export const DetailForm = ({ children }: { children: ReactNode }) => (
+  <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+);
+
 export const Section = ({
   title,
   icon,

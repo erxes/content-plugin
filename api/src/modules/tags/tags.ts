@@ -15,6 +15,7 @@ import { reads, writes } from '#/orpc.ts';
 import { openWebsite, readingLanguage, workingLanguage, type Website } from '../access.ts';
 import { Id, Ids, Language, Name, Paging, SlugInput } from '../inputs.ts';
 import { columnsOf, InLanguage, Removed, Translated } from '../outputs.ts';
+import { checkParent } from '../parents.ts';
 import { createSlug, freeSlug } from '../slugs.ts';
 import {
   inLanguage,
@@ -37,6 +38,7 @@ const TagFields = z.object({
   name: Name.optional(),
   slug: SlugInput.optional(),
   colorCode: z.string().trim().max(50).optional(),
+  parentId: Id.nullable().optional(),
   translations: z.array(TranslationInput).max(50).optional(),
 });
 
@@ -44,6 +46,7 @@ const TagFields = z.object({
 const TAG_FIELDS = {
   'subject.name': { type: 'text', expr: tags.name },
   'subject.slug': { type: 'text', expr: tags.slug },
+  'subject.parentId': { type: 'select', expr: tags.parentId },
   'subject.createdBy': { type: 'member', expr: tags.createdBy },
   'subject.createdAt': { type: 'date', expr: tags.createdAt },
 } satisfies FilterFields;
@@ -118,6 +121,8 @@ export const createTag = async (
   { translations, ...fields }: z.infer<typeof NewTag>,
   createdBy: string | null,
 ) => {
+  if (fields.parentId) await checkParent(tx, tags, website.id, fields.parentId);
+
   const slug = await freeSlug(tx, tags, website.id, createSlug(fields.slug || fields.name));
 
   const [tag] = await tx
@@ -166,6 +171,8 @@ const update = writes(PERMISSIONS.manage)
 
       const { base, translated } = splitChange('tag', fields, language, website.language);
 
+      if (base.parentId) await checkParent(tx, tags, website.id, base.parentId, id);
+
       if (translated) await upsertTranslation(tx, target, { language, ...translated });
 
       const slugFrom = base.slug || base.name;
@@ -193,7 +200,7 @@ const update = writes(PERMISSIONS.manage)
     },
   );
 
-/** Its posts lose the tag. */
+/** Its posts lose the tag; the tags under it move to the top level. */
 const remove = writes(PERMISSIONS.manage)
   .input(z.object({ id: Id }))
   .output(Removed)
