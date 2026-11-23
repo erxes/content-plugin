@@ -109,7 +109,7 @@ export const manifest = {
   version: config.version,
   ui: { remote: 'content_ui', entry: config.uiEntryUrl },
   // `server.ts` serves the procedures as REST at /api/v1 and their documents here,
-  // the portal one for /public/v1.
+  // the portal one for /portal/v1.
   api: {
     url: `${config.publicUrl}/api`,
     docs: [
@@ -120,7 +120,7 @@ export const manifest = {
   // notifications:write: a post that goes live reaches its subscribers (`posts/notify.ts`).
   // customers:read: core sends customer merges and deletions (`subscriptions/customers.ts`).
   // portals:write: each website runs a portal customers sign in to (`websites/sign-in.ts`).
-  // products:read: a products custom field's products, for websites (`/public/v1/products`).
+  // products:read: a products custom field's products, for websites (`/portal/v1/products`).
   scopes: ['notifications:write', 'customers:read', 'files:read', 'portals:write', 'products:read'],
   jobs: [
     { name: JOBS.notifySubscribers, retry: { attempts: 8, delay: 60, maxDelay: 3600 } },

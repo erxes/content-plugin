@@ -77,7 +77,7 @@ const statuses = async (orgId: string, fileIds: string[]) =>
 const openUrl = (url: string) => open(new URL(url).pathname);
 
 const read = async (token: string, path: string) => {
-  const response = await fetch(`${base}/public/v1${path}`, {
+  const response = await fetch(`${base}/portal/v1${path}`, {
     headers: { 'x-portal-token': token },
   });
 

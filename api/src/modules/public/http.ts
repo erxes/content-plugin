@@ -1,4 +1,4 @@
-import { verifyCustomerToken, verifyPortalToken } from '@erxes/plugin-sdk';
+import { PortalRequestError, verifyPortalRequest } from '@erxes/plugin-sdk';
 import { OpenAPIHandler } from '@orpc/openapi/node';
 import { onError, ORPCError } from '@orpc/server';
 import cors from 'cors';
@@ -28,81 +28,76 @@ const fail = (res: Response, status: 401 | 403, message: string) => {
   res.status(status).json({ code: status === 401 ? 'UNAUTHORIZED' : 'FORBIDDEN', status, message });
 };
 
-/**
- * The website a portal token opens: core signed the token for one of the portal's customer keys,
- * and the website runs that portal. Its web addresses check a customer's token.
- */
-const siteOf = async (token: string) => {
-  const portal = await verifyPortalToken(token, { coreUrl: config.coreUrl }).catch(() => null);
-
-  if (!portal) return null;
-
-  const [row] = await withOrg(portal.orgId, (tx) =>
+/** The website that runs this portal, with what its portal may do. */
+const websiteOf = async (orgId: string, portalId: string) => {
+  const [row] = await withOrg(orgId, (tx) =>
     tx
-      .select({ websiteId: websites.id, access: websites.portalAccess, origins: websites.origins })
+      .select({ websiteId: websites.id, access: websites.portalAccess })
       .from(websites)
-      .where(eq(websites.portalId, portal.portalId)),
+      .where(eq(websites.portalId, portalId)),
   );
 
-  return row ? { orgId: portal.orgId, portalId: portal.portalId, ...row } : null;
-};
-
-type Found = NonNullable<Awaited<ReturnType<typeof siteOf>>>;
-
-/**
- * A customer token is optional, but must be valid and from a sign-in to the token's portal, in
- * its organisation: a customer of another portal opens nothing here.
- */
-const customerOf = async (authorization: string, found: Found) => {
-  const customer = await verifyCustomerToken(authorization, { coreUrl: config.coreUrl }).catch(
-    () => null,
-  );
-
-  return customer?.orgId === found.orgId && customer.portalId === found.portalId ? customer : null;
-};
-
-/** A browser sends a customer's token only from one of the website's web addresses. */
-const fromWebsite = (req: Request, found: Found) => {
-  const origin = req.header('origin');
-
-  return !origin || found.origins.includes(origin.toLowerCase());
+  return row ?? null;
 };
 
 const sites = new WeakMap<Request, Site>();
 
-const portalToken = async (req: Request, res: Response, next: NextFunction) => {
-  const token = req.header('x-portal-token');
-  const found = token ? await siteOf(token) : null;
+/** Whom each call is limited as (`verifyPortalRequest`'s `visitor`), per website. */
+const visitors = new WeakMap<Request, string>();
 
-  if (!found) return fail(res, 401, token ? 'Invalid portal token' : 'Portal token required');
+/**
+ * The portal token names the portal, and so its website; a customer token with it must be for
+ * that portal, and a browser must hold a publishable key's token from its own address. Core's
+ * agent may send its customer token alone.
+ */
+const portalCall = async (req: Request, res: Response, next: NextFunction) => {
+  let call;
 
-  const { authorization } = req.headers;
+  try {
+    call = await verifyPortalRequest(
+      {
+        portalToken: req.header('x-portal-token'),
+        authorization: req.header('authorization'),
+        origin: req.header('origin'),
+        ip: req.ip,
+        visitorIp: req.header('x-visitor-ip'),
+      },
+      { coreUrl: config.coreUrl },
+    );
+  } catch (error) {
+    if (!(error instanceof PortalRequestError)) return next(error);
 
-  if (authorization && !fromWebsite(req, found)) {
-    return fail(res, 403, "Sign in from one of the website's web addresses");
+    return res
+      .status(error.status)
+      .json({ code: error.code, status: error.status, message: error.message });
   }
 
-  const customer = authorization ? await customerOf(authorization, found) : null;
+  const found = await websiteOf(call.orgId, call.portalId);
 
-  if (authorization && !customer) return fail(res, 401, 'Sign in again');
+  if (!found) return fail(res, 401, 'Invalid portal token');
 
   sites.set(req, {
-    orgId: found.orgId,
+    orgId: call.orgId,
     websiteId: found.websiteId,
     access: found.access,
-    customer,
+    keyKind: call.key?.kind ?? null,
+    customer: call.customer,
   });
+  visitors.set(req, `${found.websiteId}:${call.visitor}`);
   next();
 };
 
-/** Per website: its server sends every visitor's requests from one address. */
+/**
+ * Per visitor of each website: a publishable key's caller by address, at a quarter of a
+ * server's limit; a server by the visitor it names in `X-Visitor-Ip`, or as one caller.
+ */
 const limit = (perMinute: number) =>
   rateLimit({
     windowMs: 60_000,
-    limit: perMinute,
+    limit: (req) => (visitors.get(req)?.includes(':ip:') ? Math.ceil(perMinute / 4) : perMinute),
     standardHeaders: true,
     legacyHeaders: false,
-    keyGenerator: (req) => sites.get(req)?.websiteId ?? 'unknown',
+    keyGenerator: (req) => visitors.get(req) ?? 'unknown',
     validate: { keyGeneratorIpFallback: false },
     message: {
       code: 'RATE_LIMITED',
@@ -111,17 +106,22 @@ const limit = (perMinute: number) =>
     },
   });
 
+/** One set of limits for `/portal/v1` and its old address. */
+const limits = { all: limit(1200), changes: limit(120) };
+
+const ADDS = ['/posts', '/categories', '/tags', '/pages', '/menus', '/post-types', '/field-groups'];
+
 const logFailure = (error: unknown) => {
   if (!(error instanceof ORPCError) || error.status >= 500) logger.error(error);
 };
 
 /**
- * `/public/v1`: what a website calls with its portal's token (`X-Portal-Token`), which its server
- * gets from core for a customer key. Published content is public, so any origin may read; adding
- * content needs the website's portal access set to write. A customer's token comes only from the
- * website's web addresses (or with no origin, from an app or a server).
+ * The website's portal API at `prefix`: `/portal/v1`, which web and mobile apps call with a
+ * publishable key's token and servers with a secret key's, and `/public/v1`, its address before
+ * 2026-11-23, kept while websites move. Any page may call (CORS without cookies: the token
+ * decides, `verifyPortalRequest`). Adding content needs the website's portal access set to write.
  */
-export const websiteApi = () => {
+export const websiteApi = (prefix: '/portal/v1' | '/public/v1') => {
   const router = express.Router();
   const handler = new OpenAPIHandler(websiteRouter, { interceptors: [onError(logFailure)] });
 
@@ -132,21 +132,18 @@ export const websiteApi = () => {
       allowedHeaders: ['x-portal-token', 'authorization', 'content-type'],
     }),
   );
-  router.use(portalToken);
-  router.use(limit(1200));
-  router.post(
-    ['/posts', '/categories', '/tags', '/pages', '/menus', '/post-types', '/field-groups'],
-    limit(120),
-  );
-  router.patch('/*splat', limit(120));
-  router.put('/*splat', limit(120));
-  router.delete('/*splat', limit(120));
+  router.use(portalCall);
+  router.use(limits.all);
+  router.post(ADDS, limits.changes);
+  router.patch('/*splat', limits.changes);
+  router.put('/*splat', limits.changes);
+  router.delete('/*splat', limits.changes);
   router.use(async (req, res, next) => {
     const site = sites.get(req);
 
     if (!site) return fail(res, 401, 'Portal token required');
 
-    const { matched } = await handler.handle(req, res, { prefix: '/public/v1', context: { site } });
+    const { matched } = await handler.handle(req, res, { prefix, context: { site } });
 
     if (!matched) next();
   });

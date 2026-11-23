@@ -10,12 +10,13 @@ const ACCESS = [
   { value: 'write', label: 'Write: also add posts and content' },
 ];
 
-/** Core's list of customer keys, where a portal's server gets its key. */
+/** Core's list of customer keys, where a portal's apps and server get their keys. */
 const CUSTOMER_KEYS = '/settings/api-keys?tab=customers';
 
 /**
- * What the website's server may do on `/public/v1`. It calls with its portal's token: a customer
- * key made in core's Settings › API keys, traded at core.
+ * What the website's apps and server may do on `/portal/v1`. They call with the portal's token:
+ * a customer key made in core's Settings › API keys (publishable for apps, secret for servers),
+ * traded at core.
  */
 export const WebsiteApiSection = ({ website }: { website: Website }) => {
   const t = useT();
@@ -23,7 +24,7 @@ export const WebsiteApiSection = ({ website }: { website: Website }) => {
   return (
     <FormCard
       title="Website API"
-      description="Your website's server calls it with its portal's token."
+      description="Your website, mobile app or server calls it with its portal's token."
     >
       <ChoiceField name="portalAccess" label="Access" choices={ACCESS} />
       <FormValue label="Portal id">
@@ -33,7 +34,10 @@ export const WebsiteApiSection = ({ website }: { website: Website }) => {
           <Link to={CUSTOMER_KEYS} className="font-medium text-primary-text underline">
             {t('Settings › API keys › Customer keys')}
           </Link>
-          {t(', trade it at core for a token and send the token as')} <code>X-Portal-Token</code>
+          {t(
+            ': publishable for a website or mobile app, secret for your server. Trade it at core for a token and send the token as',
+          )}{' '}
+          <code>X-Portal-Token</code>
         </p>
       </FormValue>
     </FormCard>

@@ -52,7 +52,7 @@ code="$(curl -s -o /dev/null -w '%{http_code}' -H 'content-type: application/jso
 [ "$code" = 401 ] || fail "no session returned $code"
 
 step "the website API refuses a call without a key"
-code="$(curl -s -o /dev/null -w '%{http_code}' "$PLUGIN/public/v1/posts")"
+code="$(curl -s -o /dev/null -w '%{http_code}' "$PLUGIN/portal/v1/posts")"
 [ "$code" = 401 ] || fail "no key returned $code"
 
 printf '\nsmoke test passed\n'

@@ -71,6 +71,7 @@ describe("a post's timeline", () => {
             orgId,
             websiteId: site.id,
             access: 'write',
+            keyKind: 'publishable',
             customer: { orgId, customerId: 'cus-1', portalId: 'portal-1', agentId: null },
           },
         },

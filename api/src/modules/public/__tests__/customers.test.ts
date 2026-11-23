@@ -29,38 +29,57 @@ beforeAll(async () => {
 
   if (!address || typeof address === 'string') throw new Error('not listening on a port');
 
-  base = `http://127.0.0.1:${address.port}/public/v1`;
+  base = `http://127.0.0.1:${address.port}`;
 });
 
 afterAll(() => {
   server.close();
 });
 
-const setup = async () => {
+const BLOG = 'https://blog.example.com';
+
+/** A call to the app with these headers; the status, and the CORS header it answered with. */
+const ask = async (path: string, headers: Record<string, string>, init: RequestInit = {}) => {
+  const response = await fetch(`${base}${path}`, { ...init, headers });
+
+  return { status: response.status, cors: response.headers.get('access-control-allow-origin') };
+};
+
+/** Adds a post on the portal API with these headers. */
+const addPost = (headers: Record<string, string>) =>
+  ask(
+    '/portal/v1/posts',
+    { 'content-type': 'application/json', ...headers },
+    { method: 'POST', body: JSON.stringify({ title: 'Hello' }) },
+  );
+
+const setup = async (portalAccess: 'read' | 'write' = 'read') => {
   const orgId = newOrg();
   const admin = clientAs(orgId);
-  const site = await admin.websites.create({ name: 'Blog', origins: ['https://blog.example.com'] });
+  const site = await admin.websites.create({ name: 'Blog', origins: [BLOG], portalAccess });
   const token = await portalTokenOf(orgId, site.id);
   const { portalId } = await admin.websites.signIn({ id: site.id });
+
+  /** A publishable key's token, traded by a browser on `origin` (or by an app, without). */
+  const publishable = (origin?: string) =>
+    `${orgId}|${portalId}|publishable${origin ? `|${origin}` : ''}`;
 
   /** What the signed-in customer follows, signed in to `portal` in core, from `origin`. */
   const follows = async ({
     org = orgId,
     portal = portalId,
+    portalToken = token,
     origin,
-  }: { org?: string; portal?: string; origin?: string } = {}) => {
-    const response = await fetch(`${base}/subscriptions`, {
-      headers: {
-        'x-portal-token': token,
+  }: { org?: string; portal?: string; portalToken?: string; origin?: string } = {}) =>
+    (
+      await ask('/portal/v1/subscriptions', {
+        'x-portal-token': portalToken,
         authorization: `Bearer ${org}|cus-ann|${portal}`,
         ...(origin ? { origin } : {}),
-      },
-    });
+      })
+    ).status;
 
-    return response.status;
-  };
-
-  return { site, follows };
+  return { orgId, portalId, token, publishable, follows };
 };
 
 describe("a customer's token on the website API", () => {
@@ -73,10 +92,64 @@ describe("a customer's token on the website API", () => {
     await expect(follows({ org: newOrg() })).resolves.toBe(401);
   });
 
-  it("comes from the website's web addresses, or from an app or a server", async () => {
-    const { follows } = await setup();
+  it('comes from a browser only with a publishable key traded on that web address', async () => {
+    const { follows, publishable } = await setup();
 
-    await expect(follows({ origin: 'https://blog.example.com' })).resolves.toBe(200);
-    await expect(follows({ origin: 'https://elsewhere.example.com' })).resolves.toBe(403);
+    await expect(follows({ portalToken: publishable(BLOG), origin: BLOG })).resolves.toBe(200);
+    await expect(
+      follows({ portalToken: publishable(BLOG), origin: 'https://elsewhere.example.com' }),
+    ).resolves.toBe(403);
+    // A secret key's token never works from a browser.
+    await expect(follows({ origin: BLOG })).resolves.toBe(403);
+    // A mobile app: the publishable key's token, no origin.
+    await expect(follows({ portalToken: publishable() })).resolves.toBe(200);
+  });
+
+  it("needs the customer's token for what they follow", async () => {
+    const { token } = await setup();
+
+    await expect(
+      ask('/portal/v1/subscriptions', { 'x-portal-token': token }),
+    ).resolves.toMatchObject({ status: 401 });
+  });
+});
+
+describe('the portal API', () => {
+  it('answers a browser with a publishable key from its own address, with CORS', async () => {
+    const { publishable } = await setup();
+
+    await expect(
+      ask('/portal/v1/posts', { 'x-portal-token': publishable(BLOG), origin: BLOG }),
+    ).resolves.toEqual({ status: 200, cors: BLOG });
+    await expect(
+      ask('/portal/v1/posts', {
+        'x-portal-token': publishable(BLOG),
+        origin: 'https://evil.example.com',
+      }),
+    ).resolves.toMatchObject({ status: 403 });
+  });
+
+  it("adds content from an app only as a signed-in customer; the website's own from its server", async () => {
+    const { orgId, portalId, token, publishable } = await setup('write');
+
+    await expect(
+      addPost({ 'x-portal-token': publishable(BLOG), origin: BLOG }),
+    ).resolves.toMatchObject({ status: 403 });
+    await expect(
+      addPost({
+        'x-portal-token': publishable(BLOG),
+        origin: BLOG,
+        authorization: `Bearer ${orgId}|cus-ann|${portalId}`,
+      }),
+    ).resolves.toMatchObject({ status: 200 });
+    await expect(addPost({ 'x-portal-token': token })).resolves.toMatchObject({ status: 200 });
+  });
+
+  it('still answers at its old address while websites move', async () => {
+    const { token } = await setup();
+
+    await expect(ask('/public/v1/posts', { 'x-portal-token': token })).resolves.toMatchObject({
+      status: 200,
+    });
   });
 });

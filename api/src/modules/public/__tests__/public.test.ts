@@ -30,7 +30,7 @@ beforeAll(async () => {
 
   if (!address || typeof address === 'string') throw new Error('not listening on a port');
 
-  base = `http://127.0.0.1:${address.port}/public/v1`;
+  base = `http://127.0.0.1:${address.port}/portal/v1`;
 });
 
 afterAll(() => {

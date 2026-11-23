@@ -57,13 +57,16 @@ without line-by-line review.
 - Members are signed in by core: the UI sends a session token, the API checks it
   with `verifyPluginSession`. The same procedures are REST at `/api/v1` for
   scripts, which get the token from core with an API key; `/api/openapi/member.json`
-  documents them, `/api/openapi/portal.json` documents `/public/v1`, and core's
+  documents them, `/api/openapi/portal.json` documents `/portal/v1`, and core's
   Settings › Developer › API reference shows both (the manifest's `api.docs`).
-  Renaming a procedure breaks those scripts. A website's server calls `/public/v1`
-  (`docs/public-api.md`) with its portal's token (`X-Portal-Token`, `verifyPortalToken`): core
-  gives it for a customer key made in Settings › API keys, and the token's organisation and
-  portal find the website under row-level security. The plugin issues no keys; what the portal
-  may do (read, or also write) is the website's `portalAccess`. `/public/files/<org id>/<file id>`
+  Renaming a procedure breaks those scripts. A website's web and mobile apps (publishable key)
+  and its server (secret key) call `/portal/v1` (`docs/public-api.md`) with its portal's token
+  (`X-Portal-Token`): core gives it for a customer key made in Settings › API keys, and the
+  token's organisation and portal find the website under row-level security.
+  `verifyPortalRequest` checks the token, the customer, the browser's address and whom to
+  rate-limit (`public/http.ts`); `/public/v1` is the old address, kept while websites move. The
+  plugin issues no keys; what the portal may do (read, or also write) is the website's
+  `portalAccess`, and a publishable key's caller writes only as a signed-in customer. `/public/files/<org id>/<file id>`
   needs no token: it redirects to a core file only while published content names it
   (`public/files.ts`), and the website API puts that address in each file's `publicUrl`.
 - A website is the unit everything belongs to; tables point at it with

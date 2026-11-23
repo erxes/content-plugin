@@ -1,12 +1,17 @@
-# Website API
+# Portal API
 
-For a website that shows its posts, pages and menus from erxes. It shows published posts and pages only.
+For a website, mobile app or server that shows a website's posts, pages and menus from erxes. It shows published posts and pages only.
 
-**Address:** `https://<plugin address>/public/v1`
+**Address:** `https://<plugin address>/portal/v1` (before 2026-11-23 `/public/v1`, which still answers while websites move).
 
-**Token:** each website runs a portal in core; its id is in the website's Settings > Website API. Make a customer key for that portal in erxes Settings › API keys › Customer keys and keep it on your server. Trade it at `POST https://<core address>/core/v1/portal-auth/token` with `{ "key" }` for a 15-minute token, and send the token as `X-Portal-Token`. A token opens the one website on its portal. The website's Settings > Website API sets what it may do: **Read** reads published content; **Write** can also add content. Revoking a key in core stops its tokens within 15 minutes.
+**Token:** each website runs a portal in core; its id is in the website's Settings > Website API. Make a customer key for that portal in erxes Settings › API keys › Customer keys, of one of two kinds:
 
-Errors are `{ "code", "status", "message" }`. Limits are per website: 1200 requests a minute, and 120 a minute for changes (every `POST` that adds something, `PATCH`, `PUT` and `DELETE`).
+- **Publishable** (`erxpk_…`) for a website or mobile app: it goes inside the app, where anyone can read it. A browser may use it only from the website's web addresses (Settings > Customer sign-in); a mobile app sends no `Origin`.
+- **Secret** (`erxp_…`) for your own server: keep it there, never in browser or app code. A browser holding a secret key's token gets 403.
+
+Trade the key at `POST https://<core address>/core/v1/portal-auth/token` with `{ "key" }` for a 15-minute token, and send the token as `X-Portal-Token`. A token opens the one website on its portal. Browsers may call from any page (no cookies): the token decides. The website's Settings > Website API sets what it may do: **Read** reads published content; **Write** can also add content. Anyone can read a publishable key, so an app adds content only with a signed-in customer's token (the post is theirs); content that is the website's own comes from your server with a secret key. Revoking a key in core stops its tokens within 15 minutes.
+
+Errors are `{ "code", "status", "message" }`. Limits are per visitor of each website: 1200 requests a minute, and 120 a minute for changes (every `POST` that adds something, `PATCH`, `PUT` and `DELETE`). A publishable key's caller is one visitor by address, at a quarter of those. A server with a secret key is one visitor unless it names the visitor it calls for in `X-Visitor-Ip`.
 
 Add `?language=mn` to any read to get the content in another of the website's languages. A field with no translation keeps the default language's text, and each post says whether it was `translated`.
 
@@ -60,7 +65,7 @@ Customers sign in to the website's portal through core, with a code core sends t
 
 Browsers may make these calls only from one of the website's web addresses; mobile apps and servers send no `Origin`. Phone codes wait until core can send texts.
 
-The access token goes in `Authorization: Bearer <token>` next to `X-Portal-Token`. A post added with it is the customer's; one added without it belongs to the website. A token that is invalid, or from a sign-in to another portal, answers 401. A browser sending one from an address not in the website's list gets 403.
+The access token goes in `Authorization: Bearer <token>` next to `X-Portal-Token`. A post added with it is the customer's; one added without it belongs to the website. A token that is invalid, or from a sign-in to another portal, answers 401. Core's agents may send a customer token core issued them alone, with no `X-Portal-Token`.
 
 A signed-in customer can follow the website or some of its categories, with read access. `PUT /subscriptions` with `{}` follows the website, and with `{ "categoryId": "…" }` a category; `"email": true` also sends new posts by email. `DELETE` takes the same body, and each call answers what they now follow.
 

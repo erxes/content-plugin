@@ -458,8 +458,8 @@
   "Its posts, pages and menus go too. This cannot be undone.": "Нийтлэл, хуудас, цэс нь мөн устна. Буцаах боломжгүй.",
   "Portal id": "Порталын id",
   "Write: also add posts and content": "Бичих: нийтлэл, контент мөн нэмнэ",
-  "Your website's server calls it with its portal's token.": "Таны вэбсайтын сервер үүнийг порталынхаа токеноор дуудна.",
+  "Your website, mobile app or server calls it with its portal's token.": "Таны вэбсайт, гар утасны апп эсвэл сервер үүнийг порталынхаа токеноор дуудна.",
   "Make a customer key for this portal in": "Энэ порталд харилцагчийн түлхүүрийг дараахаас үүсгэнэ:",
   "Settings › API keys › Customer keys": "Тохиргоо › API түлхүүр › Харилцагчийн түлхүүр",
-  ", trade it at core for a token and send the token as": ", core-оос токен болгон авч, токеныг дараах нэрээр илгээнэ:"
+  ": publishable for a website or mobile app, secret for your server. Trade it at core for a token and send the token as": ": нийтийнийг вэбсайт, гар утасны апп-д, нууцыг өөрийн серверт. Core-оос токен болгон авч, токеныг дараах нэрээр илгээнэ:"
 }

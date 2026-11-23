@@ -33,16 +33,16 @@ const memberDoc = pluginOpenApi(router, {
   prefix: '/v1',
 });
 
-/** `/public/v1`, outside `api.url`: the portal's token, and a signed-in customer's token if any. */
+/** `/portal/v1`, outside `api.url`: the portal's token, and a signed-in customer's token if any. */
 const portalDoc = pluginOpenApi(websiteRouter, {
   plugin: PLUGIN,
   audience: 'portal',
-  title: `${manifest.title} website API`,
+  title: `${manifest.title} portal API`,
   version: manifest.version,
   description:
-    "What a website's server calls with its portal's token (docs/public-api.md). Files of published content open with no token at `/public/files`.",
+    "What a website's web and mobile apps (publishable key) and its server (secret key) call with the portal's token, from a customer key made in core (docs/public-api.md). Files of published content open with no token at `/public/files`.",
   server: config.publicUrl,
-  prefix: '/public/v1',
+  prefix: '/portal/v1',
 }).then((doc) => ({ ...doc, paths: { ...doc.paths, ...filesPaths } }));
 
 /** The member behind a request from the plugin UI, or null without a valid session token. */
@@ -58,11 +58,13 @@ export const createApp = () => {
   const app = express();
 
   app.disable('x-powered-by');
+  // Behind core's or the host's proxy: req.ip is the visitor's, for the portal API's limits.
+  app.set('trust proxy', 'loopback, linklocal, uniquelocal');
   app.use(pinoHttp({ logger }));
   // The plugin UI calls this API from web, at whatever address the organisation
   // uses (acme.app.erxes.io, its own domain). Any origin may: access is the
   // Bearer session token core issues, never a cookie, so CORS guards nothing here.
-  // /public and /customer keep their own CORS rules.
+  // /portal and /public keep their own CORS rules.
   // Core's API reference fetches /api/openapi/* and calls /api/v1 from the browser the same way.
   app.use(
     ['/api/rpc', '/api/v1', '/api/openapi', '/ui'],
@@ -106,8 +108,10 @@ export const createApp = () => {
   app.post('/api/jobs/:name', express.text({ type: '*/*' }), coreJob);
   app.post('/api/events', express.text({ type: '*/*', limit: '1mb' }), coreEvent);
 
-  // A website's own server or pages, with its portal's token.
-  app.use('/public/v1', websiteApi());
+  // The website's portal API, for its apps and server; its old address while they move.
+  app.use('/portal/v1', websiteApi('/portal/v1'));
+  app.use('/public/v1', websiteApi('/public/v1'));
+  // Files of published content: no token.
   app.use('/public/files', filesRouter());
 
   if (config.uiDir) app.use('/ui', express.static(config.uiDir));

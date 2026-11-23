@@ -69,7 +69,7 @@ afterAll(() => {
 });
 
 const products = (token: string, ids: string) =>
-  fetch(`${base}/public/v1/products?ids=${ids}`, { headers: { 'x-portal-token': token } });
+  fetch(`${base}/portal/v1/products?ids=${ids}`, { headers: { 'x-portal-token': token } });
 
 /** A website with a published post naming `live` and `old`, and a draft naming `hidden`. */
 const setup = async () => {

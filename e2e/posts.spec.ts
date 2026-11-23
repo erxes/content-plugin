@@ -8,7 +8,7 @@ const PublicPosts = z.object({
 
 /** The website API's published posts, as a site's server reads them with its portal's token. */
 const publicPosts = async (request: APIRequestContext, pluginURL: string, token: string) => {
-  const response = await request.get(`${pluginURL}/public/v1/posts`, {
+  const response = await request.get(`${pluginURL}/portal/v1/posts`, {
     headers: { 'x-portal-token': token },
   });
 
@@ -111,7 +111,7 @@ test('images uploaded in the editor show on the website at their public address'
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/content/cms/${website.id}/posts$`));
 
-  const response = await page.request.get(`${pluginURL}/public/v1/posts`, {
+  const response = await page.request.get(`${pluginURL}/portal/v1/posts`, {
     headers: { 'x-portal-token': token },
   });
 
@@ -168,7 +168,7 @@ test('custom fields filled in the editor reach the website by their codes', asyn
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/content/cms/${website.id}/posts$`));
 
-  const response = await page.request.get(`${pluginURL}/public/v1/posts`, {
+  const response = await page.request.get(`${pluginURL}/portal/v1/posts`, {
     headers: { 'x-portal-token': token },
   });
 

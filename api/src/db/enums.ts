@@ -54,7 +54,7 @@ export const FIELD_TYPES = [
   'richtext',
   /** Rows of cells, the first the header: `string[][]`. */
   'spreadsheet',
-  /** Core product ids: `string[]`; websites read the products at `/public/v1/products`. */
+  /** Core product ids: `string[]`; websites read the products at `/portal/v1/products`. */
   'products',
 ] as const;
 

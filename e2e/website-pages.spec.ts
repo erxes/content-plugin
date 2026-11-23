@@ -13,7 +13,7 @@ const publicPages = async (
 ) => {
   const query = language ? `?language=${language}` : '';
 
-  const response = await request.get(`${pluginURL}/public/v1/pages${query}`, {
+  const response = await request.get(`${pluginURL}/portal/v1/pages${query}`, {
     headers: { 'x-portal-token': token },
   });
 
