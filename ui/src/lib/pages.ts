@@ -6,24 +6,7 @@ export type Page = Outputs['pages']['get']['page'];
 /** A draft stays off the website; a published page shows on it. */
 export const PAGE_STATUSES = ['draft', 'published'] as const satisfies readonly Page['status'][];
 
-/** A block on a page as the editor holds it: content as text. */
-interface BlockDraft {
-  id?: string;
-  type: string;
-  name: string;
-  content: string;
-}
-
-export interface PageDraft {
-  name: string;
-  slug: string;
-  description: string;
-  content: string;
-  status: Page['status'];
-  parentId: string | null;
-  coverImage: string;
-  blocks: BlockDraft[];
-}
+export type PageDraft = z.output<typeof PageDraftSchema>;
 
 export const emptyPage = (): PageDraft => ({
   name: '',
@@ -82,15 +65,15 @@ export const pageFieldsOf = (draft: PageDraft) => ({
 export const NO_PARENT = 'none';
 
 /** The editor's form values: a draft with its parent as the picker holds it. */
-export type PageValues = Omit<PageDraft, 'parentId'> & { parentId: string };
+export type PageValues = z.input<typeof PageDraftSchema>;
 
 export const pageValuesOf = (draft: PageDraft): PageValues => ({
   ...draft,
   parentId: draft.parentId ?? NO_PARENT,
 });
 
-/** The editor's form: a page needs a name. */
-export const PageDraftSchema: z.ZodType<PageDraft, PageValues> = z.object({
+/** The editor's form: a page needs a name. Blocks hold their content as text. */
+export const PageDraftSchema = z.object({
   name: z.string().refine((name) => name.trim().length > 0, 'Give the page a name'),
   slug: z.string(),
   description: z.string(),

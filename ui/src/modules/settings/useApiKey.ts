@@ -2,10 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useConfirm } from 'erxes-ui';
 import { useState } from 'react';
 import { useErrorToast } from '~/lib/errors.ts';
+import type { Outputs } from '~/lib/types.ts';
 import { useT } from '~/i18n/i18n.ts';
 import { orpc } from '~/orpc.ts';
 
-export type KeyAccess = 'read' | 'write';
+export type KeyAccess = Outputs['websiteKeys']['replace']['access'];
 
 /** The website's key, and replacing or deleting it after a confirmation. */
 export const useApiKey = (websiteId: string) => {

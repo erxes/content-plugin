@@ -13,6 +13,7 @@ import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { PAGE_STATUSES } from '#/db/enums.ts';
 import { pages } from '#/db/schema/pages.ts';
+import { PageItem } from '#/db/schema/shapes.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, readingLanguage, workingLanguage, type Website } from '../access.ts';
 import { Id, Ids, Language, LongText, MediaInput, Name, Paging, SlugInput } from '../inputs.ts';
@@ -39,17 +40,6 @@ export const pageColumns = columns;
 
 export const Page = createSelectSchema(pages).omit({ orgId: true });
 
-const PageItem = z.object({
-  id: z.string().max(100).optional(),
-  name: z.string().max(500).optional(),
-  type: z.string().trim().min(1).max(100),
-  content: z.unknown().optional(),
-  order: z.number().int(),
-  objectType: z.string().max(100).optional(),
-  objectId: z.string().max(100).optional(),
-  config: z.unknown().optional(),
-});
-
 const PageFields = MediaInput.extend({
   name: Name.optional(),
   slug: SlugInput.optional(),
@@ -60,7 +50,7 @@ const PageFields = MediaInput.extend({
   coverImage: z.string().trim().max(2000).optional(),
   parentId: Id.nullable().optional(),
   pageItems: z
-    .array(PageItem)
+    .array(PageItem.extend({ id: PageItem.shape.id.optional() }))
     .max(500)
     .transform((items) => items.map((item) => ({ ...item, id: item.id ?? randomUUID() })))
     .optional(),

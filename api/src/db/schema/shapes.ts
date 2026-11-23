@@ -1,0 +1,59 @@
+import { z } from 'zod';
+import { FIELD_TYPES } from '../enums.ts';
+
+/** A file core stores, as the UI's upload returns it. */
+export const Attachment = z.object({
+  url: z.string().trim().min(1).max(2000),
+  name: z.string().max(500).default(''),
+  type: z.string().max(200).default(''),
+  size: z.number().int().nonnegative().optional(),
+  duration: z.number().nonnegative().optional(),
+});
+
+export type Attachment = z.infer<typeof Attachment>;
+
+/** A PDF and the image of each of its pages, so websites can show it without a PDF viewer. */
+export const PdfAttachment = z.object({
+  pdf: Attachment,
+  pages: z.array(Attachment).max(500).default([]),
+});
+
+export type PdfAttachment = z.infer<typeof PdfAttachment>;
+
+/** A value for one of the website's custom fields, by the field's id. */
+export interface CustomFieldValue {
+  field: string;
+  value: unknown;
+}
+
+/** A custom field inside a field group. */
+export const Field = z.object({
+  id: z.string().max(100),
+  label: z.string().trim().min(1).max(500),
+  code: z
+    .string()
+    .trim()
+    .min(1)
+    .max(100)
+    .regex(/^[a-zA-Z0-9_]+$/u, 'Letters, digits and _ only'),
+  type: z.enum(FIELD_TYPES).default('text'),
+  description: z.string().max(5000).default(''),
+  isRequired: z.boolean().default(false),
+  options: z.array(z.string().max(500)).max(500).default([]),
+});
+
+export type Field = z.infer<typeof Field>;
+
+/** A block on a page; the website decides how each `type` renders. */
+export const PageItem = z.object({
+  id: z.string().max(100),
+  name: z.string().max(500).optional(),
+  type: z.string().trim().min(1).max(100),
+  content: z.unknown().optional(),
+  order: z.number().int(),
+  objectType: z.string().max(100).optional(),
+  objectId: z.string().max(100).optional(),
+  config: z.unknown().optional(),
+});
+
+export type PageItem = z.infer<typeof PageItem>;

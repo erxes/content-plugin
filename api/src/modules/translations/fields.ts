@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
 import type { Translatable } from '#/db/enums.ts';
 import { translations } from '#/db/schema/translations.ts';
-import type { CustomFieldValue } from '#/db/schema/types.ts';
+import type { CustomFieldValue } from '#/db/schema/shapes.ts';
 import { translationColumns } from '../outputs.ts';
 import { inOrder } from '#/sequence.ts';
 

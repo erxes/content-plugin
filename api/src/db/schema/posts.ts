@@ -15,7 +15,7 @@ import {
 import { createdAt, emptyTextArray, id, orgId, updatedAt, websiteId } from '../columns.ts';
 import { AUTHOR_KINDS, CATEGORY_STATUSES, POST_STATUSES, REACTIONS } from '../enums.ts';
 import { table } from '../table.ts';
-import type { Attachment, CustomFieldValue, PdfAttachment } from './types.ts';
+import type { Attachment, CustomFieldValue, PdfAttachment } from './shapes.ts';
 import { websiteRef } from './website-ref.ts';
 
 /** Media columns shared by posts and pages. */

@@ -13,7 +13,7 @@ import { createdAt, emptyTextArray, id, orgId, updatedAt, websiteId } from '../c
 import { MENU_LINK_TYPES, PAGE_STATUSES } from '../enums.ts';
 import { table } from '../table.ts';
 import { mediaColumns } from './posts.ts';
-import type { Field, PageItem } from './types.ts';
+import type { Field, PageItem } from './shapes.ts';
 import { websiteRef } from './website-ref.ts';
 
 export const PAGE_SLUG_INDEX = 'content_pages_website_slug_key';

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
 import { fieldGroups } from '#/db/schema/pages.ts';
 import { categories, postTypes, tags } from '#/db/schema/posts.ts';
-import type { CustomFieldValue } from '#/db/schema/types.ts';
+import type { CustomFieldValue } from '#/db/schema/shapes.ts';
 import type { Website } from '../access.ts';
 import { Category } from '../categories/categories.ts';
 import type { FieldGroup } from '../field-groups/field-groups.ts';
