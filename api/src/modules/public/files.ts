@@ -22,12 +22,12 @@ export const filesPaths = {
   '/public/files/{orgId}/{fileId}': {
     get: {
       operationId: 'publicFile',
-      summary: 'A file of published content, with no key',
+      summary: 'A file of published content, with no token',
       description:
         "Use it in `<img src>`: the `publicUrl` next to each file in these answers. It redirects to the file's short-lived storage link and answers 404 for a file no published post or page, active category, menu, translation or site setting names.",
       security: [],
       parameters: [
-        pathParameter('orgId', 'The organisation, as in the website key'),
+        pathParameter('orgId', 'The organisation, as in `publicUrl`'),
         pathParameter('fileId', 'The id in `/core/v1/files/{fileId}/download`'),
       ],
       responses: {

@@ -28,7 +28,7 @@ const Target = z.object({
   categoryId: Id.nullable().default(null),
 });
 
-/** A website procedure for the signed-in customer; their token goes with the website's key. */
+/** A website procedure for the signed-in customer; their token goes with the portal's. */
 const customerReads = siteReads.use(({ context: { customer }, next }) => {
   if (!customer) throw new ORPCError('UNAUTHORIZED', { message: 'Sign in to follow' });
 
