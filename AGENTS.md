@@ -61,7 +61,7 @@ without line-by-line review.
   Settings › Developer › API reference shows both (the manifest's `api.docs`).
   Renaming a procedure breaks those scripts. A website's web and mobile apps (publishable key)
   and its server (secret key) call `/portal/v1` (`docs/public-api.md`) with its portal's token
-  (`X-Portal-Token`): core gives it for a customer key made in Settings › API keys, and the
+  (`X-Portal-Token`): core gives it for a portal key made in Settings › API keys, and the
   token's organisation and portal find the website under row-level security.
   `verifyPortalRequest` checks the token, the customer, the browser's address and whom to
   rate-limit (`public/http.ts`); `/public/v1` is the old address, kept while websites move. The

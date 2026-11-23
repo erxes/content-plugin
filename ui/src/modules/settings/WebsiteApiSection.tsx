@@ -10,12 +10,12 @@ const ACCESS = [
   { value: 'write', label: 'Write: also add posts and content' },
 ];
 
-/** Core's list of customer keys, where a portal's apps and server get their keys. */
-const CUSTOMER_KEYS = '/settings/api-keys?tab=customers';
+/** Core's list of portal keys, where a portal's apps and server get their keys. */
+const PORTAL_KEYS = '/settings/api-keys?tab=portal';
 
 /**
  * What the website's apps and server may do on `/portal/v1`. They call with the portal's token:
- * a customer key made in core's Settings › API keys (publishable for apps, secret for servers),
+ * a portal key made in core's Settings › API keys (publishable for apps, secret for servers),
  * traded at core.
  */
 export const WebsiteApiSection = ({ website }: { website: Website }) => {
@@ -30,9 +30,9 @@ export const WebsiteApiSection = ({ website }: { website: Website }) => {
       <FormValue label="Portal id">
         <PortalId website={website} />
         <p className="mt-1.5 text-muted-foreground">
-          {t('Make a customer key for this portal in')}{' '}
-          <Link to={CUSTOMER_KEYS} className="font-medium text-primary-text underline">
-            {t('Settings › API keys › Customer keys')}
+          {t('Make a portal key for this portal in')}{' '}
+          <Link to={PORTAL_KEYS} className="font-medium text-primary-text underline">
+            {t('Settings › API keys › Portal keys')}
           </Link>
           {t(
             ': publishable for a website or mobile app, secret for your server. Trade it at core for a token and send the token as',

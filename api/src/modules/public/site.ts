@@ -15,7 +15,7 @@ export interface Site {
   websiteId: string;
   /** The website's `portalAccess`. */
   access: (typeof PORTAL_ACCESS)[number];
-  /** The portal token's customer key: `secret` from a server, `publishable` from an app; null for core's agent. */
+  /** The portal token's key: `secret` from a server, `publishable` from an app; null for core's agent. */
   keyKind: PortalKeyKind | null;
   /** Verified with core, for this organisation. */
   customer: CustomerSignIn | null;

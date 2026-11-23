@@ -7,7 +7,7 @@ import type { Website } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
 
 /**
- * The id of the portal the website runs in core, which sign-in calls send and customer keys name.
+ * The id of the portal the website runs in core, which its portal keys and their tokens name.
  * A website made before customer sign-in gets it the first time this shows.
  */
 export const PortalId = ({ website }: { website: Website }) => {
@@ -35,7 +35,7 @@ export const PortalId = ({ website }: { website: Website }) => {
   return <Spinner size="sm" />;
 };
 
-/** Where the website's customers sign in from, and the portal id its sign-in form sends core. */
+/** Where the website's customers sign in from, and the portal its sign-in calls name with their token. */
 export const SignInSection = ({ website }: { website: Website }) => {
   const t = useT();
 
@@ -53,7 +53,8 @@ export const SignInSection = ({ website }: { website: Website }) => {
       <FormValue label="Portal id">
         <PortalId website={website} />
         <p className="mt-1.5 text-muted-foreground">
-          {t('For website developers: send it in the sign-in calls as')} <code>portal</code>
+          {t('For website developers: sign-in calls to core send this portal’s token as')}{' '}
+          <code>X-Portal-Token</code>
         </p>
       </FormValue>
     </FormCard>

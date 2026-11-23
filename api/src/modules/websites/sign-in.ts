@@ -62,7 +62,7 @@ export const portalIdOf = async (orgId: string, website: { id: string; portalId:
   website.portalId ?? (await saveInCore(orgId, website.id));
 
 /**
- * The id a website's sign-in calls send core as `portal`, for a website saved before it had one
+ * The id of the portal a website runs in core, for a website saved before it had one
  * (`websites.get` has it after that). It may save the portal in core, so it is a change.
  */
 const signIn = callsCore(PERMISSIONS.view)

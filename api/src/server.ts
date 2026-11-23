@@ -40,7 +40,7 @@ const portalDoc = pluginOpenApi(websiteRouter, {
   title: `${manifest.title} portal API`,
   version: manifest.version,
   description:
-    "What a website's web and mobile apps (publishable key) and its server (secret key) call with the portal's token, from a customer key made in core (docs/public-api.md). Files of published content open with no token at `/public/files`.",
+    "What a website's web and mobile apps (publishable key) and its server (secret key) call with the portal's token, from a portal key made in core (docs/public-api.md). Files of published content open with no token at `/public/files`.",
   server: config.publicUrl,
   prefix: '/portal/v1',
 }).then((doc) => ({ ...doc, paths: { ...doc.paths, ...filesPaths } }));

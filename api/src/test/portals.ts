@@ -2,7 +2,7 @@ import type * as Sdk from '@erxes/plugin-sdk';
 
 // Core signs portal and customer tokens; tests stand in for it (imported by `vi.mock` factories,
 // so nothing here imports the plugin). A portal token is `<org id>|<portal id>` for a secret
-// customer key's, or `<org id>|<portal id>|publishable[|<origin>]` for a publishable key's
+// portal key's, or `<org id>|<portal id>|publishable[|<origin>]` for a publishable key's
 // (traded by a browser at that origin, or by an app); a customer's is
 // `Bearer <org id>|<customer id>|<portal id>[|<agent id>]`; and the portal core saves for a
 // website is `portal-<website id>`.

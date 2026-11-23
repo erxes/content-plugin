@@ -43,7 +43,7 @@ export const websites = table(
     memberIds: text().array().notNull().default(emptyTextArray),
     /** Where the website's pages run (`https://host[:port]`): customers sign in from these only. */
     origins: text().array().notNull().default(emptyTextArray),
-    /** The portal the website runs in core (`portals.save`), which sign-in calls and tokens name. */
+    /** The portal the website runs in core (`portals.save`), which its portal and customer tokens name. */
     portalId: text(),
     /** Whether the portal's server may also add content through the website API, or only read. */
     portalAccess: text({ enum: PORTAL_ACCESS }).notNull().default('read'),

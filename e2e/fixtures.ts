@@ -139,7 +139,7 @@ export const newWebsite = async (content: Client, name: string) => ({
 });
 
 /**
- * A token of the portal the website runs, as its server gets one: a customer key made in
+ * A token of the portal the website runs, as its server gets one: a portal key made in
  * Settings › API keys, traded at core.
  */
 export const portalTokenOf = async (

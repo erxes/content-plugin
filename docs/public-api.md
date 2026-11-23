@@ -4,7 +4,7 @@ For a website, mobile app or server that shows a website's posts, pages and menu
 
 **Address:** `https://<plugin address>/portal/v1` (before 2026-11-23 `/public/v1`, which still answers while websites move).
 
-**Token:** each website runs a portal in core; its id is in the website's Settings > Website API. Make a customer key for that portal in erxes Settings › API keys › Customer keys, of one of two kinds:
+**Token:** each website runs a portal in core; its id is in the website's Settings > Website API. Make a portal key for that portal in erxes Settings › API keys › Portal keys, of one of two kinds:
 
 - **Publishable** (`erxpk_…`) for a website or mobile app: it goes inside the app, where anyone can read it. A browser may use it only from the website's web addresses (Settings > Customer sign-in); a mobile app sends no `Origin`.
 - **Secret** (`erxp_…`) for your own server: keep it there, never in browser or app code. A browser holding a secret key's token gets 403.
@@ -59,14 +59,15 @@ The org id is your erxes organisation's. Images and file links inside a post's o
 
 Customers sign in to the website's portal through core, with a code core sends to their email. Each portal has its own customer accounts.
 
-1. In the website's Settings > Customer sign-in, add the **web addresses** its pages run on (`https://blog.example.com`, or `http://localhost:3000` while developing) and save. Copy the **portal id** shown there.
-2. Create an account: `GET https://<core address>/core/v1/customer-auth/fields?portal=<portal id>` lists the extra fields readers may fill in. `POST /core/v1/customer-auth/sign-up` with `{ "portal", "kind": "email", "value": "ann@example.com", "firstName", "lastName"?, "birthDate"?, "customFields"? }` emails a code; `POST /core/v1/customer-auth/sign-up/confirm` with `{ "portal", "kind", "value", "code" }` makes the account and signs in. An address that already has one gets a code too, and confirming it signs in.
-3. Sign in: `POST /core/v1/customer-auth/code` with `{ "portal", "kind", "value" }` emails a code to an address with an account (any other gets none, with the same answer), then `POST /core/v1/customer-auth/sign-in` with the `code`. Both ways answer `{ accessToken, refreshToken, expiresIn, customer, created }`. The access token lasts 15 minutes; `POST /core/v1/customer-auth/refresh` with `{ "refreshToken" }` gives new ones.
+1. In the website's Settings > Customer sign-in, add the **web addresses** its pages run on (`https://blog.example.com`, or `http://localhost:3000` while developing) and save.
+2. Every call below sends the website's portal token as `X-Portal-Token`, the same token this API takes; it names the portal, so no call names it.
+3. Create an account: `GET https://<core address>/core/v1/portal/auth/fields` lists the extra fields readers may fill in. `POST /core/v1/portal/auth/sign-up` with `{ "kind": "email", "value": "ann@example.com", "firstName", "lastName"?, "birthDate"?, "customFields"? }` emails a code; `POST /core/v1/portal/auth/sign-up/confirm` with `{ "kind", "value", "code" }` makes the account and signs in. An address that already has one gets a code too, and confirming it signs in.
+4. Sign in: `POST /core/v1/portal/auth/code` with `{ "kind", "value" }` emails a code to an address with an account (any other gets none, with the same answer), then `POST /core/v1/portal/auth/sign-in` with the `code`. Both ways answer `{ accessToken, refreshToken, expiresIn, customer, created }`. The access token lasts 15 minutes; `POST /core/v1/portal/auth/refresh` with `{ "refreshToken" }` gives new ones.
 
-Browsers may make these calls only from one of the website's web addresses; mobile apps and servers send no `Origin`. Phone codes wait until core can send texts.
+Browsers may make these calls only with a publishable key's token traded from that same web address; mobile apps and servers send no `Origin`. Phone codes wait until core can send texts.
 
 The access token goes in `Authorization: Bearer <token>` next to `X-Portal-Token`. A post added with it is the customer's; one added without it belongs to the website. A token that is invalid, or from a sign-in to another portal, answers 401. Core's agents may send a customer token core issued them alone, with no `X-Portal-Token`.
 
 A signed-in customer can follow the website or some of its categories, with read access. `PUT /subscriptions` with `{}` follows the website, and with `{ "categoryId": "…" }` a category; `"email": true` also sends new posts by email. `DELETE` takes the same body, and each call answers what they now follow.
 
-When a post first goes live, published or at its scheduled time, it goes once to every customer who follows the website or one of its categories, unless the editor turned off "Send to subscribers". It lands in their inbox on this portal in core: read it with the same token at core's `GET /customer/notifications?source=content`. `kind` is `content.post.published`, `entityId` is the post, and `data` holds `websiteId`, `postId`, `slug` and `url`. `url` is the post's address when the website's settings give a public URL, and an email carries it too.
+When a post first goes live, published or at its scheduled time, it goes once to every customer who follows the website or one of its categories, unless the editor turned off "Send to subscribers". It lands in their inbox on this portal in core: read it at core's `GET /core/v1/portal/me/notifications?source=content` with the same customer token and `X-Portal-Token`. `kind` is `content.post.published`, `entityId` is the post, and `data` holds `websiteId`, `postId`, `slug` and `url`. `url` is the post's address when the website's settings give a public URL, and an email carries it too.
