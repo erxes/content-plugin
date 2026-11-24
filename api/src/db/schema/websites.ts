@@ -45,6 +45,8 @@ export const websites = table(
     origins: text().array().notNull().default(emptyTextArray),
     /** The portal the website runs in core (`portals.save`), which its portal and customer tokens name. */
     portalId: text(),
+    /** The website shares a portal made in Settings › Portals (`portals.attach`); core owns its origins. */
+    portalShared: boolean().notNull().default(false),
     /** Whether the portal's server may also add content through the website API, or only read. */
     portalAccess: text({ enum: PORTAL_ACCESS }).notNull().default('read'),
     createdBy: text().notNull(),

@@ -57,6 +57,13 @@
       "when": 1795423399517,
       "tag": "0007_portals",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795509008383,
+      "tag": "0008_lively_lyja",
+      "breakpoints": true
     }
   ]
 }

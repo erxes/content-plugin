@@ -26,7 +26,12 @@ const isUnknownPortal = (error: unknown) =>
 export const saveInCore = async (orgId: string, websiteId: string) => {
   const [website] = await withOrg(orgId, (tx) =>
     tx
-      .select({ name: websites.name, origins: websites.origins, portalId: websites.portalId })
+      .select({
+        name: websites.name,
+        origins: websites.origins,
+        portalId: websites.portalId,
+        portalShared: websites.portalShared,
+      })
       .from(websites)
       .where(eq(websites.id, websiteId)),
   );
@@ -41,6 +46,10 @@ export const saveInCore = async (orgId: string, websiteId: string) => {
 
     return null;
   }
+
+  // A shared website's portal is the organisation's, made in Settings › Portals:
+  // core owns its name and web addresses, so saving would only rename them back.
+  if (website.portalShared) return website.portalId;
 
   const saved = await core.forOrg(orgId).portals.save({
     recordId: websiteId,
@@ -77,4 +86,79 @@ const signIn = callsCore(PERMISSIONS.view)
     return { portalId };
   });
 
-export const signInProcedures = { signIn };
+/** The portals a website may join, each with the plugins already on it. */
+const portals = callsCore(PERMISSIONS.manage)
+  .input(z.object({ id: Id }))
+  .output(z.array(z.object({ id: z.string(), name: z.string(), plugins: z.array(z.string()) })))
+  .handler(async ({ context: { member } }) => {
+    const { data } = await core.forOrg(member.orgId).portals.list({});
+
+    return data.map((portal) => ({ id: portal.id, name: portal.name, plugins: portal.plugins }));
+  });
+
+/**
+ * Puts the website on a portal made in Settings › Portals: its customers then sign in once for
+ * every plugin on it. The website's own portal stays in core, no record's.
+ */
+const attach = callsCore(PERMISSIONS.manage)
+  .input(z.object({ id: Id, portalId: Id }))
+  .output(z.object({ portalId: z.string(), portalShared: z.boolean() }))
+  .handler(async ({ input, context: { member } }) => {
+    const website = await withOrg(member.orgId, (tx) => openWebsite(tx, member, input.id));
+
+    const portal = await core
+      .forOrg(member.orgId)
+      .portals.get({ id: input.portalId })
+      .catch(() => {
+        throw new ORPCError('NOT_FOUND', { message: 'No such portal' });
+      });
+
+    if (portal.plugins.includes('content'))
+      throw new ORPCError('BAD_REQUEST', {
+        message: 'That portal already has a website on it — a portal takes one',
+      });
+
+    await core.forOrg(member.orgId).portals.attach({ id: input.portalId, recordId: website.id });
+
+    await withOrg(member.orgId, (tx) =>
+      tx
+        .update(websites)
+        .set({ portalId: input.portalId, portalShared: true, origins: portal.origins })
+        .where(eq(websites.id, website.id)),
+    );
+
+    return { portalId: input.portalId, portalShared: true };
+  });
+
+/**
+ * Takes the website off the portal it shares and makes it one of its own again, so its web
+ * addresses are its to edit. The shared portal and its accounts stay the organisation's.
+ */
+const detach = callsCore(PERMISSIONS.manage)
+  .input(z.object({ id: Id }))
+  .output(z.object({ portalId: z.string(), portalShared: z.boolean() }))
+  .handler(async ({ input, context: { member } }) => {
+    const website = await withOrg(member.orgId, (tx) => openWebsite(tx, member, input.id));
+
+    if (!website.portalShared)
+      throw new ORPCError('BAD_REQUEST', { message: 'This website is on its own portal' });
+
+    await core
+      .forOrg(member.orgId)
+      .portals.detach({ recordId: website.id })
+      .catch((error: unknown) => {
+        if (!isUnknownPortal(error)) throw error;
+      });
+
+    await withOrg(member.orgId, (tx) =>
+      tx.update(websites).set({ portalShared: false }).where(eq(websites.id, website.id)),
+    );
+
+    const portalId = await saveInCore(member.orgId, website.id);
+
+    if (!portalId) throw new ORPCError('NOT_FOUND', { message: 'No such website' });
+
+    return { portalId, portalShared: false };
+  });
+
+export const signInProcedures = { signIn, portals, attach, detach };
