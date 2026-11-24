@@ -470,7 +470,6 @@
   "Change portal": "Портал солих",
   "This website has no portal yet": "Энэ вэбсайтад портал хараахан алга",
   "each web address once": "вэб хаяг бүрийг нэг удаа",
-  "All settings": "Бүх тохиргоо",
   "General": "Ерөнхий",
   "Access and connections": "Хандалт ба холболт",
   "Your website, mobile apps and server call it with the portal's token.": "Таны вэбсайт, гар утасны апп, сервер үүнийг порталын токеноор дуудна.",
@@ -492,17 +491,5 @@
   "Token": "Токен",
   "Customer sign-in address": "Харилцагч нэвтрэх хаяг",
   "Signed-in customers also send their customer token to": "Нэвтэрсэн харилцагч өөрийн токеныг мөн дараах хаяг руу илгээнэ:",
-  "The website has no portal yet: pick one in its Website API settings": "Вэбсайтад портал хараахан алга: тохиргооны «Вэбсайтын API» хэсэгт сонгоно уу",
-  "Logo and favicon set": "Лого, сайтын дүрс тохируулсан",
-  "Logo set, no favicon": "Лого тохируулсан, сайтын дүрс алга",
-  "Favicon set, no logo": "Сайтын дүрс тохируулсан, лого алга",
-  "No logo or favicon yet": "Лого, сайтын дүрс хараахан алга",
-  "Off": "Унтраасан",
-  "On: reads and adds content": "Идэвхтэй: контент уншиж, нэмнэ",
-  "On: reads published content": "Идэвхтэй: нийтлэгдсэн контент уншина",
-  "No domain yet": "Домэйн хараахан алга",
-  "New posts start as {{status}} · comments on": "Шинэ нийтлэл {{status}} төлөвтэй эхэлнэ · сэтгэгдэл нээлттэй",
-  "New posts start as {{status}}": "Шинэ нийтлэл {{status}} төлөвтэй эхэлнэ",
-  "No SEO title yet": "SEO гарчиг хараахан алга",
-  "{{number}} assigned members": "Томилогдсон {{number}} гишүүн"
+  "The website has no portal yet: pick one in its Website API settings": "Вэбсайтад портал хараахан алга: тохиргооны «Вэбсайтын API» хэсэгт сонгоно уу"
 }

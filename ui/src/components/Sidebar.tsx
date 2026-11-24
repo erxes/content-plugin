@@ -148,16 +148,13 @@ export const WebsiteSettingsLink = () => {
 
 /**
  * The settings' own sidebar, as core's Settings and every plugin's: the way back pinned on top,
- * the website switcher and the summary page, then each group's pages.
+ * the website switcher, then each group's pages.
  */
 export const SettingsSidebar = () => {
   const t = useT();
   const websiteId = useOpenWebsiteId();
-  const onHome = Boolean(useMatch('/content/cms/:websiteId/settings'));
 
   if (!websiteId) return <WebsitePicker />;
-
-  const home = settingsPath(websiteId);
 
   return (
     <>
@@ -174,16 +171,6 @@ export const SettingsSidebar = () => {
       <Sidebar.Group variant="compact">
         <Sidebar.Menu>
           <WebsiteSwitcherItem websiteId={websiteId} />
-          <Sidebar.MenuItem>
-            <Sidebar.MenuButton
-              isActive={onHome}
-              aria-current={onHome ? 'page' : undefined}
-              render={<Link to={home} />}
-            >
-              <IconLayoutGrid className="text-accent-foreground" />
-              <span>{t('All settings')}</span>
-            </Sidebar.MenuButton>
-          </Sidebar.MenuItem>
         </Sidebar.Menu>
       </Sidebar.Group>
       {settingsByGroup().map(({ group, sections }) => (

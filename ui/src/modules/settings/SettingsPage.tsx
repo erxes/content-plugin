@@ -19,7 +19,6 @@ import {
   SearchEnginesSection,
 } from './GeneralSection.tsx';
 import { LanguagesSection } from './LanguagesSection.tsx';
-import { SettingsHome } from './SettingsHome.tsx';
 import { WebsiteApiSection } from './WebsiteApiSection.tsx';
 import { settingsOf, WebsiteSettings } from './websiteSettings.ts';
 
@@ -97,14 +96,14 @@ const DeleteWebsiteSection = ({ website }: { website: Website }) => {
 
 /**
  * A settings page: the breadcrumb to it under the website's settings, then its cards, in the
- * same column on every page. Without `name`, the settings' own summary page.
+ * same column on every page.
  */
 const SettingsFrame = ({
   name,
   children,
 }: {
   /** English source text, as the settings sidebar names the page. */
-  name?: string;
+  name: string;
   children: (website: Website) => ReactNode;
 }) => {
   const { website } = useWebsite();
@@ -116,11 +115,11 @@ const SettingsFrame = ({
   return (
     <Page
       icon={IconSettings}
-      crumbs={
-        name
-          ? [site, { label: 'Settings', to: websitePath(website.id, 'settings') }, { label: name }]
-          : [site, { label: 'Settings' }]
-      }
+      crumbs={[
+        site,
+        { label: 'Settings', to: websitePath(website.id, 'settings') },
+        { label: name },
+      ]}
     >
       {children(website)}
     </Page>
@@ -147,11 +146,6 @@ const FormSettings = ({
       </SettingsForm>
     )}
   </SettingsFrame>
-);
-
-/** `settings`: every settings page, each with what it is set to now. */
-export const SettingsHomePage = () => (
-  <SettingsFrame>{(website) => <SettingsHome website={website} />}</SettingsFrame>
 );
 
 /** `settings/details`: the website's name and addresses, and deleting it. */
