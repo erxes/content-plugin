@@ -1,0 +1,1 @@
+ALTER TABLE "content_websites" ADD COLUMN "portal_shared" boolean DEFAULT false NOT NULL;

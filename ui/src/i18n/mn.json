@@ -461,5 +461,16 @@
   "Your website, mobile app or server calls it with its portal's token.": "Таны вэбсайт, гар утасны апп эсвэл сервер үүнийг порталынхаа токеноор дуудна.",
   "Make a portal key for this portal in": "Энэ порталд порталын түлхүүрийг дараахаас үүсгэнэ:",
   "Settings › API keys › Portal keys": "Тохиргоо › API түлхүүр › Порталын түлхүүр",
-  ": publishable for a website or mobile app, secret for your server. Trade it at core for a token and send the token as": ": нийтийнийг вэбсайт, гар утасны апп-д, нууцыг өөрийн серверт. Үндсэн системээс токен болгон авч, токеныг дараах нэрээр илгээнэ:"
+  ": publishable for a website or mobile app, secret for your server. Trade it at core for a token and send the token as": ": нийтийнийг вэбсайт, гар утасны апп-д, нууцыг өөрийн серверт. Үндсэн системээс токен болгон авч, токеныг дараах нэрээр илгээнэ:",
+  "Share a portal": "Портал хуваалцах",
+  "Put this website on a portal made in Settings › Portals, and customers sign in once for every plugin on it. Its web addresses move to Settings › Portals.": "Энэ вэбсайтыг Тохиргоо › Порталууд хэсэгт үүсгэсэн порталд байршуулбал харилцагчид тэр порталын бүх плагинд нэг удаа нэвтэрнэ. Вэб хаягуудыг нь Тохиргоо › Порталууд хэсэгт удирдана.",
+  "Pick a portal": "Портал сонгох",
+  "Use this portal": "Энэ порталыг ашиглах",
+  "Shared portal": "Хуваалцсан портал",
+  "This website shares a portal made in Settings › Portals. Its web addresses and sign-in methods are managed there, and customers sign in once for every plugin on it.": "Энэ вэбсайт Тохиргоо › Порталууд хэсэгт үүсгэсэн порталыг хуваалцдаг. Вэб хаяг, нэвтрэх аргуудыг тэнд удирдах бөгөөд харилцагчид тэр порталын бүх плагинд нэг удаа нэвтэрнэ.",
+  "Take the website off the portal": "Вэбсайтыг порталаас салгах",
+  "No such portal": "Ийм портал алга",
+  "That portal already has a website on it — a portal takes one": "Тэр порталд вэбсайт аль хэдийн байна — портал нэг л вэбсайт авна",
+  "This website is on its own portal": "Энэ вэбсайт өөрийн порталтай",
+  "Its web addresses are the shared portal’s — change them in Settings › Portals": "Вэб хаягууд нь хуваалцсан порталынх — Тохиргоо › Порталууд хэсэгт өөрчилнө үү"
 }

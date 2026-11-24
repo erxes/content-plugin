@@ -145,6 +145,18 @@ const update = writes(PERMISSIONS.manage)
   .output(WebsiteRow)
   .handler(async ({ input: { id, ...change }, context: { tx, member } }) => {
     const current = await openWebsite(tx, member, id, { lock: true });
+
+    // A shared website's web addresses are the portal's, changed in Settings › Portals.
+    if (
+      current.portalShared &&
+      change.origins !== undefined &&
+      change.origins.join() !== current.origins.join()
+    ) {
+      throw new ORPCError('BAD_REQUEST', {
+        message: 'Its web addresses are the shared portal’s — change them in Settings › Portals',
+      });
+    }
+
     const next = withLanguages(change, current);
 
     if (next.language !== current.language) {
