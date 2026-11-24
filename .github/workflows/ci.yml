@@ -159,6 +159,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Chromium (headless shell) and its system libraries
         run: pnpm exec playwright install --with-deps --only-shell chromium
+      - name: The plugin's public address resolves on the runner
+        # PUBLIC_URL is http://content:3399 (deploy/docker-compose.yml): file addresses the
+        # website API hands out name the container, which the specs fetch from the runner.
+        run: echo '127.0.0.1 content' | sudo tee -a /etc/hosts
       - name: Wait for the stack
         run: |
           timeout 180 sh -c 'until curl -fsS http://localhost:8080/core/v1/setup >/dev/null && curl -fsS http://localhost:3399/health >/dev/null; do sleep 2; done'
