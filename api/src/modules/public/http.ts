@@ -32,7 +32,11 @@ const fail = (res: Response, status: 401 | 403, message: string) => {
 const websiteOf = async (orgId: string, portalId: string) => {
   const [row] = await withOrg(orgId, (tx) =>
     tx
-      .select({ websiteId: websites.id, access: websites.portalAccess })
+      .select({
+        websiteId: websites.id,
+        access: websites.portalAccess,
+        enabled: websites.portalApiEnabled,
+      })
       .from(websites)
       .where(eq(websites.portalId, portalId)),
   );
@@ -75,6 +79,8 @@ const portalCall = async (req: Request, res: Response, next: NextFunction) => {
   const found = await websiteOf(call.orgId, call.portalId);
 
   if (!found) return fail(res, 401, 'Invalid portal token');
+
+  if (!found.enabled) return fail(res, 403, 'The website API is off for this website');
 
   sites.set(req, {
     orgId: call.orgId,

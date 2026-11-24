@@ -64,6 +64,13 @@
       "when": 1795509008383,
       "tag": "0008_lively_lyja",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795536186630,
+      "tag": "0009_website_api_switch",
+      "breakpoints": true
     }
   ]
 }

@@ -49,6 +49,8 @@ export const websites = table(
     portalShared: boolean().notNull().default(false),
     /** Whether the portal's server may also add content through the website API, or only read. */
     portalAccess: text({ enum: PORTAL_ACCESS }).notNull().default('read'),
+    /** Off: the website API (`/portal/v1`) refuses every call for the website at once. */
+    portalApiEnabled: boolean().notNull().default(true),
     createdBy: text().notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

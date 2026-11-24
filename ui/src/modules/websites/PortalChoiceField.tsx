@@ -1,6 +1,6 @@
 import { type Icon, IconLink, IconLetterCase, IconPlug, IconWorld } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Input, Spinner, Textarea } from 'erxes-ui';
+import { Input, RadioGroup, Spinner, Textarea } from 'erxes-ui';
 import type { ComponentType, ReactNode } from 'react';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
 import { useT } from '~/i18n/i18n.ts';
@@ -74,13 +74,16 @@ export const portalChoiceOf = (
 /** One labelled control, laid out the way the form around the chooser lays out its fields. */
 export type PortalRow = ComponentType<{
   id?: string;
-  /** English source text, as `hint` and `error`. */
+  /** English source text, as `error` and a text `hint`. */
   label: string;
   icon: Icon;
-  hint?: string;
+  hint?: ReactNode;
   error?: string;
   children: ReactNode;
 }>;
+
+const isKind = (value: unknown): value is Kind =>
+  value === 'new' || value === 'existing' || value === 'none';
 
 const KINDS: { value: Kind; label: string }[] = [
   { value: 'new', label: 'New portal' },
@@ -152,17 +155,26 @@ export const PortalChoiceField = ({
   idPrefix: string;
   Row: PortalRow;
 }) => {
+  const t = useT();
   const kinds = allowNone ? KINDS : KINDS.filter((kind) => kind.value !== 'none');
 
   return (
     <>
       <Row label="Portal" icon={IconPlug}>
-        <ChoiceSelect
-          label="Portal"
+        <RadioGroup
+          aria-label={t('Portal')}
           value={value.kind}
-          choices={kinds}
-          onChange={(kind) => onChange({ ...value, kind })}
-        />
+          onValueChange={(kind) => {
+            if (isKind(kind)) onChange({ ...value, kind });
+          }}
+        >
+          {kinds.map((kind) => (
+            <label key={kind.value} className="flex items-center gap-2 text-sm">
+              <RadioGroup.Item value={kind.value} />
+              {t(kind.label)}
+            </label>
+          ))}
+        </RadioGroup>
       </Row>
       {value.kind === 'existing' && (
         <ExistingPortal
@@ -185,7 +197,11 @@ export const PortalChoiceField = ({
             id={`${idPrefix}-portal-origins`}
             label="Web addresses"
             icon={IconWorld}
-            hint="One address per line, without a path. Browsers can sign customers in from these only."
+            hint={
+              <>
+                {t('One per line, such as')} <code>https://shop.example.mn</code>
+              </>
+            }
             error={originsProblem(value.origins)}
           >
             <Textarea

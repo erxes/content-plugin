@@ -3,7 +3,7 @@ import type { PluginMember } from '@erxes/plugin-sdk';
 import { ORPCError } from '@orpc/server';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { PLUGIN } from '#/config.ts';
+import { config, PLUGIN } from '#/config.ts';
 import { core, PERMISSIONS } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
 import { websites } from '#/db/schema/websites.ts';
@@ -144,18 +144,18 @@ export const setWebsitePortal = async (
 };
 
 /**
- * The id of the portal the website runs in core, which its portal keys and customer tokens name;
- * NOT_FOUND until a member picks one.
+ * The id of the portal the website runs in core, which its portal keys and customer tokens name,
+ * and the website API's address its apps and server call; NOT_FOUND until a member picks one.
  */
 const signIn = reads(PERMISSIONS.view)
   .input(z.object({ id: Id }))
-  .output(z.object({ portalId: z.string() }))
+  .output(z.object({ portalId: z.string(), address: z.string() }))
   .handler(async ({ input, context: { tx, member } }) => {
     const { portalId } = await openWebsite(tx, member, input.id);
 
     if (!portalId) throw new ORPCError('NOT_FOUND', { message: 'This website has no portal yet' });
 
-    return { portalId };
+    return { portalId, address: `${config.publicUrl}/portal/v1` };
   });
 
 /** The organisation's portals in core, each with the plugins on it: a new website picks one too. */

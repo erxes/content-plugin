@@ -215,6 +215,29 @@ describe('website API', () => {
     ).resolves.toMatchObject({ body: { slug: 'hot' } });
   });
 
+  it('refuses every call while the website API is off, at both addresses', async () => {
+    const { admin, site, token } = await setup('write');
+
+    await admin.websites.update({ id: site.id, portalApiEnabled: false });
+
+    await expect(call(token, '/posts')).resolves.toMatchObject({
+      status: 403,
+      body: { code: 'FORBIDDEN', message: 'The website API is off for this website' },
+    });
+    await expect(
+      call(token, '/posts', { method: 'POST', body: { title: 'No' } }),
+    ).resolves.toMatchObject({ status: 403 });
+
+    const old = await fetch(`${base.replace('/portal/v1', '/public/v1')}/posts`, {
+      headers: { 'x-portal-token': token },
+    });
+
+    expect(old.status).toBe(403);
+
+    await admin.websites.update({ id: site.id, portalApiEnabled: true });
+    await expect(call(token, '/posts')).resolves.toMatchObject({ status: 200 });
+  });
+
   it("never shows or changes another website's content", async () => {
     const mine = await setup('write');
     const theirs = await setup('write');

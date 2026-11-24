@@ -69,6 +69,8 @@ const WebsiteFields = z.object({
   memberIds: z.array(Id).max(1000),
   /** Whether the portal's server may also add content through the website API. */
   portalAccess: z.enum(PORTAL_ACCESS),
+  /** Off: the website API refuses every call for the website. */
+  portalApiEnabled: z.boolean(),
 });
 
 /** The default language is always one of the website's languages, listed first. */

@@ -1,0 +1,1 @@
+ALTER TABLE "content_websites" ADD COLUMN "portal_api_enabled" boolean DEFAULT true NOT NULL;

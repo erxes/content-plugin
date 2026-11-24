@@ -1,5 +1,6 @@
 import { ORPCError } from '@orpc/server';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { config } from '#/config.ts';
 import type * as CoreModule from '#/core.ts';
 import { PERMISSIONS } from '#/core.ts';
 import { clientAs, newOrg } from '#/test/clients.ts';
@@ -136,6 +137,7 @@ describe("a website's portal in core", () => {
     });
     await expect(admin.websites.signIn({ id: site.id })).resolves.toEqual({
       portalId: 'portal-1',
+      address: `${config.publicUrl}/portal/v1`,
     });
   });
 
