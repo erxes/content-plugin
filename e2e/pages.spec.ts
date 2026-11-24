@@ -108,9 +108,17 @@ test('All settings lists every settings page by group, and opens each', async ({
     await expect(main.getByRole('region', { name: group })).toBeVisible();
   }
 
-  const hrefs = await main
-    .locator(`a[href^="${settings}/"]`)
-    .evaluateAll((anchors) => anchors.map((anchor) => anchor.getAttribute('href')));
+  // The summary's own links, group by group: the settings sidebar is in `main` too.
+  const hrefs = (
+    await Promise.all(
+      ['General', 'Content', 'Access and connections'].map((group) =>
+        main
+          .getByRole('region', { name: group })
+          .locator(`a[href^="${settings}/"]`)
+          .evaluateAll((anchors) => anchors.map((anchor) => anchor.getAttribute('href'))),
+      ),
+    )
+  ).flat();
 
   expect(hrefs).toEqual(SETTINGS_PAGES.map((name) => `${settings}/${name}`));
   await expectAccessible(page);
