@@ -18,7 +18,8 @@ export default defineConfig<object, PluginOptions>({
   outputDir: 'test-results',
   fullyParallel: true,
   forbidOnly: Boolean(CI),
-  workers: CI ? 4 : 2,
+  // One per core of CI's 2-core runners, which run the stack too: four starved the browser.
+  workers: 2,
   reporter: CI ? [['github'], ['list']] : 'list',
   // A cold page loads core's shell, its session and plugin list, then this plugin's remote:
   // with every worker loading at once that passes Playwright's default 5 s.
