@@ -22,40 +22,42 @@ const isUnknownPortal = (error: unknown) =>
 /**
  * Saves the website's portal in core as the website is now, or takes the website off it when it
  * is gone, and keeps the portal id; the portal id, or null when the website is gone. Safe to repeat.
+ *
+ * The website's row stays locked until the portal id is kept, so saves of one website run one at
+ * a time: core makes a record's portal on its first save, and two first saves at once would both
+ * make one. A later save also cannot write an older name over a newer one.
  */
-export const saveInCore = async (orgId: string, websiteId: string) => {
-  const [website] = await withOrg(orgId, (tx) =>
-    tx
+export const saveInCore = (orgId: string, websiteId: string) =>
+  withOrg(orgId, async (tx) => {
+    const [website] = await tx
       .select({ name: websites.name, origins: websites.origins, portalId: websites.portalId })
       .from(websites)
-      .where(eq(websites.id, websiteId)),
-  );
+      .where(eq(websites.id, websiteId))
+      .for('update');
 
-  if (!website) {
-    await core
-      .forOrg(orgId)
-      .portals.detach({ recordId: websiteId })
-      .catch((error: unknown) => {
-        if (!isUnknownPortal(error)) throw error;
-      });
+    if (!website) {
+      await core
+        .forOrg(orgId)
+        .portals.detach({ recordId: websiteId })
+        .catch((error: unknown) => {
+          if (!isUnknownPortal(error)) throw error;
+        });
 
-    return null;
-  }
+      return null;
+    }
 
-  const saved = await core.forOrg(orgId).portals.save({
-    recordId: websiteId,
-    name: website.name.slice(0, 200),
-    origins: website.origins,
+    const saved = await core.forOrg(orgId).portals.save({
+      recordId: websiteId,
+      name: website.name.slice(0, 200),
+      origins: website.origins,
+    });
+
+    if (saved.id !== website.portalId) {
+      await tx.update(websites).set({ portalId: saved.id }).where(eq(websites.id, websiteId));
+    }
+
+    return saved.id;
   });
-
-  if (saved.id !== website.portalId) {
-    await withOrg(orgId, (tx) =>
-      tx.update(websites).set({ portalId: saved.id }).where(eq(websites.id, websiteId)),
-    );
-  }
-
-  return saved.id;
-};
 
 /** The website's portal id, saving its portal in core the first time (websites made before sign-in). */
 export const portalIdOf = async (orgId: string, website: { id: string; portalId: string | null }) =>
