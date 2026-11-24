@@ -53,15 +53,14 @@ const WEBSITE_PAGES = [
   'custom-fields',
 ];
 
-/** The website's settings, each a page of the settings sidebar, under `settings/`. */
+/** The website's settings, each a page of the settings sidebar, under `settings/`, in its order. */
 const SETTINGS_PAGES = [
   'details',
   'appearance',
-  'search',
-  'posts',
   'languages',
+  'posts',
+  'search',
   'permissions',
-  'sign-in',
   'api',
 ];
 
@@ -86,8 +85,53 @@ test("the sidebar's foot opens the website's settings, in their own sidebar", as
 
   await page.goto(`/content/cms/${website.id}/posts`);
   await page.getByRole('link', { name: 'Website settings', exact: true }).click();
-  await expect(page).toHaveURL(`/content/cms/${website.id}/settings/details`);
+  await expect(page).toHaveURL(`/content/cms/${website.id}/settings`);
   await expect(page.getByRole('link', { name: 'Back to the website' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('All settings lists every settings page by group, and opens each', async ({
+  page,
+  errors,
+  content,
+}) => {
+  const website = await websiteOf(content);
+  const settings = `/content/cms/${website.id}/settings`;
+
+  await page.goto(`${settings}/api`);
+  await page.getByRole('link', { name: 'All settings' }).click();
+  await expect(page).toHaveURL(settings);
+
+  const main = page.getByRole('main');
+
+  for (const group of ['General', 'Content', 'Access and connections']) {
+    await expect(main.getByRole('region', { name: group })).toBeVisible();
+  }
+
+  // The summary's own links, group by group: the settings sidebar is in `main` too.
+  const hrefs = (
+    await Promise.all(
+      ['General', 'Content', 'Access and connections'].map((group) =>
+        main
+          .getByRole('region', { name: group })
+          .locator(`a[href^="${settings}/"]`)
+          .evaluateAll((anchors) => anchors.map((anchor) => anchor.getAttribute('href'))),
+      ),
+    )
+  ).flat();
+
+  expect(hrefs).toEqual(SETTINGS_PAGES.map((name) => `${settings}/${name}`));
+  await expectAccessible(page);
+
+  await main
+    .getByRole('region', { name: 'Access and connections' })
+    .getByRole('link', { name: /Website API/u })
+    .click();
+  await expect(page).toHaveURL(`${settings}/api`);
+
+  // A retired page, such as Customer sign-in, opens the summary.
+  await page.goto(`${settings}/sign-in`);
+  await expect(page).toHaveURL(settings);
   expect(errors).toEqual([]);
 });
 

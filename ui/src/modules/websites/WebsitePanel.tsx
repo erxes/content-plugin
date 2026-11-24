@@ -86,7 +86,7 @@ export const WebsiteNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
         // Core failed to join the portal: the website is made, and picks one in its settings.
         if (input.portal && !website.portalId) {
           toast({
-            title: t('The website has no portal yet: pick one in its Customer sign-in settings'),
+            title: t('The website has no portal yet: pick one in its Website API settings'),
             variant: 'destructive',
           });
         }

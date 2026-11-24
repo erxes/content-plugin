@@ -18,28 +18,21 @@ import {
 /** Core's Settings › Portals, where a portal's name, web addresses and sign-in are managed. */
 const portalPage = (portalId: string) => `/settings/portals/${encodeURIComponent(portalId)}`;
 
-/** The id of the portal the website is on, which its portal keys and their tokens name. */
-export const PortalId = ({ website }: { website: Website }) => {
-  const t = useT();
-
-  if (!website.portalId) return <span className="text-muted-foreground">{t('No portal yet')}</span>;
-
-  return (
-    <CopyText value={website.portalId}>
-      <code className="break-all">{website.portalId}</code>
-    </CopyText>
-  );
-};
-
 /** The chooser's fields, each with its label above it, as a settings card lays them out. */
 const StackedRow: PortalRow = ({ id, label, hint, error, children }) => {
   const t = useT();
 
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={id}>{t(label)}</Label>
+      {id ? (
+        <Label htmlFor={id}>{t(label)}</Label>
+      ) : (
+        <p className="text-sm font-medium">{t(label)}</p>
+      )}
       {children}
-      {hint && <p className="text-sm text-muted-foreground">{t(hint)}</p>}
+      {hint && (
+        <p className="text-sm text-muted-foreground">{typeof hint === 'string' ? t(hint) : hint}</p>
+      )}
       {error && <p className="text-sm text-destructive-text">{t(error)}</p>}
     </div>
   );
@@ -80,7 +73,7 @@ const PortalChooser = ({ website, onDone }: { website: Website; onDone?: () => v
         value={draft}
         onChange={setDraft}
         defaultName={website.name}
-        idPrefix="sign-in"
+        idPrefix="website-api"
         Row={StackedRow}
       />
       <div className="flex items-center gap-2">
@@ -98,7 +91,7 @@ const PortalChooser = ({ website, onDone }: { website: Website; onDone?: () => v
   );
 };
 
-/** The portal's name as core has it; nothing while it loads or when core can't say. */
+/** The portal's name as core has it; a spinner while it loads, nothing when core can't say. */
 const PortalName = ({ portalId }: { portalId: string }) => {
   const query = useQuery(orpc.websites.portals.queryOptions());
   const portal = query.data?.find((item) => item.id === portalId);
@@ -107,6 +100,13 @@ const PortalName = ({ portalId }: { portalId: string }) => {
 
   return portal ? <p className="font-medium">{portal.name}</p> : null;
 };
+
+/** A value to copy, in monospace. */
+export const Copyable = ({ value }: { value: string }) => (
+  <CopyText value={value}>
+    <code className="break-all">{value}</code>
+  </CopyText>
+);
 
 /** The portal the website is on, where it is managed, and moving the website to another. */
 const CurrentPortal = ({ website, portalId }: { website: Website; portalId: string }) => {
@@ -117,22 +117,17 @@ const CurrentPortal = ({ website, portalId }: { website: Website; portalId: stri
     <>
       <FormValue label="Portal">
         <PortalName portalId={portalId} />
-        <PortalId website={website} />
-        <p className="mt-1.5 text-muted-foreground">
-          {t('Its name, web addresses and sign-in methods are managed in')}{' '}
-          <Link to={portalPage(portalId)} className="font-medium text-primary-text underline">
-            {t('Settings › Portals')}
-          </Link>
-        </p>
-        <p className="mt-1.5 text-muted-foreground">
-          {t('For website developers: sign-in calls to core send this portal’s token as')}{' '}
-          <code>X-Portal-Token</code>
-        </p>
       </FormValue>
+      <FormValue label="Portal ID">
+        <Copyable value={portalId} />
+      </FormValue>
+      <p className="text-sm">
+        <Link to={portalPage(portalId)} className="font-medium text-primary-text underline">
+          {t('Open in Settings › Portals')}
+        </Link>
+      </p>
       {changing ? (
-        <FormValue label="Change portal">
-          <PortalChooser website={website} onDone={() => setChanging(false)} />
-        </FormValue>
+        <PortalChooser website={website} onDone={() => setChanging(false)} />
       ) : (
         <Button type="button" size="sm" variant="outline" onClick={() => setChanging(true)}>
           {t('Change portal')}
@@ -142,14 +137,14 @@ const CurrentPortal = ({ website, portalId }: { website: Website; portalId: stri
   );
 };
 
-/** The portal the website's customers sign in to, or picking one when it has none yet. */
-export const SignInSection = ({ website }: { website: Website }) => {
+/** Card 2 of the Website API page: the portal customers sign in to, or picking one. */
+export const PortalCard = ({ website }: { website: Website }) => {
   const t = useT();
 
   return (
     <FormCard
-      title="Customer sign-in"
-      description="Customers sign in to this website with a code sent to their email."
+      title="Portal"
+      description="Where customers sign in. Every plugin on the portal shares one sign-in."
     >
       {website.portalId ? (
         <CurrentPortal website={website} portalId={website.portalId} />
@@ -157,7 +152,7 @@ export const SignInSection = ({ website }: { website: Website }) => {
         <>
           <p className="text-sm text-muted-foreground">
             {t(
-              "No portal yet — customers can't sign in and the website API has no portal keys until you pick one",
+              "No portal yet. Customers can't sign in and the website API has no portal keys until you pick one.",
             )}
           </p>
           <PortalChooser website={website} />

@@ -110,14 +110,14 @@ test('every page reads in Mongolian', async ({ page, content }) => {
     ['menus', 'Шинэ мөр'],
     ['custom-types', 'Шинэ нийтлэлийн төрөл'],
     ['custom-fields', 'Шинэ бүлэг'],
+    ['settings', null],
     ['settings/details', null],
     ['settings/appearance', null],
-    ['settings/search', null],
-    ['settings/posts', null],
     ['settings/languages', null],
+    ['settings/posts', null],
+    ['settings/search', null],
     ['settings/permissions', null],
-    ['settings/sign-in', null],
-    ['settings/api', null],
+    ['settings/api', 'Портал солих'],
   ] as const) {
     await page.goto(`/content/cms/${website.id}/${path}`);
     await expect(page.locator('main')).not.toBeEmpty();
@@ -130,12 +130,14 @@ test('every page reads in Mongolian', async ({ page, content }) => {
     }
   }
 
-  // A website with no portal yet offers to pick one.
+  // A website with no portal yet offers to pick one: a new one, or one made in Settings › Portals.
   const { website: bare } = await newWebsite(content, 'Сонин', { portal: false });
 
-  await page.goto(`/content/cms/${bare.id}/settings/sign-in`);
-  await expect(page.getByRole('button', { name: 'Портал хадгалах' })).toBeVisible();
-  await read('settings/sign-in: no portal');
+  await page.goto(`/content/cms/${bare.id}/settings/api`);
+  await expect(page.getByRole('button', { name: 'Порталыг хадгалах' })).toBeVisible();
+  await read('settings/api: no portal');
+  await page.getByRole('radio', { name: 'Байгаа портал' }).click();
+  await read('settings/api: existing portal');
 
   expect(found).toEqual({});
 });

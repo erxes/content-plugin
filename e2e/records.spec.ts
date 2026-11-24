@@ -144,3 +144,37 @@ test('a website is made, its settings saved, and deleted', async ({ page, conten
   await expect(page).toHaveURL(/\/content\/cms$/u);
   await expect(page.getByRole('link', { name })).toHaveCount(0);
 });
+
+test('the Website API page saves its switch and what the website can do at once', async ({
+  page,
+  content,
+  errors,
+}) => {
+  const { website } = await newWebsite(content, 'Wire');
+
+  await page.goto(`/content/cms/${website.id}/settings/api`);
+  await expect(page.getByRole('checkbox', { name: /Read published content/u })).toBeDisabled();
+
+  const write = page.getByRole('checkbox', { name: /Add posts and content/u });
+
+  await write.click();
+  await expect(write).toBeChecked();
+  await expect
+    .poll(async () => (await content.websites.get({ id: website.id })).portalAccess)
+    .toBe('write');
+
+  const on = page.getByRole('switch', { name: 'Website API on' });
+
+  await on.click();
+  await expect(on).not.toBeChecked();
+  await expect
+    .poll(async () => (await content.websites.get({ id: website.id })).portalApiEnabled)
+    .toBe(false);
+
+  // The portal, and what the website's apps need to call the API.
+  await expect(page.getByRole('heading', { name: 'Portal', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Address and token' })).toBeVisible();
+  await expect(page.getByText(/\/portal\/v1$/u).first()).toBeVisible();
+  await expectAccessible(page);
+  expect(errors).toEqual([]);
+});

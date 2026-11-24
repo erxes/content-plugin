@@ -10,6 +10,7 @@ describe("a website's timeline", () => {
     await admin.websites.update({ id: site.id, name: 'News', languages: ['en', 'mn'] });
     await admin.websites.update({ id: site.id, domain: 'news.mn', languages: ['en'] });
     await admin.websites.update({ id: site.id, portalAccess: 'write' });
+    await admin.websites.update({ id: site.id, portalApiEnabled: false });
 
     const events = await eventsOf(orgId);
 
@@ -20,6 +21,7 @@ describe("a website's timeline", () => {
       ['content.website.changed', 'Changed the domain of "News"'],
       ['content.website.language_removed', 'Removed mn from "News"'],
       ['content.website.changed', 'Changed the portal access of "News"'],
+      ['content.website.changed', 'Changed the website API of "News"'],
     ]);
     expect(
       events.every(
@@ -35,6 +37,11 @@ describe("a website's timeline", () => {
       field: 'portalAccess',
       before: 'read',
       after: 'write',
+    });
+    expect(events[6]?.payload).toMatchObject({
+      field: 'portalApiEnabled',
+      before: true,
+      after: false,
     });
   });
 

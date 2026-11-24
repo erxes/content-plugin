@@ -23,8 +23,8 @@ export const FormRow = ({
   label: string;
   icon: Icon;
   required?: boolean;
-  /** English source text. */
-  hint?: string;
+  /** English source text, or text already translated, such as one with an example in code. */
+  hint?: ReactNode;
   /** English source text. */
   error?: string;
   children: ReactNode;
@@ -39,7 +39,7 @@ export const FormRow = ({
       icon={icon}
       required={required}
       htmlFor={id}
-      hint={hint && t(hint)}
+      hint={typeof hint === 'string' ? t(hint) : hint}
       error={error ? t(error) : found}
     >
       {children}

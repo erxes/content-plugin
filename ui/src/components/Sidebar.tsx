@@ -15,13 +15,13 @@ import {
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { AppLayoutFooterLink, NavigationMenuLinkItem, Sidebar } from 'erxes-ui';
-import { useMatch } from 'react-router-dom';
+import { Link, useMatch } from 'react-router-dom';
 import { useAccess } from '~/lib/access.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { useWebsites } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
-import { WebsiteSwitcher } from './WebsiteSwitcher.tsx';
-import { settingsPath, SETTINGS_NAV } from '@/settings/settingsNav.ts';
+import { WebsiteSwitcher, WebsiteSwitcherItem } from './WebsiteSwitcher.tsx';
+import { settingsByGroup, settingsPath } from '@/settings/sections.ts';
 
 /**
  * A website's content, under `/content/cms/:websiteId/`; each route checks the same permission.
@@ -146,42 +146,65 @@ export const WebsiteSettingsLink = () => {
   );
 };
 
-/** The settings' own sidebar: the way back to the website's content, then each settings page. */
+/**
+ * The settings' own sidebar, as core's Settings and every plugin's: the way back pinned on top,
+ * the website switcher and the summary page, then each group's pages.
+ */
 export const SettingsSidebar = () => {
   const t = useT();
   const websiteId = useOpenWebsiteId();
+  const onHome = Boolean(useMatch('/content/cms/:websiteId/settings'));
 
   if (!websiteId) return <WebsitePicker />;
 
+  const home = settingsPath(websiteId);
+
   return (
     <>
-      <WebsiteSwitcher websiteId={websiteId} />
-      <Sidebar.Group>
+      <Sidebar.Header variant="sticky">
         <Sidebar.Menu>
-          <NavigationMenuLinkItem
-            to={`/content/cms/${websiteId}/posts`}
-            icon={IconChevronLeft}
-            name={t('Back to the website')}
-            label={<span className="min-w-0 flex-1 truncate">{t('Back to the website')}</span>}
-          />
+          <Sidebar.MenuItem>
+            <Sidebar.MenuButton render={<Link to={`/content/cms/${websiteId}/posts`} />}>
+              <IconChevronLeft />
+              <span className="min-w-0 flex-1 truncate">{t('Back to the website')}</span>
+            </Sidebar.MenuButton>
+          </Sidebar.MenuItem>
+        </Sidebar.Menu>
+      </Sidebar.Header>
+      <Sidebar.Group variant="compact">
+        <Sidebar.Menu>
+          <WebsiteSwitcherItem websiteId={websiteId} />
+          <Sidebar.MenuItem>
+            <Sidebar.MenuButton
+              isActive={onHome}
+              aria-current={onHome ? 'page' : undefined}
+              render={<Link to={home} />}
+            >
+              <IconLayoutGrid className="text-accent-foreground" />
+              <span>{t('All settings')}</span>
+            </Sidebar.MenuButton>
+          </Sidebar.MenuItem>
         </Sidebar.Menu>
       </Sidebar.Group>
-      <Sidebar.Group>
-        <Sidebar.GroupContent>
-          <Sidebar.Menu>
-            {SETTINGS_NAV.map(({ path, name, icon }) => (
-              <NavigationMenuLinkItem
-                key={path}
-                to={`/content/cms/${websiteId}/${settingsPath(path)}`}
-                icon={icon}
-                name={t(name)}
-                // Its own label: the default one capitalizes every word.
-                label={<span className="min-w-0 flex-1 truncate">{t(name)}</span>}
-              />
-            ))}
-          </Sidebar.Menu>
-        </Sidebar.GroupContent>
-      </Sidebar.Group>
+      {settingsByGroup().map(({ group, sections }) => (
+        <Sidebar.Group key={group} variant="compact">
+          <Sidebar.GroupLabel>{t(group)}</Sidebar.GroupLabel>
+          <Sidebar.GroupContent>
+            <Sidebar.Menu>
+              {sections.map(({ id, name, icon }) => (
+                <NavigationMenuLinkItem
+                  key={id}
+                  to={settingsPath(websiteId, id)}
+                  icon={icon}
+                  name={t(name)}
+                  // Its own label: the default one capitalizes every word.
+                  label={<span className="min-w-0 flex-1 truncate">{t(name)}</span>}
+                />
+              ))}
+            </Sidebar.Menu>
+          </Sidebar.GroupContent>
+        </Sidebar.Group>
+      ))}
     </>
   );
 };

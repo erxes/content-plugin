@@ -6,6 +6,8 @@ import { InLastWebsite, WebsiteGate } from '~/components/WebsiteGate.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { AccessGuard } from '~/lib/access.tsx';
 import { addContentStyles } from '~/pluginStyles.ts';
+import { useWebsiteId } from '~/lib/website.ts';
+import { type SectionId, settingsPath } from '@/settings/sections.ts';
 
 addContentStyles();
 
@@ -49,17 +51,21 @@ const WEBSITE_ROUTES: { path: string; Component: ComponentType; action: string }
   { path: 'menus', Component: MenusPage, action: 'post.view' },
 ];
 
-/** A website's settings under `/content/cms/:websiteId/settings/`, in the settings sidebar's order. */
-const SETTINGS_ROUTES: Record<string, ComponentType> = {
+/** Each page of `SETTINGS_SECTIONS`, under `/content/cms/:websiteId/settings/<id>`. */
+const SETTINGS_ROUTES: Record<SectionId, ComponentType> = {
   details: page(settingsPage, 'DetailsSettingsPage'),
   appearance: page(settingsPage, 'AppearanceSettingsPage'),
-  search: page(settingsPage, 'SearchSettingsPage'),
-  posts: page(settingsPage, 'PostsSettingsPage'),
   languages: page(settingsPage, 'LanguagesSettingsPage'),
+  posts: page(settingsPage, 'PostsSettingsPage'),
+  search: page(settingsPage, 'SearchSettingsPage'),
   permissions: page(settingsPage, 'PermissionsSettingsPage'),
-  'sign-in': page(settingsPage, 'SignInSettingsPage'),
   api: page(settingsPage, 'WebsiteApiSettingsPage'),
 };
+
+const ToSettingsHome = () => <Navigate to={settingsPath(useWebsiteId())} replace />;
+
+/** `/content/cms/:websiteId/settings`: every settings page, each with what it is set to now. */
+const SettingsHomePage = page(settingsPage, 'SettingsHomePage');
 
 const Loading = () => (
   <div className="flex h-full items-center justify-center">
@@ -94,6 +100,14 @@ const WebsiteSettings = () => {
       <WebsiteGate>
         <Suspense fallback={<Loading />}>
           <Routes>
+            <Route
+              index
+              element={
+                <AccessGuard action="website.manage">
+                  <SettingsHomePage />
+                </AccessGuard>
+              }
+            />
             {Object.entries(SETTINGS_ROUTES).map(([path, Component]) => (
               <Route
                 key={path}
@@ -105,7 +119,8 @@ const WebsiteSettings = () => {
                 }
               />
             ))}
-            <Route path="*" element={<Navigate to="details" replace />} />
+            {/* An old address, such as the retired settings/sign-in, opens the summary. */}
+            <Route path="*" element={<ToSettingsHome />} />
           </Routes>
         </Suspense>
       </WebsiteGate>

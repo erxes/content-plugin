@@ -17,8 +17,6 @@ const POST_URL_FIELDS = [
 
 const ACCESS_POLICIES = ['open', 'assigned'] as const satisfies readonly Website['accessPolicy'][];
 
-const PORTAL_ACCESS = ['read', 'write'] as const satisfies readonly Website['portalAccess'][];
-
 /** The default language first, then the others, each once. */
 export const withDefault = (language: string, languages: string[]) => [
   ...new Set([language, ...languages]),
@@ -44,7 +42,6 @@ export const WebsiteSettings = z
     languages: z.array(z.string()).max(50, 'Too many languages'),
     accessPolicy: z.enum(ACCESS_POLICIES),
     memberIds: z.array(z.string()),
-    portalAccess: z.enum(PORTAL_ACCESS),
   })
   .transform((values) => ({
     ...values,
@@ -72,5 +69,4 @@ export const settingsOf = (website: Website): WebsiteSettingsValues => ({
   languages: website.languages,
   accessPolicy: website.accessPolicy,
   memberIds: website.memberIds,
-  portalAccess: website.portalAccess,
 });

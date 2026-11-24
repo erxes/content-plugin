@@ -66,7 +66,7 @@ without line-by-line review.
   `verifyPortalRequest` checks the token, the customer, the browser's address and whom to
   rate-limit (`public/http.ts`); `/public/v1` is the old address, kept while websites move. The
   plugin issues no keys; what the portal may do (read, or also write) is the website's
-  `portalAccess`, and a publishable key's caller writes only as a signed-in customer. `/public/files/<org id>/<file id>`
+  `portalAccess` (with `portalApiEnabled` off, every call gets 403), and a publishable key's caller writes only as a signed-in customer. `/public/files/<org id>/<file id>`
   needs no token: it redirects to a core file only while published content names it
   (`public/files.ts`), and the website API puts that address in each file's `publicUrl`.
 - A website is the unit everything belongs to; tables point at it with

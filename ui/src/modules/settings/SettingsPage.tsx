@@ -19,7 +19,7 @@ import {
   SearchEnginesSection,
 } from './GeneralSection.tsx';
 import { LanguagesSection } from './LanguagesSection.tsx';
-import { SignInSection } from './SignInSection.tsx';
+import { SettingsHome } from './SettingsHome.tsx';
 import { WebsiteApiSection } from './WebsiteApiSection.tsx';
 import { settingsOf, WebsiteSettings } from './websiteSettings.ts';
 
@@ -95,27 +95,32 @@ const DeleteWebsiteSection = ({ website }: { website: Website }) => {
   );
 };
 
-/** A settings page: the breadcrumb to it under the website's settings, then its cards. */
+/**
+ * A settings page: the breadcrumb to it under the website's settings, then its cards, in the
+ * same column on every page. Without `name`, the settings' own summary page.
+ */
 const SettingsFrame = ({
   name,
   children,
 }: {
   /** English source text, as the settings sidebar names the page. */
-  name: string;
+  name?: string;
   children: (website: Website) => ReactNode;
 }) => {
   const { website } = useWebsite();
 
   if (!website) return <Spinner className="m-6" />;
 
+  const site = { label: website.name, to: websitePath(website.id, 'posts') };
+
   return (
     <Page
       icon={IconSettings}
-      crumbs={[
-        { label: website.name, to: websitePath(website.id, 'posts') },
-        { label: 'Settings', to: websitePath(website.id, 'settings') },
-        { label: name },
-      ]}
+      crumbs={
+        name
+          ? [site, { label: 'Settings', to: websitePath(website.id, 'settings') }, { label: name }]
+          : [site, { label: 'Settings' }]
+      }
     >
       {children(website)}
     </Page>
@@ -142,6 +147,11 @@ const FormSettings = ({
       </SettingsForm>
     )}
   </SettingsFrame>
+);
+
+/** `settings`: every settings page, each with what it is set to now. */
+export const SettingsHomePage = () => (
+  <SettingsFrame>{(website) => <SettingsHome website={website} />}</SettingsFrame>
 );
 
 /** `settings/details`: the website's name and addresses, and deleting it. */
@@ -178,16 +188,9 @@ export const PermissionsSettingsPage = () => (
   <FormSettings name="Permissions">{() => <AccessSection />}</FormSettings>
 );
 
-/** `settings/sign-in`: the website's portal, changed at once, with no form to save. */
-export const SignInSettingsPage = () => (
-  <SettingsFrame name="Customer sign-in">
-    {(website) => <SignInSection website={website} />}
-  </SettingsFrame>
-);
-
-/** `settings/api`: what the website's server may do with its portal's token. */
+/** `settings/api`: the website API and the website's portal; each change saves at once. */
 export const WebsiteApiSettingsPage = () => (
-  <FormSettings name="Website API">
+  <SettingsFrame name="Website API">
     {(website) => <WebsiteApiSection website={website} />}
-  </FormSettings>
+  </SettingsFrame>
 );
