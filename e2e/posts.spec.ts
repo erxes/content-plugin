@@ -121,9 +121,11 @@ test('images uploaded in the editor show on the website at their public address'
   // Uploads finish in any order, so the gallery is checked by name.
   expect(post?.images.map((image) => image.name).toSorted()).toEqual(['one.png', 'two.png']);
 
-  const photo = await page.request.get(post?.thumbnail.publicUrl ?? '');
+  // A visitor's browser opens it: the address names the plugin as the stack does (`content`),
+  // which the browser maps to this host (playwright.config.ts) and Node's requests can't.
+  const photo = await page.goto(post?.thumbnail.publicUrl ?? '');
 
-  expect(photo.status()).toBe(200);
+  expect(photo?.status()).toBe(200);
   expect(errors).toEqual([]);
 });
 
