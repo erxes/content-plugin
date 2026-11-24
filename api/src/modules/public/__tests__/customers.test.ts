@@ -56,7 +56,7 @@ const addPost = (headers: Record<string, string>) =>
 const setup = async (portalAccess: 'read' | 'write' = 'read') => {
   const orgId = newOrg();
   const admin = clientAs(orgId);
-  const site = await admin.websites.create({ name: 'Blog', origins: [BLOG], portalAccess });
+  const site = await admin.websites.create({ name: 'Blog', portalAccess });
   const token = await portalTokenOf(orgId, site.id);
   const { portalId } = await admin.websites.signIn({ id: site.id });
 

@@ -74,12 +74,11 @@ beforeEach(() => {
 const setup = async () => {
   const orgId = newOrg();
   const admin = clientAs(orgId, { userId: 'ann' });
-  const site = await admin.websites.create({ name: 'Blog' });
 
-  await admin.websites.update({
-    id: site.id,
+  const site = await admin.websites.create({
+    name: 'Blog',
     publicUrl: 'https://blog.example.com',
-    origins: ['https://blog.example.com'],
+    portal: { kind: 'new', name: 'Blog', origins: ['https://blog.example.com'] },
   });
 
   const { portalId } = await admin.websites.signIn({ id: site.id });
@@ -155,10 +154,7 @@ describe('a post going live', () => {
     const { orgId, admin, site, follow } = await setup();
     const draft = await admin.posts.create({ websiteId: site.id, title: 'Draft' });
 
-    const posting = async () =>
-      (await jobsOf(orgId)).filter((job) => job.name !== 'websites.save-in-core');
-
-    expect(await posting()).toEqual([]);
+    expect(await jobsOf(orgId)).toEqual([]);
 
     const live = await admin.posts.create({
       websiteId: site.id,
@@ -186,7 +182,7 @@ describe('a post going live', () => {
     await admin.posts.setStatus({ ids: [live.id], status: 'draft' });
     await admin.posts.setStatus({ ids: [live.id], status: 'published' });
 
-    expect(await posting()).toEqual([
+    expect(await jobsOf(orgId)).toEqual([
       { name: 'posts.notify-subscribers', payload: { postId: live.id }, runAt: null },
       { name: 'posts.settle-schedule', payload: {}, runAt: at.toISOString() },
       { name: 'posts.notify-subscribers', payload: { postId: draft.id }, runAt: null },

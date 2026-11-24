@@ -1,119 +1,148 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button, CopyText, Select, Spinner } from 'erxes-ui';
+import { Button, CopyText, Label, Spinner } from 'erxes-ui';
 import { useState } from 'react';
-import { FormValue, TextareaField } from '~/components/FormFields.tsx';
+import { Link } from 'react-router-dom';
+import { FormValue } from '~/components/FormFields.tsx';
 import { FormCard } from '~/components/FormPage.tsx';
 import { useT } from '~/i18n/i18n.ts';
+import { useErrorToast } from '~/lib/errors.ts';
 import type { Website } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
+import {
+  NEW_PORTAL,
+  PortalChoiceField,
+  portalChoiceOf,
+  type PortalRow,
+} from '@/websites/PortalChoiceField.tsx';
 
-/**
- * The id of the portal the website runs in core, which its portal keys and their tokens name.
- * A website made before customer sign-in gets it the first time this shows.
- */
+/** Core's Settings › Portals, where a portal's name, web addresses and sign-in are managed. */
+const portalPage = (portalId: string) => `/settings/portals/${encodeURIComponent(portalId)}`;
+
+/** The id of the portal the website is on, which its portal keys and their tokens name. */
 export const PortalId = ({ website }: { website: Website }) => {
   const t = useT();
 
-  const saved = useQuery({
-    ...orpc.websites.signIn.queryOptions({ input: { id: website.id } }),
-    enabled: !website.portalId,
-  });
+  if (!website.portalId) return <span className="text-muted-foreground">{t('No portal yet')}</span>;
 
-  const id = website.portalId ?? saved.data?.portalId;
-
-  if (id) {
-    return (
-      <CopyText value={id}>
-        <code className="break-all">{id}</code>
-      </CopyText>
-    );
-  }
-
-  if (saved.isError) {
-    return <span className="text-muted-foreground">{t('Not ready yet. Try again later.')}</span>;
-  }
-
-  return <Spinner size="sm" />;
+  return (
+    <CopyText value={website.portalId}>
+      <code className="break-all">{website.portalId}</code>
+    </CopyText>
+  );
 };
 
-const useRefresh = () => {
+/** The chooser's fields, each with its label above it, as a settings card lays them out. */
+const StackedRow: PortalRow = ({ id, label, hint, error, children }) => {
+  const t = useT();
+
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>{t(label)}</Label>
+      {children}
+      {hint && <p className="text-sm text-muted-foreground">{t(hint)}</p>}
+      {error && <p className="text-sm text-destructive-text">{t(error)}</p>}
+    </div>
+  );
+};
+
+/** Puts the website on a portal made in Settings › Portals, or on a new one. */
+const PortalChooser = ({ website, onDone }: { website: Website; onDone?: () => void }) => {
+  const t = useT();
   const queryClient = useQueryClient();
+  const showError = useErrorToast();
+  const [draft, setDraft] = useState(NEW_PORTAL);
 
-  return { onSuccess: () => queryClient.invalidateQueries({ queryKey: orpc.websites.key() }) };
-};
+  const setPortal = useMutation(
+    orpc.websites.setPortal.mutationOptions({
+      onError: showError,
+      onSuccess: async () => {
+        onDone?.();
+        await queryClient.invalidateQueries({ queryKey: orpc.websites.key() });
+      },
+    }),
+  );
 
-/** A portal made in Settings › Portals that has no website on it takes this one. */
-const PortalPicker = ({ website }: { website: Website }) => {
-  const t = useT();
-  const [portalId, setPortalId] = useState('');
-  const query = useQuery(orpc.websites.portals.queryOptions({ input: { id: website.id } }));
-  const attach = useMutation(orpc.websites.attach.mutationOptions(useRefresh()));
+  const save = () => {
+    const { choice, problem } = portalChoiceOf(draft, website.name);
 
-  const free = (query.data ?? []).filter((portal) => !portal.plugins.includes('content'));
+    if (problem || !choice) {
+      showError(new Error(problem ?? 'Pick a portal'));
 
-  // Nothing to pick while the portals load, when they fail, or when each has a website.
-  if (!free.length) return null;
+      return;
+    }
+
+    setPortal.mutate({ id: website.id, portal: choice });
+  };
 
   return (
-    <FormValue label={t('Share a portal')}>
-      <p className="text-muted-foreground">
-        {t(
-          'Put this website on a portal made in Settings › Portals, and customers sign in once for every plugin on it. Its web addresses move to Settings › Portals.',
-        )}
-      </p>
-      <div className="mt-1.5 flex items-center gap-2">
-        <Select value={portalId} onValueChange={setPortalId}>
-          <Select.Trigger variant="bordered" className="max-w-xs" aria-label={t('Share a portal')}>
-            <Select.Value placeholder={t('Pick a portal')} />
-          </Select.Trigger>
-          <Select.Content>
-            {free.map((portal) => (
-              <Select.Item key={portal.id} value={portal.id}>
-                {portal.name}
-              </Select.Item>
-            ))}
-          </Select.Content>
-        </Select>
-        <Button
-          type="button"
-          size="sm"
-          disabled={!portalId || attach.isPending}
-          onClick={() => attach.mutate({ id: website.id, portalId })}
-        >
-          {t('Use this portal')}
+    <div className="space-y-4">
+      <PortalChoiceField
+        value={draft}
+        onChange={setDraft}
+        defaultName={website.name}
+        idPrefix="sign-in"
+        Row={StackedRow}
+      />
+      <div className="flex items-center gap-2">
+        <Button type="button" size="sm" disabled={setPortal.isPending} onClick={save}>
+          {setPortal.isPending && <Spinner size="sm" />}
+          {t('Save portal')}
         </Button>
+        {onDone && (
+          <Button type="button" size="sm" variant="ghost" onClick={onDone}>
+            {t('Cancel')}
+          </Button>
+        )}
       </div>
-    </FormValue>
+    </div>
   );
 };
 
-/** Takes the website off the portal it shares and gives it one of its own again. */
-const SharedPortal = ({ website }: { website: Website }) => {
+/** The portal's name as core has it; nothing while it loads or when core can't say. */
+const PortalName = ({ portalId }: { portalId: string }) => {
+  const query = useQuery(orpc.websites.portals.queryOptions());
+  const portal = query.data?.find((item) => item.id === portalId);
+
+  if (query.isPending) return <Spinner size="sm" />;
+
+  return portal ? <p className="font-medium">{portal.name}</p> : null;
+};
+
+/** The portal the website is on, where it is managed, and moving the website to another. */
+const CurrentPortal = ({ website, portalId }: { website: Website; portalId: string }) => {
   const t = useT();
-  const detach = useMutation(orpc.websites.detach.mutationOptions(useRefresh()));
+  const [changing, setChanging] = useState(false);
 
   return (
-    <FormValue label={t('Shared portal')}>
-      <p className="text-muted-foreground">
-        {t(
-          'This website shares a portal made in Settings › Portals. Its web addresses and sign-in methods are managed there, and customers sign in once for every plugin on it.',
-        )}
-      </p>
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        disabled={detach.isPending}
-        onClick={() => detach.mutate({ id: website.id })}
-        className="mt-1.5"
-      >
-        {t('Take the website off the portal')}
-      </Button>
-    </FormValue>
+    <>
+      <FormValue label="Portal">
+        <PortalName portalId={portalId} />
+        <PortalId website={website} />
+        <p className="mt-1.5 text-muted-foreground">
+          {t('Its name, web addresses and sign-in methods are managed in')}{' '}
+          <Link to={portalPage(portalId)} className="font-medium text-primary-text underline">
+            {t('Settings › Portals')}
+          </Link>
+        </p>
+        <p className="mt-1.5 text-muted-foreground">
+          {t('For website developers: sign-in calls to core send this portal’s token as')}{' '}
+          <code>X-Portal-Token</code>
+        </p>
+      </FormValue>
+      {changing ? (
+        <FormValue label="Change portal">
+          <PortalChooser website={website} onDone={() => setChanging(false)} />
+        </FormValue>
+      ) : (
+        <Button type="button" size="sm" variant="outline" onClick={() => setChanging(true)}>
+          {t('Change portal')}
+        </Button>
+      )}
+    </>
   );
 };
 
-/** Where the website's customers sign in from, and the portal its sign-in calls name with their token. */
+/** The portal the website's customers sign in to, or picking one when it has none yet. */
 export const SignInSection = ({ website }: { website: Website }) => {
   const t = useT();
 
@@ -122,25 +151,17 @@ export const SignInSection = ({ website }: { website: Website }) => {
       title="Customer sign-in"
       description="Customers sign in to this website with a code sent to their email."
     >
-      {!website.portalShared && (
-        <TextareaField
-          name="origins"
-          label="Web addresses"
-          hint="One address per line, without a path. Browsers can sign customers in from these only."
-          rows={3}
-        />
-      )}
-      <FormValue label="Portal id">
-        <PortalId website={website} />
-        <p className="mt-1.5 text-muted-foreground">
-          {t('For website developers: sign-in calls to core send this portal’s token as')}{' '}
-          <code>X-Portal-Token</code>
-        </p>
-      </FormValue>
-      {website.portalShared ? (
-        <SharedPortal website={website} />
+      {website.portalId ? (
+        <CurrentPortal website={website} portalId={website.portalId} />
       ) : (
-        <PortalPicker website={website} />
+        <>
+          <p className="text-sm text-muted-foreground">
+            {t(
+              "No portal yet — customers can't sign in and the website API has no portal keys until you pick one",
+            )}
+          </p>
+          <PortalChooser website={website} />
+        </>
       )}
     </FormCard>
   );

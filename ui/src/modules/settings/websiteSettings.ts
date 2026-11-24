@@ -19,23 +19,6 @@ const ACCESS_POLICIES = ['open', 'assigned'] as const satisfies readonly Website
 
 const PORTAL_ACCESS = ['read', 'write'] as const satisfies readonly Website['portalAccess'][];
 
-/**
- * A web address as core takes it (its `WebOrigin`): `https://host[:port]`, or `http://localhost`
- * while developing. The API checks it with core's own schema.
- */
-const ORIGIN =
-  /^(https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+|http:\/\/(localhost|127\.0\.0\.1))(:\d{1,5})?$/u;
-
-/** The web addresses typed one per line, lower-case, each once. */
-const originsOf = (text: string) => [
-  ...new Set(
-    text
-      .split('\n')
-      .map((line) => line.trim().toLowerCase())
-      .filter(Boolean),
-  ),
-];
-
 /** The default language first, then the others, each once. */
 export const withDefault = (language: string, languages: string[]) => [
   ...new Set([language, ...languages]),
@@ -62,18 +45,10 @@ export const WebsiteSettings = z
     accessPolicy: z.enum(ACCESS_POLICIES),
     memberIds: z.array(z.string()),
     portalAccess: z.enum(PORTAL_ACCESS),
-    origins: z
-      .string()
-      .refine(
-        (text) => originsOf(text).every((origin) => ORIGIN.test(origin)),
-        'Each line is a web address, such as https://blog.example.com',
-      )
-      .refine((text) => originsOf(text).length <= 20, 'At most 20 web addresses'),
   })
   .transform((values) => ({
     ...values,
     languages: withDefault(values.language, values.languages),
-    origins: originsOf(values.origins),
   }));
 
 export type WebsiteSettingsValues = z.input<typeof WebsiteSettings>;
@@ -98,5 +73,4 @@ export const settingsOf = (website: Website): WebsiteSettingsValues => ({
   accessPolicy: website.accessPolicy,
   memberIds: website.memberIds,
   portalAccess: website.portalAccess,
-  origins: website.origins.join('\n'),
 });

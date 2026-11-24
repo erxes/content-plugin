@@ -130,5 +130,12 @@ test('every page reads in Mongolian', async ({ page, content }) => {
     }
   }
 
+  // A website with no portal yet offers to pick one.
+  const { website: bare } = await newWebsite(content, 'Сонин', { portal: false });
+
+  await page.goto(`/content/cms/${bare.id}/settings/sign-in`);
+  await expect(page.getByRole('button', { name: 'Портал хадгалах' })).toBeVisible();
+  await read('settings/sign-in: no portal');
+
   expect(found).toEqual({});
 });

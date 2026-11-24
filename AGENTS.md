@@ -83,9 +83,10 @@ without line-by-line review.
 - The old erxes `content` plugin's CMS lives on here, new features only: no
   importer brings the old data over. Webbuilder is out of scope, and the
   knowledge base is frontline's. Not here yet: Postiz sharing (needs the agent
-  plugin), default roles (core's), and the record-detail pages. Each website runs a portal customers sign
-  in to in core (`websites/sign-in.ts`, `portals.save` with scope `portals:write`): a job keeps the
-  portal's name and web addresses in step, and a customer token opens only the website on its portal. Customers follow a website or its
+  plugin), default roles (core's), and the record-detail pages. A website runs on the portal customers sign
+  in to in core that a member picked: a new one or one made in Settings › Portals
+  (`websites/sign-in.ts`, scope `portals:write`), or none yet. Core owns the portal's name and web
+  addresses; a customer token opens only the website on its portal. Customers follow a website or its
   categories (`subscriptions/`); a post that first goes live queues a core job
   that sends it to them through core's customer notifications (`posts/notify.ts`).
 - What core promises plugins, and what counts as a breaking change, is core's

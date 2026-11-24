@@ -35,6 +35,7 @@ import { humanize, LANGUAGE_NAMES, languageName, textOf } from '~/lib/format.ts'
 import type { Website } from '~/lib/types.ts';
 import { websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
+import { NEW_PORTAL, PortalChoiceField, portalChoiceOf } from './PortalChoiceField.tsx';
 
 const LANGUAGE_CHOICES = Object.entries(LANGUAGE_NAMES).map(([value, label]) => ({
   value,
@@ -62,19 +63,34 @@ const LanguageField = () => {
   );
 };
 
-/** A new website in core's side panel: Save puts it in the draft's place and opens its posts. */
+/**
+ * A new website in core's side panel, with the portal its customers sign in to: Save puts it in
+ * the draft's place and opens its posts.
+ */
 export const WebsiteNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
   const t = useT();
   const { toast } = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const showError = useErrorToast();
+  const [name, setName] = useState('');
+  const [portal, setPortal] = useState(NEW_PORTAL);
 
   const create = useMutation(
     orpc.websites.create.mutationOptions({
-      onError: useErrorToast(),
+      onError: showError,
       // Opened first, as every panel form does (`saveOptions`), then the lists refresh.
-      onSuccess: (website) => {
+      onSuccess: (website, input) => {
         toast({ title: t('Saved') });
+
+        // Core failed to join the portal: the website is made, and picks one in its settings.
+        if (input.portal && !website.portalId) {
+          toast({
+            title: t('The website has no portal yet: pick one in its Customer sign-in settings'),
+            variant: 'destructive',
+          });
+        }
+
         onCreated(website.id);
         void navigate(websitePath(website.id, 'posts'));
 
@@ -85,12 +101,20 @@ export const WebsiteNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
 
   const save = (form: FormData) => {
     const language = textOf(form.get('language'));
+    const { choice, problem } = portalChoiceOf(portal, name);
+
+    if (problem) {
+      showError(new Error(problem));
+
+      return;
+    }
 
     create.mutate({
-      name: textOf(form.get('name')),
+      name,
       domain: textOf(form.get('domain')),
       language,
       languages: [language],
+      portal: choice,
     });
   };
 
@@ -102,12 +126,26 @@ export const WebsiteNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
       onCancel={onCancel}
     >
       <FormRow id="website-name" label="Name" icon={IconLetterCase} required>
-        <Input id="website-name" name="name" required />
+        <Input
+          id="website-name"
+          name="name"
+          required
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
       </FormRow>
       <FormRow id="website-domain" label="Domain" icon={IconWorld} hint="For example example.com">
         <Input id="website-domain" name="domain" />
       </FormRow>
       <LanguageField />
+      <PortalChoiceField
+        value={portal}
+        onChange={setPortal}
+        defaultName={name}
+        allowNone
+        idPrefix="website"
+        Row={FormRow}
+      />
     </RecordForm>
   );
 };

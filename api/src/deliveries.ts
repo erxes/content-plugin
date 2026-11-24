@@ -8,21 +8,16 @@ import { logger } from '#/logger.ts';
 import { applyCustomerEvent } from '#/modules/customer-events.ts';
 import { notifySubscribers } from '#/modules/posts/notify.ts';
 import { settleSchedule } from '#/modules/posts/schedule.ts';
-import { saveInCore } from '#/modules/websites/sign-in.ts';
 
 // What core delivers: the manifest's jobs at /api/jobs/<name> and its subscribed events at
 // /api/events. Anything but 2xx makes core retry, so each is safe to run again.
 
 const PostJob = z.object({ postId: z.string() });
-const WebsiteJob = z.object({ websiteId: z.string() });
 
 const RUNS: Record<string, (job: PluginJobDelivery) => Promise<void>> = {
   [JOBS.notifySubscribers]: (job) =>
     notifySubscribers(job.orgId, PostJob.parse(job.payload).postId),
   [JOBS.settleSchedule]: (job) => settleSchedule(job.orgId),
-  [JOBS.saveWebsite]: async (job) => {
-    await saveInCore(job.orgId, WebsiteJob.parse(job.payload).websiteId);
-  },
 };
 
 const bodyOf = (req: express.Request) => (typeof req.body === 'string' ? req.body : '');

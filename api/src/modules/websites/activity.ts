@@ -51,7 +51,7 @@ const FIELDS: readonly TrackedField<keyof WebsiteRow>[] = [
   { key: 'postUrlPrefix', label: 'post address prefix' },
   { key: 'accessPolicy', label: 'access' },
   { key: 'memberIds', label: 'members' },
-  { key: 'origins', label: 'web addresses' },
+  { key: 'portalId', label: 'portal' },
   { key: 'portalAccess', label: 'portal access' },
 ];
 

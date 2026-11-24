@@ -21,8 +21,6 @@ export const JOBS = {
   notifySubscribers: 'posts.notify-subscribers',
   /** Scheduled posts go live and expired ones are archived (`posts/schedule.ts`). */
   settleSchedule: 'posts.settle-schedule',
-  /** A website was added, renamed, moved or deleted: its portal in core follows (`websites/sign-in.ts`). */
-  saveWebsite: 'websites.save-in-core',
 } as const;
 
 /** Core's events content follows: subscriptions and customers' posts move with the customer. */
@@ -119,12 +117,11 @@ export const manifest = {
   },
   // notifications:write: a post that goes live reaches its subscribers (`posts/notify.ts`).
   // customers:read: core sends customer merges and deletions (`subscriptions/customers.ts`).
-  // portals:write: each website runs a portal customers sign in to (`websites/sign-in.ts`).
+  // portals:write: a website joins the portal customers sign in to (`websites/sign-in.ts`).
   // products:read: a products custom field's products, for websites (`/portal/v1/products`).
   scopes: ['notifications:write', 'customers:read', 'files:read', 'portals:write', 'products:read'],
   jobs: [
     { name: JOBS.notifySubscribers, retry: { attempts: 8, delay: 60, maxDelay: 3600 } },
-    { name: JOBS.saveWebsite, retry: { attempts: 8, delay: 30, maxDelay: 3600 } },
     // Queued for each post's time; the cron settles any a lost job left behind.
     {
       name: JOBS.settleSchedule,

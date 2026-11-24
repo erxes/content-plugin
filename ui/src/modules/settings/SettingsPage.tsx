@@ -178,10 +178,11 @@ export const PermissionsSettingsPage = () => (
   <FormSettings name="Permissions">{() => <AccessSection />}</FormSettings>
 );
 
+/** `settings/sign-in`: the website's portal, changed at once, with no form to save. */
 export const SignInSettingsPage = () => (
-  <FormSettings name="Customer sign-in">
+  <SettingsFrame name="Customer sign-in">
     {(website) => <SignInSection website={website} />}
-  </FormSettings>
+  </SettingsFrame>
 );
 
 /** `settings/api`: what the website's server may do with its portal's token. */

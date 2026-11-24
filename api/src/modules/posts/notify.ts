@@ -11,7 +11,6 @@ import { websites } from '#/db/schema/websites.ts';
 import { inOrder } from '#/sequence.ts';
 import { logger } from '#/logger.ts';
 import { followsPost } from '../subscriptions/subscriptions.ts';
-import { portalIdOf } from '../websites/sign-in.ts';
 import { publishPostNotified } from './activity.ts';
 import { postPath } from './path.ts';
 import { postColumns } from './query.ts';
@@ -162,7 +161,8 @@ export const notifySubscribers = async (orgId: string, postId: string) => {
 
   if (!found) return;
 
-  const portalId = await portalIdOf(orgId, found.website);
+  // A website with no portal has no customers to send to.
+  const { portalId } = found.website;
 
   if (!portalId) return;
 

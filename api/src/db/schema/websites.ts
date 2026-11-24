@@ -41,11 +41,11 @@ export const websites = table(
     accessPolicy: text({ enum: ACCESS_POLICIES }).notNull().default('open'),
     /** Who may open the website when `accessPolicy` is `assigned`. */
     memberIds: text().array().notNull().default(emptyTextArray),
-    /** Where the website's pages run (`https://host[:port]`): customers sign in from these only. */
+    /** Retired: a portal's web addresses are core's (Settings › Portals). Nothing reads or writes it. */
     origins: text().array().notNull().default(emptyTextArray),
-    /** The portal the website runs in core (`portals.save`), which its portal and customer tokens name. */
+    /** The portal a member put the website on in core, which its portal and customer tokens name; null: none yet. */
     portalId: text(),
-    /** The website shares a portal made in Settings › Portals (`portals.attach`); core owns its origins. */
+    /** Retired: every portal is picked in core now, none the website's own. Nothing reads or writes it. */
     portalShared: boolean().notNull().default(false),
     /** Whether the portal's server may also add content through the website API, or only read. */
     portalAccess: text({ enum: PORTAL_ACCESS }).notNull().default('read'),
