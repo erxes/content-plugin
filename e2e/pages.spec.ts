@@ -123,7 +123,10 @@ test('All settings lists every settings page by group, and opens each', async ({
   expect(hrefs).toEqual(SETTINGS_PAGES.map((name) => `${settings}/${name}`));
   await expectAccessible(page);
 
-  await main.getByRole('link', { name: /Website API/u }).click();
+  await main
+    .getByRole('region', { name: 'Access and connections' })
+    .getByRole('link', { name: /Website API/u })
+    .click();
   await expect(page).toHaveURL(`${settings}/api`);
 
   // A retired page, such as Customer sign-in, opens the summary.
