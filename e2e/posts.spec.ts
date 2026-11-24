@@ -103,7 +103,8 @@ test('images uploaded in the editor show on the website at their public address'
   await thumbnail.locator('input[type="file"]').setInputFiles(pixel('field.png'));
   await expect(thumbnail.getByRole('img', { name: 'field.png' })).toBeVisible();
   await gallery.locator('input[type="file"]').setInputFiles([pixel('one.png'), pixel('two.png')]);
-  await expect(gallery.getByRole('img')).toHaveCount(2);
+  // Each image is a figure; its move and remove buttons carry icons, which are images too.
+  await expect(gallery.getByRole('figure')).toHaveCount(2);
   await expectAccessible(page);
 
   await page.getByRole('combobox', { name: 'Status', exact: true }).click();
@@ -120,9 +121,11 @@ test('images uploaded in the editor show on the website at their public address'
   // Uploads finish in any order, so the gallery is checked by name.
   expect(post?.images.map((image) => image.name).toSorted()).toEqual(['one.png', 'two.png']);
 
-  const photo = await page.request.get(post?.thumbnail.publicUrl ?? '');
+  // A visitor's browser opens it: the address names the plugin as the stack does (`content`),
+  // which the browser maps to this host (playwright.config.ts) and Node's requests can't.
+  const photo = await page.goto(post?.thumbnail.publicUrl ?? '');
 
-  expect(photo.status()).toBe(200);
+  expect(photo?.status()).toBe(200);
   expect(errors).toEqual([]);
 });
 
