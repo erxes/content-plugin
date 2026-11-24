@@ -7,7 +7,7 @@ import { useT } from '~/i18n/i18n.ts';
 import { AccessGuard } from '~/lib/access.tsx';
 import { addContentStyles } from '~/pluginStyles.ts';
 import { useWebsiteId } from '~/lib/website.ts';
-import { type SectionId, settingsPath } from '@/settings/sections.ts';
+import { type SectionId, settingsByGroup, settingsPath } from '@/settings/sections.ts';
 
 addContentStyles();
 
@@ -62,10 +62,12 @@ const SETTINGS_ROUTES: Record<SectionId, ComponentType> = {
   api: page(settingsPage, 'WebsiteApiSettingsPage'),
 };
 
-const ToSettingsHome = () => <Navigate to={settingsPath(useWebsiteId())} replace />;
+const ToSettingsHome = () => {
+  const websiteId = useWebsiteId();
+  const first = settingsByGroup().flatMap(({ sections }) => sections)[0];
 
-/** `/content/cms/:websiteId/settings`: every settings page, each with what it is set to now. */
-const SettingsHomePage = page(settingsPage, 'SettingsHomePage');
+  return first ? <Navigate to={settingsPath(websiteId, first.id)} replace /> : null;
+};
 
 const Loading = () => (
   <div className="flex h-full items-center justify-center">
@@ -104,7 +106,7 @@ const WebsiteSettings = () => {
               index
               element={
                 <AccessGuard action="website.manage">
-                  <SettingsHomePage />
+                  <ToSettingsHome />
                 </AccessGuard>
               }
             />
@@ -119,7 +121,7 @@ const WebsiteSettings = () => {
                 }
               />
             ))}
-            {/* An old address, such as the retired settings/sign-in, opens the summary. */}
+            {/* An old address, such as the retired settings/sign-in, opens the first section. */}
             <Route path="*" element={<ToSettingsHome />} />
           </Routes>
         </Suspense>
