@@ -46,7 +46,15 @@ const StackedRow: PortalRow = ({ id, label, hint, error, children }) => {
 };
 
 /** Puts the website on a portal made in Settings › Portals, or on a new one. */
-const PortalChooser = ({ website, onDone }: { website: Website; onDone?: () => void }) => {
+const PortalChooser = ({
+  website,
+  idPrefix,
+  onDone,
+}: {
+  website: Website;
+  idPrefix: string;
+  onDone?: () => void;
+}) => {
   const t = useT();
   const queryClient = useQueryClient();
   const showError = useErrorToast();
@@ -80,7 +88,7 @@ const PortalChooser = ({ website, onDone }: { website: Website; onDone?: () => v
         value={draft}
         onChange={setDraft}
         defaultName={website.name}
-        idPrefix="sign-in"
+        idPrefix={idPrefix}
         Row={StackedRow}
       />
       <div className="flex items-center gap-2">
@@ -109,7 +117,15 @@ const PortalName = ({ portalId }: { portalId: string }) => {
 };
 
 /** The portal the website is on, where it is managed, and moving the website to another. */
-const CurrentPortal = ({ website, portalId }: { website: Website; portalId: string }) => {
+const CurrentPortal = ({
+  website,
+  portalId,
+  idPrefix,
+}: {
+  website: Website;
+  portalId: string;
+  idPrefix: string;
+}) => {
   const t = useT();
   const [changing, setChanging] = useState(false);
 
@@ -124,20 +140,38 @@ const CurrentPortal = ({ website, portalId }: { website: Website; portalId: stri
             {t('Settings › Portals')}
           </Link>
         </p>
-        <p className="mt-1.5 text-muted-foreground">
-          {t('For website developers: sign-in calls to core send this portal’s token as')}{' '}
-          <code>X-Portal-Token</code>
-        </p>
       </FormValue>
       {changing ? (
         <FormValue label="Change portal">
-          <PortalChooser website={website} onDone={() => setChanging(false)} />
+          <PortalChooser website={website} idPrefix={idPrefix} onDone={() => setChanging(false)} />
         </FormValue>
       ) : (
         <Button type="button" size="sm" variant="outline" onClick={() => setChanging(true)}>
           {t('Change portal')}
         </Button>
       )}
+    </>
+  );
+};
+
+/**
+ * The portal the website is on, with Change portal, or picking one when it has none yet: on
+ * Customer sign-in and on Website API, since both run on it.
+ */
+export const WebsitePortal = ({ website, idPrefix }: { website: Website; idPrefix: string }) => {
+  const t = useT();
+
+  if (website.portalId)
+    return <CurrentPortal website={website} portalId={website.portalId} idPrefix={idPrefix} />;
+
+  return (
+    <>
+      <p className="text-sm text-muted-foreground">
+        {t(
+          "No portal yet — customers can't sign in and the website API has no portal keys until you pick one",
+        )}
+      </p>
+      <PortalChooser website={website} idPrefix={idPrefix} />
     </>
   );
 };
@@ -151,17 +185,12 @@ export const SignInSection = ({ website }: { website: Website }) => {
       title="Customer sign-in"
       description="Customers sign in to this website with a code sent to their email."
     >
-      {website.portalId ? (
-        <CurrentPortal website={website} portalId={website.portalId} />
-      ) : (
-        <>
-          <p className="text-sm text-muted-foreground">
-            {t(
-              "No portal yet — customers can't sign in and the website API has no portal keys until you pick one",
-            )}
-          </p>
-          <PortalChooser website={website} />
-        </>
+      <WebsitePortal website={website} idPrefix="sign-in" />
+      {website.portalId && (
+        <p className="text-sm text-muted-foreground">
+          {t('For website developers: sign-in calls to core send this portal’s token as')}{' '}
+          <code>X-Portal-Token</code>
+        </p>
       )}
     </FormCard>
   );

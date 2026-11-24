@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom';
-import { ChoiceField, FormValue } from '~/components/FormFields.tsx';
+import { ChoiceField } from '~/components/FormFields.tsx';
 import { FormCard } from '~/components/FormPage.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import type { Website } from '~/lib/types.ts';
-import { PortalId } from './SignInSection.tsx';
+import { WebsitePortal } from './SignInSection.tsx';
 
 const ACCESS = [
   { value: 'read', label: 'Read: published content only' },
@@ -14,7 +14,8 @@ const ACCESS = [
 const PORTAL_KEYS = '/settings/api-keys?tab=portal';
 
 /**
- * What the website's apps and server may do on `/portal/v1`. They call with the portal's token:
+ * What the website's apps and server may do on `/portal/v1`, and the portal they run on (the
+ * same block as Customer sign-in, with Change portal). They call with the portal's token:
  * a portal key made in core's Settings › API keys (publishable for apps, secret for servers),
  * traded at core.
  */
@@ -27,9 +28,9 @@ export const WebsiteApiSection = ({ website }: { website: Website }) => {
       description="Your website, mobile app or server calls it with its portal's token."
     >
       <ChoiceField name="portalAccess" label="Access" choices={ACCESS} />
-      <FormValue label="Portal id">
-        <PortalId website={website} />
-        <p className="mt-1.5 text-muted-foreground">
+      <WebsitePortal website={website} idPrefix="api" />
+      {website.portalId && (
+        <p className="text-sm text-muted-foreground">
           {t('Make a portal key for this portal in')}{' '}
           <Link to={PORTAL_KEYS} className="font-medium text-primary-text underline">
             {t('Settings › API keys › Portal keys')}
@@ -39,7 +40,7 @@ export const WebsiteApiSection = ({ website }: { website: Website }) => {
           )}{' '}
           <code>X-Portal-Token</code>
         </p>
-      </FormValue>
+      )}
     </FormCard>
   );
 };
