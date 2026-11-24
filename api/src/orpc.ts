@@ -1,4 +1,6 @@
+import { readsByPost } from '@erxes/core-contract/common';
 import type { PluginMember } from '@erxes/plugin-sdk';
+import { checksPermission } from '@erxes/plugin-sdk/openapi';
 import { ORPCError, os } from '@orpc/server';
 import { withOrg } from '#/db/client.ts';
 
@@ -15,26 +17,39 @@ const allowed = (member: PluginMember, action: string, change: boolean) => {
   }
 };
 
+/** The API document names `action` on each route, so the assistant offers it only to who holds it. */
 const inOrg = (action: string, change: boolean) =>
-  base.middleware(({ context: { member }, next }) => {
-    allowed(member, action, change);
+  checksPermission(
+    base.middleware(({ context: { member }, next }) => {
+      allowed(member, action, change);
 
-    return withOrg(member.orgId, async (tx) => next({ context: { tx } }));
-  });
+      return withOrg(member.orgId, async (tx) => next({ context: { tx } }));
+    }),
+    [action],
+  );
 
-/** Any signed-in member, outside a transaction: for what needs no table. */
-export const signedIn = base;
+/** Any signed-in member, outside a transaction: a read of what needs no table. */
+export const signedIn = base.route({ spec: readsByPost });
 
-/** A read: the member holds `action`; `context.tx` is their organisation's transaction. */
-export const reads = (action: string) => base.use(inOrg(action, false));
+/**
+ * A read: the member holds `action`; `context.tx` is their organisation's transaction. The API
+ * document marks it a read (`readsByPost`), so agents and MCP clients run it without asking.
+ */
+export const reads = (action: string) =>
+  base.route({ spec: readsByPost }).use(inOrg(action, false));
 
 /** A change: like `reads`, and refused while the organisation is read-only. */
 export const writes = (action: string) => base.use(inOrg(action, true));
 
 /** A change that calls core, so it runs outside a transaction: it opens its own with `withOrg`. */
 export const callsCore = (action: string) =>
-  base.use(({ context: { member }, next }) => {
-    allowed(member, action, true);
+  base.use(
+    checksPermission(
+      base.middleware(({ context: { member }, next }) => {
+        allowed(member, action, true);
 
-    return next();
-  });
+        return next();
+      }),
+      [action],
+    ),
+  );
