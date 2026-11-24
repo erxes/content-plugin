@@ -4,9 +4,9 @@ For a website, mobile app or server that shows a website's posts, pages and menu
 
 **Address:** `https://<plugin address>/portal/v1` (before 2026-11-23 `/public/v1`, which still answers while websites move).
 
-**Token:** each website runs a portal in core; its id is in the website's Settings > Website API. Make a portal key for that portal in erxes Settings › API keys › Portal keys, of one of two kinds:
+**Token:** a website runs on the portal in core a member picked for it, when it was created or in its Settings > Customer sign-in; the portal's id is in the website's Settings > Website API. Make a portal key for that portal in erxes Settings › API keys › Portal keys, of one of two kinds:
 
-- **Publishable** (`erxpk_…`) for a website or mobile app: it goes inside the app, where anyone can read it. A browser may use it only from the website's web addresses (Settings > Customer sign-in); a mobile app sends no `Origin`.
+- **Publishable** (`erxpk_…`) for a website or mobile app: it goes inside the app, where anyone can read it. A browser may use it only from the portal's web addresses (erxes Settings › Portals); a mobile app sends no `Origin`.
 - **Secret** (`erxp_…`) for your own server: keep it there, never in browser or app code. A browser holding a secret key's token gets 403.
 
 Trade the key at `POST https://<core address>/core/v1/portal-auth/token` with `{ "key" }` for a 15-minute token, and send the token as `X-Portal-Token`. A token opens the one website on its portal. Browsers may call from any page (no cookies): the token decides. The website's Settings > Website API sets what it may do: **Read** reads published content; **Write** can also add content. Anyone can read a publishable key, so an app adds content only with a signed-in customer's token (the post is theirs); content that is the website's own comes from your server with a secret key. Revoking a key in core stops its tokens within 15 minutes.
@@ -59,7 +59,7 @@ The org id is your erxes organisation's. Images and file links inside a post's o
 
 Customers sign in to the website's portal through core, with a code core sends to their email. Each portal has its own customer accounts.
 
-1. In the website's Settings > Customer sign-in, add the **web addresses** its pages run on (`https://blog.example.com`, or `http://localhost:3000` while developing) and save.
+1. Put the website on a portal (its Settings > Customer sign-in), and give the portal the **web addresses** its pages run on (`https://blog.example.com`, or `http://localhost:3000` while developing) in erxes Settings › Portals.
 2. Every call below sends the website's portal token as `X-Portal-Token`, the same token this API takes; it names the portal, so no call names it.
 3. Create an account: `GET https://<core address>/core/v1/portal/auth/fields` lists the extra fields readers may fill in. `POST /core/v1/portal/auth/sign-up` with `{ "kind": "email", "value": "ann@example.com", "firstName", "lastName"?, "birthDate"?, "customFields"? }` emails a code; `POST /core/v1/portal/auth/sign-up/confirm` with `{ "kind", "value", "code" }` makes the account and signs in. An address that already has one gets a code too, and confirming it signs in.
 4. Sign in: `POST /core/v1/portal/auth/code` with `{ "kind", "value" }` emails a code to an address with an account (any other gets none, with the same answer), then `POST /core/v1/portal/auth/sign-in` with the `code`. Both ways answer `{ accessToken, refreshToken, expiresIn, customer, created }`. The access token lasts 15 minutes; `POST /core/v1/portal/auth/refresh` with `{ "refreshToken" }` gives new ones.

@@ -5,10 +5,21 @@ import {
   ORPCError,
   resolveContractProcedures,
 } from '@orpc/server';
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it, vi } from 'vite-plus/test';
 import { z } from 'zod';
+import type * as CoreModule from '#/core.ts';
 import { router } from '#/router.ts';
 import { ALL_PERMISSIONS, clientAs, newOrg } from '#/test/clients.ts';
+
+// Core's portals, which `websites.portals` lists with no website named.
+vi.mock('#/core.ts', async (importOriginal) => {
+  const { portalsStandIn } = await import('#/test/portals.ts');
+
+  return {
+    ...(await importOriginal<typeof CoreModule>()),
+    core: { forOrg: () => ({ portals: portalsStandIn }) },
+  };
+});
 
 const procedures: [string, AnyProcedure][] = [];
 

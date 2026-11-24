@@ -4,11 +4,12 @@ import type * as Sdk from '@erxes/plugin-sdk';
 // so nothing here imports the plugin). A portal token is `<org id>|<portal id>` for a secret
 // portal key's, or `<org id>|<portal id>|publishable[|<origin>]` for a publishable key's
 // (traded by a browser at that origin, or by an app); a customer's is
-// `Bearer <org id>|<customer id>|<portal id>[|<agent id>]`; and the portal core saves for a
+// `Bearer <org id>|<customer id>|<portal id>[|<agent id>]`; and the new portal core makes for a
 // website is `portal-<website id>`.
 
-/** Core's `portals` calls as a website makes them. */
+/** Core's `portals` calls as a website makes them, in an organisation with no other portals. */
 export const portalsStandIn = {
+  list: async () => ({ data: [] }),
   save: async ({ recordId }: { recordId: string }) => ({ id: `portal-${recordId}` }),
   detach: async () => ({ ok: true as const }),
 };

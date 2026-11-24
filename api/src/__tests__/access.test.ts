@@ -14,8 +14,11 @@ await resolveContractProcedures({ router, path: [] }, ({ contract, path }) => {
 /** `me` tells any signed-in member what they hold, so the UI can hide the rest. */
 const OPEN = new Set(['me']);
 
-/** What a read-only organisation (one whose plan dropped the plugin) may still call. */
-const READS = new Set(['list', 'get', 'reach', 'ofCustomer', 'mostViewed']);
+/**
+ * What a read-only organisation (one whose plan dropped the plugin) may still call. `signIn`
+ * only reads the website's portal id: it no longer makes a portal.
+ */
+const READS = new Set(['list', 'get', 'reach', 'ofCustomer', 'mostViewed', 'signIn']);
 
 const memberOf = (permissions: string[], canChange = true): PluginMember => ({
   userId: 'user-a',

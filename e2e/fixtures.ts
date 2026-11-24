@@ -133,13 +133,20 @@ export const expectAccessible = async (page: Page) => {
   expect(blocking, `axe on ${page.url()}`).toEqual([]);
 };
 
-/** A website of the spec's own. */
-export const newWebsite = async (content: Client, name: string) => ({
-  website: await content.websites.create({ name: `${name} ${crypto.randomUUID()}` }),
-});
+/** A website of the spec's own, on a new portal of its own unless `portal` is false. */
+export const newWebsite = async (content: Client, name: string, { portal = true } = {}) => {
+  const unique = `${name} ${crypto.randomUUID()}`;
+
+  return {
+    website: await content.websites.create({
+      name: unique,
+      portal: portal ? { kind: 'new', name: unique, origins: [] } : undefined,
+    }),
+  };
+};
 
 /**
- * A token of the portal the website runs, as its server gets one: a portal key made in
+ * A token of the website's portal, as its server gets one: a portal key made in
  * Settings › API keys, traded at core.
  */
 export const portalTokenOf = async (

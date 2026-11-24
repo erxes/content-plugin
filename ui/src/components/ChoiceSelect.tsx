@@ -12,6 +12,8 @@ type Props<T extends string> = {
   value: T;
   choices: Choice<T>[];
   onChange: (value: T) => void;
+  /** English source text, shown while nothing is picked. */
+  placeholder?: string;
 };
 
 /**
@@ -28,7 +30,13 @@ const useOwnName = (label: string) => {
 const SEARCH_FROM = 8;
 
 /** A long list in a popover with a search box: type to narrow it, Enter picks. */
-const SearchableSelect = <T extends string>({ label, value, choices, onChange }: Props<T>) => {
+const SearchableSelect = <T extends string>({
+  label,
+  value,
+  choices,
+  onChange,
+  placeholder,
+}: Props<T>) => {
   const t = useT();
   const ownName = useOwnName(label);
   const [open, setOpen] = useState(false);
@@ -38,7 +46,9 @@ const SearchableSelect = <T extends string>({ label, value, choices, onChange }:
     <Popover open={open} onOpenChange={setOpen}>
       <Combobox.Trigger variant="bordered" className="min-w-0 justify-start">
         {ownName && <span className="sr-only">{ownName}: </span>}
-        <span className="truncate">{current ? t(current.label) : ''}</span>
+        <span className="truncate">
+          {current ? t(current.label) : placeholder ? t(placeholder) : ''}
+        </span>
       </Combobox.Trigger>
       <Combobox.Content className="w-(--anchor-width) min-w-56" aria-label={t(label)}>
         <Command>
@@ -71,7 +81,7 @@ const SearchableSelect = <T extends string>({ label, value, choices, onChange }:
 export const ChoiceSelect = <T extends string>(props: Props<T>) => {
   const t = useT();
   const ownName = useOwnName(props.label);
-  const { value, choices, onChange } = props;
+  const { value, choices, onChange, placeholder } = props;
 
   if (choices.length > SEARCH_FROM) return <SearchableSelect {...props} />;
 
@@ -85,7 +95,7 @@ export const ChoiceSelect = <T extends string>(props: Props<T>) => {
       }}
     >
       <Select.Trigger variant="bordered" aria-label={ownName}>
-        <Select.Value />
+        <Select.Value placeholder={placeholder && t(placeholder)} />
       </Select.Trigger>
       <Select.Content>
         {choices.map((choice) => (

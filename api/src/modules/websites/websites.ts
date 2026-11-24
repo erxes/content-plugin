@@ -4,7 +4,6 @@ import {
   type FilterFields,
   FilterParam,
 } from '@erxes/plugin-sdk/filter';
-import { WebOrigin } from '@erxes/core-contract';
 import { ORPCError } from '@orpc/server';
 import { and, asc, eq, ilike, or } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
@@ -13,17 +12,30 @@ import { PERMISSIONS } from '#/core.ts';
 import { ACCESS_POLICIES, PORTAL_ACCESS, POST_STATUSES, POST_URL_FIELDS } from '#/db/enums.ts';
 import { Attachment } from '#/db/schema/shapes.ts';
 import { websites } from '#/db/schema/websites.ts';
-import { reads, writes } from '#/orpc.ts';
+import { withOrg } from '#/db/client.ts';
+import { logger } from '#/logger.ts';
+import { callsCore, reads, writes } from '#/orpc.ts';
 import { canOpen, openWebsite, type Website } from '../access.ts';
 import { Id, Language, Name } from '../inputs.ts';
 import { columnsOf, Removed } from '../outputs.ts';
 import { rehomeContent } from '../translations/rehome.ts';
 import { publishWebsiteChanged, publishWebsiteCreated } from './activity.ts';
-import { queueSaveInCore, signInProcedures } from './sign-in.ts';
+import {
+  assertPortalFree,
+  leavePortal,
+  PortalChoice,
+  setWebsitePortal,
+  signInProcedures,
+} from './sign-in.ts';
 
 const columns = columnsOf(websites);
 
-export const WebsiteRow = createSelectSchema(websites).omit({ orgId: true });
+// `origins` and `portalShared` are retired columns: no answer carries them.
+export const WebsiteRow = createSelectSchema(websites).omit({
+  orgId: true,
+  origins: true,
+  portalShared: true,
+});
 
 /** `posts`, `/posts/`, ` blog ` → `/posts`, `/blog`. */
 const PostUrlPrefix = z
@@ -55,11 +67,6 @@ const WebsiteFields = z.object({
   postUrlPrefix: PostUrlPrefix,
   accessPolicy: z.enum(ACCESS_POLICIES),
   memberIds: z.array(Id).max(1000),
-  /** Where customers sign in from, as core takes them. */
-  origins: z
-    .array(WebOrigin)
-    .max(20)
-    .refine((list) => new Set(list).size === list.length, 'each web address once'),
   /** Whether the portal's server may also add content through the website API. */
   portalAccess: z.enum(PORTAL_ACCESS),
 });
@@ -119,21 +126,40 @@ const get = reads(PERMISSIONS.view)
   .output(WebsiteRow)
   .handler(async ({ input, context: { tx, member } }) => openWebsite(tx, member, input.id));
 
-const create = writes(PERMISSIONS.manage)
-  .input(WebsiteFields.partial().extend({ name: Name }))
+/**
+ * A website, on the portal the member picked: one made in Settings › Portals, a new one, or none
+ * yet. A portal taken already is refused before the website is made; one core then fails to join
+ * leaves the website without a portal, to pick in its settings.
+ */
+const create = callsCore(PERMISSIONS.manage)
+  .input(WebsiteFields.partial().extend({ name: Name, portal: PortalChoice.optional() }))
   .output(WebsiteRow)
-  .handler(async ({ input, context: { tx, member } }) => {
-    const [website] = await tx
-      .insert(websites)
-      .values({ ...withLanguages(input), orgId: member.orgId, createdBy: member.userId })
-      .returning(columns);
+  .handler(async ({ input: { portal, ...fields }, context: { member } }) => {
+    if (portal?.kind === 'existing') await assertPortalFree(member.orgId, portal.portalId);
 
-    if (!website) throw new ORPCError('INTERNAL_SERVER_ERROR');
+    const website = await withOrg(member.orgId, async (tx) => {
+      const [created] = await tx
+        .insert(websites)
+        .values({ ...withLanguages(fields), orgId: member.orgId, createdBy: member.userId })
+        .returning(columns);
 
-    await publishWebsiteCreated(tx, member, website);
-    await queueSaveInCore(tx, member.orgId, website.id);
+      if (!created) throw new ORPCError('INTERNAL_SERVER_ERROR');
 
-    return website;
+      await publishWebsiteCreated(tx, member, created);
+
+      return created;
+    });
+
+    if (!portal) return website;
+
+    return setWebsitePortal(member.orgId, null, website, portal).catch((error: unknown) => {
+      logger.error(
+        { err: error, orgId: member.orgId, websiteId: website.id, portal: portal.kind },
+        'new website not put on its portal in core',
+      );
+
+      return website;
+    });
   });
 
 /**
@@ -145,17 +171,6 @@ const update = writes(PERMISSIONS.manage)
   .output(WebsiteRow)
   .handler(async ({ input: { id, ...change }, context: { tx, member } }) => {
     const current = await openWebsite(tx, member, id, { lock: true });
-
-    // A shared website's web addresses are the portal's, changed in Settings › Portals.
-    if (
-      current.portalShared &&
-      change.origins !== undefined &&
-      change.origins.join() !== current.origins.join()
-    ) {
-      throw new ORPCError('BAD_REQUEST', {
-        message: 'Its web addresses are the shared portal’s — change them in Settings › Portals',
-      });
-    }
 
     const next = withLanguages(change, current);
 
@@ -173,21 +188,23 @@ const update = writes(PERMISSIONS.manage)
 
     await publishWebsiteChanged(tx, member, current, website);
 
-    if (website.name !== current.name || website.origins.join() !== current.origins.join()) {
-      await queueSaveInCore(tx, member.orgId, website.id);
-    }
-
     return website;
   });
 
-/** Deletes the website with everything on it, and takes it off its portal in core. */
-const remove = writes(PERMISSIONS.manage)
+/** Deletes the website with everything on it, then takes it off its portal in core. */
+const remove = callsCore(PERMISSIONS.manage)
   .input(z.object({ id: Id }))
   .output(Removed)
-  .handler(async ({ input, context: { tx, member } }) => {
-    await openWebsite(tx, member, input.id, { lock: true });
-    await tx.delete(websites).where(eq(websites.id, input.id));
-    await queueSaveInCore(tx, member.orgId, input.id);
+  .handler(async ({ input, context: { member } }) => {
+    const { portalId } = await withOrg(member.orgId, async (tx) => {
+      const website = await openWebsite(tx, member, input.id, { lock: true });
+
+      await tx.delete(websites).where(eq(websites.id, input.id));
+
+      return website;
+    });
+
+    if (portalId) await leavePortal(member.orgId, input.id);
 
     return { id: input.id };
   });
