@@ -113,7 +113,7 @@
   "Filter by…": "Шүүх…",
   "For editors who can approve.": "Батлах эрхтэй редакторт.",
   "For example example.com": "Жишээ нь example.com",
-  "For website developers: sign-in calls to core send this portal’s token as": "Вэбсайт хөгжүүлэгчдэд: core руу илгээх нэвтрэх хүсэлтүүд энэ порталын токеныг дараах толгойд илгээнэ:",
+  "For website developers: sign-in calls to core send this portal’s token as": "Вэбсайт хөгжүүлэгчдэд: цөм рүү илгээх нэвтрэх хүсэлтүүд энэ порталын токеныг дараах толгойд илгээнэ:",
   "Give the page a name": "Хуудсанд нэр өгнө үү",
   "Give the post a title": "Нийтлэлд гарчиг өгнө үү",
   "Group": "Бүлэг",
@@ -461,5 +461,5 @@
   "Your website, mobile app or server calls it with its portal's token.": "Таны вэбсайт, гар утасны апп эсвэл сервер үүнийг порталынхаа токеноор дуудна.",
   "Make a portal key for this portal in": "Энэ порталд порталын түлхүүрийг дараахаас үүсгэнэ:",
   "Settings › API keys › Portal keys": "Тохиргоо › API түлхүүр › Порталын түлхүүр",
-  ": publishable for a website or mobile app, secret for your server. Trade it at core for a token and send the token as": ": нийтийнийг вэбсайт, гар утасны апп-д, нууцыг өөрийн серверт. Core-оос токен болгон авч, токеныг дараах нэрээр илгээнэ:"
+  ": publishable for a website or mobile app, secret for your server. Trade it at core for a token and send the token as": ": нийтийнийг вэбсайт, гар утасны апп-д, нууцыг өөрийн серверт. Цөмөөс токен болгон авч, токеныг дараах нэрээр илгээнэ:"
 }
