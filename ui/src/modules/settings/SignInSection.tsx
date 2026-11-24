@@ -51,7 +51,8 @@ const PortalPicker = ({ website }: { website: Website }) => {
 
   const free = (query.data ?? []).filter((portal) => !portal.plugins.includes('content'));
 
-  if (query.data && !free.length) return null;
+  // Nothing to pick while the portals load, when they fail, or when each has a website.
+  if (!free.length) return null;
 
   return (
     <FormValue label={t('Share a portal')}>
@@ -62,7 +63,7 @@ const PortalPicker = ({ website }: { website: Website }) => {
       </p>
       <div className="mt-1.5 flex items-center gap-2">
         <Select value={portalId} onValueChange={setPortalId}>
-          <Select.Trigger variant="bordered" className="max-w-xs">
+          <Select.Trigger variant="bordered" className="max-w-xs" aria-label={t('Share a portal')}>
             <Select.Value placeholder={t('Pick a portal')} />
           </Select.Trigger>
           <Select.Content>

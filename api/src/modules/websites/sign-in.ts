@@ -2,6 +2,7 @@ import { enqueueJob } from '@erxes/plugin-sdk';
 import { ORPCError } from '@orpc/server';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
+import { PLUGIN } from '#/config.ts';
 import { core, JOBS, PERMISSIONS } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
 import { websites } from '#/db/schema/websites.ts';
@@ -90,7 +91,9 @@ const signIn = callsCore(PERMISSIONS.view)
 const portals = callsCore(PERMISSIONS.manage)
   .input(z.object({ id: Id }))
   .output(z.array(z.object({ id: z.string(), name: z.string(), plugins: z.array(z.string()) })))
-  .handler(async ({ context: { member } }) => {
+  .handler(async ({ input, context: { member } }) => {
+    await withOrg(member.orgId, (tx) => openWebsite(tx, member, input.id));
+
     const { data } = await core.forOrg(member.orgId).portals.list({});
 
     return data.map((portal) => ({ id: portal.id, name: portal.name, plugins: portal.plugins }));
@@ -109,23 +112,26 @@ const attach = callsCore(PERMISSIONS.manage)
     const portal = await core
       .forOrg(member.orgId)
       .portals.get({ id: input.portalId })
-      .catch(() => {
-        throw new ORPCError('NOT_FOUND', { message: 'No such portal' });
+      .catch((error: unknown) => {
+        if (error instanceof ORPCError && error.code === 'NOT_FOUND')
+          throw new ORPCError('NOT_FOUND', { message: 'No such portal' });
+
+        throw error;
       });
 
-    if (portal.plugins.includes('content'))
+    if (portal.plugins.includes(PLUGIN))
       throw new ORPCError('BAD_REQUEST', {
         message: 'That portal already has a website on it — a portal takes one',
       });
 
-    await core.forOrg(member.orgId).portals.attach({ id: input.portalId, recordId: website.id });
-
-    await withOrg(member.orgId, (tx) =>
-      tx
+    // Core's attach goes last in the website's transaction: when core refuses, nothing here changed.
+    await withOrg(member.orgId, async (tx) => {
+      await tx
         .update(websites)
         .set({ portalId: input.portalId, portalShared: true, origins: portal.origins })
-        .where(eq(websites.id, website.id)),
-    );
+        .where(eq(websites.id, website.id));
+      await core.forOrg(member.orgId).portals.attach({ id: input.portalId, recordId: website.id });
+    });
 
     return { portalId: input.portalId, portalShared: true };
   });
@@ -150,8 +156,17 @@ const detach = callsCore(PERMISSIONS.manage)
         if (!isUnknownPortal(error)) throw error;
       });
 
+    // The website's own portal starts at the shared portal's web addresses as they are now.
+    const origins = website.portalId
+      ? await core
+          .forOrg(member.orgId)
+          .portals.get({ id: website.portalId })
+          .then((portal) => portal.origins)
+          .catch(() => website.origins)
+      : website.origins;
+
     await withOrg(member.orgId, (tx) =>
-      tx.update(websites).set({ portalShared: false }).where(eq(websites.id, website.id)),
+      tx.update(websites).set({ portalShared: false, origins }).where(eq(websites.id, website.id)),
     );
 
     const portalId = await saveInCore(member.orgId, website.id);

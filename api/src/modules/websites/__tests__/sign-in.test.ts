@@ -206,6 +206,7 @@ describe("a website's portal in core", () => {
       portalShared: false,
     });
     expect(core.shared.get(sharedId)?.plugins.size).toBe(0);
+    expect(core.saved.get(site.id)?.origins).toEqual(['https://www.example.mn']);
     await expect(admin.websites.detach({ id: site.id })).rejects.toMatchObject({
       code: 'BAD_REQUEST',
     });
