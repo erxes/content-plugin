@@ -8,16 +8,24 @@ import { clientAs, jobsOf, newOrg } from '#/test/clients.ts';
 const core = vi.hoisted(() => ({
   saved: new Map<string, { name: string; origins: string[] }>(),
   shared: new Map<string, { name: string; origins: string[]; plugins: Map<string, string> }>(),
+  made: 0,
 }));
 
-// Core's portals, by record id; a website's portal is `portal-<record id>`, and a member-made
-// portal lives in `core.shared` until a plugin's record attaches to it.
+// Core's portals, by record id; a website's portal is `portal-<record id>`. Like core, a save
+// looks for the record's portal, then makes one when there is none. A member-made portal lives
+// in `core.shared` until a plugin's record attaches to it.
 vi.mock('#/core.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof CoreModule>()),
   core: {
     forOrg: () => ({
       portals: {
         save: async (input: { recordId: string; name: string; origins: string[] }) => {
+          const known = core.saved.has(input.recordId);
+
+          await new Promise((resolve) => setTimeout(resolve, 10));
+
+          if (!known) core.made += 1;
+
           core.saved.set(input.recordId, { name: input.name, origins: input.origins });
 
           return { id: `portal-${input.recordId}` };
@@ -73,6 +81,7 @@ vi.mock('#/core.ts', async (importOriginal) => ({
 beforeEach(() => {
   core.saved = new Map();
   core.shared = new Map();
+  core.made = 0;
 });
 
 const saves = async (orgId: string) =>
@@ -115,6 +124,17 @@ describe("a website's portal in core", () => {
     expect(core.saved.has(site.id)).toBe(false);
     // Core runs a job again after a lost answer.
     await expect(saveInCore(orgId, site.id)).resolves.toBeNull();
+  });
+
+  it('makes one portal when the job and a member save the website at once', async () => {
+    const orgId = newOrg();
+    const admin = clientAs(orgId);
+    const site = await admin.websites.create({ name: 'Shop' });
+
+    await expect(
+      Promise.all([saveInCore(orgId, site.id), admin.websites.signIn({ id: site.id })]),
+    ).resolves.toEqual([`portal-${site.id}`, { portalId: `portal-${site.id}` }]);
+    expect(core.made).toBe(1);
   });
 
   it('takes web addresses as core does', async () => {

@@ -103,7 +103,8 @@ test('images uploaded in the editor show on the website at their public address'
   await thumbnail.locator('input[type="file"]').setInputFiles(pixel('field.png'));
   await expect(thumbnail.getByRole('img', { name: 'field.png' })).toBeVisible();
   await gallery.locator('input[type="file"]').setInputFiles([pixel('one.png'), pixel('two.png')]);
-  await expect(gallery.getByRole('img')).toHaveCount(2);
+  // Named images only: the buttons' icons are images with no name.
+  await expect(gallery.getByRole('img', { name: /\.png$/u })).toHaveCount(2);
   await expectAccessible(page);
 
   await page.getByRole('combobox', { name: 'Status', exact: true }).click();
