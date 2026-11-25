@@ -44,6 +44,7 @@ const openAll = async (tx: Tx, member: PluginMember, input: string[]) => {
 };
 
 const remove = writes(PERMISSIONS.delete)
+  .route({ summary: 'Deletes a post and its translations' })
   .input(z.object({ id: Id }))
   .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {
@@ -58,6 +59,10 @@ const remove = writes(PERMISSIONS.delete)
 
 /** Deletes all of them or none: one the member may not delete stops the whole call. */
 const removeMany = writes(PERMISSIONS.delete)
+  .route({
+    summary:
+      'Deletes up to 500 posts, all or none: one the member may not delete stops the whole call',
+  })
   .input(z.object({ ids: z.array(Id).min(1).max(500) }))
   .output(z.object({ deletedCount: z.number() }))
   .handler(async ({ input, context: { tx, member } }) => {
@@ -72,6 +77,10 @@ const removeMany = writes(PERMISSIONS.delete)
 
 /** Sets the status of all the posts or none; publishing stamps the first publish time. */
 const setStatus = writes(PERMISSIONS.view)
+  .route({
+    summary:
+      'Sets the status (draft, published, scheduled or archived) of up to 500 posts, all or none; publishing stamps the first publish time',
+  })
   .input(z.object({ ids: z.array(Id).min(1).max(500), status: z.enum(POST_STATUSES) }))
   .output(z.object({ ids: z.array(z.string()) }))
   .handler(async ({ input, context: { tx, member } }) => {
@@ -111,6 +120,7 @@ const setStatus = writes(PERMISSIONS.view)
   });
 
 const toggleFeatured = writes(PERMISSIONS.view)
+  .route({ summary: 'Features a post, or unfeatures it when it is featured' })
   .input(z.object({ id: Id }))
   .output(Post)
   .handler(async ({ input, context: { tx, member } }) => {
@@ -137,6 +147,10 @@ const toggleFeatured = writes(PERMISSIONS.view)
  * and number are new, and views, reactions and dates start over.
  */
 const duplicate = writes(PERMISSIONS.view)
+  .route({
+    summary:
+      'Copies a post as a new draft by the member, with " (Copy)" on its title and a new slug and number',
+  })
   .input(z.object({ id: Id }))
   .output(Post)
   .handler(async ({ input, context: { tx, member } }) => {

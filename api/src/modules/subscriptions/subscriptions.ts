@@ -119,6 +119,10 @@ export const publicSubscriptions = { list, follow, unfollow };
 
 /** How many customers a post in these categories would reach: for the post's publish panel. */
 const reach = reads(PERMISSIONS.view)
+  .route({
+    summary:
+      'Counts the customers a post in these categories would reach: those following the website or any of the categories',
+  })
   .input(z.object({ websiteId: Id, categoryIds: Ids.default([]) }))
   .output(z.object({ customers: z.int() }))
   .handler(async ({ input, context: { tx, member } }) => {

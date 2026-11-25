@@ -227,6 +227,10 @@ const upcoming = async (scope: Scope) => {
  * `all_authors` sees their own posts' figures.
  */
 const get = reads(PERMISSIONS.view)
+  .route({
+    summary:
+      'Sums up a website between `from` and `to` (ISO date-times; all time without `from`): posts published and views against the period before, views by day, week or month, most read posts, drafts and untranslated posts waiting, and what publishes or archives in the next 7 days',
+  })
   .input(
     z
       .object({

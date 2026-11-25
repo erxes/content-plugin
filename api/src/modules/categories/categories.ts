@@ -56,6 +56,10 @@ const CATEGORY_FIELDS = {
 } satisfies FilterFields;
 
 const list = reads(PERMISSIONS.view)
+  .route({
+    summary:
+      "Lists a website's post categories (200 a page by default), by search, active or inactive status, or filter, read in the asked language",
+  })
   .input(
     Paging.extend({
       filter: FilterParam.optional(),
@@ -104,6 +108,7 @@ const openCategory = async (tx: Tx, id: string) => {
 };
 
 const get = reads(PERMISSIONS.view)
+  .route({ summary: 'Returns one category in a language, with its translations' })
   .input(z.object({ id: Id, language: Language.optional() }))
   .output(z.object({ category: Category.extend(Translated), ...InLanguage }))
   .handler(async ({ input, context: { tx, member } }) => {
@@ -145,6 +150,7 @@ export const createCategory = async (
 };
 
 const create = writes(PERMISSIONS.manage)
+  .route({ summary: 'Creates a post category on a website, at the top level or under a parent' })
   .input(NewCategory.extend({ websiteId: Id }))
   .output(Category)
   .handler(async ({ input: { websiteId, ...fields }, context: { tx, member } }) =>
@@ -153,6 +159,10 @@ const create = writes(PERMISSIONS.manage)
 
 /** Renaming in the default language renames the slug too, unless a slug is given. */
 const update = writes(PERMISSIONS.manage)
+  .route({
+    summary:
+      'Changes a category in a language; renaming it in the default language renames its slug too, unless a slug is given',
+  })
   .input(CategoryFields.extend({ id: Id, language: Language.optional() }))
   .output(Category)
   .handler(
@@ -203,6 +213,7 @@ const update = writes(PERMISSIONS.manage)
   );
 
 const toggleStatus = writes(PERMISSIONS.manage)
+  .route({ summary: 'Switches a category between active and inactive' })
   .input(z.object({ id: Id }))
   .output(Category)
   .handler(async ({ input, context: { tx, member } }) => {
@@ -223,6 +234,10 @@ const toggleStatus = writes(PERMISSIONS.manage)
 
 /** Its posts lose the category and its children move up to the top level. */
 const remove = writes(PERMISSIONS.manage)
+  .route({
+    summary:
+      'Deletes a category: its posts lose it and the categories under it move to the top level',
+  })
   .input(z.object({ id: Id }))
   .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {

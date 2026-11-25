@@ -58,6 +58,10 @@ const Target = z.object({ objectType: z.enum(TRANSLATABLE), objectId: Id });
 
 /** The object's translations in the languages the member may work in. */
 const list = reads(PERMISSIONS.view)
+  .route({
+    summary:
+      "Lists a post's, category's, tag's, page's or menu entry's translations in the languages the member may write in",
+  })
   .input(Target)
   .output(z.array(Translation))
   .handler(async ({ input, context: { tx, member } }) => {
@@ -69,6 +73,10 @@ const list = reads(PERMISSIONS.view)
   });
 
 const upsert = writes(PERMISSIONS.view)
+  .route({
+    summary:
+      "Saves a post's, category's, tag's, page's or menu entry's text in a language other than the website's default",
+  })
   .input(Target.extend(TranslationInput.shape))
   .output(Translation)
   .handler(async ({ input: { objectType, objectId, ...translation }, context: { tx, member } }) => {
@@ -98,6 +106,7 @@ const upsert = writes(PERMISSIONS.view)
   });
 
 const remove = writes(PERMISSIONS.view)
+  .route({ summary: 'Deletes one translation by its id' })
   .input(z.object({ id: Id }))
   .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {

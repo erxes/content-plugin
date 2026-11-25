@@ -64,6 +64,7 @@ const POST_TYPE_FIELDS = {
 } satisfies FilterFields;
 
 const list = reads(PERMISSIONS.view)
+  .route({ summary: "Lists a website's own post types, by search or filter" })
   .input(
     z.object({
       websiteId: Id,
@@ -105,6 +106,7 @@ const openType = async (tx: Tx, id: string) => {
 };
 
 const get = reads(PERMISSIONS.view)
+  .route({ summary: 'Returns one post type' })
   .input(z.object({ id: Id }))
   .output(PostType)
   .handler(async ({ input, context: { tx, member } }) => {
@@ -136,6 +138,10 @@ export const createPostType = async (
 };
 
 const create = writes(PERMISSIONS.manage)
+  .route({
+    summary:
+      'Creates a post type on a website with a code, label and plural label; 409 when the website has the code already',
+  })
   .errors(errors)
   .input(NewPostType.extend({ websiteId: Id }))
   .output(PostType)
@@ -147,6 +153,9 @@ const create = writes(PERMISSIONS.manage)
 
 /** Posts store the type's id, so changing its code keeps them. */
 const update = writes(PERMISSIONS.manage)
+  .route({
+    summary: 'Changes a post type; its posts keep it when its code changes',
+  })
   .errors(errors)
   .input(PostTypeFields.extend({ id: Id }))
   .output(PostType)
@@ -168,6 +177,7 @@ const update = writes(PERMISSIONS.manage)
   });
 
 const remove = writes(PERMISSIONS.manage)
+  .route({ summary: 'Deletes a post type; 409 while posts of that type exist' })
   .errors(errors)
   .input(z.object({ id: Id }))
   .output(Removed)

@@ -77,6 +77,10 @@ const FIELD_GROUP_FIELDS = {
 
 /** A website's groups, filtered to those shown on a post type, page, category or post. */
 const list = reads(PERMISSIONS.view)
+  .route({
+    summary:
+      "Lists a website's custom field groups, or only those shown on a post type, page, category or post",
+  })
   .input(
     z.object({
       websiteId: Id,
@@ -122,6 +126,7 @@ const openGroup = async (tx: Tx, id: string) => {
 };
 
 const get = reads(PERMISSIONS.view)
+  .route({ summary: 'Returns one custom field group with its fields' })
   .input(z.object({ id: Id }))
   .output(FieldGroup)
   .handler(async ({ input, context: { tx, member } }) => {
@@ -166,6 +171,10 @@ export const createFieldGroup = async (
 };
 
 const create = writes(PERMISSIONS.manage)
+  .route({
+    summary:
+      'Creates a custom field group on a website, shown on the post types, pages, categories or posts it names; it goes last unless `order` says where',
+  })
   .errors(errors)
   .input(NewFieldGroup.extend({ websiteId: Id }))
   .output(FieldGroup)
@@ -176,6 +185,9 @@ const create = writes(PERMISSIONS.manage)
   );
 
 const update = writes(PERMISSIONS.manage)
+  .route({
+    summary: "Changes a custom field group's label, code, fields, order or where it shows",
+  })
   .errors(errors)
   .input(GroupFields.extend({ id: Id }))
   .output(FieldGroup)
@@ -197,6 +209,7 @@ const update = writes(PERMISSIONS.manage)
   });
 
 const remove = writes(PERMISSIONS.manage)
+  .route({ summary: 'Deletes a custom field group' })
   .input(z.object({ id: Id }))
   .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {

@@ -90,6 +90,10 @@ const POST_FIELDS = {
  * `me` is the asker); its `subject.language` picks the language the rows are read in.
  */
 const list = reads(PERMISSIONS.view)
+  .route({
+    summary:
+      "Lists a website's posts a page at a time, by search, status, type, author, featured or filter, read in the asked language",
+  })
   .input(PostFilter.extend({ filter: FilterParam.optional() }))
   .output(
     z.object({
@@ -119,6 +123,9 @@ const list = reads(PERMISSIONS.view)
 
 /** One post in a language, with every translation the member may work in. */
 const get = reads(PERMISSIONS.view)
+  .route({
+    summary: 'Returns one post in a language, with its translations the member may write in',
+  })
   .input(z.object({ id: Id, language: Language.optional() }))
   .output(z.object({ post: Post.extend(Translated), ...InLanguage }))
   .handler(async ({ input, context: { tx, member } }) => {
@@ -139,6 +146,10 @@ const get = reads(PERMISSIONS.view)
  * text is kept both on the post (so it is never empty) and as that language.
  */
 const create = writes(PERMISSIONS.view)
+  .route({
+    summary:
+      'Creates a post on a website: with `publish` alone it goes live at once, with `approve` too it takes the asked status, with only `submit` it waits as a draft',
+  })
   .input(
     PostFields.extend({
       websiteId: Id,
@@ -185,6 +196,10 @@ const create = writes(PERMISSIONS.view)
   );
 
 const update = writes(PERMISSIONS.view)
+  .route({
+    summary:
+      'Changes a post in a language; a status other than draft needs `approve`, and `scheduledAt`/`archiveAt` are ISO date-times',
+  })
   .input(PostFields.extend({ id: Id, language: Language.optional() }))
   .output(Post)
   .handler(async ({ input: { id, language: asked, ...fields }, context: { tx, member } }) => {

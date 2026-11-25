@@ -10,6 +10,10 @@ const ALL = manifest.permissions.map((item) => item.action);
  * what the API would refuse. Owners hold every action.
  */
 export const me = signedIn
+  .route({
+    summary:
+      "Returns the signed-in member's user id, role, read-only flag and the content permissions they hold",
+  })
   .output(
     z.object({
       userId: z.string(),

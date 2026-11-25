@@ -24,6 +24,10 @@ const CustomerPost = Post.pick({
  * member needs `all_authors`.
  */
 const ofCustomer = reads(PERMISSIONS.view)
+  .route({
+    summary:
+      'Lists the posts a customer wrote on every website the member may open, newest first; needs `all_authors`',
+  })
   .input(Paging.extend({ customerId: Id }))
   .output(z.object({ posts: z.array(CustomerPost), totalCount: z.number() }))
   .handler(async ({ input, context: { tx, member } }) => {

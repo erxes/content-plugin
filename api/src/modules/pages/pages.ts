@@ -72,6 +72,10 @@ const PAGE_FIELDS = {
  * `ids` reads the ones a form has picked.
  */
 const list = reads(PERMISSIONS.view)
+  .route({
+    summary:
+      "Lists a website's pages newest first, a page at a time, by search or filter; `ids` reads the given pages",
+  })
   .input(
     Paging.extend({
       websiteId: Id,
@@ -120,6 +124,7 @@ const openPage = async (tx: Tx, id: string) => {
 };
 
 const get = reads(PERMISSIONS.view)
+  .route({ summary: 'Returns one page in a language, with its translations' })
   .input(z.object({ id: Id, language: Language.optional() }))
   .output(z.object({ page: Page.extend(Translated), ...InLanguage }))
   .handler(async ({ input, context: { tx, member } }) => {
@@ -168,6 +173,7 @@ export const createPage = async (
 };
 
 const create = writes(PERMISSIONS.manage)
+  .route({ summary: 'Creates a page on a website, as a draft or published' })
   .input(NewPage.extend({ websiteId: Id }))
   .output(Page)
   .handler(async ({ input: { websiteId, ...fields }, context: { tx, member } }) =>
@@ -176,6 +182,10 @@ const create = writes(PERMISSIONS.manage)
 
 /** A page keeps its address when renamed; only a new slug changes it. */
 const update = writes(PERMISSIONS.manage)
+  .route({
+    summary:
+      'Changes a page in a language; it keeps its address when renamed, and only a new slug changes it',
+  })
   .input(PageFields.extend({ id: Id, language: Language.optional() }))
   .output(Page)
   .handler(
@@ -226,6 +236,7 @@ const update = writes(PERMISSIONS.manage)
   );
 
 const remove = writes(PERMISSIONS.manage)
+  .route({ summary: 'Deletes a page and its translations' })
   .input(z.object({ id: Id }))
   .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {

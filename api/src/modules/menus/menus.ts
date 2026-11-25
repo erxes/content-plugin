@@ -36,6 +36,10 @@ const MENU_FIELDS = {
 
 /** A website's menu entries in order; `search` matches the label and the typed address. */
 const list = reads(PERMISSIONS.view)
+  .route({
+    summary:
+      "Lists a website's menu entries in order, by menu `kind`, search on the label and address, or filter",
+  })
   .input(
     z.object({
       websiteId: Id,
@@ -68,6 +72,7 @@ const list = reads(PERMISSIONS.view)
   });
 
 const get = reads(PERMISSIONS.view)
+  .route({ summary: 'Returns one menu entry in a language, with its translations' })
   .input(z.object({ id: Id, language: Language.optional() }))
   .output(z.object({ item: MenuItem.extend(Translated), ...InLanguage }))
   .handler(async ({ input, context: { tx, member } }) => {
@@ -85,6 +90,10 @@ const get = reads(PERMISSIONS.view)
   });
 
 const create = writes(PERMISSIONS.manage)
+  .route({
+    summary:
+      'Adds a menu entry to a menu `kind`, linking to a web address or to a page, post, category or tag by id, slug or address',
+  })
   .input(NewMenuItem.extend({ websiteId: Id }))
   .output(MenuItem)
   .handler(async ({ input: { websiteId, ...fields }, context: { tx, member } }) =>
@@ -92,6 +101,7 @@ const create = writes(PERMISSIONS.manage)
   );
 
 const update = writes(PERMISSIONS.manage)
+  .route({ summary: "Changes a menu entry's label, link, parent or order in a language" })
   .input(MenuFields.extend({ id: Id, language: Language.optional() }))
   .output(MenuItem)
   .handler(async ({ input: { id, language, ...fields }, context: { tx, member } }) => {
@@ -108,6 +118,7 @@ const update = writes(PERMISSIONS.manage)
   });
 
 const remove = writes(PERMISSIONS.manage)
+  .route({ summary: 'Deletes a menu entry, the entries under it, and their translations' })
   .input(z.object({ id: Id }))
   .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {
