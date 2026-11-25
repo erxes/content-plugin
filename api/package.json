@@ -21,8 +21,8 @@
     "db:check": "drizzle-kit check"
   },
   "dependencies": {
-    "@erxes/core-contract": "0.1.0-v2.44",
-    "@erxes/plugin-sdk": "0.1.0-v2.44",
+    "@erxes/core-contract": "0.1.0-v2.50",
+    "@erxes/plugin-sdk": "0.1.0-v2.51",
     "@opentelemetry/instrumentation-express": "^0.73.0",
     "@opentelemetry/instrumentation-http": "^0.301.1",
     "@opentelemetry/instrumentation-pg": "^0.78.0",
@@ -47,6 +47,7 @@
     "@types/express": "^5.0.6",
     "@types/html-to-text": "^9.0.4",
     "@types/pg": "^8.23.1",
-    "drizzle-kit": "0.31.11"
+    "drizzle-kit": "0.31.11",
+    "jose": "^6.2.17"
   }
 }
