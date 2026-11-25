@@ -8,7 +8,7 @@ import { core, PERMISSIONS } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
 import { websites } from '#/db/schema/websites.ts';
 import { logger } from '#/logger.ts';
-import { callsCore, reads } from '#/orpc.ts';
+import { callsCore, reads, readsCore } from '#/orpc.ts';
 import { openWebsite } from '../access.ts';
 import { Id } from '../inputs.ts';
 import { columnsOf } from '../outputs.ts';
@@ -148,6 +148,10 @@ export const setWebsitePortal = async (
  * and the website API's address its apps and server call; NOT_FOUND until a member picks one.
  */
 const signIn = reads(PERMISSIONS.view)
+  .route({
+    summary:
+      "Returns the id of the portal the website's customers sign in through and the portal API address its apps call; 404 until it has a portal",
+  })
   .input(z.object({ id: Id }))
   .output(z.object({ portalId: z.string(), address: z.string() }))
   .handler(async ({ input, context: { tx, member } }) => {
@@ -159,7 +163,8 @@ const signIn = reads(PERMISSIONS.view)
   });
 
 /** The organisation's portals in core, each with the plugins on it: a new website picks one too. */
-const portals = callsCore(PERMISSIONS.manage)
+const portals = readsCore(PERMISSIONS.manage)
+  .route({ summary: "Lists the organisation's portals in core, with the plugins on each" })
   .output(z.array(z.object({ id: z.string(), name: z.string(), plugins: z.array(z.string()) })))
   .handler(async ({ context: { member } }) => {
     const { data } = await core.forOrg(member.orgId).portals.list({});
@@ -169,6 +174,10 @@ const portals = callsCore(PERMISSIONS.manage)
 
 /** Moves the website to a portal made in Settings › Portals, or to a new one. */
 const setPortal = callsCore(PERMISSIONS.manage)
+  .route({
+    summary:
+      'Moves a website to a free portal from Settings › Portals, or to a new portal made in core with its name and web addresses',
+  })
   .input(z.object({ id: Id, portal: PortalChoice }))
   .output(z.object({ portalId: z.string() }))
   .handler(async ({ input, context: { member } }) => {

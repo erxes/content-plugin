@@ -1,5 +1,6 @@
 import type { PluginManifest } from '@erxes/core-contract';
 import { createCoreClient } from '@erxes/plugin-sdk';
+import { ASSISTANT_SKILLS } from '#/assistant.ts';
 import { config, PLUGIN } from '#/config.ts';
 import { MONGOLIAN } from '#/mongolian.ts';
 import { RELATIONS } from '#/relations.ts';
@@ -223,4 +224,5 @@ export const manifest = {
     { type: EVENTS.websiteLanguageAdded, label: 'Website language added' },
     { type: EVENTS.websiteLanguageRemoved, label: 'Website language removed' },
   ],
+  assistant: { skills: ASSISTANT_SKILLS },
 } satisfies PluginManifest;

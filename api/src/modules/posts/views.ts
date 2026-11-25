@@ -121,6 +121,10 @@ export const mostViewed = async (
 };
 
 const mostViewedForMembers = reads(PERMISSIONS.view)
+  .route({
+    summary:
+      "Lists a website's most viewed posts over the last `days` (default 7), with each post's views in that time",
+  })
   .input(MostViewedInput)
   .output(z.array(ViewedPost))
   .handler(async ({ input, context: { tx, member } }) => {

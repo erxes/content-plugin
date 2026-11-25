@@ -99,6 +99,10 @@ const WEBSITE_FIELDS = {
  * matches the name and domain, `filter` is the list's filter bar on `WEBSITE_FIELDS`.
  */
 const list = reads(PERMISSIONS.view)
+  .route({
+    summary:
+      'Lists every website, searched by name or domain, with `canOpen` saying whether the member may open it',
+  })
   .input(
     z
       .object({
@@ -124,6 +128,7 @@ const list = reads(PERMISSIONS.view)
   });
 
 const get = reads(PERMISSIONS.view)
+  .route({ summary: "Returns one website's settings, languages and portal id" })
   .input(z.object({ id: Id }))
   .output(WebsiteRow)
   .handler(async ({ input, context: { tx, member } }) => openWebsite(tx, member, input.id));
@@ -134,6 +139,10 @@ const get = reads(PERMISSIONS.view)
  * leaves the website without a portal, to pick in its settings.
  */
 const create = callsCore(PERMISSIONS.manage)
+  .route({
+    summary:
+      'Creates a website, optionally on a portal from Settings › Portals or a new one made in core',
+  })
   .input(WebsiteFields.partial().extend({ name: Name, portal: PortalChoice.optional() }))
   .output(WebsiteRow)
   .handler(async ({ input: { portal, ...fields }, context: { member } }) => {
@@ -169,6 +178,10 @@ const create = callsCore(PERMISSIONS.manage)
  * in the same transaction as the change.
  */
 const update = writes(PERMISSIONS.manage)
+  .route({
+    summary:
+      "Changes a website's settings; a new default language moves all its content to that language",
+  })
   .input(WebsiteFields.partial().extend({ id: Id }))
   .output(WebsiteRow)
   .handler(async ({ input: { id, ...change }, context: { tx, member } }) => {
@@ -195,6 +208,10 @@ const update = writes(PERMISSIONS.manage)
 
 /** Deletes the website with everything on it, then takes it off its portal in core. */
 const remove = callsCore(PERMISSIONS.manage)
+  .route({
+    summary:
+      'Deletes a website with all its posts, pages, menus, categories and tags, and takes it off its portal',
+  })
   .input(z.object({ id: Id }))
   .output(Removed)
   .handler(async ({ input, context: { member } }) => {

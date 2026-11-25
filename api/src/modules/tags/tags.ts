@@ -53,6 +53,10 @@ const TAG_FIELDS = {
 
 /** A page of the website's tags by name; `ids` reads the ones a form has picked. */
 const list = reads(PERMISSIONS.view)
+  .route({
+    summary:
+      "Lists a website's tags by name a page at a time, by search or filter; `ids` reads the given tags",
+  })
   .input(
     Paging.extend({
       websiteId: Id,
@@ -101,6 +105,7 @@ const openTag = async (tx: Tx, id: string) => {
 };
 
 const get = reads(PERMISSIONS.view)
+  .route({ summary: 'Returns one tag in a language, with its translations' })
   .input(z.object({ id: Id, language: Language.optional() }))
   .output(z.object({ tag: Tag.extend(Translated), ...InLanguage }))
   .handler(async ({ input, context: { tx, member } }) => {
@@ -143,6 +148,7 @@ export const createTag = async (
 };
 
 const create = writes(PERMISSIONS.manage)
+  .route({ summary: 'Creates a tag on a website, at the top level or under a parent tag' })
   .input(NewTag.extend({ websiteId: Id }))
   .output(Tag)
   .handler(async ({ input: { websiteId, ...fields }, context: { tx, member } }) =>
@@ -151,6 +157,10 @@ const create = writes(PERMISSIONS.manage)
 
 /** Renaming in the default language renames the slug too, unless a slug is given. */
 const update = writes(PERMISSIONS.manage)
+  .route({
+    summary:
+      'Changes a tag in a language; renaming it in the default language renames its slug too, unless a slug is given',
+  })
   .input(TagFields.extend({ id: Id, language: Language.optional() }))
   .output(Tag)
   .handler(
@@ -202,6 +212,9 @@ const update = writes(PERMISSIONS.manage)
 
 /** Its posts lose the tag; the tags under it move to the top level. */
 const remove = writes(PERMISSIONS.manage)
+  .route({
+    summary: 'Deletes a tag: its posts lose it and the tags under it move to the top level',
+  })
   .input(z.object({ id: Id }))
   .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {

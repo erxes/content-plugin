@@ -1,4 +1,5 @@
 import type { PluginMember } from '@erxes/plugin-sdk';
+import { checksPermission } from '@erxes/plugin-sdk/openapi';
 import { ORPCError, os } from '@orpc/server';
 import { withOrg } from '#/db/client.ts';
 
@@ -16,14 +17,24 @@ const allowed = (member: PluginMember, action: string, change: boolean) => {
 };
 
 const inOrg = (action: string, change: boolean) =>
-  base.middleware(({ context: { member }, next }) => {
-    allowed(member, action, change);
+  checksPermission(
+    base.middleware(({ context: { member }, next }) => {
+      allowed(member, action, change);
 
-    return withOrg(member.orgId, async (tx) => next({ context: { tx } }));
-  });
+      return withOrg(member.orgId, async (tx) => next({ context: { tx } }));
+    }),
+    [action],
+    { reads: !change },
+  );
 
 /** Any signed-in member, outside a transaction: for what needs no table. */
-export const signedIn = base;
+export const signedIn = base.use(
+  checksPermission(
+    base.middleware(({ next }) => next()),
+    [],
+    { reads: true },
+  ),
+);
 
 /** A read: the member holds `action`; `context.tx` is their organisation's transaction. */
 export const reads = (action: string) => base.use(inOrg(action, false));
@@ -31,10 +42,21 @@ export const reads = (action: string) => base.use(inOrg(action, false));
 /** A change: like `reads`, and refused while the organisation is read-only. */
 export const writes = (action: string) => base.use(inOrg(action, true));
 
-/** A change that calls core, so it runs outside a transaction: it opens its own with `withOrg`. */
-export const callsCore = (action: string) =>
-  base.use(({ context: { member }, next }) => {
-    allowed(member, action, true);
+const outsideTx = (action: string, change: boolean) =>
+  base.use(
+    checksPermission(
+      base.middleware(({ context: { member }, next }) => {
+        allowed(member, action, change);
 
-    return next();
-  });
+        return next();
+      }),
+      [action],
+      { reads: !change },
+    ),
+  );
+
+/** A read that calls core, so it runs outside a transaction: it opens its own with `withOrg`. */
+export const readsCore = (action: string) => outsideTx(action, false);
+
+/** A change that calls core, so it runs outside a transaction: it opens its own with `withOrg`. */
+export const callsCore = (action: string) => outsideTx(action, true);
