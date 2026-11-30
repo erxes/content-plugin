@@ -4,10 +4,12 @@ import { fieldGroupProcedures } from '#/modules/field-groups/field-groups.ts';
 import { me } from '#/modules/me.ts';
 import { menuProcedures } from '#/modules/menus/menus.ts';
 import { overviewProcedures } from '#/modules/overview/overview.ts';
+import { pageImportProcedures } from '#/modules/pages/import.ts';
 import { pageProcedures } from '#/modules/pages/pages.ts';
 import { postTypeProcedures } from '#/modules/post-types/post-types.ts';
 import { postActionProcedures } from '#/modules/posts/actions.ts';
 import { customerPostProcedures } from '#/modules/posts/customers.ts';
+import { postImportProcedures } from '#/modules/posts/import.ts';
 import { postProcedures } from '#/modules/posts/posts.ts';
 import { viewProcedures } from '#/modules/posts/views.ts';
 import { subscriptionProcedures } from '#/modules/subscriptions/subscriptions.ts';
@@ -25,10 +27,11 @@ export const router = {
     ...postActionProcedures,
     ...viewProcedures,
     ...customerPostProcedures,
+    ...postImportProcedures,
   },
   categories: categoryProcedures,
   tags: tagProcedures,
-  pages: pageProcedures,
+  pages: { ...pageProcedures, ...pageImportProcedures },
   menus: menuProcedures,
   postTypes: postTypeProcedures,
   fieldGroups: fieldGroupProcedures,
