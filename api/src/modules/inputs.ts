@@ -21,6 +21,25 @@ export const LongText = z.string().max(2_000_000);
 /** A slug someone typed; the server still makes it URL-safe and unique. */
 export const SlugInput = z.string().trim().max(200);
 
+/** A slug kept exactly as an old site had it: one address segment, never changed or suffixed. */
+const ExactSlug = z
+  .string()
+  .trim()
+  .min(1)
+  .max(200)
+  .regex(/^[^\s/?#]+$/u, 'One address segment, with no spaces, /, ? or #');
+
+/** What an import keeps of a record from an old site: its id, its exact slug and its dates. */
+export const Imported = {
+  /** The old site's id, which the record keeps: importing it again returns the first copy. */
+  id: Id,
+  websiteId: Id,
+  slug: ExactSlug,
+  createdAt: z.coerce.date(),
+  /** `createdAt` when not given. */
+  updatedAt: z.coerce.date().optional(),
+};
+
 /** The media columns of posts and pages, every one optional on a change. */
 export const MediaInput = z.object({
   thumbnail: Attachment.nullable().optional(),

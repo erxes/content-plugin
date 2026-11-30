@@ -56,6 +56,8 @@ export const posts = table(
     tagIds: text().array().notNull().default(emptyTextArray),
     authorKind: text({ enum: AUTHOR_KINDS }).notNull().default('member'),
     authorId: text(),
+    /** The author's name from the system a post was imported from, whose authors are not members. */
+    authorName: text(),
     featured: boolean().notNull().default(false),
     featuredAt: timestamp({ withTimezone: true }),
     publishedAt: timestamp({ withTimezone: true }),

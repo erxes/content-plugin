@@ -51,14 +51,14 @@ export interface Author {
 const EXCERPT_LENGTH = 100;
 
 /** The first 100 characters of the content as plain text. */
-const excerptOf = (html: string) => {
+export const excerptOf = (html: string) => {
   const text = convert(html, { wordwrap: false }).replaceAll(/\s+/gu, ' ').trim();
 
   return text.length > EXCERPT_LENGTH ? `${text.slice(0, EXCERPT_LENGTH)}...` : text;
 };
 
 /** Categories and tags must be the website's own. */
-const checkTerms = async (tx: Tx, websiteId: string, fields: PostFields) => {
+export const checkTerms = async (tx: Tx, websiteId: string, fields: PostFields) => {
   const check = async (table: typeof categories | typeof tags, ids: string[], label: string) => {
     const unique = [...new Set(ids)];
 

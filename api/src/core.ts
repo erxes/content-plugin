@@ -46,6 +46,11 @@ export const PERMISSIONS = {
   manage: 'content.website.manage',
   /** Write in every language; otherwise only the languages below. */
   allLanguages: 'content.language.all',
+  /**
+   * Bring posts and pages over from an old site as they stood: ids, dates, slugs, views and
+   * authors. Owners only: no role is given it by default.
+   */
+  import: 'content.post.import',
 } as const;
 
 /** One permission per language a member can be limited to, besides `content.language.all`. */
@@ -147,6 +152,11 @@ export const manifest = {
       group: 'Content',
     },
     { action: PERMISSIONS.allLanguages, label: 'Write in every language', group: 'Content' },
+    {
+      action: PERMISSIONS.import,
+      label: 'Import posts and pages from an old site',
+      group: 'Content',
+    },
     ...Object.entries(LANGUAGES).map(([code, name]) => ({
       action: languagePermission(code),
       label: `Write in ${name}`,
