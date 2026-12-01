@@ -1,7 +1,6 @@
 # Packages what `pnpm image:context` built on the host: the bundled API with
 # its production node_modules (.runtime) and the UI remote, served at /ui.
 FROM node:26-bookworm-slim
-RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
 # The runtime only runs node; npm and corepack bring their own dependencies (and advisories).
 RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 ARG VERSION=0.1.0

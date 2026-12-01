@@ -124,8 +124,7 @@ jobs:
             exit 1
           fi
       - name: Keep the tested image for e2e and the push
-        run: |
-          docker save "$CONTENT_IMAGE" | gzip > content-plugin.tar.gz
+        run: docker save "$CONTENT_IMAGE" | gzip > content-plugin.tar.gz
       - uses: actions/upload-artifact@v7
         with:
           name: content-image
