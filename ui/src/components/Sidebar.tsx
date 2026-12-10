@@ -17,7 +17,8 @@ import {
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { AppLayoutFooterLink, NavigationMenuLinkItem, Sidebar } from 'erxes-ui';
-import { Link, useMatch } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { Link, useLocation, useMatch } from 'react-router-dom';
 import { useAccess } from '~/lib/access.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { useWebsites } from '~/lib/website.ts';
@@ -163,6 +164,7 @@ export const WebsiteSettingsLink = () => {
 export const SettingsSidebar = () => {
   const t = useT();
   const websiteId = useOpenWebsiteId();
+  useCloseOnNavigate();
 
   if (!websiteId) return <WebsitePicker />;
 
@@ -207,11 +209,30 @@ export const SettingsSidebar = () => {
 };
 
 /**
+ * On a phone the sidebar is a sheet over the page; it closes once a link opens another page, so
+ * the page shows without a second tap.
+ */
+const useCloseOnNavigate = () => {
+  const { pathname } = useLocation();
+  const { isMobile, setOpenMobile } = Sidebar.useSidebar();
+  // The page the sheet opened on: it stays open until the address moves off it.
+  const shownOn = useRef(pathname);
+
+  useEffect(() => {
+    if (shownOn.current === pathname) return;
+    shownOn.current = pathname;
+
+    if (isMobile) setOpenMobile(false);
+  }, [pathname, isMobile, setOpenMobile]);
+};
+
+/**
  * The content sidebar: in a website, the switcher and the website's pages; on the websites list,
  * the websites, as eCommerce's stores page lists its stores.
  */
 export const ContentSidebar = () => {
   const websiteId = useOpenWebsiteId();
+  useCloseOnNavigate();
 
   return websiteId ? (
     <>

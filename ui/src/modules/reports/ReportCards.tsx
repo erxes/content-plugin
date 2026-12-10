@@ -7,13 +7,16 @@ import { websitePath } from '~/lib/website.ts';
 import { CardEmpty, DashboardCard } from '@/overview/DashboardCard.tsx';
 import { GAP_LABELS, GAPS, lacks, type Reports } from './reportSheets.ts';
 
-/** A report's table: the name column, then the figures, right aligned. */
+/**
+ * A report's table: the name column, then the figures, right aligned. On a phone the figures
+ * narrow and the name keeps room to read; past that the table scrolls sideways.
+ */
 const ReportTable = ({ columns, children }: { columns: string[]; children: ReactNode }) => (
   <Table>
     <Table.Header>
       <Table.Row>
         {columns.map((column, index) => (
-          <Table.Head key={column} className={index ? 'w-24 text-right' : undefined}>
+          <Table.Head key={column} className={index ? 'w-20 text-right sm:w-24' : 'min-w-32'}>
             {column}
           </Table.Head>
         ))}

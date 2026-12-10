@@ -1,5 +1,5 @@
 import { IconDeviceFloppy } from '@tabler/icons-react';
-import { Button, cn, type Crumb, Form, ScrollArea, Spinner } from 'erxes-ui';
+import { Button, cn, type Crumb, Form, Spinner } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import type { FieldValues, UseFormReturn } from 'react-hook-form';
 import { ContentPage } from './ContentPage.tsx';
@@ -25,14 +25,17 @@ export const FormPage = ({
   wide?: boolean;
   children: ReactNode;
 }) => (
-  <ContentPage icon={icon} crumbs={crumbs} actions={actions} className="overflow-hidden">
-    <ScrollArea className="min-h-0 flex-1">
-      <div
-        className={cn('mx-auto flex w-full flex-col gap-4 p-6', wide ? 'max-w-6xl' : 'max-w-3xl')}
-      >
-        {children}
-      </div>
-    </ScrollArea>
+  // The page's own box scrolls. Core's ScrollArea would size the column to its widest line, which
+  // pushes the cards past a phone's screen.
+  <ContentPage icon={icon} crumbs={crumbs} actions={actions}>
+    <div
+      className={cn(
+        'mx-auto flex w-full min-w-0 flex-col gap-4 p-3 sm:p-6',
+        wide ? 'max-w-6xl' : 'max-w-3xl',
+      )}
+    >
+      {children}
+    </div>
   </ContentPage>
 );
 
@@ -64,9 +67,10 @@ export const FormCard = ({
   const t = useT();
 
   return (
-    <section className="space-y-4 rounded-lg border bg-background p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div>
+    <section className="min-w-0 space-y-4 rounded-lg border bg-background p-4 sm:p-5">
+      {/* On a phone the actions go under the title, so the description keeps the card's width. */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
           <h2 className="text-base font-semibold">{t(title)}</h2>
           {description && <p className="text-sm text-muted-foreground">{t(description)}</p>}
         </div>

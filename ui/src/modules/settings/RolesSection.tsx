@@ -63,7 +63,7 @@ const RoleTable = ({ access }: { access: ReturnType<typeof useContentRoles> }) =
       <Table className="w-auto min-w-full">
         <Table.Header>
           <Table.Row>
-            <Table.Head className="w-80">{t('Permission')}</Table.Head>
+            <Table.Head className="w-80 min-w-44">{t('Permission')}</Table.Head>
             {roles.map((role) => (
               <Table.Head key={role.key} className="w-28 text-center">
                 <span className="block font-medium">

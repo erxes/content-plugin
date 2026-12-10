@@ -29,8 +29,9 @@ export const ContentPage = ({
 
   return (
     <PageContainer>
-      <PageHeader>
-        <PageHeader.Start variant="flush">
+      {/* On a phone the actions move under the breadcrumb, and a long breadcrumb wraps. */}
+      <PageHeader variant="wrap">
+        <PageHeader.Start variant="flush" className="min-w-0 flex-auto">
           <AppBreadcrumb
             items={crumbs.map((crumb, index) => ({
               ...crumb,
