@@ -15,6 +15,7 @@ import { postProcedures } from '#/modules/posts/posts.ts';
 import { viewProcedures } from '#/modules/posts/views.ts';
 import { reportProcedures } from '#/modules/reports/reports.ts';
 import { reviewProcedures } from '#/modules/reviews/reviews.ts';
+import { revisionProcedures } from '#/modules/revisions/revisions.ts';
 import { subscriptionProcedures } from '#/modules/subscriptions/subscriptions.ts';
 import { tagProcedures } from '#/modules/tags/tags.ts';
 import { translationProcedures } from '#/modules/translations/translations.ts';
@@ -35,6 +36,7 @@ export const router = {
   },
   locks: lockProcedures,
   reviews: reviewProcedures,
+  revisions: revisionProcedures,
   categories: categoryProcedures,
   tags: tagProcedures,
   pages: { ...pageProcedures, ...pageImportProcedures },

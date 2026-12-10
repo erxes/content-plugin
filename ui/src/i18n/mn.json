@@ -588,5 +588,18 @@
   "Most read": "Хамгийн их уншсан",
   "Its views": "Үзэлт",
   "Missing": "Дутуу",
-  "Export to Excel": "Excel татах"
+  "Export to Excel": "Excel татах",
+  "History": "Түүх",
+  "Each save that changed the text. Open one to see what changed or bring it back.": "Текстийг өөрчилсөн хадгалалт бүр. Нээж юу өөрчлөгдсөнийг харах эсвэл буцааж сэргээх боломжтой.",
+  "Earlier version": "Өмнөх хувилбар",
+  "A team member": "Багийн гишүүн",
+  "Current": "Одоогийн",
+  "Changed {{fields}}": "{{fields}} өөрчилсөн",
+  "First version": "Анхны хувилбар",
+  "No saved versions yet.": "Хадгалсан хувилбар алга байна.",
+  "Saved version": "Хадгалсан хувилбар",
+  "Taken out and put in, against the version before it.": "Өмнөх хувилбартай харьцуулахад хасагдсан болон нэмэгдсэн.",
+  "Close": "Хаах",
+  "Restore this version": "Энэ хувилбарыг сэргээх",
+  "No such version": "Ийм хувилбар алга"
 }

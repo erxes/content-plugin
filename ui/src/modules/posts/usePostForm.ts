@@ -117,6 +117,7 @@ export const usePostForm = () => {
     const { [language]: _saved, ...unsaved } = post ? stash : {};
 
     setStash(unsaved);
+    void queryClient.invalidateQueries({ queryKey: orpc.revisions.key() });
     await queryClient.invalidateQueries({ queryKey: orpc.posts.key() });
 
     if (Object.keys(unsaved).length === 0) toList(draft.type);

@@ -17,6 +17,8 @@ import { type Post, type PostDraft, PostDraftSchema } from '~/lib/posts.ts';
 import { POST_TIMELINE } from '~/lib/records.ts';
 import { websitePath } from '~/lib/website.ts';
 import { ReviewCard } from '@/reviews/ReviewCard.tsx';
+import { HistoryCard } from '@/revisions/HistoryCard.tsx';
+import { useRestore } from '@/revisions/useRestore.ts';
 import { PostPublishPanel } from './PostPublishPanel.tsx';
 import { PostSeoPanel, PostThumbnailPanel } from './PostSeoPanel.tsx';
 import { PostTermsPanel } from './PostTermsPanel.tsx';
@@ -91,6 +93,7 @@ const PostEditor = ({ form, crumbs }: { form: PostForm; crumbs: Crumbs }) => {
   });
 
   const values = saving.form;
+  const { restored, restore } = useRestore(values.setValue, form.isDefault);
 
   return (
     <FormPage
@@ -126,7 +129,7 @@ const PostEditor = ({ form, crumbs }: { form: PostForm; crumbs: Crumbs }) => {
             )
           }
         >
-          <PostTextFields isDefault={form.isDefault} />
+          <PostTextFields key={restored} isDefault={form.isDefault} />
           {/* Media belong to the post, so they change in the default language, as status does. */}
           {form.isDefault && (
             <>
@@ -137,6 +140,14 @@ const PostEditor = ({ form, crumbs }: { form: PostForm; crumbs: Crumbs }) => {
           <PostCustomFields form={form} />
         </FormColumns>
       </PageForm>
+      {form.post && (
+        <HistoryCard
+          postId={form.post.id}
+          language={form.language}
+          isDefault={form.isDefault}
+          onRestore={restore}
+        />
+      )}
       {form.post && <ActivityCard type={POST_TIMELINE} id={form.post.id} />}
       {form.post && can('post.delete') && <DeletePostCard post={form.post} />}
     </FormPage>

@@ -32,6 +32,7 @@ import { publishPostChanged, publishPostCreated } from './activity.ts';
 import { requireAuthorChoice, requireAuthorToGoLive } from './authors.ts';
 import { requireNotEditedByOther, withEditors } from '../locks/editors.ts';
 import { approveReviews } from '../reviews/notices.ts';
+import { recordRevision, textIn } from '../revisions/record.ts';
 import { watchTranslations } from '../activity.ts';
 import { findPosts, Post, PostFilter, postColumns, typeIdOf } from './query.ts';
 import { createPost, PostFields, updatePost } from './service.ts';
@@ -216,6 +217,8 @@ const create = writes(PERMISSIONS.view)
         );
       }
 
+      await recordRevision(tx, { website, post, language, before: null, userId: member.userId });
+
       return post;
     },
   );
@@ -244,7 +247,10 @@ const update = writes(PERMISSIONS.view)
     for (const other of languagesOf(fields)) requireLanguage(member, other);
 
     const translations = await watchTranslations(tx, 'post', id);
+    const before = await textIn(tx, post, language, website.language);
     const updated = await updatePost(tx, website, post, fields, language);
+
+    await recordRevision(tx, { website, post: updated, language, before, userId: member.userId });
 
     await publishPostChanged(tx, member, post, updated, await translations.changed());
     await approveReviews(tx, member, [{ before: post, status: updated.status }]);
