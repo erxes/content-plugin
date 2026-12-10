@@ -14,6 +14,9 @@ import {
   TranslationInput,
   upsertTranslation,
 } from '../translations/fields.ts';
+import { reviewEnded } from '../reviews/notices.ts';
+import { queueWatermark } from '../watermarks/job.ts';
+import { creditTo } from './authors.ts';
 import { queueNotify } from './notify.ts';
 import { postColumns, typeIdOf } from './query.ts';
 import { queueSettle } from './schedule.ts';
@@ -134,6 +137,7 @@ export const createPost = async (
   await saveTranslations(tx, target, translations ?? [], website.language);
   await queueNotify(tx, website.orgId, post, false);
   await queueSettle(tx, website.orgId, post);
+  await queueWatermark(tx, website.orgId, post);
 
   return post;
 };
@@ -148,7 +152,15 @@ export const updatePost = async (
   tx: Tx,
   website: Website,
   existing: Existing,
-  { translations, type, ...fields }: PostFields,
+  {
+    translations,
+    type,
+    authorId,
+    ...fields
+  }: PostFields & {
+    /** A member to credit it to; the author belongs to the post, not to a language. */
+    authorId?: string;
+  },
   language: string,
 ) => {
   await checkTerms(tx, website.id, fields);
@@ -192,7 +204,9 @@ export const updatePost = async (
       ...(slug ? { slug } : {}),
       ...(excerpt === undefined ? {} : { excerpt }),
       ...featured,
+      ...creditTo(authorId),
       ...timestampsFor(base.status, existing.publishedAt),
+      ...reviewEnded(base.status),
     })
     .where(eq(posts.id, existing.id))
     .returning(postColumns);
@@ -207,6 +221,7 @@ export const updatePost = async (
   );
   await queueNotify(tx, website.orgId, post, existing.publishedAt !== null);
   await queueSettle(tx, website.orgId, post);
+  await queueWatermark(tx, website.orgId, post);
 
   return post;
 };

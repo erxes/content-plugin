@@ -69,6 +69,12 @@ export const posts = table(
     notifySubscribers: boolean().notNull().default(true),
     /** When it reached them; a post reaches them once. */
     notifiedAt: timestamp({ withTimezone: true }),
+    /** When a writer asked an editor to publish the draft; null once an editor decides. */
+    reviewRequestedAt: timestamp({ withTimezone: true }),
+    /** The team member who asked for the review, told of the editor's decision. */
+    reviewRequestedBy: text(),
+    /** What the editor asked to change when sending the draft back; empty otherwise. */
+    reviewNote: text().notNull().default(''),
     seoTitle: text().notNull().default(''),
     seoDescription: text().notNull().default(''),
     viewCount: integer().notNull().default(0),
@@ -102,6 +108,10 @@ export const posts = table(
     index('content_posts_due_idx')
       .on(t.orgId, t.websiteId)
       .where(sql`${t.status} = 'scheduled' or ${t.archiveAt} is not null`),
+    /** The drafts waiting for an editor, oldest request first. */
+    index('content_posts_review_idx')
+      .on(t.orgId, t.websiteId, t.reviewRequestedAt)
+      .where(sql`${t.reviewRequestedAt} is not null`),
     check('content_posts_number_check', sql`${t.number} > 0`),
   ],
 );

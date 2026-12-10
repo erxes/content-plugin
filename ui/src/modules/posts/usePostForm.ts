@@ -53,7 +53,7 @@ const draftIn = (
 export const usePostForm = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { writesIn } = useAccess();
+  const { can, writesIn, userId, loading: accessLoading } = useAccess();
   const { postId } = useParams<{ postId: string }>();
   const { websiteId, website, loading: websiteLoading } = useWebsite();
   const types = useQuery(orpc.postTypes.list.queryOptions({ input: { websiteId } }));
@@ -76,9 +76,13 @@ export const usePostForm = () => {
   const post = loaded.data?.post;
   const typeCode = types.data?.find((type) => type.id === post?.type)?.code ?? 'post';
 
+  // A writer who publishes without approving starts live, as the API does.
+  const startStatus =
+    can('post.publish') && !can('post.approve') ? 'published' : website?.defaultPostStatus;
+
   const saved = post
     ? draftIn(post, typeCode, loaded.data?.translations ?? [], language, defaultLanguage)
-    : { ...emptyDraft(website?.defaultPostStatus), type: lists.startType(search.get('type')) };
+    : { ...emptyDraft(startStatus, userId), type: lists.startType(search.get('type')) };
 
   const create = useMutation(orpc.posts.create.mutationOptions());
   const update = useMutation(orpc.posts.update.mutationOptions());
@@ -124,7 +128,11 @@ export const usePostForm = () => {
     post,
     /** The form starts from these, so it waits for all of them. */
     loading:
-      websiteLoading || types.isPending || custom.loading || (Boolean(postId) && loaded.isPending),
+      websiteLoading ||
+      accessLoading ||
+      types.isPending ||
+      custom.loading ||
+      (Boolean(postId) && loaded.isPending),
     notFound: Boolean(postId) && loaded.isError,
     /** The saved draft in this language, where the form starts and Discard returns. */
     saved,

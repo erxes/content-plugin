@@ -9,6 +9,7 @@ import {
   TextInputField,
 } from '~/components/FormFields.tsx';
 import { FormCard, FormGrid, FormPage, PageForm } from '~/components/FormPage.tsx';
+import { EditLockDialog } from '~/components/locks/EditLockDialog.tsx';
 import { ImageUrlField } from '~/components/media/ImageFields.tsx';
 import { FilesCard, MediaCard } from '~/components/media/MediaCards.tsx';
 import { EmptyState } from '~/components/States.tsx';
@@ -102,6 +103,14 @@ export const PageFormPage = () => {
     >
       {form.loading && <Spinner className="m-6" />}
       {form.notFound && <EmptyState icon={IconFileText} title={t('This page was not found')} />}
+      {ready && form.page && (
+        <EditLockDialog
+          key={form.page.id}
+          objectType="page"
+          objectId={form.page.id}
+          backTo={websitePath(form.websiteId, 'pages')}
+        />
+      )}
       {ready && <PageEditor key={form.page?.id ?? 'new'} form={form} />}
       {ready && form.page && (form.website?.languages.length ?? 0) > 1 && (
         // Its own form, saved apart from the page's: the page's Save is for the page.

@@ -17,6 +17,7 @@ import { ContentPage } from '~/components/ContentPage.tsx';
 import { CodeCell, DateCell, head, NameCell } from '~/components/list/cells.tsx';
 import { languageField, ListBar, type ListField } from '~/components/list/ListBar.tsx';
 import { ListTable } from '~/components/list/ListTable.tsx';
+import { EditingBy } from '~/components/locks/EditingBy.tsx';
 import { type Menu, MORE_COLUMN, type RowAction } from '~/components/list/RowMenu.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
@@ -96,6 +97,7 @@ const usePageColumns = (): {
             {!row.original.translated && (
               <span className="text-xs text-muted-foreground">{t('not translated')}</span>
             )}
+            <EditingBy userId={row.original.editingBy} />
           </NameCell>
         ),
       },

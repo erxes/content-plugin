@@ -167,18 +167,23 @@ const reaction = siteReads
   });
 
 /**
- * A post from the website's server. With a signed-in customer's token it is
- * theirs; without, it has no author. Its status defaults to the website's.
+ * A post from the website's server. With a signed-in customer's token it is theirs, and its status
+ * defaults to the website's. Without, it has no author, so it waits as a draft for an editor to
+ * credit and publish it.
  */
 const create = siteWrites
-  .route({ method: 'POST', path: '/posts', summary: 'Add a post (write key)' })
+  .route({
+    method: 'POST',
+    path: '/posts',
+    summary: 'Add a post (write key); without a customer token it is saved as a draft',
+  })
   .input(PostFields.extend({ title: z.string().trim().min(1).max(1000) }))
   .output(PublicPost)
   .handler(async ({ input, context: { tx, website, customer } }) => {
     const post = await createPost(
       tx,
       website,
-      { ...input, status: input.status ?? website.defaultPostStatus },
+      { ...input, status: customer ? (input.status ?? website.defaultPostStatus) : 'draft' },
       customer ? { kind: 'customer', id: customer.customerId } : { kind: 'website', id: null },
       await typeIdOf(tx, website.id, input.type ?? 'post'),
     );

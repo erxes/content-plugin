@@ -19,6 +19,8 @@ import {
   SearchEnginesSection,
 } from './GeneralSection.tsx';
 import { LanguagesSection } from './LanguagesSection.tsx';
+import { RolesSection } from './RolesSection.tsx';
+import { WatermarkSection } from './WatermarkSection.tsx';
 import { WebsiteApiSection } from './WebsiteApiSection.tsx';
 import { settingsOf, WebsiteSettings } from './websiteSettings.ts';
 
@@ -171,15 +173,32 @@ export const SearchSettingsPage = () => (
 );
 
 export const PostsSettingsPage = () => (
-  <FormSettings name="Posts">{() => <PostsSection />}</FormSettings>
+  <FormSettings name="Posts">
+    {() => (
+      <>
+        <PostsSection />
+        <WatermarkSection />
+      </>
+    )}
+  </FormSettings>
 );
 
 export const LanguagesSettingsPage = () => (
   <FormSettings name="Languages">{() => <LanguagesSection />}</FormSettings>
 );
 
+/** `settings/permissions`: who opens the website, saved with the form; roles save at once. */
 export const PermissionsSettingsPage = () => (
-  <FormSettings name="Permissions">{() => <AccessSection />}</FormSettings>
+  <SettingsFrame name="Permissions">
+    {(website) => (
+      <>
+        <SettingsForm key={website.updatedAt.toString()} website={website}>
+          <AccessSection />
+        </SettingsForm>
+        <RolesSection />
+      </>
+    )}
+  </SettingsFrame>
 );
 
 /** `settings/api`: the website API and the website's portal; each change saves at once. */

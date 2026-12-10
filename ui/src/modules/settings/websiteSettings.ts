@@ -17,6 +17,31 @@ const POST_URL_FIELDS = [
 
 const ACCESS_POLICIES = ['open', 'assigned'] as const satisfies readonly Website['accessPolicy'][];
 
+type Watermark = NonNullable<Website['watermark']>;
+
+export const WATERMARK_POSITIONS = [
+  'bottom-right',
+  'bottom-left',
+  'top-right',
+  'top-left',
+  'center',
+] as const satisfies readonly Watermark['position'][];
+
+/** The logo's width, as a percent of each image's width. */
+export const WATERMARK_SIZES = ['10', '15', '20', '25', '30'] as const;
+
+export const WATERMARK_OPACITIES = ['25', '50', '75', '100'] as const;
+
+/** The website's watermark as the form edits it; off keeps the last choices. */
+const watermarkOf = ({ watermark }: Website) => ({
+  watermarkOn: watermark !== null,
+  watermarkLogo: watermark?.logo ?? null,
+  watermarkPosition: watermark?.position ?? 'bottom-right',
+  watermarkSize: WATERMARK_SIZES.find((size) => size === String(watermark?.size)) ?? '15',
+  watermarkOpacity:
+    WATERMARK_OPACITIES.find((opacity) => opacity === String(watermark?.opacity)) ?? '75',
+});
+
 /** The default language first, then the others, each once. */
 export const withDefault = (language: string, languages: string[]) => [
   ...new Set([language, ...languages]),
@@ -42,11 +67,47 @@ export const WebsiteSettings = z
     languages: z.array(z.string()).max(50, 'Too many languages'),
     accessPolicy: z.enum(ACCESS_POLICIES),
     memberIds: z.array(z.string()),
+    watermarkOn: z.boolean(),
+    watermarkLogo: AttachmentSchema.nullable(),
+    watermarkPosition: z.enum(WATERMARK_POSITIONS),
+    watermarkSize: z.enum(WATERMARK_SIZES),
+    watermarkOpacity: z.enum(WATERMARK_OPACITIES),
   })
-  .transform((values) => ({
-    ...values,
-    languages: withDefault(values.language, values.languages),
-  }));
+  .superRefine(({ watermarkOn, watermarkLogo }, context) => {
+    if (!watermarkOn) return;
+
+    if (!watermarkLogo) {
+      context.addIssue({ code: 'custom', path: ['watermarkLogo'], message: 'Upload a logo' });
+    } else if (watermarkLogo.type !== 'image/png') {
+      context.addIssue({
+        code: 'custom',
+        path: ['watermarkLogo'],
+        message: 'The logo must be a PNG',
+      });
+    }
+  })
+  .transform(
+    ({
+      watermarkOn,
+      watermarkLogo,
+      watermarkPosition,
+      watermarkSize,
+      watermarkOpacity,
+      ...values
+    }) => ({
+      ...values,
+      languages: withDefault(values.language, values.languages),
+      watermark:
+        watermarkOn && watermarkLogo
+          ? {
+              logo: watermarkLogo,
+              position: watermarkPosition,
+              size: Number(watermarkSize),
+              opacity: Number(watermarkOpacity),
+            }
+          : null,
+    }),
+  );
 
 export type WebsiteSettingsValues = z.input<typeof WebsiteSettings>;
 
@@ -69,4 +130,5 @@ export const settingsOf = (website: Website): WebsiteSettingsValues => ({
   languages: website.languages,
   accessPolicy: website.accessPolicy,
   memberIds: website.memberIds,
+  ...watermarkOf(website),
 });

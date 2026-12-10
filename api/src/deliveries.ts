@@ -8,6 +8,8 @@ import { logger } from '#/logger.ts';
 import { applyCustomerEvent } from '#/modules/customer-events.ts';
 import { notifySubscribers } from '#/modules/posts/notify.ts';
 import { settleSchedule } from '#/modules/posts/schedule.ts';
+import { sendReviewNotice } from '#/modules/reviews/notices.ts';
+import { watermarkPost } from '#/modules/watermarks/job.ts';
 
 // What core delivers: the manifest's jobs at /api/jobs/<name> and its subscribed events at
 // /api/events. Anything but 2xx makes core retry, so each is safe to run again.
@@ -18,6 +20,8 @@ const RUNS: Record<string, (job: PluginJobDelivery) => Promise<void>> = {
   [JOBS.notifySubscribers]: (job) =>
     notifySubscribers(job.orgId, PostJob.parse(job.payload).postId),
   [JOBS.settleSchedule]: (job) => settleSchedule(job.orgId),
+  [JOBS.watermark]: (job) => watermarkPost(job.orgId, PostJob.parse(job.payload).postId),
+  [JOBS.reviewNotice]: (job) => sendReviewNotice(job.orgId, job.payload),
 };
 
 const bodyOf = (req: express.Request) => (typeof req.body === 'string' ? req.body : '');

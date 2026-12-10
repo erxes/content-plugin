@@ -4,6 +4,7 @@ import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { core } from '#/core.ts';
 import { logger } from '#/logger.ts';
+import { watermarkedCopyOf } from '../watermarks/job.ts';
 import { coreFileMention, FILE_ID } from './file-urls.ts';
 import { namedInPublished } from './published.ts';
 
@@ -51,7 +52,9 @@ const linkOf = async (orgId: string, fileId: string) => {
 
   if (!(await isPublic(orgId, fileId))) return null;
 
-  const file = await core.forOrg(orgId).files.get({ id: fileId });
+  // A post's image goes out with the website's watermark once its copy is made.
+  const served = (await watermarkedCopyOf(orgId, fileId)) ?? fileId;
+  const file = await core.forOrg(orgId).files.get({ id: served });
 
   if (!file.downloadUrl) return null;
 

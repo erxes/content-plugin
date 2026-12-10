@@ -6,6 +6,7 @@ import { ActivityCard } from '~/components/ActivityCard.tsx';
 import { CustomFieldCards } from '~/components/custom-fields/CustomFieldCards.tsx';
 import { FormCard, FormColumns, FormPage, PageForm } from '~/components/FormPage.tsx';
 import { LanguageSelect } from '~/components/LanguageSelect.tsx';
+import { EditLockDialog } from '~/components/locks/EditLockDialog.tsx';
 import { FilesCard, MediaCard } from '~/components/media/MediaCards.tsx';
 import { EmptyState } from '~/components/States.tsx';
 import { useAccess } from '~/lib/access.tsx';
@@ -15,6 +16,7 @@ import { customProblems, groupFields } from '~/lib/customFields.ts';
 import { type Post, type PostDraft, PostDraftSchema } from '~/lib/posts.ts';
 import { POST_TIMELINE } from '~/lib/records.ts';
 import { websitePath } from '~/lib/website.ts';
+import { ReviewCard } from '@/reviews/ReviewCard.tsx';
 import { PostPublishPanel } from './PostPublishPanel.tsx';
 import { PostSeoPanel, PostThumbnailPanel } from './PostSeoPanel.tsx';
 import { PostTermsPanel } from './PostTermsPanel.tsx';
@@ -110,6 +112,7 @@ const PostEditor = ({ form, crumbs }: { form: PostForm; crumbs: Crumbs }) => {
           aside={
             form.isDefault ? (
               <>
+                {form.post && <ReviewCard post={form.post} />}
                 <PostPublishPanel post={form.post} />
                 <PostThumbnailPanel />
                 <PostTermsPanel websiteId={form.websiteId} />
@@ -170,6 +173,16 @@ export const PostFormPage = () => {
   }
 
   return (
-    <PostEditor key={`${form.post?.id ?? 'new'}-${form.language}`} form={form} crumbs={crumbs} />
+    <>
+      {form.post && (
+        <EditLockDialog
+          key={form.post.id}
+          objectType="post"
+          objectId={form.post.id}
+          backTo={websitePath(form.websiteId, form.list.path)}
+        />
+      )}
+      <PostEditor key={`${form.post?.id ?? 'new'}-${form.language}`} form={form} crumbs={crumbs} />
+    </>
   );
 };

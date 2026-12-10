@@ -1,6 +1,7 @@
 import type { RouterClient } from '@orpc/server';
 import { categoryProcedures } from '#/modules/categories/categories.ts';
 import { fieldGroupProcedures } from '#/modules/field-groups/field-groups.ts';
+import { lockProcedures } from '#/modules/locks/locks.ts';
 import { me } from '#/modules/me.ts';
 import { menuProcedures } from '#/modules/menus/menus.ts';
 import { overviewProcedures } from '#/modules/overview/overview.ts';
@@ -12,6 +13,8 @@ import { customerPostProcedures } from '#/modules/posts/customers.ts';
 import { postImportProcedures } from '#/modules/posts/import.ts';
 import { postProcedures } from '#/modules/posts/posts.ts';
 import { viewProcedures } from '#/modules/posts/views.ts';
+import { reportProcedures } from '#/modules/reports/reports.ts';
+import { reviewProcedures } from '#/modules/reviews/reviews.ts';
 import { subscriptionProcedures } from '#/modules/subscriptions/subscriptions.ts';
 import { tagProcedures } from '#/modules/tags/tags.ts';
 import { translationProcedures } from '#/modules/translations/translations.ts';
@@ -21,6 +24,7 @@ import { websiteProcedures } from '#/modules/websites/websites.ts';
 export const router = {
   me,
   overview: overviewProcedures,
+  reports: reportProcedures,
   websites: websiteProcedures,
   posts: {
     ...postProcedures,
@@ -29,6 +33,8 @@ export const router = {
     ...customerPostProcedures,
     ...postImportProcedures,
   },
+  locks: lockProcedures,
+  reviews: reviewProcedures,
   categories: categoryProcedures,
   tags: tagProcedures,
   pages: { ...pageProcedures, ...pageImportProcedures },

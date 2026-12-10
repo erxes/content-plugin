@@ -33,6 +33,8 @@ const PostDraftFields = z.object({
   seoTitle: z.string(),
   seoDescription: z.string(),
   reactions: z.array(oneOf(REACTIONS)),
+  /** The member it is credited to; empty for a customer's post or one with no member author. */
+  authorId: z.string(),
   /** Custom field values by field id, as their controls hold them. */
   custom: z.record(z.string(), z.unknown()),
   ...MediaSchema,
@@ -40,7 +42,9 @@ const PostDraftFields = z.object({
 
 export type PostDraft = z.infer<typeof PostDraftFields>;
 
-export const emptyDraft = (status: PostStatus = 'draft'): PostDraft => ({
+/** A new post's draft, credited to `authorId`, the member writing it. */
+export const emptyDraft = (status: PostStatus = 'draft', authorId = ''): PostDraft => ({
+  authorId,
   title: '',
   slug: '',
   content: '',
@@ -90,6 +94,7 @@ export const draftOf = (post: Post, typeCode: string): PostDraft => ({
   seoTitle: post.seoTitle,
   seoDescription: post.seoDescription,
   reactions: post.reactions,
+  authorId: post.authorKind === 'member' ? (post.authorId ?? '') : '',
   custom: valuesOf(post.customFieldsData),
   ...mediaOf(post),
 });
@@ -113,6 +118,7 @@ export const fieldsOf = (draft: PostDraft): Fields & { title: string } => ({
   seoTitle: draft.seoTitle,
   seoDescription: draft.seoDescription,
   reactions: draft.reactions,
+  ...(draft.authorId ? { authorId: draft.authorId } : {}),
   ...mediaOf(draft),
 });
 

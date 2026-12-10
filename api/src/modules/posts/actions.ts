@@ -11,6 +11,7 @@ import { writes } from '#/orpc.ts';
 import { openWebsite, requireAny, requireAuthorAccess, requireLanguage } from '../access.ts';
 import { Id } from '../inputs.ts';
 import { Removed } from '../outputs.ts';
+import { removeLocks } from '../locks/editors.ts';
 import { removeTranslations } from '../translations/fields.ts';
 import {
   publishPostChanged,
@@ -18,6 +19,9 @@ import {
   publishPostsDeleted,
   publishStatuses,
 } from './activity.ts';
+import { approveReviews, reviewEnded } from '../reviews/notices.ts';
+import { queueWatermark } from '../watermarks/job.ts';
+import { requireAuthorToGoLive } from './authors.ts';
 import { queueNotify } from './notify.ts';
 import { openPost, requireStatusChange } from './posts.ts';
 import { Post, postColumns } from './query.ts';
@@ -51,6 +55,7 @@ const remove = writes(PERMISSIONS.delete)
     const { post } = await openPost(tx, member, input.id);
 
     await removeTranslations(tx, 'post', [input.id]);
+    await removeLocks(tx, 'post', [input.id]);
     await tx.delete(posts).where(eq(posts.id, input.id));
     await publishPostsDeleted(tx, member, [post]);
 
@@ -69,6 +74,7 @@ const removeMany = writes(PERMISSIONS.delete)
     const { found, ids } = await openAll(tx, member, input.ids);
 
     await removeTranslations(tx, 'post', ids);
+    await removeLocks(tx, 'post', ids);
     await tx.delete(posts).where(inArray(posts.id, ids));
     await publishPostsDeleted(tx, member, found);
 
@@ -90,10 +96,13 @@ const setStatus = writes(PERMISSIONS.view)
 
     for (const website of websites) requireLanguage(member, website.language);
 
+    for (const post of found) requireAuthorToGoLive(post.status, { ...post, status: input.status });
+
     const moved = await tx
       .update(posts)
       .set({
         status: input.status,
+        ...reviewEnded(input.status),
         ...(input.status === 'published'
           ? { publishedAt: sql`coalesce(${posts.publishedAt}, now())` }
           : {}),
@@ -108,12 +117,19 @@ const setStatus = writes(PERMISSIONS.view)
     await inOrder(moved, async (post) => {
       await queueNotify(tx, member.orgId, post, wasLive.has(post.id));
       await queueSettle(tx, member.orgId, post);
+      await queueWatermark(tx, member.orgId, post);
     });
 
     await publishStatuses(
       tx,
       member,
       moved.map((post) => ({ before: before.get(post.id) ?? post.status, post })),
+    );
+
+    await approveReviews(
+      tx,
+      member,
+      found.map((post) => ({ before: post, status: input.status })),
     );
 
     return { ids };

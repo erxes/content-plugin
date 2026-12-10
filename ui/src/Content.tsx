@@ -17,6 +17,7 @@ const page = <K extends string>(loader: () => Promise<Record<K, ComponentType>>,
 
 const OverviewPage = page(() => import('@/overview/OverviewPage.tsx'), 'OverviewPage');
 const PostsPage = page(() => import('@/posts/PostsPage.tsx'), 'PostsPage');
+const ReviewPostsPage = page(() => import('@/posts/PostsPage.tsx'), 'ReviewPostsPage');
 const PostFormPage = page(() => import('@/posts/PostFormPage.tsx'), 'PostFormPage');
 const PagesPage = page(() => import('@/pages/PagesPage.tsx'), 'PagesPage');
 const PageFormPage = page(() => import('@/pages/PageFormPage.tsx'), 'PageFormPage');
@@ -25,6 +26,7 @@ const TagsPage = page(() => import('@/tags/TagsPage.tsx'), 'TagsPage');
 const MenusPage = page(() => import('@/menus/MenusPage.tsx'), 'MenusPage');
 const PostTypesPage = page(() => import('@/post-types/PostTypesPage.tsx'), 'PostTypesPage');
 const FieldGroupsPage = page(() => import('@/field-groups/FieldGroupsPage.tsx'), 'FieldGroupsPage');
+const ReportsPage = page(() => import('@/reports/ReportsPage.tsx'), 'ReportsPage');
 const settingsPage = () => import('@/settings/SettingsPage.tsx');
 const WebsitesPage = page(() => import('@/websites/WebsitesPage.tsx'), 'WebsitesPage');
 const RecordRoute = page(() => import('@/records/RecordRoutes.tsx'), 'RecordRoute');
@@ -37,6 +39,9 @@ const PostRoute = page(() => import('@/records/RecordRoutes.tsx'), 'PostRoute');
 const WEBSITE_ROUTES: { path: string; Component: ComponentType; action: string }[] = [
   { path: 'overview', Component: OverviewPage, action: 'post.view' },
   { path: 'posts', Component: PostsPage, action: 'post.view' },
+  { path: 'review', Component: ReviewPostsPage, action: 'post.view' },
+  // Reports cover everyone's posts, so only members who see them: editors, admins, owners.
+  { path: 'reports', Component: ReportsPage, action: 'post.all_authors' },
   { path: 'posts/add', Component: PostFormPage, action: 'post.view' },
   { path: 'posts/detail/:postId', Component: PostFormPage, action: 'post.view' },
   // A post type's own list, from its place in the sidebar.

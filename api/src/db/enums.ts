@@ -21,6 +21,15 @@ export const POST_URL_FIELDS = ['id', 'number', 'slug'] as const;
 
 export type PostUrlField = (typeof POST_URL_FIELDS)[number];
 
+/** Where a website's watermark sits on a post's images. */
+export const WATERMARK_POSITIONS = [
+  'top-left',
+  'top-right',
+  'center',
+  'bottom-left',
+  'bottom-right',
+] as const;
+
 /** `open`: every member with content access; `assigned`: only the members listed, and owners. */
 export const ACCESS_POLICIES = ['open', 'assigned'] as const;
 
@@ -32,6 +41,11 @@ export type MenuLinkType = (typeof MENU_LINK_TYPES)[number];
 export const TRANSLATABLE = ['post', 'category', 'tag', 'page', 'menu'] as const;
 
 export type Translatable = (typeof TRANSLATABLE)[number];
+
+/** What a member holds while editing it, so others see who has it and don't overwrite it. */
+export const LOCKABLE = ['post', 'page'] as const;
+
+export type Lockable = (typeof LOCKABLE)[number];
 
 /** The built-in post types a field group can attach to, besides a website's own types. */
 export const SYSTEM_POST_TYPES = ['post', 'page', 'category'] as const;

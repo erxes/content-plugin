@@ -1,0 +1,136 @@
+import { ORPCError } from '@orpc/server';
+import { and, count, eq, isNotNull } from 'drizzle-orm';
+import { z } from 'zod';
+import { PERMISSIONS } from '#/core.ts';
+import { liveSignal } from '#/db/core-functions.ts';
+import type { Tx } from '#/db/client.ts';
+import { posts } from '#/db/schema/posts.ts';
+import { reads, writes } from '#/orpc.ts';
+import { openWebsite, requireAny, seesAllAuthors } from '../access.ts';
+import { Id } from '../inputs.ts';
+import { openPost } from '../posts/posts.ts';
+import { Post, postColumns } from '../posts/query.ts';
+import { queueReviewNotice, reviewsTopic } from './notices.ts';
+
+type Row = typeof posts.$inferSelect;
+
+const setReview = async (tx: Tx, id: string, review: Partial<Row>) => {
+  const [post] = await tx
+    .update(posts)
+    .set({ ...review, updatedAt: new Date() })
+    .where(eq(posts.id, id))
+    .returning(postColumns);
+
+  if (!post) throw new ORPCError('NOT_FOUND', { message: 'No such post' });
+
+  await liveSignal(tx, [reviewsTopic(post.websiteId)]);
+
+  return post;
+};
+
+/** A writer asks the website's editors to publish their draft; asking again changes nothing. */
+const request = writes(PERMISSIONS.view)
+  .route({ summary: 'Asks the editors to review and publish a draft; they are notified' })
+  .input(z.object({ id: Id }))
+  .output(Post)
+  .handler(async ({ input, context: { tx, member } }) => {
+    requireAny(
+      member,
+      PERMISSIONS.submit,
+      PERMISSIONS.publish,
+      PERMISSIONS.edit,
+      PERMISSIONS.approve,
+    );
+
+    const { post } = await openPost(tx, member, input.id, { lock: true });
+
+    if (post.status !== 'draft') {
+      throw new ORPCError('BAD_REQUEST', { message: 'Only a draft waits for review' });
+    }
+
+    if (post.reviewRequestedAt) return post;
+
+    const requested = await setReview(tx, post.id, {
+      reviewRequestedAt: new Date(),
+      reviewRequestedBy: member.userId,
+      reviewNote: '',
+    });
+
+    await queueReviewNotice(tx, member.orgId, {
+      postId: post.id,
+      notice: 'requested',
+      actorUserId: member.userId,
+      requesterId: member.userId,
+      requestedAt: requested.reviewRequestedAt?.toISOString() ?? '',
+    });
+
+    return requested;
+  });
+
+/** The writer, or an editor, takes the request back; the post stays a draft. */
+const withdraw = writes(PERMISSIONS.view)
+  .route({ summary: 'Takes back a review request; the post stays a draft' })
+  .input(z.object({ id: Id }))
+  .output(Post)
+  .handler(async ({ input, context: { tx, member } }) => {
+    const { post } = await openPost(tx, member, input.id, { lock: true });
+
+    if (!post.reviewRequestedAt) return post;
+
+    if (post.reviewRequestedBy !== member.userId) requireAny(member, PERMISSIONS.approve);
+
+    return setReview(tx, post.id, { reviewRequestedAt: null, reviewRequestedBy: null });
+  });
+
+/** An editor sends the draft back with what to change; its writer is notified. */
+const sendBack = writes(PERMISSIONS.approve)
+  .route({ summary: 'Sends a draft waiting for review back to its writer, with what to change' })
+  .input(z.object({ id: Id, note: z.string().trim().min(1).max(2000) }))
+  .output(Post)
+  .handler(async ({ input, context: { tx, member } }) => {
+    const { post } = await openPost(tx, member, input.id, { lock: true });
+
+    if (!post.reviewRequestedAt) {
+      throw new ORPCError('BAD_REQUEST', { message: 'This post is not waiting for review' });
+    }
+
+    const returned = await setReview(tx, post.id, {
+      reviewRequestedAt: null,
+      reviewRequestedBy: null,
+      reviewNote: input.note,
+    });
+
+    await queueReviewNotice(tx, member.orgId, {
+      postId: post.id,
+      notice: 'returned',
+      actorUserId: member.userId,
+      requesterId: post.reviewRequestedBy ?? '',
+      requestedAt: post.reviewRequestedAt.toISOString(),
+    });
+
+    return returned;
+  });
+
+/** How many of the website's posts the member sees wait for review: the sidebar's count. */
+const waiting = reads(PERMISSIONS.view)
+  .route({ summary: "Counts a website's posts waiting for review that the member can see" })
+  .input(z.object({ websiteId: Id }))
+  .output(z.object({ count: z.number() }))
+  .handler(async ({ input, context: { tx, member } }) => {
+    await openWebsite(tx, member, input.websiteId);
+
+    const [row] = await tx
+      .select({ count: count() })
+      .from(posts)
+      .where(
+        and(
+          eq(posts.websiteId, input.websiteId),
+          isNotNull(posts.reviewRequestedAt),
+          seesAllAuthors(member) ? undefined : eq(posts.authorId, member.userId),
+        ),
+      );
+
+    return { count: row?.count ?? 0 };
+  });
+
+export const reviewProcedures = { request, withdraw, sendBack, count: waiting };

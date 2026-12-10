@@ -41,6 +41,7 @@ const FIELDS: readonly TrackedField<keyof WebsiteRow>[] = [
   { key: 'metaImage', label: 'meta image', values: false },
   { key: 'siteLogo', label: 'logo', values: false },
   { key: 'favicon', label: 'favicon', values: false },
+  { key: 'watermark', label: 'watermark', values: false },
   { key: 'googleTrackingId', label: 'Google tracking id' },
   { key: 'googleTagManagerId', label: 'Google Tag Manager id' },
   { key: 'customScripts', label: 'custom scripts', values: false },

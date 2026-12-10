@@ -3,9 +3,11 @@ import { ORPCError } from '@orpc/server';
 import { and, asc, eq, inArray, isNotNull, lte, sql } from 'drizzle-orm';
 import { JOBS } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
+import { liveSignal } from '#/db/core-functions.ts';
 import type { PostStatus } from '#/db/enums.ts';
 import { posts } from '#/db/schema/posts.ts';
 import { publishStatuses } from './activity.ts';
+import { queueWatermark } from '../watermarks/job.ts';
 import { queueNotify } from './notify.ts';
 import { postColumns } from './query.ts';
 import { inOrder, repeatWhile } from '#/sequence.ts';
@@ -43,6 +45,16 @@ export const queueSettle = async (tx: Tx, orgId: string, post: Timed) => {
     runAt,
     dedupeKey: `settle:${post.id}:${runAt.toISOString()}`,
   });
+};
+
+/** Where open post lists of a website hear that its posts changed by themselves. */
+const postsTopic = (websiteId: string) => `posts.${websiteId}`;
+
+/** Open browsers show the settled posts' new status without a reload. */
+const signalChanged = async (tx: Tx, settled: { websiteId: string }[]) => {
+  const websiteIds = [...new Set(settled.map((post) => post.websiteId))];
+
+  if (websiteIds.length) await liveSignal(tx, websiteIds.map(postsTopic));
 };
 
 /** Posts settled per transaction; a bigger backlog takes more transactions. */
@@ -83,6 +95,7 @@ const goLive = async (tx: Tx, orgId: string) => {
   await inOrder(live, async (post) => {
     await queueNotify(tx, orgId, post, wasLive.has(post.id));
     await queueSettle(tx, orgId, post);
+    await queueWatermark(tx, orgId, post);
   });
 
   await publishStatuses(
@@ -90,6 +103,7 @@ const goLive = async (tx: Tx, orgId: string) => {
     null,
     live.map((post) => ({ before: 'scheduled' as const, post })),
   );
+  await signalChanged(tx, live);
 
   return due.length;
 };
@@ -121,6 +135,7 @@ const expire = async (tx: Tx) => {
     null,
     archived.map((post) => ({ before: 'published' as const, post })),
   );
+  await signalChanged(tx, archived);
 
   return archived.length;
 };

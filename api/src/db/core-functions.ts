@@ -43,3 +43,14 @@ export const publishEvents = async (tx: Tx, events: EventInput[]) => {
     order by n
   `);
 };
+
+/**
+ * Tells the organisation's open browsers that `topics` changed, once the transaction commits.
+ * The signal carries no data: the UI refetches (`useLiveSignal`).
+ */
+export const liveSignal = async (tx: Tx, topics: string[]) => {
+  await tx.execute(sql`
+    select core_live_signal(current_setting('app.org_id'), ${PLUGIN}, topic)
+    from unnest(${sql.param(topics)}::text[]) as topic
+  `);
+};

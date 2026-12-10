@@ -19,8 +19,12 @@ const FILE_FIELDS = new Set(['file', 'image']);
 /** `{ groupCode: { fieldCode: value } }`, from `customFieldsMap`. */
 export const CustomFieldsMap = z.record(z.string(), z.record(z.string(), z.unknown()));
 
-/** A post as websites see it (`presentPosts`). */
-export const PublicPost = Post.extend({
+/** A post as websites see it (`presentPosts`): its editorial review stays in the team. */
+export const PublicPost = Post.omit({
+  reviewRequestedAt: true,
+  reviewRequestedBy: true,
+  reviewNote: true,
+}).extend({
   categories: z.array(Category.pick({ id: true, name: true, slug: true })),
   tags: z.array(Tag.pick({ id: true, name: true, slug: true, colorCode: true })),
   customFieldsMap: CustomFieldsMap,

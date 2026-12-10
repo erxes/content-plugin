@@ -1,7 +1,7 @@
 import { compileFilter, type FilterFields, FilterParam } from '@erxes/plugin-sdk/filter';
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { ORPCError } from '@orpc/server';
-import { eq } from 'drizzle-orm';
+import { eq, isNotNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
@@ -21,7 +21,7 @@ import {
 } from '../access.ts';
 import { Id, Language } from '../inputs.ts';
 import { takeLanguage } from '../list-filter.ts';
-import { InLanguage, Translated } from '../outputs.ts';
+import { EditingBy, InLanguage, Translated } from '../outputs.ts';
 import {
   inLanguage,
   inLanguageOne,
@@ -29,6 +29,9 @@ import {
   upsertTranslation,
 } from '../translations/fields.ts';
 import { publishPostChanged, publishPostCreated } from './activity.ts';
+import { requireAuthorChoice, requireAuthorToGoLive } from './authors.ts';
+import { requireNotEditedByOther, withEditors } from '../locks/editors.ts';
+import { approveReviews } from '../reviews/notices.ts';
 import { watchTranslations } from '../activity.ts';
 import { findPosts, Post, PostFilter, postColumns, typeIdOf } from './query.ts';
 import { createPost, PostFields, updatePost } from './service.ts';
@@ -46,21 +49,30 @@ export const openPost = async (tx: Tx, member: PluginMember, id: string, { lock 
   return { post, website };
 };
 
-/** Publishing, scheduling or archiving is an approval; any other change is an edit. */
-export const requireStatusChange = (member: PluginMember, status: PostStatus | undefined) => {
+/**
+ * Publishing, scheduling or archiving is an approval; any other change is an edit. A writer who
+ * may publish also publishes a draft of theirs, as they could have when they wrote it.
+ */
+export const requireStatusChange = (
+  member: PluginMember,
+  status: PostStatus | undefined,
+  before?: PostStatus,
+) => {
+  if (status === 'published' && before === 'draft' && member.can(PERMISSIONS.publish)) return;
+
   if (status && status !== 'draft') requireAny(member, PERMISSIONS.approve);
   else requireAny(member, PERMISSIONS.edit, PERMISSIONS.approve);
 };
 
 /**
- * Who may write what: with `publish` alone a post goes live at once; with
- * `approve` too the writer picks; with only `submit` it waits as a draft.
+ * Who may write what: with `publish` alone a post goes live unless the writer keeps it a draft;
+ * with `approve` too the writer picks; with only `submit` it waits as a draft.
  */
 const statusOnCreate = (member: PluginMember, website: Website, asked?: PostStatus): PostStatus => {
   const canPublish = member.can(PERMISSIONS.publish) || member.role === 'owner';
   const canApprove = member.can(PERMISSIONS.approve) || member.role === 'owner';
 
-  if (canPublish && !canApprove) return 'published';
+  if (canPublish && !canApprove) return asked === 'draft' ? 'draft' : 'published';
 
   if (canPublish) return asked ?? website.defaultPostStatus;
 
@@ -68,6 +80,9 @@ const statusOnCreate = (member: PluginMember, website: Website, asked?: PostStat
 };
 
 const languagesOf = (fields: PostFields) => (fields.translations ?? []).map((t) => t.language);
+
+/** The member to credit the post to; a writer is its author unless an editor picks another. */
+const AuthorId = Id.optional();
 
 /** What the posts list's filter bar narrows by, at `subject.<field>`. */
 const POST_FIELDS = {
@@ -94,16 +109,22 @@ const list = reads(PERMISSIONS.view)
     summary:
       "Lists a website's posts a page at a time, by search, status, type, author, featured or filter, read in the asked language",
   })
-  .input(PostFilter.extend({ filter: FilterParam.optional() }))
+  .input(
+    PostFilter.extend({
+      filter: FilterParam.optional(),
+      /** Only the drafts waiting for an editor's review. */
+      inReview: z.boolean().optional(),
+    }),
+  )
   .output(
     z.object({
-      posts: z.array(Post.extend(Translated)),
+      posts: z.array(Post.extend({ ...Translated, ...EditingBy })),
       totalCount: z.number(),
       language: z.string(),
     }),
   )
   .handler(async ({ input, context: { tx, member } }) => {
-    const { filter, ...rest } = input;
+    const { filter, inReview, ...rest } = input;
     const website = await openWebsite(tx, member, input.websiteId);
     const picked = takeLanguage(filter);
     const language = readingLanguage(member, website, input.language ?? picked.language);
@@ -111,14 +132,13 @@ const list = reads(PERMISSIONS.view)
 
     const found = await findPosts(tx, { ...rest, language }, [
       own,
+      inReview ? isNotNull(posts.reviewRequestedAt) : undefined,
       compileFilter(POST_FIELDS, picked.rest, { me: member.userId }),
     ]);
 
-    return {
-      ...found,
-      language,
-      posts: await inLanguage(tx, 'post', found.posts, language, website.language),
-    };
+    const read = await inLanguage(tx, 'post', found.posts, language, website.language);
+
+    return { ...found, language, posts: await withEditors(tx, 'post', read) };
   });
 
 /** One post in a language, with every translation the member may work in. */
@@ -155,12 +175,17 @@ const create = writes(PERMISSIONS.view)
       websiteId: Id,
       title: z.string().trim().min(1).max(1000),
       language: Language.optional(),
+      authorId: AuthorId,
     }),
   )
   .output(Post)
   .handler(
-    async ({ input: { websiteId, language: asked, ...fields }, context: { tx, member } }) => {
+    async ({
+      input: { websiteId, language: asked, authorId, ...fields },
+      context: { tx, member },
+    }) => {
       requireAny(member, PERMISSIONS.publish, PERMISSIONS.submit);
+      requireAuthorChoice(member, authorId, member.userId);
 
       const website = await openWebsite(tx, member, websiteId, { lock: true });
       const language = workingLanguage(member, website, asked);
@@ -171,7 +196,7 @@ const create = writes(PERMISSIONS.view)
         tx,
         website,
         { ...fields, status: statusOnCreate(member, website, fields.status) },
-        { kind: 'member', id: member.userId },
+        { kind: 'member', id: authorId ?? member.userId },
         await typeIdOf(tx, websiteId, fields.type ?? 'post'),
       );
 
@@ -200,12 +225,19 @@ const update = writes(PERMISSIONS.view)
     summary:
       'Changes a post in a language; a status other than draft needs `approve`, and `scheduledAt`/`archiveAt` are ISO date-times',
   })
-  .input(PostFields.extend({ id: Id, language: Language.optional() }))
+  .input(PostFields.extend({ id: Id, language: Language.optional(), authorId: AuthorId }))
   .output(Post)
   .handler(async ({ input: { id, language: asked, ...fields }, context: { tx, member } }) => {
     const { post, website } = await openPost(tx, member, id, { lock: true });
 
-    requireStatusChange(member, fields.status);
+    requireStatusChange(member, fields.status, post.status);
+    requireAuthorChoice(member, fields.authorId, post.authorId);
+    requireAuthorToGoLive(post.status, {
+      status: fields.status ?? post.status,
+      authorId: fields.authorId ?? post.authorId,
+      authorName: fields.authorId ? null : post.authorName,
+    });
+    await requireNotEditedByOther(tx, member, 'post', id);
 
     const language = workingLanguage(member, website, asked);
 
@@ -215,6 +247,7 @@ const update = writes(PERMISSIONS.view)
     const updated = await updatePost(tx, website, post, fields, language);
 
     await publishPostChanged(tx, member, post, updated, await translations.changed());
+    await approveReviews(tx, member, [{ before: post, status: updated.status }]);
 
     return updated;
   });

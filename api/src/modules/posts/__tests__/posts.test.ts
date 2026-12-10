@@ -51,7 +51,7 @@ describe('posts', () => {
     const editor = clientAs(orgId, { permissions: [P.view, P.publish, P.approve, P.allLanguages] });
 
     await expect(
-      journalist.posts.create({ websiteId: site.id, title: 'A', status: 'draft' }),
+      journalist.posts.create({ websiteId: site.id, title: 'A', status: 'scheduled' }),
     ).resolves.toMatchObject({ status: 'published' });
     await expect(
       reviewer.posts.create({ websiteId: site.id, title: 'B', status: 'published' }),
@@ -62,6 +62,83 @@ describe('posts', () => {
     await expect(
       clientAs(orgId, { permissions: [P.view] }).posts.create({ websiteId: site.id, title: 'D' }),
     ).rejects.toMatchObject({ status: 403 });
+  });
+
+  it('lets a writer who publishes keep a draft, send it for review or publish it', async () => {
+    const { orgId, site } = await setup();
+
+    const journalist = clientAs(orgId, {
+      permissions: [P.view, P.publish, P.edit, P.allLanguages],
+    });
+
+    const draft = await journalist.posts.create({
+      websiteId: site.id,
+      title: 'Later',
+      status: 'draft',
+    });
+
+    expect(draft).toMatchObject({ status: 'draft', publishedAt: null });
+    expect((await journalist.reviews.request({ id: draft.id })).reviewRequestedAt).toBeInstanceOf(
+      Date,
+    );
+    await expect(
+      journalist.posts.update({ id: draft.id, status: 'scheduled' }),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      journalist.posts.update({ id: draft.id, status: 'published' }),
+    ).resolves.toMatchObject({ status: 'published', reviewRequestedAt: null });
+    await expect(
+      journalist.posts.update({ id: draft.id, status: 'archived' }),
+    ).rejects.toMatchObject({ status: 403 });
+  });
+
+  it('lets an editor pick the author and publishes nothing without one', async () => {
+    const { orgId, site } = await setup();
+    const owner = clientAs(orgId, { userId: 'owner', role: 'owner' });
+
+    const journalist = clientAs(orgId, {
+      userId: 'journalist',
+      permissions: [P.view, P.publish, P.edit, P.allLanguages],
+    });
+
+    // An editor writes it for the journalist, who then sees it as theirs.
+    const credited = await owner.posts.create({
+      websiteId: site.id,
+      title: 'For you',
+      status: 'draft',
+      authorId: 'journalist',
+    });
+
+    expect(credited).toMatchObject({ authorKind: 'member', authorId: 'journalist' });
+    await expect(journalist.posts.get({ id: credited.id })).resolves.toMatchObject({
+      post: { id: credited.id },
+    });
+    await expect(
+      journalist.posts.create({ websiteId: site.id, title: 'Theirs', authorId: 'owner' }),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      journalist.posts.update({ id: credited.id, authorId: 'owner' }),
+    ).rejects.toMatchObject({ status: 403 });
+
+    // An old site's post with no author waits until an editor credits it.
+    const orphan = await owner.posts.import({
+      id: crypto.randomUUID(),
+      websiteId: site.id,
+      title: 'Nobody',
+      slug: 'nobody',
+      createdAt: '2021-03-04T05:06:07.000Z',
+    });
+
+    await expect(owner.posts.update({ id: orphan.id, status: 'published' })).rejects.toMatchObject({
+      status: 400,
+      message: 'Choose an author first',
+    });
+    await expect(
+      owner.posts.setStatus({ ids: [orphan.id], status: 'scheduled' }),
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(
+      owner.posts.update({ id: orphan.id, status: 'published', authorId: 'journalist' }),
+    ).resolves.toMatchObject({ status: 'published', authorId: 'journalist', authorName: null });
   });
 
   it('needs approve to publish and edit to change', async () => {

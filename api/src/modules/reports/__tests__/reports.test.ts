@@ -1,0 +1,145 @@
+import { describe, expect, it } from 'vite-plus/test';
+import { PERMISSIONS as P } from '#/core.ts';
+import { withOrg } from '#/db/client.ts';
+import { clientAs, newOrg } from '#/test/clients.ts';
+import { countView } from '../../posts/views.ts';
+
+const DAY = 24 * 60 * 60 * 1000;
+
+const image = { url: '/core/v1/files/f1/download', name: 'a.webp', type: 'image/webp', size: 9 };
+
+const setup = async () => {
+  const orgId = newOrg();
+  const owner = clientAs(orgId, { userId: 'owner', role: 'owner' });
+  const site = await owner.websites.create({ name: 'News', languages: ['en', 'mn'] });
+
+  const journalist = clientAs(orgId, {
+    userId: 'journalist',
+    permissions: [P.view, P.publish, P.edit, P.allLanguages],
+  });
+
+  return { orgId, owner, site, journalist };
+};
+
+describe('reports', () => {
+  it("counts each writer's and category's posts and views over the range", async () => {
+    const { orgId, owner, site, journalist } = await setup();
+    const politics = await owner.categories.create({ websiteId: site.id, name: 'Politics' });
+    const sport = await owner.categories.create({ websiteId: site.id, name: 'Sport' });
+
+    const read = await journalist.posts.create({
+      websiteId: site.id,
+      title: 'Read',
+      categoryIds: [politics.id],
+    });
+
+    await journalist.posts.create({
+      websiteId: site.id,
+      title: 'Quiet',
+      categoryIds: [politics.id],
+    });
+    await journalist.posts.create({ websiteId: site.id, title: 'Later', status: 'draft' });
+
+    const own = await owner.posts.create({ websiteId: site.id, title: 'Own', status: 'published' });
+
+    await withOrg(orgId, async (tx) => {
+      for (const id of [read.id, read.id, read.id, own.id]) await countView(tx, { id, orgId });
+    });
+
+    const week = await owner.reports.get({
+      websiteId: site.id,
+      from: new Date(Date.now() - 7 * DAY),
+    });
+
+    expect(week.viewsSince).toBeNull();
+    expect(week.writers).toEqual([
+      {
+        authorKind: 'member',
+        authorId: 'journalist',
+        authorName: null,
+        published: 2,
+        drafts: 1,
+        views: 3,
+        topPost: { id: read.id, title: 'Read', views: 3 },
+      },
+      {
+        authorKind: 'member',
+        authorId: 'owner',
+        authorName: null,
+        published: 1,
+        drafts: 0,
+        views: 1,
+        topPost: { id: own.id, title: 'Own', views: 1 },
+      },
+    ]);
+    expect(week.categories).toEqual([
+      { id: politics.id, name: 'Politics', published: 2, views: 3 },
+      { id: null, name: null, published: 1, views: 1 },
+      { id: sport.id, name: 'Sport', published: 0, views: 0 },
+    ]);
+
+    // Nothing went live or was read in a range that ended before the posts were written.
+    const before = await owner.reports.get({
+      websiteId: site.id,
+      from: new Date(Date.now() - 30 * DAY),
+      to: new Date(Date.now() - 20 * DAY),
+    });
+
+    expect(before.writers).toEqual([
+      expect.objectContaining({ authorId: 'journalist', drafts: 1 }),
+    ]);
+    expect(before.categories.every((row) => row.published === 0 && row.views === 0)).toBe(true);
+  });
+
+  it('lists the published posts missing something, newest first', async () => {
+    const { owner, site } = await setup();
+    const news = await owner.categories.create({ websiteId: site.id, name: 'News' });
+
+    await owner.posts.create({
+      websiteId: site.id,
+      title: 'Complete',
+      status: 'published',
+      categoryIds: [news.id],
+      content: '<p>Body</p>',
+      thumbnail: image,
+      seoDescription: 'About it',
+      translations: [{ language: 'mn', title: 'Бүрэн' }],
+    });
+
+    const bare = await owner.posts.create({
+      websiteId: site.id,
+      title: 'Bare',
+      status: 'published',
+    });
+
+    await owner.posts.create({ websiteId: site.id, title: 'Unfinished', status: 'draft' });
+
+    const { health } = await owner.reports.get({ websiteId: site.id });
+
+    expect(health.counts).toEqual({
+      thumbnail: 1,
+      category: 1,
+      excerpt: 1,
+      seoDescription: 1,
+      author: 0,
+      translations: [{ language: 'mn', posts: 1 }],
+    });
+    expect(health.posts).toEqual([
+      {
+        id: bare.id,
+        title: 'Bare',
+        publishedAt: bare.publishedAt,
+        gaps: ['thumbnail', 'category', 'excerpt', 'seoDescription'],
+        untranslated: ['mn'],
+      },
+    ]);
+  });
+
+  it('is for members who see everyone’s posts', async () => {
+    const { site, journalist } = await setup();
+
+    await expect(journalist.reports.get({ websiteId: site.id })).rejects.toMatchObject({
+      status: 403,
+    });
+  });
+});

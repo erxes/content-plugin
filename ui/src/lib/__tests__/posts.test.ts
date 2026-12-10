@@ -39,6 +39,13 @@ describe('post drafts', () => {
     });
   });
 
+  it('sends the author only when the post is credited to a member', () => {
+    expect(fieldsOf({ ...emptyDraft('draft', 'u1'), title: 'Mine' })).toMatchObject({
+      authorId: 'u1',
+    });
+    expect(fieldsOf({ ...emptyDraft(), title: 'Nobody yet' })).not.toHaveProperty('authorId');
+  });
+
   it('sends a schedule only for scheduled posts', () => {
     const draft = { ...emptyDraft('scheduled'), title: 'Soon', scheduledAt: '2030-01-02T03:04' };
 

@@ -19,7 +19,8 @@ import { openWebsite, readingLanguage, workingLanguage, type Website } from '../
 import { Id, Ids, Language, LongText, MediaInput, Name, Paging, SlugInput } from '../inputs.ts';
 import { checkParent } from '../parents.ts';
 import { takeLanguage } from '../list-filter.ts';
-import { columnsOf, InLanguage, Removed, Translated } from '../outputs.ts';
+import { removeLocks, requireNotEditedByOther, withEditors } from '../locks/editors.ts';
+import { columnsOf, EditingBy, InLanguage, Removed, Translated } from '../outputs.ts';
 import { type Actor, watchTranslations } from '../activity.ts';
 import { createSlug, freeSlug } from '../slugs.ts';
 import {
@@ -85,7 +86,12 @@ const list = reads(PERMISSIONS.view)
       filter: FilterParam.optional(),
     }),
   )
-  .output(z.object({ pages: z.array(Page.extend(Translated)), totalCount: z.number() }))
+  .output(
+    z.object({
+      pages: z.array(Page.extend({ ...Translated, ...EditingBy })),
+      totalCount: z.number(),
+    }),
+  )
   .handler(async ({ input, context: { tx, member } }) => {
     const website = await openWebsite(tx, member, input.websiteId);
     const picked = takeLanguage(input.filter);
@@ -109,13 +115,12 @@ const list = reads(PERMISSIONS.view)
 
     const [total] = await tx.select({ value: count() }).from(pages).where(where);
 
-    return {
-      pages: await inLanguage(tx, 'page', rows, language, website.language),
-      totalCount: total?.value ?? 0,
-    };
+    const read = await inLanguage(tx, 'page', rows, language, website.language);
+
+    return { pages: await withEditors(tx, 'page', read), totalCount: total?.value ?? 0 };
   });
 
-const openPage = async (tx: Tx, id: string) => {
+export const openPage = async (tx: Tx, id: string) => {
   const [page] = await tx.select(columns).from(pages).where(eq(pages.id, id));
 
   if (!page) throw new ORPCError('NOT_FOUND', { message: 'No such page' });
@@ -195,6 +200,9 @@ const update = writes(PERMISSIONS.manage)
     }) => {
       const existing = await openPage(tx, id);
       const website = await openWebsite(tx, member, existing.websiteId, { lock: true });
+
+      await requireNotEditedByOther(tx, member, 'page', id);
+
       const language = workingLanguage(member, website, asked);
 
       const target = {
@@ -244,6 +252,7 @@ const remove = writes(PERMISSIONS.manage)
 
     await openWebsite(tx, member, existing.websiteId);
     await removeTranslations(tx, 'page', [input.id]);
+    await removeLocks(tx, 'page', [input.id]);
     await tx.delete(pages).where(eq(pages.id, input.id));
     await publishPageDeleted(tx, member, existing);
 

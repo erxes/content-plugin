@@ -1,5 +1,7 @@
 import {
   IconCategory,
+  IconChartBar,
+  IconClipboardCheck,
   IconChevronLeft,
   IconFileText,
   IconForms,
@@ -21,6 +23,7 @@ import { useT } from '~/i18n/i18n.ts';
 import { useWebsites } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
 import { WebsiteSwitcher, WebsiteSwitcherItem } from './WebsiteSwitcher.tsx';
+import { useReviewCount } from '@/reviews/useReviews.ts';
 import { settingsByGroup, settingsPath } from '@/settings/sections.ts';
 
 /**
@@ -30,6 +33,8 @@ import { settingsByGroup, settingsPath } from '@/settings/sections.ts';
 const WEBSITE_NAV = [
   { name: 'Overview', path: 'overview', action: 'post.view', icon: IconLayoutDashboard },
   { name: 'Posts', path: 'posts', action: 'post.view', icon: IconNews },
+  { name: 'For review', path: 'review', action: 'post.view', icon: IconClipboardCheck },
+  { name: 'Reports', path: 'reports', action: 'post.all_authors', icon: IconChartBar },
   { name: 'Pages', path: 'pages', action: 'post.view', icon: IconFileText },
   { name: 'Categories', path: 'categories', action: 'post.view', icon: IconCategory },
   { name: 'Tags', path: 'tags', action: 'post.view', icon: IconTags },
@@ -108,6 +113,7 @@ const WebsiteNav = ({ websiteId }: { websiteId: string }) => {
   const t = useT();
   const { can } = useAccess();
   const items = useWebsiteNav(websiteId);
+  const waiting = useReviewCount(websiteId);
 
   return (
     <Sidebar.Group>
@@ -121,6 +127,10 @@ const WebsiteNav = ({ websiteId }: { websiteId: string }) => {
                 to={`/content/cms/${websiteId}/${path}`}
                 icon={icon}
                 name={t(name)}
+                action={
+                  path === 'review' &&
+                  waiting > 0 && <Sidebar.MenuBadge>{waiting}</Sidebar.MenuBadge>
+                }
               />
             ))}
         </Sidebar.Menu>

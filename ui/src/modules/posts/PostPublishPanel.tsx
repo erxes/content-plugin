@@ -1,9 +1,16 @@
+import { memberQueries } from '@erxes/core-contract/client';
 import { useQuery } from '@tanstack/react-query';
-import { useFormat } from 'erxes-ui';
+import { Form, SelectMember, useFormat } from 'erxes-ui';
 import { useWatch } from 'react-hook-form';
 import { useWebsiteId } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
-import { DateTimeField, FormValue, ChoiceField, SwitchField } from '~/components/FormFields.tsx';
+import {
+  ChoiceField,
+  DateTimeField,
+  FormField,
+  FormValue,
+  SwitchField,
+} from '~/components/FormFields.tsx';
 import { FormCard } from '~/components/FormPage.tsx';
 import { PostAuthor } from '~/components/PostAuthor.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
@@ -14,13 +21,67 @@ import { type Post, POST_STATUSES, type PostDraft } from '~/lib/posts.ts';
 
 const STATUS_CHOICES = POST_STATUSES.map((value) => ({ value, label: humanize(value) }));
 
-/** The status, picked by members who approve; others see it, or what saving a new post does. */
+/**
+ * Who wrote it. A member who works on everyone's posts credits it to any team member, a post with
+ * no member author included; others, and a customer's post, show the author as it is.
+ */
+const AuthorField = ({ post }: { post?: Post }) => {
+  const t = useT();
+  const { can } = useAccess();
+  const byCustomer = post?.authorKind === 'customer' && Boolean(post.authorId);
+
+  if (!can('post.all_authors') || byCustomer) {
+    return post ? (
+      <FormValue label="Author">
+        <PostAuthor post={post} />
+      </FormValue>
+    ) : null;
+  }
+
+  return (
+    <FormField
+      name="authorId"
+      label="Author"
+      hint="A post goes live only with an author."
+      render={(field) => (
+        <Form.Control>
+          <SelectMember.Field
+            value={typeof field.value === 'string' && field.value ? field.value : null}
+            onValueChange={(id) => field.onChange(id ?? '')}
+            members={memberQueries}
+            placeholder={post?.authorName ?? t('Choose an author')}
+          />
+        </Form.Control>
+      )}
+    />
+  );
+};
+
+/** A writer who publishes without approving: live now, or a draft to finish or send for review. */
+const WRITER_CHOICES = STATUS_CHOICES.filter(
+  ({ value }) => value === 'published' || value === 'draft',
+);
+
+/**
+ * The status, picked by members who approve; writers who publish pick it for a new post or a
+ * draft; others see it, or what saving a new post does.
+ */
 const StatusField = ({ post }: { post?: Post }) => {
   const t = useT();
   const { can } = useAccess();
 
   if (can('post.approve'))
     return <ChoiceField name="status" label="Status" choices={STATUS_CHOICES} />;
+
+  if (can('post.publish') && (!post || post.status === 'draft'))
+    return (
+      <ChoiceField
+        name="status"
+        label="Status"
+        choices={WRITER_CHOICES}
+        hint="Keep it a draft to finish later or to send it to an editor for review."
+      />
+    );
 
   return (
     <FormValue label="Status">
@@ -89,11 +150,7 @@ export const PostPublishPanel = ({ post }: { post?: Post }) => {
       title="Publishing"
       description="Who wrote it, when it shows, whether it is featured and who hears of it."
     >
-      {post && (
-        <FormValue label="Author">
-          <PostAuthor post={post} />
-        </FormValue>
-      )}
+      <AuthorField post={post} />
       <StatusField post={post} />
       {status === 'scheduled' && <DateTimeField name="scheduledAt" label="Publish at" />}
       <DateTimeField
