@@ -6,6 +6,7 @@ import { posts } from '#/db/schema/posts.ts';
 import { websites } from '#/db/schema/websites.ts';
 import { reads } from '#/orpc.ts';
 import { canOpen, seesAllAuthors } from '../access.ts';
+import { categoryScopes, visiblePosts } from '../category-access/scope.ts';
 import { Id, Paging } from '../inputs.ts';
 import { Post } from './query.ts';
 
@@ -39,6 +40,7 @@ const ofCustomer = reads(PERMISSIONS.view)
       eq(posts.authorKind, 'customer'),
       eq(posts.authorId, input.customerId),
       canOpen(member),
+      visiblePosts(member, await categoryScopes(tx, member)),
     );
 
     const [rows, [total]] = await Promise.all([

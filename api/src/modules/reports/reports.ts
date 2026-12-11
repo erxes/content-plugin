@@ -45,7 +45,14 @@ const get = reads(PERMISSIONS.view)
     }
 
     const website = await openWebsite(tx, member, input.websiteId);
-    const scope = reportScope(tx, website.id, input.from ?? null, input.to ?? new Date());
+
+    const scope = await reportScope(
+      tx,
+      member,
+      website.id,
+      input.from ?? null,
+      input.to ?? new Date(),
+    );
 
     const [writers, categories, health] = await Promise.all([
       writersReport(scope),

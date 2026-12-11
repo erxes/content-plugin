@@ -6,7 +6,8 @@ import type { Tx } from '#/db/client.ts';
 import type { Reaction } from '#/db/enums.ts';
 import { postViews, posts } from '#/db/schema/posts.ts';
 import { reads } from '#/orpc.ts';
-import { openWebsite, readingLanguage, seesAllAuthors } from '../access.ts';
+import { openWebsite, readingLanguage } from '../access.ts';
+import { visibleOn } from '../category-access/scope.ts';
 import { Id, Language } from '../inputs.ts';
 import { Translated } from '../outputs.ts';
 import { inLanguage } from '../translations/fields.ts';
@@ -130,8 +131,7 @@ const mostViewedForMembers = reads(PERMISSIONS.view)
   .handler(async ({ input, context: { tx, member } }) => {
     const website = await openWebsite(tx, member, input.websiteId);
     const language = readingLanguage(member, website, input.language);
-    const own = seesAllAuthors(member) ? undefined : eq(posts.authorId, member.userId);
-    const rows = await mostViewed(tx, input, [own]);
+    const rows = await mostViewed(tx, input, [await visibleOn(tx, member, website.id)]);
 
     return inLanguage(tx, 'post', rows, language, website.language);
   });

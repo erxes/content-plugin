@@ -1,6 +1,8 @@
-import { and, eq, gte, lte, sql, sum } from 'drizzle-orm';
+import type { PluginMember } from '@erxes/plugin-sdk';
+import { and, eq, gte, lte, type SQL, sql, sum } from 'drizzle-orm';
 import type { Tx } from '#/db/client.ts';
 import { postViews, posts } from '#/db/schema/posts.ts';
+import { categoryScopes, visiblePosts } from '../category-access/scope.ts';
 import { keptSince, utcDay } from '../overview/views.ts';
 
 /** One website's reports over a range: all time without `from`. */
@@ -13,21 +15,29 @@ export interface ReportScope {
   /** The first day views are counted from: the range's, or the first one still kept. */
   viewsFrom: string | null;
   viewsTo: string;
+  /** The member's categories, or null when the website doesn't limit them. */
+  allowed: Set<string> | null;
+  /** The posts the member may see: `visiblePosts`. */
+  visible: SQL | undefined;
 }
 
-export const reportScope = (
+export const reportScope = async (
   tx: Tx,
+  member: PluginMember,
   websiteId: string,
   from: Date | null,
   to: Date,
-): ReportScope => {
+): Promise<ReportScope> => {
   const kept = keptSince(new Date());
+  const scopes = await categoryScopes(tx, member, [websiteId]);
 
   return {
     tx,
     websiteId,
     from,
     to,
+    allowed: scopes.get(websiteId) ?? null,
+    visible: visiblePosts(member, scopes),
     viewsFrom: from ? (utcDay(from) < kept ? kept : utcDay(from)) : null,
     viewsTo: utcDay(to),
   };
@@ -57,4 +67,6 @@ export const postViewsIn = (scope: ReportScope) => {
   return { join, views: sql<number>`coalesce(${join.views}, 0)` };
 };
 
-export const onWebsite = (scope: ReportScope) => eq(posts.websiteId, scope.websiteId);
+/** The website's posts the member may see. */
+export const onWebsite = (scope: ReportScope) =>
+  and(eq(posts.websiteId, scope.websiteId), scope.visible);

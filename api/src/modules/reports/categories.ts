@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { categories, posts } from '#/db/schema/posts.ts';
 import { onWebsite, postViewsIn, publishedIn, type ReportScope } from './scope.ts';
@@ -30,13 +30,7 @@ export const categoriesReport = async (
   const named = scope.tx
     .select({ id: categories.id, name: categories.name, ...totals })
     .from(categories)
-    .leftJoin(
-      posts,
-      and(
-        eq(posts.websiteId, categories.websiteId),
-        sql`${categories.id} = any(${posts.categoryIds})`,
-      ),
-    )
+    .leftJoin(posts, and(onWebsite(scope), sql`${categories.id} = any(${posts.categoryIds})`))
     .$dynamic();
 
   const none = scope.tx.select(totals).from(posts).$dynamic();
@@ -47,7 +41,15 @@ export const categoriesReport = async (
   }
 
   const [rows, [uncategorized]] = await Promise.all([
-    named.where(eq(categories.websiteId, scope.websiteId)).groupBy(categories.id),
+    named
+      .where(
+        and(
+          eq(categories.websiteId, scope.websiteId),
+          // A member limited to some categories gets a row for each of theirs only.
+          scope.allowed ? inArray(categories.id, [...scope.allowed]) : undefined,
+        ),
+      )
+      .groupBy(categories.id),
     none.where(and(onWebsite(scope), sql`cardinality(${posts.categoryIds}) = 0`)),
   ]);
 

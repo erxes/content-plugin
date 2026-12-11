@@ -8,7 +8,8 @@ import { POST_STATUSES } from '#/db/enums.ts';
 import { posts } from '#/db/schema/posts.ts';
 import { translations } from '#/db/schema/translations.ts';
 import { writes } from '#/orpc.ts';
-import { openWebsite, requireAny, requireAuthorAccess, requireLanguage } from '../access.ts';
+import { openWebsite, requireAny, requireLanguage } from '../access.ts';
+import { categoryScopes, requirePostAccess } from '../category-access/scope.ts';
 import { Id } from '../inputs.ts';
 import { Removed } from '../outputs.ts';
 import { removeLocks } from '../locks/editors.ts';
@@ -36,13 +37,15 @@ const openAll = async (tx: Tx, member: PluginMember, input: string[]) => {
 
   if (found.length !== ids.length) throw new ORPCError('NOT_FOUND', { message: 'No such post' });
 
+  const websiteIds = [...new Set(found.map((post) => post.websiteId))];
+
   const websites = await Promise.all(
-    [...new Set(found.map((post) => post.websiteId))].map((websiteId) =>
-      openWebsite(tx, member, websiteId),
-    ),
+    websiteIds.map((websiteId) => openWebsite(tx, member, websiteId)),
   );
 
-  for (const post of found) requireAuthorAccess(member, post);
+  const scopes = await categoryScopes(tx, member, websiteIds);
+
+  for (const post of found) requirePostAccess(member, scopes, post);
 
   return { found, ids: found.map((post) => post.id), websites };
 };

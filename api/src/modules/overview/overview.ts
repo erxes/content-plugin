@@ -6,7 +6,8 @@ import { pages } from '#/db/schema/pages.ts';
 import { posts } from '#/db/schema/posts.ts';
 import { translations } from '#/db/schema/translations.ts';
 import { reads } from '#/orpc.ts';
-import { openWebsite, seesAllAuthors, type Website } from '../access.ts';
+import { openWebsite, type Website } from '../access.ts';
+import { visibleOn } from '../category-access/scope.ts';
 import { Id } from '../inputs.ts';
 import {
   allTimeViews,
@@ -57,16 +58,16 @@ export const Overview = z.object({
 interface Scope {
   tx: Tx;
   website: Website;
-  /** The member's own posts only, without `all_authors`. */
-  own: SQL | undefined;
+  /** The posts the member may see: `visiblePosts`. */
+  visible: SQL | undefined;
   now: Date;
   /** The range's start; null since the website started. */
   from: Date | null;
   to: Date;
 }
 
-const postsWhere = ({ website, own }: Scope, ...conditions: (SQL | undefined)[]) =>
-  and(eq(posts.websiteId, website.id), own, ...conditions);
+const postsWhere = ({ website, visible }: Scope, ...conditions: (SQL | undefined)[]) =>
+  and(eq(posts.websiteId, website.id), visible, ...conditions);
 
 const countPosts = async (scope: Scope, ...conditions: (SQL | undefined)[]) => {
   const [row] = await scope.tx
@@ -250,7 +251,7 @@ const get = reads(PERMISSIONS.view)
     const scope: Scope = {
       tx,
       website,
-      own: seesAllAuthors(member) ? undefined : eq(posts.authorId, member.userId),
+      visible: await visibleOn(tx, member, website.id),
       now,
       from: input.from ?? null,
       to: input.to ?? now,

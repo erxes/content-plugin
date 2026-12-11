@@ -6,7 +6,8 @@ import { liveSignal } from '#/db/core-functions.ts';
 import type { Tx } from '#/db/client.ts';
 import { posts } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
-import { openWebsite, requireAny, seesAllAuthors } from '../access.ts';
+import { openWebsite, requireAny } from '../access.ts';
+import { visibleOn } from '../category-access/scope.ts';
 import { Id } from '../inputs.ts';
 import { openPost } from '../posts/posts.ts';
 import { Post, postColumns } from '../posts/query.ts';
@@ -126,7 +127,7 @@ const waiting = reads(PERMISSIONS.view)
         and(
           eq(posts.websiteId, input.websiteId),
           isNotNull(posts.reviewRequestedAt),
-          seesAllAuthors(member) ? undefined : eq(posts.authorId, member.userId),
+          await visibleOn(tx, member, input.websiteId),
         ),
       );
 

@@ -12,6 +12,7 @@ import { useRemoveOptions } from '~/lib/useCrud.ts';
 import { useWebsite, websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
 import { AccessSection } from './AccessSection.tsx';
+import { CategoryAccessSection } from './CategoryAccessSection.tsx';
 import {
   AppearanceSection,
   GeneralSection,
@@ -196,6 +197,7 @@ export const PermissionsSettingsPage = () => (
           <AccessSection />
         </SettingsForm>
         <RolesSection />
+        <CategoryAccessSection websiteId={website.id} />
       </>
     )}
   </SettingsFrame>

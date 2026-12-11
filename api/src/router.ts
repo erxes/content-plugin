@@ -1,5 +1,6 @@
 import type { RouterClient } from '@orpc/server';
 import { categoryProcedures } from '#/modules/categories/categories.ts';
+import { categoryAccessProcedures } from '#/modules/category-access/category-access.ts';
 import { fieldGroupProcedures } from '#/modules/field-groups/field-groups.ts';
 import { lockProcedures } from '#/modules/locks/locks.ts';
 import { me } from '#/modules/me.ts';
@@ -38,6 +39,7 @@ export const router = {
   reviews: reviewProcedures,
   revisions: revisionProcedures,
   categories: categoryProcedures,
+  categoryAccess: categoryAccessProcedures,
   tags: tagProcedures,
   pages: { ...pageProcedures, ...pageImportProcedures },
   menus: menuProcedures,

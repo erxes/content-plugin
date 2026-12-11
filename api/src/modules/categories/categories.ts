@@ -5,15 +5,17 @@ import {
   FilterParam,
 } from '@erxes/plugin-sdk/filter';
 import { ORPCError } from '@orpc/server';
-import { and, asc, count, eq, ilike, or, sql } from 'drizzle-orm';
+import { and, asc, count, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { CATEGORY_STATUSES } from '#/db/enums.ts';
+import { categoryAccess } from '#/db/schema/category-access.ts';
 import { categories, posts } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, readingLanguage, workingLanguage, type Website } from '../access.ts';
+import { allowedCategories } from '../category-access/scope.ts';
 import { Id, Language, Name, Paging, SlugInput } from '../inputs.ts';
 import { checkParent } from '../parents.ts';
 import { columnsOf, InLanguage, Removed, Translated } from '../outputs.ts';
@@ -75,9 +77,11 @@ const list = reads(PERMISSIONS.view)
     const website = await openWebsite(tx, member, input.websiteId);
     const language = readingLanguage(member, website, input.language);
     const pattern = input.search ? `%${escapeLike(input.search)}%` : undefined;
+    const allowed = await allowedCategories(tx, member, website.id);
 
     const where = and(
       eq(categories.websiteId, website.id),
+      allowed ? inArray(categories.id, [...allowed]) : undefined,
       pattern ? or(ilike(categories.name, pattern), ilike(categories.slug, pattern)) : undefined,
       input.status ? eq(categories.status, input.status) : undefined,
       compileFilter(CATEGORY_FIELDS, input.filter, { me: member.userId }),
@@ -249,6 +253,16 @@ const remove = writes(PERMISSIONS.manage)
       .set({ categoryIds: sql`array_remove(${posts.categoryIds}, ${input.id})` })
       .where(
         and(eq(posts.websiteId, existing.websiteId), sql`${input.id} = any(${posts.categoryIds})`),
+      );
+    // Members limited to it stay limited, to their other categories or else their own posts.
+    await tx
+      .update(categoryAccess)
+      .set({ categoryIds: sql`array_remove(${categoryAccess.categoryIds}, ${input.id})` })
+      .where(
+        and(
+          eq(categoryAccess.websiteId, existing.websiteId),
+          sql`${input.id} = any(${categoryAccess.categoryIds})`,
+        ),
       );
     await removeTranslations(tx, 'category', [input.id]);
     await tx.delete(categories).where(eq(categories.id, input.id));

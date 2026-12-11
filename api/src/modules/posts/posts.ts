@@ -13,12 +13,17 @@ import {
   openWebsite,
   readingLanguage,
   requireAny,
-  requireAuthorAccess,
   requireLanguage,
-  seesAllAuthors,
   workingLanguage,
   type Website,
 } from '../access.ts';
+import {
+  allowedCategories,
+  categoryScopes,
+  requirePostAccess,
+  scopedCategories,
+  visibleOn,
+} from '../category-access/scope.ts';
 import { Id, Language } from '../inputs.ts';
 import { takeLanguage } from '../list-filter.ts';
 import { EditingBy, InLanguage, Translated } from '../outputs.ts';
@@ -44,10 +49,14 @@ export const openPost = async (tx: Tx, member: PluginMember, id: string, { lock 
   if (!post) throw new ORPCError('NOT_FOUND', { message: 'No such post' });
 
   const website = await openWebsite(tx, member, post.websiteId, { lock });
+  const scopes = await categoryScopes(tx, member, [post.websiteId]);
 
-  requireAuthorAccess(member, post);
+  requirePostAccess(member, scopes, post);
 
-  return { post, website };
+  /** The member's categories on the website, or null when it doesn't limit them. */
+  const allowed = scopes.get(post.websiteId) ?? null;
+
+  return { post, website, allowed };
 };
 
 /**
@@ -129,10 +138,9 @@ const list = reads(PERMISSIONS.view)
     const website = await openWebsite(tx, member, input.websiteId);
     const picked = takeLanguage(filter);
     const language = readingLanguage(member, website, input.language ?? picked.language);
-    const own = seesAllAuthors(member) ? undefined : eq(posts.authorId, member.userId);
 
     const found = await findPosts(tx, { ...rest, language }, [
-      own,
+      await visibleOn(tx, member, website.id),
       inReview ? isNotNull(posts.reviewRequestedAt) : undefined,
       compileFilter(POST_FIELDS, picked.rest, { me: member.userId }),
     ]);
@@ -193,10 +201,13 @@ const create = writes(PERMISSIONS.view)
 
       for (const other of languagesOf(fields)) requireLanguage(member, other);
 
+      const allowed = await allowedCategories(tx, member, websiteId);
+      const categoryIds = scopedCategories(allowed, fields.categoryIds ?? [], []);
+
       const post = await createPost(
         tx,
         website,
-        { ...fields, status: statusOnCreate(member, website, fields.status) },
+        { ...fields, categoryIds, status: statusOnCreate(member, website, fields.status) },
         { kind: 'member', id: authorId ?? member.userId },
         await typeIdOf(tx, websiteId, fields.type ?? 'post'),
       );
@@ -231,7 +242,8 @@ const update = writes(PERMISSIONS.view)
   .input(PostFields.extend({ id: Id, language: Language.optional(), authorId: AuthorId }))
   .output(Post)
   .handler(async ({ input: { id, language: asked, ...fields }, context: { tx, member } }) => {
-    const { post, website } = await openPost(tx, member, id, { lock: true });
+    const { post, website, allowed } = await openPost(tx, member, id, { lock: true });
+    const categoryIds = scopedCategories(allowed, fields.categoryIds, post.categoryIds);
 
     requireStatusChange(member, fields.status, post.status);
     requireAuthorChoice(member, fields.authorId, post.authorId);
@@ -248,7 +260,7 @@ const update = writes(PERMISSIONS.view)
 
     const translations = await watchTranslations(tx, 'post', id);
     const before = await textIn(tx, post, language, website.language);
-    const updated = await updatePost(tx, website, post, fields, language);
+    const updated = await updatePost(tx, website, post, { ...fields, categoryIds }, language);
 
     await recordRevision(tx, { website, post: updated, language, before, userId: member.userId });
 
