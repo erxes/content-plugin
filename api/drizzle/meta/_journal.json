@@ -113,6 +113,13 @@
       "when": 1796985958218,
       "tag": "0015_category_access",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796988163276,
+      "tag": "0016_banners",
+      "breakpoints": true
     }
   ]
 }

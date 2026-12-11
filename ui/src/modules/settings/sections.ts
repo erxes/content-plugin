@@ -1,4 +1,5 @@
 import {
+  IconAd2,
   IconAppWindow,
   IconLanguage,
   IconLock,
@@ -33,6 +34,7 @@ const SETTINGS_SECTIONS = [
   { id: 'languages', group: 'General', name: 'Languages', icon: IconLanguage, saves: 'form' },
   { id: 'posts', group: 'Content', name: 'Posts', icon: IconNews, saves: 'form' },
   { id: 'search', group: 'Content', name: 'Search engines', icon: IconSearch, saves: 'form' },
+  { id: 'banners', group: 'Content', name: 'Banners', icon: IconAd2, saves: 'instant' },
   {
     id: 'permissions',
     group: 'Access and connections',

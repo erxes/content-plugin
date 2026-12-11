@@ -1,4 +1,5 @@
 import {
+  IconAd2,
   IconCategory,
   IconForms,
   IconLanguage,
@@ -15,6 +16,7 @@ import {
   CATEGORY_TYPE,
   FIELD_GROUP_TYPE,
   MENU_TYPE,
+  PLACEMENT_TYPE,
   POST_KIND_TYPE,
   POST_TIMELINE,
   POST_TYPE,
@@ -42,6 +44,7 @@ getI18n().addResourceBundle(
     'Custom fields': 'Нэмэлт талбар',
     Website: 'Вэбсайт',
     Translations: 'Орчуулга',
+    'Banner placement': 'Баннерын байршил',
   },
   true,
   true,
@@ -62,6 +65,7 @@ const menuPanel = () => import('@/menus/MenuPanel.tsx');
 const postTypePanel = () => import('@/post-types/PostTypePanel.tsx');
 const fieldGroupPanel = () => import('@/field-groups/FieldGroupPanel.tsx');
 const websitePanel = () => import('@/websites/WebsitePanel.tsx');
+const placementPanel = () => import('@/banners/PlacementPanel.tsx');
 const postsTab = () => import('@/customers/PostsTab.tsx');
 
 /** A record's text in the website's other languages, after its Detail tab. */
@@ -157,6 +161,16 @@ export const CONFIG: IUIConfig = {
       Detail: later<Slot, 'WebsiteDetail'>(websitePanel, 'WebsiteDetail'),
       New: later<Draft, 'WebsiteNew'>(websitePanel, 'WebsiteNew'),
       activity: WEBSITE_TIMELINE,
+    },
+    {
+      contentType: PLACEMENT_TYPE,
+      title: 'Banner placement',
+      icon: IconAd2,
+      detailPath: recordPath('banner-placement'),
+      Title: later<Slot, 'PlacementTitle'>(placementPanel, 'PlacementTitle'),
+      Actions: later<Slot, 'PlacementActions'>(placementPanel, 'PlacementActions'),
+      Detail: later<Slot, 'PlacementDetail'>(placementPanel, 'PlacementDetail'),
+      New: later<Draft, 'PlacementNew'>(placementPanel, 'PlacementNew'),
     },
   ],
   relationTabs: [

@@ -85,6 +85,8 @@ const WebsiteFields = z.object({
   portalAccess: z.enum(PORTAL_ACCESS),
   /** Off: the website API refuses every call for the website. */
   portalApiEnabled: z.boolean(),
+  /** Off: banners are hidden in the plugin and the website API serves none. */
+  bannersEnabled: z.boolean(),
 });
 
 /** The default language is always one of the website's languages, listed first. */

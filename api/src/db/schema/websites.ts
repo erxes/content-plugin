@@ -55,6 +55,8 @@ export const websites = table(
     portalAccess: text({ enum: PORTAL_ACCESS }).notNull().default('read'),
     /** Off: the website API (`/portal/v1`) refuses every call for the website at once. */
     portalApiEnabled: boolean().notNull().default(true),
+    /** Off: banners are hidden in the plugin and the website API serves none. */
+    bannersEnabled: boolean().notNull().default(false),
     createdBy: text().notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

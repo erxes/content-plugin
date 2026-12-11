@@ -1,8 +1,10 @@
 import { IconChevronDown, IconChevronRight, IconSearch } from '@tabler/icons-react';
 import { Button, Checkbox, InputGroup } from 'erxes-ui';
 import { useState } from 'react';
+import { FormField } from '~/components/FormFields.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { categoryTree, type TreeCategory, type TreeNode } from '~/lib/categoryTree.ts';
+import { useTerms } from '~/lib/terms.ts';
 
 /** Past this many categories the tree gets a search box. */
 const SEARCH_FROM = 8;
@@ -89,7 +91,7 @@ const Search = ({ value, onChange }: { value: string; onChange: (value: string) 
  * lines. Picked ids the list doesn't have, such as categories outside a limited member's own,
  * stay picked unseen.
  */
-export const CategoryTree = ({
+const CategoryTree = ({
   categories,
   value,
   onChange,
@@ -149,5 +151,28 @@ export const CategoryTree = ({
         )}
       </div>
     </div>
+  );
+};
+
+const idsOf = (value: unknown) =>
+  Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+
+/** The form's `name` value, a list of category ids, as the website's category tree. */
+export const CategoryTreeField = ({ name, websiteId }: { name: string; websiteId: string }) => {
+  const { categories } = useTerms(websiteId);
+
+  return (
+    <FormField
+      name={name}
+      label="Categories"
+      hideLabel
+      render={(field) => (
+        <CategoryTree
+          categories={categories}
+          value={idsOf(field.value)}
+          onChange={field.onChange}
+        />
+      )}
+    />
   );
 };

@@ -76,3 +76,14 @@ export type FieldType = (typeof FIELD_TYPES)[number];
 
 /** What the website's portal may do through the website API: read, or also add content. */
 export const PORTAL_ACCESS = ['read', 'write'] as const;
+
+/** `active` banners show while their dates allow; a draft or a paused one never does. */
+export const BANNER_STATUSES = ['draft', 'active', 'paused'] as const;
+
+/** An image with a link, or HTML such as an ad network's code. */
+export const BANNER_KINDS = ['image', 'html'] as const;
+
+/** A placement shows one banner picked by weight, or gives the site all of them to rotate. */
+export const BANNER_ROTATIONS = ['random', 'all'] as const;
+
+export const BANNER_DEVICES = ['desktop', 'mobile'] as const;

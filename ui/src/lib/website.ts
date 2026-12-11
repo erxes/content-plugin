@@ -45,6 +45,7 @@ const SECTIONS = [
   'categories',
   'tags',
   'menus',
+  'banners',
   'custom-types',
   'custom-fields',
 ];

@@ -12,6 +12,7 @@ import { useRemoveOptions } from '~/lib/useCrud.ts';
 import { useWebsite, websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
 import { AccessSection } from './AccessSection.tsx';
+import { BannersSection } from './BannersSection.tsx';
 import { CategoryAccessSection } from './CategoryAccessSection.tsx';
 import {
   AppearanceSection,
@@ -201,6 +202,11 @@ export const PermissionsSettingsPage = () => (
       </>
     )}
   </SettingsFrame>
+);
+
+/** `settings/banners`: banners on or off, and their placements; each change saves at once. */
+export const BannersSettingsPage = () => (
+  <SettingsFrame name="Banners">{(website) => <BannersSection website={website} />}</SettingsFrame>
 );
 
 /** `settings/api`: the website API and the website's portal; each change saves at once. */

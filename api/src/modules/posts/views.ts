@@ -18,7 +18,8 @@ export const VIEW_RETENTION_DAYS = 400;
 
 const DAY = 24 * 60 * 60 * 1000;
 
-const utcDay = (date: Date) => date.toISOString().slice(0, 10);
+/** The day a time falls on in UTC, as daily counts store it: `2026-12-11`. */
+export const utcDay = (date: Date) => date.toISOString().slice(0, 10);
 
 /** Counts a view: the post's total and today's count, and drops counts past retention. */
 export const countView = async (tx: Tx, post: { id: string; orgId: string }) => {

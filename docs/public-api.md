@@ -28,6 +28,8 @@ Add `?language=mn` to any read to get the content in another of the website's la
 | Structure | `GET /menus?kind=main`                                                          | Menu entries in order, each with its `url`; `parentId` for submenus |
 | Structure | `GET /post-types`, `GET /field-groups?postType=`                                | Post types and custom field definitions                             |
 | Structure | `GET /products?ids=a,b`                                                         | Products a `products` custom field picked; see Custom fields below  |
+| Banners   | `GET /banners?placement=&category=&language=&device=`                           | A placement's banners showing now; see Banners below                |
+| Banners   | `POST /banners/views`                                                           | `{ "ids": [...] }`: count the banners a page showed                 |
 | Customer  | `GET`, `PUT` and `DELETE /subscriptions`                                        | What the signed-in customer follows; see Customers below            |
 | Write     | `POST /posts`                                                                   | Add a post; with a customer token it is theirs                      |
 | Write     | `POST /categories`, `/tags`, `/pages`, `/post-types`, `/field-groups`, `/menus` | Add structure; a page is a draft unless `status` is `published`     |
@@ -53,7 +55,15 @@ Files are core's, and `url` (`/core/v1/files/<file id>/download`) opens only for
 
 `https://<plugin address>/public/files/<org id>/<file id>`
 
-The org id is your erxes organisation's. Images and file links inside a post's or a page's `content` already use that address. It redirects to a storage link that lasts a few minutes; browsers may keep the redirect for a minute. It answers 404 unless a published post or page, an active category, a menu entry, a translation of one of them, or the site's settings names the file. A draft's file stays private.
+The org id is your erxes organisation's. Images and file links inside a post's or a page's `content` already use that address. It redirects to a storage link that lasts a few minutes; browsers may keep the redirect for a minute. It answers 404 unless a published post or page, an active category, a menu entry, an active banner, a translation of one of them, or the site's settings names the file. A draft's file stays private.
+
+## Banners
+
+A website turns banners on in its Settings › Banners, which also lists its placements: the slots banners fill, each with a `code`. While banners are off, `/banners` answers 403.
+
+`GET /banners?placement=home-top` gives the placement (`code`, `name`, `width`, `height`, `rotation`, `afterParagraph`) and its banners showing now: active, inside their dates, and aimed at the page. Send the post's `category`, the `language` and the `device` (`desktop` or `mobile`) so banners aimed elsewhere stay out. A placement whose `rotation` is `random` gives one banner, picked by weight on each call; `all` gives every one, heaviest first, for the website to rotate.
+
+Each banner has `kind` (`image` or `html`), `image` and `mobileImage` with their `publicUrl`, `html`, `altText`, `newTab` and `clickUrl`. Link the banner to `clickUrl`, not to the advertiser: it counts the click and redirects. It needs no token and answers 404 once the banner stops showing. When banners come into view, send their ids once to `POST /banners/views`.
 
 ## Customers
 

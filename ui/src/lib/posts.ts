@@ -75,7 +75,8 @@ export const toLocalInput = (value: Date | string | null) => {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 };
 
-const fromLocalInput = (value: string) => (value ? new Date(value) : null);
+/** A `DateTimeField` value as a date, or null when it is empty. */
+export const fromLocalInput = (value: string) => (value ? new Date(value) : null);
 
 /** The draft of a saved post; `type` is the post type's code, or `post`. */
 export const draftOf = (post: Post, typeCode: string): PostDraft => ({

@@ -51,7 +51,7 @@ const CheckRow = ({
 };
 
 /** A change to the website, saved at once; the controls show it while it saves. */
-const useSaveNow = (website: Website) => {
+export const useSaveNow = (website: Website) => {
   const queryClient = useQueryClient();
   const showError = useErrorToast();
 
@@ -69,6 +69,7 @@ const useSaveNow = (website: Website) => {
     saving: update.isPending,
     enabled: pending?.portalApiEnabled ?? website.portalApiEnabled,
     access: pending?.portalAccess ?? website.portalAccess,
+    bannersEnabled: pending?.bannersEnabled ?? website.bannersEnabled,
     save: (change: Omit<Inputs['websites']['update'], 'id'>) =>
       update.mutate({ id: website.id, ...change }),
   };

@@ -34,7 +34,7 @@ const publicUrlOf = (orgId: string, url: string) => {
   return fileId ? publicFileUrl(orgId, fileId) : url;
 };
 
-const PublicAttachment = z.object({
+export const PublicAttachment = z.object({
   url: z.string(),
   publicUrl: z.string(),
   name: z.string(),
@@ -100,6 +100,9 @@ export const withPublicMedia = <T extends Media>(orgId: string, row: T) => {
       : null,
   };
 };
+
+/** One file with the address a website shows it at, or null. */
+export const withPublicFile = (orgId: string, file: Attachment | null) => linker(orgId).maybe(file);
 
 export const withPublicSiteImages = <T extends SiteImages>(orgId: string, row: T) => {
   const { maybe } = linker(orgId);

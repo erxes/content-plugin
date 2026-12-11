@@ -65,6 +65,8 @@ export const PERMISSIONS = {
    * authors. Owners only: no role is given it by default.
    */
   import: 'content.post.import',
+  /** Banners, their placements and their report, on websites that have banners on. */
+  banners: 'content.banner.manage',
 } as const;
 
 /** One permission per language a member can be limited to, besides `content.language.all`. */
@@ -205,6 +207,11 @@ export const manifest = {
       label: 'Import posts and pages from an old site',
       group: 'Content',
     },
+    {
+      action: PERMISSIONS.banners,
+      label: 'Manage banners and see their report',
+      group: 'Content',
+    },
     ...Object.entries(LANGUAGES).map(([code, name]) => ({
       action: languagePermission(code),
       label: `Write in ${name}`,
@@ -248,6 +255,12 @@ export const manifest = {
         PERMISSIONS.allAuthors,
         PERMISSIONS.allLanguages,
       ],
+    },
+    {
+      key: 'ad_manager',
+      label: 'Ad manager',
+      description: 'Runs banners and sends their report to advertisers',
+      permissions: [PERMISSIONS.view, PERMISSIONS.banners],
     },
   ],
   timelines: [

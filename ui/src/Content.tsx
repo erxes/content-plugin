@@ -27,6 +27,9 @@ const MenusPage = page(() => import('@/menus/MenusPage.tsx'), 'MenusPage');
 const PostTypesPage = page(() => import('@/post-types/PostTypesPage.tsx'), 'PostTypesPage');
 const FieldGroupsPage = page(() => import('@/field-groups/FieldGroupsPage.tsx'), 'FieldGroupsPage');
 const ReportsPage = page(() => import('@/reports/ReportsPage.tsx'), 'ReportsPage');
+const BannersPage = page(() => import('@/banners/BannersPage.tsx'), 'BannersPage');
+const BannerFormPage = page(() => import('@/banners/BannerFormPage.tsx'), 'BannerFormPage');
+const BannerReportPage = page(() => import('@/banners/BannerReportPage.tsx'), 'BannerReportPage');
 const settingsPage = () => import('@/settings/SettingsPage.tsx');
 const WebsitesPage = page(() => import('@/websites/WebsitesPage.tsx'), 'WebsitesPage');
 const RecordRoute = page(() => import('@/records/RecordRoutes.tsx'), 'RecordRoute');
@@ -54,6 +57,10 @@ const WEBSITE_ROUTES: { path: string; Component: ComponentType; action: string }
   { path: 'categories', Component: CategoriesPage, action: 'post.view' },
   { path: 'tags', Component: TagsPage, action: 'post.view' },
   { path: 'menus', Component: MenusPage, action: 'post.view' },
+  { path: 'banners', Component: BannersPage, action: 'banner.manage' },
+  { path: 'banners/report', Component: BannerReportPage, action: 'banner.manage' },
+  { path: 'banners/detail', Component: BannerFormPage, action: 'banner.manage' },
+  { path: 'banners/detail/:bannerId', Component: BannerFormPage, action: 'banner.manage' },
 ];
 
 /** Each page of `SETTINGS_SECTIONS`, under `/content/cms/:websiteId/settings/<id>`. */
@@ -63,6 +70,7 @@ const SETTINGS_ROUTES: Record<SectionId, ComponentType> = {
   languages: page(settingsPage, 'LanguagesSettingsPage'),
   posts: page(settingsPage, 'PostsSettingsPage'),
   search: page(settingsPage, 'SearchSettingsPage'),
+  banners: page(settingsPage, 'BannersSettingsPage'),
   permissions: page(settingsPage, 'PermissionsSettingsPage'),
   api: page(settingsPage, 'WebsiteApiSettingsPage'),
 };

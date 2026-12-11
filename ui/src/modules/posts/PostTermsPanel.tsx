@@ -1,35 +1,17 @@
 import { useWatch } from 'react-hook-form';
-import { CategoryTree } from '~/components/CategoryTree.tsx';
-import { ChoiceField, FormField } from '~/components/FormFields.tsx';
+import { CategoryTreeField } from '~/components/CategoryTree.tsx';
+import { ChoiceField } from '~/components/FormFields.tsx';
 import { FormCard } from '~/components/FormPage.tsx';
 import { TermPickField } from '~/components/TermPicker.tsx';
 import type { PostDraft } from '~/lib/posts.ts';
 import { useTerms } from '~/lib/terms.ts';
 
-const idsOf = (value: unknown) =>
-  Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
-
 /** The post's categories, as a tree of checkboxes in a card of its own. */
-const CategoriesCard = ({ websiteId }: { websiteId: string }) => {
-  const { categories } = useTerms(websiteId);
-
-  return (
-    <FormCard title="Categories" description="The sections of the site the post is listed in.">
-      <FormField
-        name="categoryIds"
-        label="Categories"
-        hideLabel
-        render={(field) => (
-          <CategoryTree
-            categories={categories}
-            value={idsOf(field.value)}
-            onChange={field.onChange}
-          />
-        )}
-      />
-    </FormCard>
-  );
-};
+const CategoriesCard = ({ websiteId }: { websiteId: string }) => (
+  <FormCard title="Categories" description="The sections of the site the post is listed in.">
+    <CategoryTreeField name="categoryIds" websiteId={websiteId} />
+  </FormCard>
+);
 
 /** The post's categories, then its type and tags. */
 export const PostTermsPanel = ({ websiteId }: { websiteId: string }) => {

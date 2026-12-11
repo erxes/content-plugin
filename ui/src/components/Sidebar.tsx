@@ -1,4 +1,5 @@
 import {
+  IconAd2,
   IconCategory,
   IconChartBar,
   IconClipboardCheck,
@@ -40,6 +41,8 @@ const WEBSITE_NAV = [
   { name: 'Categories', path: 'categories', action: 'post.view', icon: IconCategory },
   { name: 'Tags', path: 'tags', action: 'post.view', icon: IconTags },
   { name: 'Menus', path: 'menus', action: 'post.view', icon: IconMenu2 },
+  // Only while the website has banners on (settings › Banners).
+  { name: 'Banners', path: 'banners', action: 'banner.manage', icon: IconAd2 },
   { name: 'Post types', path: 'custom-types', action: 'website.manage', icon: IconLayoutList },
   { name: 'Custom fields', path: 'custom-fields', action: 'website.manage', icon: IconForms },
 ];
@@ -53,6 +56,10 @@ type NavItem = (typeof WEBSITE_NAV)[number];
 const useWebsiteNav = (websiteId: string): NavItem[] => {
   const types = useQuery(orpc.postTypes.list.queryOptions({ input: { websiteId } })).data ?? [];
 
+  const bannersOn =
+    useQuery(orpc.websites.get.queryOptions({ input: { id: websiteId } })).data?.bannersEnabled ===
+    true;
+
   const typeItems = types
     .filter((type) => type.isActive)
     .map((type) => ({
@@ -62,7 +69,13 @@ const useWebsiteNav = (websiteId: string): NavItem[] => {
       icon: IconNotes,
     }));
 
-  return WEBSITE_NAV.flatMap((item) => (item.path === 'posts' ? [item, ...typeItems] : [item]));
+  return WEBSITE_NAV.flatMap((item) => {
+    if (item.path === 'posts') return [item, ...typeItems];
+
+    if (item.path === 'banners' && !bannersOn) return [];
+
+    return [item];
+  });
 };
 
 /**

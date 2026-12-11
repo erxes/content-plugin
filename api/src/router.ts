@@ -1,4 +1,7 @@
 import type { RouterClient } from '@orpc/server';
+import { bannerProcedures } from '#/modules/banners/banners.ts';
+import { placementProcedures } from '#/modules/banners/placements.ts';
+import { bannerReportProcedures } from '#/modules/banners/report.ts';
 import { categoryProcedures } from '#/modules/categories/categories.ts';
 import { categoryAccessProcedures } from '#/modules/category-access/category-access.ts';
 import { fieldGroupProcedures } from '#/modules/field-groups/field-groups.ts';
@@ -47,6 +50,9 @@ export const router = {
   fieldGroups: fieldGroupProcedures,
   translations: translationProcedures,
   subscriptions: subscriptionProcedures,
+  banners: bannerProcedures,
+  bannerReports: bannerReportProcedures,
+  bannerPlacements: placementProcedures,
 };
 
 /** The typed client the UI builds (`ui/src/orpc.ts`). */

@@ -1,6 +1,7 @@
 import { and, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { type PgTable, unionAll } from 'drizzle-orm/pg-core';
 import { type Tx, withOrg } from '#/db/client.ts';
+import { banners } from '#/db/schema/banners.ts';
 import { menuItems, pages } from '#/db/schema/pages.ts';
 import { categories, posts } from '#/db/schema/posts.ts';
 import { translations } from '#/db/schema/translations.ts';
@@ -45,6 +46,10 @@ const isNamed = async (tx: Tx, text: string) => {
       .from(categories)
       .where(and(eq(categories.status, 'active'), mentions(categories, text))),
     tx.select({ id: menuItems.id }).from(menuItems).where(mentions(menuItems, text)),
+    tx
+      .select({ id: banners.id })
+      .from(banners)
+      .where(and(eq(banners.status, 'active'), mentions(banners, text))),
     tx
       .select({ id: translations.id })
       .from(translations)
