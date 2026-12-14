@@ -35,6 +35,7 @@ const FIELDS: readonly TrackedField<keyof WebsiteRow>[] = [
   { key: 'description', label: 'description', values: false },
   { key: 'domain', label: 'domain' },
   { key: 'publicUrl', label: 'public URL' },
+  { key: 'previewUrl', label: 'preview address' },
   { key: 'metaTitle', label: 'meta title' },
   { key: 'metaDescription', label: 'meta description' },
   { key: 'metaKeywords', label: 'meta keywords' },

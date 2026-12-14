@@ -76,3 +76,26 @@ export const namedInPublished = (orgId: string, texts: string[]) =>
 
     return new Set(found.filter((each) => each.named).map((each) => each.text));
   });
+
+/** Whether the post in use, in any status, or one of its translations names `text`. */
+export const namedInPost = (orgId: string, postId: string, text: string) =>
+  withOrg(orgId, async (tx) => {
+    const found = await unionAll(
+      tx
+        .select({ id: posts.id })
+        .from(posts)
+        .where(and(eq(posts.id, postId), notTrashed, mentions(posts, text))),
+      tx
+        .select({ id: translations.id })
+        .from(translations)
+        .where(
+          and(
+            eq(translations.objectType, 'post'),
+            eq(translations.objectId, postId),
+            mentions(translations, text),
+          ),
+        ),
+    ).limit(1);
+
+    return found.length > 0;
+  });

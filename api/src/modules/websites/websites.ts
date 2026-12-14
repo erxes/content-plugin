@@ -62,6 +62,7 @@ const WebsiteFields = z.object({
   description: z.string().max(5000),
   domain: z.string().trim().max(500),
   publicUrl: z.string().trim().max(2000),
+  previewUrl: z.string().trim().max(2000),
   metaTitle: z.string().max(500),
   metaDescription: z.string().max(5000),
   metaKeywords: z.array(z.string().trim().min(1).max(200)).max(100),

@@ -43,6 +43,19 @@ none, are not reordered.
 `featured=true` lists only the posts editors featured, and `sortField=featuredAt` puts the most
 recently featured first. Posts never featured come last in that order.
 
+## Previews
+
+Members preview a post, draft or not, on the site's own page. Set the page's address in the
+website's details as **Preview page**, such as `https://news.mn/api/preview`. **Preview** in the post
+editor opens it with three query parameters: `token`, `path` (the post's address on the site, such as
+`/posts/road-works`) and `language`.
+
+The page's server calls `GET /preview?token=…` with the portal token and gets the post as it is
+saved now, in the same shape as `GET /posts/{key}`, then renders it in the post layout. Its image and
+file addresses carry the token, so a draft's files load too. A token opens only that post on that
+website and lasts 15 minutes; after that the call answers 404. Don't cache a preview, and keep the
+page out of search engines (`noindex`).
+
 ## Posts as returned
 
 Each post has its `type` code, `categories` and `tags` (`id`, `name`, `slug`), `authorKind` (`member`, `customer` or `website`) and `authorId` (null for the website), and `customFieldsMap`: `{ groupCode: { fieldCode: value } }` for the field groups that show on it. `seoTitle` and `seoDescription` fall back to the title and excerpt.

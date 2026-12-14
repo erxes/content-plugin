@@ -19,6 +19,8 @@ export const websites = table(
     description: text().notNull().default(''),
     domain: text().notNull().default(''),
     publicUrl: text().notNull().default(''),
+    /** The site's page that shows drafts to members (`?token=…&path=…`); empty: no site preview. */
+    previewUrl: text().notNull().default(''),
     metaTitle: text().notNull().default(''),
     metaDescription: text().notNull().default(''),
     metaKeywords: text().array().notNull().default(emptyTextArray),

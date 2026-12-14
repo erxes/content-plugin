@@ -19,6 +19,7 @@ import { postImportProcedures } from '#/modules/posts/import.ts';
 import { postProcedures } from '#/modules/posts/posts.ts';
 import { postTrashProcedures } from '#/modules/posts/trash.ts';
 import { viewProcedures } from '#/modules/posts/views.ts';
+import { previewProcedures } from '#/modules/previews/previews.ts';
 import { reportProcedures } from '#/modules/reports/reports.ts';
 import { reviewProcedures } from '#/modules/reviews/reviews.ts';
 import { revisionProcedures } from '#/modules/revisions/revisions.ts';
@@ -41,6 +42,7 @@ export const router = {
     ...customerPostProcedures,
     ...postImportProcedures,
   },
+  previews: previewProcedures,
   locks: lockProcedures,
   reviews: reviewProcedures,
   revisions: revisionProcedures,

@@ -30,6 +30,12 @@ export const GeneralSection = () => (
       type="url"
       hint="Where the site is read, for links to posts."
     />
+    <TextInputField
+      name="previewUrl"
+      label="Preview page"
+      type="url"
+      hint="The site's page that shows drafts, such as https://news.mn/api/preview. Preview opens it with the post's token and address."
+    />
     <TextareaField name="description" label="Description" rows={2} />
   </FormCard>
 );
