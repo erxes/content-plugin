@@ -7,7 +7,7 @@ const DAY = 24 * 60 * 60 * 1000;
 
 export const utcDay = (date: Date) => date.toISOString().slice(0, 10);
 
-const addDays = (day: string, days: number) =>
+export const addDays = (day: string, days: number) =>
   utcDay(new Date(new Date(`${day}T00:00:00Z`).getTime() + days * DAY));
 
 /** The first day daily views are still kept for. */
@@ -17,7 +17,8 @@ export const keptSince = (now: Date) =>
 export type Bucket = 'day' | 'week' | 'month';
 
 /** Bars a chart can read: days up to a month, weeks up to about four months, then months. */
-const bucketFor = (days: number): Bucket => (days <= 31 ? 'day' : days <= 120 ? 'week' : 'month');
+export const bucketFor = (days: number): Bucket =>
+  days <= 31 ? 'day' : days <= 120 ? 'week' : 'month';
 
 /** The day a bar of `bucket` starts on: the day, its week's Monday, or its month's first. */
 const bucketStart = (day: string, bucket: Bucket) => {

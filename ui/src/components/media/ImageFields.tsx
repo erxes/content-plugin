@@ -42,26 +42,31 @@ const Preview = ({ file, className }: { file: Attachment; className?: string }) 
 
 /**
  * One image, previewed. Remove only clears the field: the stored file stays in
- * core, so Discard brings it back and copies of the post keep theirs.
+ * core, so Discard brings it back and copies of the post keep theirs. With a
+ * `fallback`, an empty field shows that picture, as the website does, and
+ * Replace puts one of its own in its place.
  */
 export const ImagePicker = ({
   label,
   value,
+  fallback = null,
   onChange,
 }: {
   label: string;
   value: Attachment | null;
+  fallback?: Attachment | null;
   onChange: (file: Attachment | null) => void;
 }) => {
   const t = useT();
   const attacher = useAttach({ accept: IMAGES, onFile: onChange });
+  const shown = value ?? fallback;
 
   return (
     <fieldset aria-label={t(label)} className="space-y-2">
       {attacher.input}
-      {value ? (
+      {shown ? (
         <>
-          <Preview file={value} />
+          <Preview file={shown} />
           <div className="flex gap-2">
             <Button
               type="button"
@@ -73,10 +78,12 @@ export const ImagePicker = ({
               {attacher.uploading ? <Spinner size="sm" /> : <IconReplace />}
               {t('Replace')}
             </Button>
-            <Button type="button" variant="outline" size="sm" onClick={() => onChange(null)}>
-              <IconTrash />
-              {t('Remove')}
-            </Button>
+            {value && (
+              <Button type="button" variant="outline" size="sm" onClick={() => onChange(null)}>
+                <IconTrash />
+                {t('Remove')}
+              </Button>
+            )}
           </div>
         </>
       ) : (
@@ -86,12 +93,23 @@ export const ImagePicker = ({
   );
 };
 
-/** An image kept as an attachment, such as a post's thumbnail or the website's logo. */
-export const ImageField = (props: FieldProps) => (
+/**
+ * An image kept as an attachment, such as a post's thumbnail or the website's logo; while empty
+ * it shows `fallback`, the picture used in its place.
+ */
+export const ImageField = ({
+  fallback,
+  ...props
+}: FieldProps & { fallback?: Attachment | null }) => (
   <FormField
     {...props}
     render={(field) => (
-      <ImagePicker label={props.label} value={oneFile(field.value)} onChange={field.onChange} />
+      <ImagePicker
+        label={props.label}
+        value={oneFile(field.value)}
+        fallback={fallback}
+        onChange={field.onChange}
+      />
     )}
   />
 );

@@ -53,9 +53,11 @@ test('a post written, tagged and published in the editor shows on the website AP
   await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: 'Tags', exact: true })).toContainText('Weather');
 
-  await page.getByRole('combobox', { name: 'Status', exact: true }).click();
-  await page.getByRole('option', { name: 'Published' }).click();
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page
+    .getByRole('group', { name: 'Status', exact: true })
+    .getByRole('button', { name: 'Published' })
+    .click();
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
 
   // Saving goes back to the posts, where the new one is listed.
   await expect(page).toHaveURL(new RegExp(`/content/cms/${website.id}/posts$`));
@@ -97,6 +99,9 @@ test('images uploaded in the editor show on the website at their public address'
   await page.goto(`/content/cms/${website.id}/posts/add`);
   await page.getByRole('textbox', { name: 'Title', exact: true }).fill('Harvest photos');
 
+  // The pictures are in the settings' Media tab, the status in the header.
+  await page.getByRole('tab', { name: 'Media', exact: true }).click();
+
   const thumbnail = page.getByRole('group', { name: 'Thumbnail', exact: true });
   const gallery = page.getByRole('group', { name: 'Gallery', exact: true });
 
@@ -107,9 +112,11 @@ test('images uploaded in the editor show on the website at their public address'
   await expect(gallery.getByRole('img', { name: /\.png$/u })).toHaveCount(2);
   await expectAccessible(page);
 
-  await page.getByRole('combobox', { name: 'Status', exact: true }).click();
-  await page.getByRole('option', { name: 'Published' }).click();
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page
+    .getByRole('group', { name: 'Status', exact: true })
+    .getByRole('button', { name: 'Published' })
+    .click();
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/content/cms/${website.id}/posts$`));
 
   const response = await page.request.get(`${pluginURL}/portal/v1/posts`, {
@@ -156,17 +163,19 @@ test('custom fields filled in the editor reach the website by their codes', asyn
 
   await page.goto(`/content/cms/${website.id}/posts/add`);
   await page.getByRole('textbox', { name: 'Title', exact: true }).fill('Open day');
-  await page.getByRole('combobox', { name: 'Status', exact: true }).click();
-  await page.getByRole('option', { name: 'Published' }).click();
+  await page
+    .getByRole('group', { name: 'Status', exact: true })
+    .getByRole('button', { name: 'Published' })
+    .click();
 
   // A required field left empty keeps the post unsaved, with why under it.
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
   await expect(page.getByText('Fill this in.')).toBeVisible();
   await expectAccessible(page);
 
   await page.getByRole('textbox', { name: 'Venue' }).fill('Main hall');
   await page.getByRole('textbox', { name: 'Seats', exact: true }).fill('120');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/content/cms/${website.id}/posts$`));
 
   const response = await page.request.get(`${pluginURL}/portal/v1/posts`, {
@@ -199,7 +208,7 @@ test('a post type has its own list in the sidebar, where new posts start as that
 
   await page.getByRole('link', { name: 'New Event' }).first().click();
   await page.getByRole('textbox', { name: 'Title', exact: true }).fill('Open day');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Save draft', exact: true }).click();
 
   // Saved, it is back in the type's own list, which shows only that type.
   await expect(page).toHaveURL(new RegExp(`/content/cms/${website.id}/types/event$`));

@@ -1,6 +1,20 @@
 import { escapeLike } from '@erxes/plugin-sdk/filter';
 import { ORPCError } from '@orpc/server';
-import { and, asc, count, desc, eq, gte, ilike, lte, or, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  ilike,
+  isNotNull,
+  isNull,
+  lte,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
@@ -11,6 +25,15 @@ import { Id, Ids, Language, Paging } from '../inputs.ts';
 import { columnsOf } from '../outputs.ts';
 
 const columns = columnsOf(posts);
+
+/**
+ * The posts in use: every read of posts but the Trash's own leaves out those moved to the Trash,
+ * so a trashed post is gone from lists, counts, reports, menus and websites until it is restored.
+ */
+export const notTrashed = isNull(posts.deletedAt);
+
+/** The posts in the Trash. */
+export const inTrash = isNotNull(posts.deletedAt);
 
 export const postColumns = columns;
 export const Post = createSelectSchema(posts).omit({ orgId: true });
@@ -106,17 +129,29 @@ const conditions = async (tx: Tx, filter: PostFilter, extra: (SQL | undefined)[]
   );
 };
 
-/** One page of posts and the total. */
-export const findPosts = async (tx: Tx, filter: PostFilter, extra: (SQL | undefined)[] = []) => {
-  const where = await conditions(tx, filter, extra);
+/**
+ * One page of posts and the total, of the posts in use or, with `trashed`, of the Trash.
+ * `pinned` posts lead the list in their order, and the rest follow in the filter's.
+ */
+export const findPosts = async (
+  tx: Tx,
+  filter: PostFilter,
+  extra: (SQL | undefined)[] = [],
+  { pinned = [], trashed = false }: { pinned?: string[]; trashed?: boolean } = {},
+) => {
+  const where = await conditions(tx, filter, [trashed ? inTrash : notTrashed, ...extra]);
   const order = filter.sortDirection === 'asc' ? asc : desc;
+
+  const pinnedFirst = pinned.length
+    ? [sql`array_position(${sql.param(pinned)}::text[], ${posts.id}) asc nulls last`]
+    : [];
 
   const [rows, [total]] = await Promise.all([
     tx
       .select(columns)
       .from(posts)
       .where(where)
-      .orderBy(order(posts[filter.sortField]), order(posts.id))
+      .orderBy(...pinnedFirst, order(posts[filter.sortField]), order(posts.id))
       .limit(filter.perPage)
       .offset((filter.page - 1) * filter.perPage),
     tx.select({ value: count() }).from(posts).where(where),

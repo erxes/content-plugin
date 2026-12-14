@@ -180,7 +180,7 @@ export const BannerFormPage = () => {
 
   return (
     <FormPage
-      wide
+      width="wide"
       icon={IconAd2}
       crumbs={[
         { label: form.website?.name ?? 'Website', to: websitePath(form.websiteId, 'posts') },

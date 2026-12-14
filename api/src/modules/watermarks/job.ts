@@ -13,6 +13,7 @@ import { logger } from '#/logger.ts';
 import { inOrder } from '#/sequence.ts';
 import { coreFileIdOf } from '../public/file-urls.ts';
 import { isWatermarkable, watermarkImage } from './compose.ts';
+import { notTrashed } from '../posts/query.ts';
 
 /** A live post went live after its website's watermark was turned on. */
 const takesWatermark = (publishedAt: Date | null, since: Date | null) =>
@@ -74,7 +75,10 @@ const imageIdsOf = (
  */
 const planOf = (orgId: string, postId: string) =>
   withOrg(orgId, async (tx) => {
-    const [post] = await tx.select().from(posts).where(eq(posts.id, postId));
+    const [post] = await tx
+      .select()
+      .from(posts)
+      .where(and(eq(posts.id, postId), notTrashed));
 
     if (post?.status !== 'published' || !post.publishedAt) return null;
 

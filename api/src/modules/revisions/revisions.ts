@@ -5,7 +5,7 @@ import { PERMISSIONS } from '#/core.ts';
 import { postRevisions } from '#/db/schema/post-revisions.ts';
 import { reads } from '#/orpc.ts';
 import { Id, Language } from '../inputs.ts';
-import { openPost } from '../posts/posts.ts';
+import { openPost } from '../posts/open.ts';
 import { REVISION_FIELDS, type RevisionText } from './record.ts';
 
 const Field = z.enum(REVISION_FIELDS);

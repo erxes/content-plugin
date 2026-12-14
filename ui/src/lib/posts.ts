@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { valuesOf } from './customFields.ts';
+import { AttachmentSchema } from './files.ts';
 import { MediaSchema, mediaOf, noMedia } from './media.ts';
 import type { Inputs, Outputs } from './types.ts';
 
@@ -29,11 +30,16 @@ const PostDraftFields = z.object({
   featured: z.boolean(),
   notifySubscribers: z.boolean(),
   scheduledAt: z.string(),
+  /** When a published post went live; empty: when it goes live. */
+  publishedAt: z.string(),
   archiveAt: z.string(),
   seoTitle: z.string(),
   seoDescription: z.string(),
+  /** The keywords as typed, separated by commas. */
+  seoKeywords: z.string(),
+  seoImage: AttachmentSchema.nullable(),
   reactions: z.array(oneOf(REACTIONS)),
-  /** The member it is credited to; empty for a customer's post or one with no member author. */
+  /** The member it is credited to; empty for a customer's post or one with no author. */
   authorId: z.string(),
   /** Custom field values by field id, as their controls hold them. */
   custom: z.record(z.string(), z.unknown()),
@@ -56,9 +62,12 @@ export const emptyDraft = (status: PostStatus = 'draft', authorId = ''): PostDra
   featured: false,
   notifySubscribers: true,
   scheduledAt: '',
+  publishedAt: '',
   archiveAt: '',
   seoTitle: '',
   seoDescription: '',
+  seoKeywords: '',
+  seoImage: null,
   reactions: [],
   custom: {},
   ...noMedia,
@@ -91,9 +100,12 @@ export const draftOf = (post: Post, typeCode: string): PostDraft => ({
   featured: post.featured,
   notifySubscribers: post.notifySubscribers,
   scheduledAt: toLocalInput(post.scheduledAt),
+  publishedAt: toLocalInput(post.publishedAt),
   archiveAt: toLocalInput(post.archiveAt),
   seoTitle: post.seoTitle,
   seoDescription: post.seoDescription,
+  seoKeywords: post.seoKeywords.join(', '),
+  seoImage: post.seoImage,
   reactions: post.reactions,
   authorId: post.authorKind === 'member' ? (post.authorId ?? '') : '',
   custom: valuesOf(post.customFieldsData),
@@ -102,8 +114,23 @@ export const draftOf = (post: Post, typeCode: string): PostDraft => ({
 
 type Fields = Omit<Inputs['posts']['update'], 'id' | 'language'>;
 
-/** What the API takes for the default language. An empty slug or excerpt lets the API derive it. */
-export const fieldsOf = (draft: PostDraft): Fields & { title: string } => ({
+/** Keywords typed with commas between them, each once, without the empty ones. */
+const keywordsOf = (typed: string) => [
+  ...new Set(
+    typed
+      .split(',')
+      .map((word) => word.trim())
+      .filter(Boolean),
+  ),
+];
+
+/**
+ * What the API takes for the default language, against `saved`, the draft the form started from. An
+ * empty slug or excerpt lets the API derive it. The author and the publish date go only when they
+ * changed, since changing either is an editor's right: an emptied author is none, and an emptied
+ * date keeps the post's own.
+ */
+export const fieldsOf = (draft: PostDraft, saved: PostDraft): Fields & { title: string } => ({
   title: draft.title.trim(),
   ...(draft.slug.trim() ? { slug: draft.slug.trim() } : {}),
   content: draft.content,
@@ -115,11 +142,16 @@ export const fieldsOf = (draft: PostDraft): Fields & { title: string } => ({
   featured: draft.featured,
   notifySubscribers: draft.notifySubscribers,
   scheduledAt: draft.status === 'scheduled' ? fromLocalInput(draft.scheduledAt) : null,
+  ...(draft.status === 'published' &&
+    draft.publishedAt &&
+    draft.publishedAt !== saved.publishedAt && { publishedAt: new Date(draft.publishedAt) }),
   archiveAt: fromLocalInput(draft.archiveAt),
   seoTitle: draft.seoTitle,
   seoDescription: draft.seoDescription,
+  seoKeywords: keywordsOf(draft.seoKeywords),
+  seoImage: draft.seoImage,
   reactions: draft.reactions,
-  ...(draft.authorId ? { authorId: draft.authorId } : {}),
+  ...(draft.authorId !== saved.authorId && { authorId: draft.authorId || null }),
   ...mediaOf(draft),
 });
 
@@ -131,15 +163,20 @@ export const translatedFieldsOf = (draft: PostDraft) => ({
 });
 
 /** The fields a draft can't be saved with, each with why (English source text). */
-export type DraftProblems = Partial<Record<'title' | 'scheduledAt' | 'archiveAt', string>>;
+export type DraftProblems = Partial<
+  Record<'title' | 'scheduledAt' | 'publishedAt' | 'archiveAt', string>
+>;
 
 /** Why the draft can't be saved yet, by field; empty when it can. */
-export const draftProblems = (draft: PostDraft): DraftProblems => {
+export const draftProblems = (draft: PostDraft, now = new Date()): DraftProblems => {
   const scheduled = draft.status === 'scheduled';
 
   return {
     ...(!draft.title.trim() && { title: 'Give the post a title' }),
     ...(scheduled && !draft.scheduledAt && { scheduledAt: 'Choose when to publish' }),
+    ...(draft.status === 'published' &&
+      draft.publishedAt &&
+      new Date(draft.publishedAt) > now && { publishedAt: 'To publish later, choose Scheduled' }),
     ...(scheduled &&
       draft.scheduledAt &&
       draft.archiveAt &&

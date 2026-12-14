@@ -18,12 +18,19 @@ const usePostsSettled = (websiteId: string) => {
   });
 };
 
+/** Which posts a list shows: a post type's (its code), the review queue's, or the Trash's. */
+interface PostList {
+  type?: string;
+  inReview?: boolean;
+  trashed?: boolean;
+}
+
 /**
  * The website's posts under the list bar (its conditions and search), newest first, a page at
- * a time as the table scrolls; only those of `type` (a post type's code) when given, and only the
- * drafts waiting for review when `inReview`.
+ * a time as the table scrolls; only those of `type` (a post type's code) when given, only the
+ * drafts waiting for review with `inReview`, and the posts in the Trash with `trashed`.
  */
-export const usePosts = (websiteId: string, type?: string, inReview?: boolean) => {
+export const usePosts = (websiteId: string, { type, inReview, trashed }: PostList = {}) => {
   const { filter, search } = useListFilterParams();
 
   const query = useInfiniteQuery(
@@ -32,6 +39,7 @@ export const usePosts = (websiteId: string, type?: string, inReview?: boolean) =
         websiteId,
         type,
         inReview,
+        trashed,
         page,
         perPage: PER_PAGE,
         search,

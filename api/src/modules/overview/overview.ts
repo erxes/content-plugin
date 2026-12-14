@@ -18,6 +18,7 @@ import {
   utcDay,
   viewsByDay,
 } from './views.ts';
+import { notTrashed } from '../posts/query.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -66,8 +67,9 @@ interface Scope {
   to: Date;
 }
 
+/** The website's posts in use the member may see. */
 const postsWhere = ({ website, visible }: Scope, ...conditions: (SQL | undefined)[]) =>
-  and(eq(posts.websiteId, website.id), visible, ...conditions);
+  and(eq(posts.websiteId, website.id), notTrashed, visible, ...conditions);
 
 const countPosts = async (scope: Scope, ...conditions: (SQL | undefined)[]) => {
   const [row] = await scope.tx

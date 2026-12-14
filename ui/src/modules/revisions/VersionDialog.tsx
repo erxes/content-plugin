@@ -1,9 +1,9 @@
 import { IconArrowBackUp } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Button, cn, Dialog, Spinner } from 'erxes-ui';
+import { Button, cn, Dialog, readImage, Spinner } from 'erxes-ui';
 import { useT } from '~/i18n/i18n.ts';
 import type { Outputs } from '~/lib/types.ts';
-import { plainText, textChanges } from '~/lib/revisions.ts';
+import { plainText, type TextChange, textChanges } from '~/lib/revisions.ts';
 import { orpc } from '~/orpc.ts';
 
 type Version = Outputs['revisions']['get'];
@@ -32,15 +32,40 @@ const KIND = {
   removed: 'rounded-sm bg-destructive/10 text-destructive line-through',
 };
 
-/** One field's words, with what this version took out and put in marked. */
+const IMAGE_KIND = {
+  same: '',
+  added: 'ring-2 ring-success',
+  removed: 'opacity-50 ring-2 ring-destructive',
+};
+
+const IMAGE_ALT = { same: 'Image', added: 'Image put in', removed: 'Image taken out' };
+
+/** An image in the content, outlined as the words are marked when it was put in or taken out. */
+const ImageChange = ({ part }: { part: TextChange }) => {
+  const t = useT();
+
+  return (
+    <img
+      src={readImage(part.value)}
+      alt={t(IMAGE_ALT[part.kind])}
+      className={cn('my-1 block max-h-48 rounded-md border', IMAGE_KIND[part.kind])}
+    />
+  );
+};
+
+/** One field's words and images, with what this version took out and put in marked. */
 const FieldChanges = ({ before, after }: { before: string; after: string }) => (
-  <p className="max-h-80 overflow-y-auto rounded-md border bg-muted/40 p-3 text-sm whitespace-pre-wrap">
-    {textChanges(before, after).map((part) => (
-      <span key={`${part.kind}-${part.at}`} className={cn(KIND[part.kind])}>
-        {part.value}
-      </span>
-    ))}
-  </p>
+  <div className="max-h-80 overflow-y-auto rounded-md border bg-muted/40 p-3 text-sm whitespace-pre-wrap">
+    {textChanges(before, after).map((part) =>
+      part.image ? (
+        <ImageChange key={`${part.kind}-${part.at}`} part={part} />
+      ) : (
+        <span key={`${part.kind}-${part.at}`} className={cn(KIND[part.kind])}>
+          {part.value}
+        </span>
+      ),
+    )}
+  </div>
 );
 
 /**

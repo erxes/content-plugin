@@ -32,11 +32,12 @@ import {
   upsertTranslation,
 } from '../translations/fields.ts';
 
-const columns = columnsOf(categories);
+/** A category's columns; its pinned posts are read through `categoryPins`, never with the row. */
+const { pinnedPostIds: _pinnedPostIds, ...columns } = columnsOf(categories);
 
 export const categoryColumns = columns;
 
-export const Category = createSelectSchema(categories).omit({ orgId: true });
+export const Category = createSelectSchema(categories).omit({ orgId: true, pinnedPostIds: true });
 
 const CategoryFields = z.object({
   name: Name.optional(),

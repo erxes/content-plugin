@@ -7,7 +7,7 @@ const dateOf = (day: string) => new Date(`${day}T12:00:00`);
 /** Up to this many bars, each carries its date under it; past it, the first and last do. */
 const LABEL_EACH = 7;
 
-type Bucket = 'day' | 'week' | 'month';
+export type Bucket = 'day' | 'week' | 'month';
 
 /** English source text: the most views a bar holds, by what a bar is. */
 const BUSIEST: Record<Bucket, string> = {
@@ -18,6 +18,19 @@ const BUSIEST: Record<Bucket, string> = {
 
 /** How a bar's date reads: its day, its week's Monday, or its month. */
 const PATTERNS: Record<Bucket, string> = { day: 'MMM d', week: 'MMM d', month: 'MMM yyyy' };
+
+/** How a bar's date reads under it (`label`), and named in full (`named`). */
+export const useBarLabel = (bucket: Bucket) => {
+  const t = useT();
+  const format = useFormat();
+  const label = (day: string) => format.date(dateOf(day), PATTERNS[bucket]);
+
+  return {
+    label,
+    named: (day: string) =>
+      bucket === 'week' ? t('Week of {{day}}', { day: label(day) }) : label(day),
+  };
+};
 
 /**
  * Views as bars of a day, a week or a month, each naming its date and its views. A bar without
@@ -30,10 +43,7 @@ export const ViewsChart = ({
 }) => {
   const t = useT();
   const format = useFormat();
-  const label = (day: string) => format.date(dateOf(day), PATTERNS[bucket]);
-
-  const named = (day: string) =>
-    bucket === 'week' ? t('Week of {{day}}', { day: label(day) }) : label(day);
+  const { label, named } = useBarLabel(bucket);
 
   const series = bars.map((bar) => ({ day: bar.from, views: bar.views }));
   const highest = Math.max(...series.map((bar) => bar.views), 1);

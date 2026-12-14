@@ -120,6 +120,27 @@
       "when": 1796988163276,
       "tag": "0016_banners",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796991698250,
+      "tag": "0017_category_pins",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797241823973,
+      "tag": "0018_post_seo",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797246316370,
+      "tag": "0019_post_trash",
+      "breakpoints": true
     }
   ]
 }

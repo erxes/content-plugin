@@ -46,9 +46,12 @@ const FIELDS: readonly TrackedField<keyof PostRow>[] = [
   { key: 'tagIds', label: 'tags' },
   { key: 'featured', label: 'featured' },
   { key: 'scheduledAt', label: 'publish time' },
+  { key: 'publishedAt', label: 'publish date' },
   { key: 'archiveAt', label: 'archive time' },
   { key: 'seoTitle', label: 'SEO title' },
   { key: 'seoDescription', label: 'SEO description' },
+  { key: 'seoKeywords', label: 'SEO keywords' },
+  { key: 'seoImage', label: 'SEO image', values: false },
   { key: 'reactions', label: 'reactions' },
   { key: 'thumbnail', label: 'thumbnail', values: false },
   { key: 'images', label: 'images', values: false },
@@ -132,13 +135,16 @@ export const publishPostChanged = (
   translatedInto: string[] = [],
 ) =>
   publishEvents(tx, [
-    ...changedFields(before, after, FIELDS).map(({ label, ...payload }) =>
-      aboutPost(actor, after, {
-        type: EVENTS.postChanged,
-        summary: fieldSummary({ field: payload.field, label }, before, after),
-        payload,
-      }),
-    ),
+    ...changedFields(before, after, FIELDS)
+      // A post's first publish date comes with going live, which its status event tells.
+      .filter(({ field }) => field !== 'publishedAt' || before.publishedAt !== null)
+      .map(({ label, ...payload }) =>
+        aboutPost(actor, after, {
+          type: EVENTS.postChanged,
+          summary: fieldSummary({ field: payload.field, label }, before, after),
+          payload,
+        }),
+      ),
     ...(before.status === after.status ? [] : [statusEvent(actor, after, before.status)]),
     ...postTranslated(actor, after, translatedInto),
   ]);

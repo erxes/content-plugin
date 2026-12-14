@@ -4,6 +4,28 @@ export const POST_STATUSES = ['draft', 'published', 'scheduled', 'archived'] as 
 
 export type PostStatus = (typeof POST_STATUSES)[number];
 
+/**
+ * What happened to a post, as `content_post_events` keeps it: written, its status moved (back to
+ * draft is `unpublished`), moved to the Trash and back, deleted forever, its address changed, or
+ * its review asked for, taken back or sent back by an editor.
+ */
+export const POST_EVENT_KINDS = [
+  'created',
+  'published',
+  'unpublished',
+  'scheduled',
+  'archived',
+  'trashed',
+  'restored',
+  'deleted',
+  'slug_changed',
+  'review_requested',
+  'review_withdrawn',
+  'sent_back',
+] as const;
+
+export type PostEventKind = (typeof POST_EVENT_KINDS)[number];
+
 /** Who wrote a post: a team member, a signed-in customer, or the website's server through its portal's token. */
 export const AUTHOR_KINDS = ['member', 'customer', 'website'] as const;
 

@@ -37,9 +37,9 @@ const PostsSelectionBar = ({
       run: (selected) => actions.setStatus(selected, 'archived'),
     },
     can('post.delete') && {
-      label: 'Delete',
+      label: 'Move to trash',
       icon: IconTrash,
-      run: actions.removeMany,
+      run: actions.trashMany,
       destructive: true,
     },
   ];
@@ -77,7 +77,7 @@ export const PostsPage = ({ review = false }: { review?: boolean }) => {
   const { types } = useTerms(websiteId);
   const listType = useListType(websiteId);
   const allFields = usePostFields(websiteId, website);
-  const list = usePosts(websiteId, listType.code, review || undefined);
+  const list = usePosts(websiteId, { type: listType.code, inReview: review || undefined });
   const actions = usePostActions(websiteId);
 
   // In a type's own list the type is the list, not a filter; in review every post is a draft.

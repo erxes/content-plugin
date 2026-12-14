@@ -18,6 +18,7 @@ const page = <K extends string>(loader: () => Promise<Record<K, ComponentType>>,
 const OverviewPage = page(() => import('@/overview/OverviewPage.tsx'), 'OverviewPage');
 const PostsPage = page(() => import('@/posts/PostsPage.tsx'), 'PostsPage');
 const ReviewPostsPage = page(() => import('@/posts/PostsPage.tsx'), 'ReviewPostsPage');
+const TrashPage = page(() => import('@/posts/TrashPage.tsx'), 'TrashPage');
 const PostFormPage = page(() => import('@/posts/PostFormPage.tsx'), 'PostFormPage');
 const PagesPage = page(() => import('@/pages/PagesPage.tsx'), 'PagesPage');
 const PageFormPage = page(() => import('@/pages/PageFormPage.tsx'), 'PageFormPage');
@@ -27,6 +28,7 @@ const MenusPage = page(() => import('@/menus/MenusPage.tsx'), 'MenusPage');
 const PostTypesPage = page(() => import('@/post-types/PostTypesPage.tsx'), 'PostTypesPage');
 const FieldGroupsPage = page(() => import('@/field-groups/FieldGroupsPage.tsx'), 'FieldGroupsPage');
 const ReportsPage = page(() => import('@/reports/ReportsPage.tsx'), 'ReportsPage');
+const WriterReportPage = page(() => import('@/reports/WriterReportPage.tsx'), 'WriterReportPage');
 const BannersPage = page(() => import('@/banners/BannersPage.tsx'), 'BannersPage');
 const BannerFormPage = page(() => import('@/banners/BannerFormPage.tsx'), 'BannerFormPage');
 const BannerReportPage = page(() => import('@/banners/BannerReportPage.tsx'), 'BannerReportPage');
@@ -43,8 +45,12 @@ const WEBSITE_ROUTES: { path: string; Component: ComponentType; action: string }
   { path: 'overview', Component: OverviewPage, action: 'post.view' },
   { path: 'posts', Component: PostsPage, action: 'post.view' },
   { path: 'review', Component: ReviewPostsPage, action: 'post.view' },
+  // Only members who may delete posts restore them or delete them forever.
+  { path: 'trash', Component: TrashPage, action: 'post.delete' },
   // Reports cover everyone's posts, so only members who see them: editors, admins, owners.
   { path: 'reports', Component: ReportsPage, action: 'post.all_authors' },
+  // A writer's own report; the API opens anyone else's to those who see everyone's posts.
+  { path: 'reports/writers/:authorId', Component: WriterReportPage, action: 'post.view' },
   { path: 'posts/add', Component: PostFormPage, action: 'post.view' },
   { path: 'posts/detail/:postId', Component: PostFormPage, action: 'post.view' },
   // A post type's own list, from its place in the sidebar.

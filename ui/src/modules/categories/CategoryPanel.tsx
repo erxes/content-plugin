@@ -206,3 +206,5 @@ export const CategoryTranslations = ({ contentId }: TRecordSlotProps) => (
     )}
   </Loaded>
 );
+
+export { CategoryOrder } from './CategoryOrder.tsx';

@@ -14,6 +14,7 @@ import {
   IconNotes,
   IconSettings,
   IconTags,
+  IconTrash,
   IconWorld,
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
@@ -36,7 +37,8 @@ const WEBSITE_NAV = [
   { name: 'Overview', path: 'overview', action: 'post.view', icon: IconLayoutDashboard },
   { name: 'Posts', path: 'posts', action: 'post.view', icon: IconNews },
   { name: 'For review', path: 'review', action: 'post.view', icon: IconClipboardCheck },
-  { name: 'Reports', path: 'reports', action: 'post.all_authors', icon: IconChartBar },
+  { name: 'Trash', path: 'trash', action: 'post.delete', icon: IconTrash },
+  { name: 'Reports', path: 'reports', action: 'post.view', icon: IconChartBar },
   { name: 'Pages', path: 'pages', action: 'post.view', icon: IconFileText },
   { name: 'Categories', path: 'categories', action: 'post.view', icon: IconCategory },
   { name: 'Tags', path: 'tags', action: 'post.view', icon: IconTags },
@@ -125,8 +127,15 @@ const WebsitePicker = () => {
 /** The open website's sections. */
 const WebsiteNav = ({ websiteId }: { websiteId: string }) => {
   const t = useT();
-  const { can } = useAccess();
-  const items = useWebsiteNav(websiteId);
+  const { can, userId } = useAccess();
+
+  const items = useWebsiteNav(websiteId).flatMap((item) => {
+    // Everyone's reports for those who see everyone's posts; a writer's own for the others.
+    if (item.path !== 'reports' || can('post.all_authors')) return [item];
+
+    return userId ? [{ ...item, name: 'My report', path: `reports/writers/${userId}` }] : [];
+  });
+
   const waiting = useReviewCount(websiteId);
 
   return (

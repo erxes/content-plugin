@@ -1,5 +1,5 @@
 import { memberQueries } from '@erxes/core-contract/client';
-import { IconArrowBackUp, IconSend, IconX } from '@tabler/icons-react';
+import { IconArrowBackUp, IconX } from '@tabler/icons-react';
 import {
   Button,
   memberName,
@@ -10,7 +10,6 @@ import {
   useMembersById,
 } from 'erxes-ui';
 import { useState } from 'react';
-import { useFormState } from 'react-hook-form';
 import { FormCard } from '~/components/FormPage.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { useAccess } from '~/lib/access.tsx';
@@ -98,57 +97,28 @@ const Waiting = ({ post, requestedAt }: { post: Post; requestedAt: Date }) => {
   );
 };
 
-/** A draft its writer can send to the editors, with the note of the last editor who sent it back. */
-const Draft = ({ post }: { post: Post }) => {
+/** A draft an editor sent back: their note on what to change. Send for review is in the header. */
+const SentBack = ({ note }: { note: string }) => {
   const t = useT();
-  const { can } = useAccess();
-  const { isDirty } = useFormState();
-  const { request } = useReviewActions();
-  const canAsk = !can('post.approve');
-
-  if (!canAsk && !post.reviewNote) return null;
 
   return (
-    <FormCard
-      title="Review"
-      description={
-        canAsk ? 'An editor checks the draft and publishes it, or sends it back.' : undefined
-      }
-    >
-      {post.reviewNote && (
-        <div className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
-          <p className="font-medium">{t('Sent back for changes')}</p>
-          <p className="mt-1 whitespace-pre-wrap">{post.reviewNote}</p>
-        </div>
-      )}
-      {canAsk && (
-        <div className="space-y-1">
-          <Button
-            type="button"
-            size="sm"
-            disabled={isDirty || request.isPending}
-            onClick={() => request.mutate({ id: post.id })}
-          >
-            {request.isPending ? <Spinner size="sm" /> : <IconSend />}
-            {t('Send for review')}
-          </Button>
-          {isDirty && (
-            <p className="text-xs text-muted-foreground">{t('Save your changes first.')}</p>
-          )}
-        </div>
-      )}
+    <FormCard title="Review">
+      <div className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
+        <p className="font-medium">{t('Sent back for changes')}</p>
+        <p className="mt-1 whitespace-pre-wrap">{note}</p>
+      </div>
     </FormCard>
   );
 };
 
 /**
- * The post's editorial review, above Publishing: a writer sends the draft to the editors, who
- * publish it or send it back with a note.
+ * The post's editorial review, above Publishing: a writer sends the draft to the editors from the
+ * header, and they publish it or send it back with a note.
  */
 export const ReviewCard = ({ post }: { post: Post }) => {
   if (post.reviewRequestedAt) {
     return <Waiting post={post} requestedAt={new Date(post.reviewRequestedAt)} />;
   }
 
-  return post.status === 'draft' ? <Draft post={post} /> : null;
+  return post.status === 'draft' && post.reviewNote ? <SentBack note={post.reviewNote} /> : null;
 };

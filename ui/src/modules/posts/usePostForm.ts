@@ -105,11 +105,11 @@ export const usePostForm = () => {
    */
   const save = async (draft: PostDraft) => {
     const changes = {
-      ...(isDefault || !post ? fieldsOf(draft) : { language, ...translatedFieldsOf(draft) }),
+      ...(isDefault || !post ? fieldsOf(draft, saved) : { language, ...translatedFieldsOf(draft) }),
       ...custom.dataOf(draft),
     };
 
-    await (post
+    const written = await (post
       ? update.mutateAsync({ id: post.id, ...changes })
       : create.mutateAsync({ websiteId, language, ...changes }));
 
@@ -121,6 +121,8 @@ export const usePostForm = () => {
     await queryClient.invalidateQueries({ queryKey: orpc.posts.key() });
 
     if (Object.keys(unsaved).length === 0) toList(draft.type);
+
+    return written;
   };
 
   return {

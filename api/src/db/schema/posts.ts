@@ -75,8 +75,14 @@ export const posts = table(
     reviewRequestedBy: text(),
     /** What the editor asked to change when sending the draft back; empty otherwise. */
     reviewNote: text().notNull().default(''),
+    /** Empty: search engines and shares read the title. */
     seoTitle: text().notNull().default(''),
+    /** Empty: they read the excerpt. */
     seoDescription: text().notNull().default(''),
+    /** The words the post is about, for search engines; none leaves the keywords out. */
+    seoKeywords: text().array().notNull().default(emptyTextArray),
+    /** The picture a share shows; null: the thumbnail. */
+    seoImage: jsonb().$type<Attachment>(),
     viewCount: integer().notNull().default(0),
     /** The reactions visitors may leave; none turns reactions off. */
     reactions: text({ enum: REACTIONS }).array().notNull().default(emptyTextArray),
@@ -85,6 +91,13 @@ export const posts = table(
       .notNull()
       .default({}),
     ...mediaColumns(),
+    /**
+     * When a member moved it to the Trash, which hides it everywhere but there; null for a post in
+     * use. It keeps its slug and number, so restoring it clashes with nothing.
+     */
+    deletedAt: timestamp({ withTimezone: true }),
+    /** The member who moved it to the Trash. */
+    deletedBy: text(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -112,6 +125,10 @@ export const posts = table(
     index('content_posts_review_idx')
       .on(t.orgId, t.websiteId, t.reviewRequestedAt)
       .where(sql`${t.reviewRequestedAt} is not null`),
+    /** The Trash, newest first, and the posts in it long enough to delete for good. */
+    index('content_posts_trash_idx')
+      .on(t.orgId, t.websiteId, t.deletedAt.desc())
+      .where(sql`${t.deletedAt} is not null`),
     check('content_posts_number_check', sql`${t.number} > 0`),
   ],
 );
@@ -130,6 +147,11 @@ export const categories = table(
     description: text().notNull().default(''),
     status: text({ enum: CATEGORY_STATUSES }).notNull().default('active'),
     customFieldsData: jsonb().$type<CustomFieldValue[]>().notNull().default([]),
+    /**
+     * Posts pinned to the top of the category, in order; the rest follow by date. A pinned post
+     * that leaves the category or is no longer published drops out where it is read.
+     */
+    pinnedPostIds: text().array().notNull().default(emptyTextArray),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

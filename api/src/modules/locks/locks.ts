@@ -11,7 +11,8 @@ import { writes } from '#/orpc.ts';
 import { openWebsite, requireAny } from '../access.ts';
 import { Id } from '../inputs.ts';
 import { openPage } from '../pages/pages.ts';
-import { openPost, requireStatusChange } from '../posts/posts.ts';
+import { openPost } from '../posts/open.ts';
+import { requireStatusChange } from '../posts/posts.ts';
 import { alive, topicsOf } from './editors.ts';
 
 /** The website of a post or page the member may edit, or the error that says why not. */

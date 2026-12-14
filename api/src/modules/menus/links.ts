@@ -8,6 +8,7 @@ import { pages } from '#/db/schema/pages.ts';
 import { categories, posts, tags } from '#/db/schema/posts.ts';
 import type { Website } from '../access.ts';
 import { postPath } from '../posts/path.ts';
+import { notTrashed } from '../posts/query.ts';
 
 type LinkTarget = Exclude<MenuLinkType, 'url'>;
 
@@ -18,21 +19,26 @@ export const Linked = z.object({ id: z.string(), title: z.string(), slug: z.stri
 
 type Target = z.infer<typeof Linked> & { number?: number };
 
+/** What an entry can link to; a post in the Trash is as good as gone. */
 const TARGETS = {
-  page: { table: pages, title: pages.name, number: undefined },
-  post: { table: posts, title: posts.title, number: posts.number },
-  category: { table: categories, title: categories.name, number: undefined },
-  tag: { table: tags, title: tags.name, number: undefined },
+  page: { table: pages, title: pages.name, number: undefined, inUse: undefined },
+  post: { table: posts, title: posts.title, number: posts.number, inUse: notTrashed },
+  category: { table: categories, title: categories.name, number: undefined, inUse: undefined },
+  tag: { table: tags, title: tags.name, number: undefined, inUse: undefined },
 } as const;
 
 const find = async (tx: Tx, linkType: LinkTarget, websiteId: string, keys: string[]) => {
-  const { table, title, number } = TARGETS[linkType];
+  const { table, title, number, inUse } = TARGETS[linkType];
 
   const rows = await tx
     .select({ id: table.id, title, slug: table.slug, ...(number ? { number } : {}) })
     .from(table)
     .where(
-      and(eq(table.websiteId, websiteId), or(inArray(table.id, keys), inArray(table.slug, keys))),
+      and(
+        eq(table.websiteId, websiteId),
+        inUse,
+        or(inArray(table.id, keys), inArray(table.slug, keys)),
+      ),
     );
 
   return rows satisfies Target[];

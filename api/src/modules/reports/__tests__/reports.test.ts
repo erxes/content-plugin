@@ -57,18 +57,22 @@ describe('reports', () => {
         authorKind: 'member',
         authorId: 'journalist',
         authorName: null,
+        created: 3,
         published: 2,
         drafts: 1,
         views: 3,
+        averageWords: 0,
         topPost: { id: read.id, title: 'Read', views: 3 },
       },
       {
         authorKind: 'member',
         authorId: 'owner',
         authorName: null,
+        created: 1,
         published: 1,
         drafts: 0,
         views: 1,
+        averageWords: 0,
         topPost: { id: own.id, title: 'Own', views: 1 },
       },
     ]);
@@ -114,6 +118,28 @@ describe('reports', () => {
 
     await owner.posts.create({ websiteId: site.id, title: 'Unfinished', status: 'draft' });
 
+    // Described by its excerpt, which the website shows when it has no SEO description.
+    await owner.posts.create({
+      websiteId: site.id,
+      title: 'Summed up',
+      status: 'published',
+      categoryIds: [news.id],
+      excerpt: 'In short',
+      thumbnail: image,
+      translations: [{ language: 'mn', title: 'Товч' }],
+    });
+
+    const slot = new Date(Date.now() + 2 * DAY);
+
+    for (const title of ['Morning one', 'Morning two']) {
+      await owner.posts.create({
+        websiteId: site.id,
+        title,
+        status: 'scheduled',
+        scheduledAt: slot,
+      });
+    }
+
     const { health } = await owner.reports.get({ websiteId: site.id });
 
     expect(health.counts).toEqual({
@@ -123,6 +149,7 @@ describe('reports', () => {
       seoDescription: 1,
       author: 0,
       translations: [{ language: 'mn', posts: 1 }],
+      sameSlot: 2,
     });
     expect(health.posts).toEqual([
       {

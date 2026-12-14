@@ -14,7 +14,7 @@ import type { ReactNode } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { FormField } from '~/components/FormFields.tsx';
 import { useT } from '~/i18n/i18n.ts';
-import { fileKind, fileSize, filesOf, oneFile } from '~/lib/files.ts';
+import { fileKind, fileSize, filesOf } from '~/lib/files.ts';
 import type { Attachment } from '~/lib/types.ts';
 import { DropZone } from './DropZone.tsx';
 import { useAttach } from './useAttach.tsx';
@@ -131,26 +131,6 @@ export const FilePicker = ({
   );
 };
 
-/** One file of a kind: `video/*`, `audio/*`. */
-export const FileField = ({
-  accept,
-  icon,
-  ...props
-}: FieldProps & { accept: string; icon: Icon }) => (
-  <FormField
-    {...props}
-    render={(field) => (
-      <FilePicker
-        label={props.label}
-        accept={accept}
-        icon={icon}
-        value={oneFile(field.value)}
-        onChange={field.onChange}
-      />
-    )}
-  />
-);
-
 /** Files of any kind, in the order added. */
 const FileList = ({
   name,
@@ -197,7 +177,7 @@ const FileList = ({
   );
 };
 
-/** Several files of any kind, such as a post's documents. */
+/** Several files of any kind, such as a post's attachments. */
 export const FilesField = (props: FieldProps) => (
   <FormField
     {...props}

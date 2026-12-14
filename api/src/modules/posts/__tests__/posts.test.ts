@@ -92,7 +92,7 @@ describe('posts', () => {
     ).rejects.toMatchObject({ status: 403 });
   });
 
-  it('lets an editor pick the author and publishes nothing without one', async () => {
+  it('lets an editor pick the author, or none', async () => {
     const { orgId, site } = await setup();
     const owner = clientAs(orgId, { userId: 'owner', role: 'owner' });
 
@@ -120,7 +120,23 @@ describe('posts', () => {
       journalist.posts.update({ id: credited.id, authorId: 'owner' }),
     ).rejects.toMatchObject({ status: 403 });
 
-    // An old site's post with no author waits until an editor credits it.
+    // An editor publishes a post with no author; a writer can't take theirs off.
+    await expect(
+      owner.posts.create({
+        websiteId: site.id,
+        title: 'Editorial',
+        status: 'published',
+        authorId: null,
+      }),
+    ).resolves.toMatchObject({ status: 'published', authorId: null });
+    await expect(
+      journalist.posts.update({ id: credited.id, authorId: null }),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      owner.posts.update({ id: credited.id, status: 'published', authorId: null }),
+    ).resolves.toMatchObject({ status: 'published', authorId: null, authorName: null });
+
+    // An old site's post with no author goes live as it is.
     const orphan = await owner.posts.import({
       id: crypto.randomUUID(),
       websiteId: site.id,
@@ -129,16 +145,12 @@ describe('posts', () => {
       createdAt: '2021-03-04T05:06:07.000Z',
     });
 
-    await expect(owner.posts.update({ id: orphan.id, status: 'published' })).rejects.toMatchObject({
-      status: 400,
-      message: 'Choose an author first',
+    await expect(
+      owner.posts.setStatus({ ids: [orphan.id], status: 'published' }),
+    ).resolves.toBeDefined();
+    await expect(owner.posts.get({ id: orphan.id })).resolves.toMatchObject({
+      post: { status: 'published', authorId: null },
     });
-    await expect(
-      owner.posts.setStatus({ ids: [orphan.id], status: 'scheduled' }),
-    ).rejects.toMatchObject({ status: 400 });
-    await expect(
-      owner.posts.update({ id: orphan.id, status: 'published', authorId: 'journalist' }),
-    ).resolves.toMatchObject({ status: 'published', authorId: 'journalist', authorName: null });
   });
 
   it('needs approve to publish and edit to change', async () => {

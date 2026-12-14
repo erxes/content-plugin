@@ -2,7 +2,14 @@ import { and, desc, eq, gt, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { AUTHOR_KINDS } from '#/db/enums.ts';
 import { posts } from '#/db/schema/posts.ts';
-import { onWebsite, postViewsIn, publishedIn, type ReportScope } from './scope.ts';
+import {
+  averageWords,
+  isCreatedIn,
+  onWebsite,
+  postViewsIn,
+  publishedIn,
+  type ReportScope,
+} from './scope.ts';
 
 const TopPost = z.object({ id: z.string(), title: z.string(), views: z.number() });
 
@@ -12,12 +19,16 @@ export const WriterRow = z.object({
   authorId: z.string().nullable(),
   /** An imported post's author on the old site. */
   authorName: z.string().nullable(),
+  /** Posts written in the range. */
+  created: z.number(),
   /** Posts that first went live in the range. */
   published: z.number(),
   /** Drafts not yet published, whenever written. */
   drafts: z.number(),
   /** Views in the range on all their posts. */
   views: z.number(),
+  /** The average words of their posts that went live in the range. */
+  averageWords: z.number(),
   /** Their most read post in the range. */
   topPost: TopPost.nullable(),
 });
@@ -27,7 +38,10 @@ const byline = [posts.authorKind, posts.authorId, posts.authorName] as const;
 const keyOf = (row: { authorKind: string; authorId: string | null; authorName: string | null }) =>
   `${row.authorKind}:${row.authorId ?? ''}:${row.authorName ?? ''}`;
 
-/** Each author's posts going live, drafts open and views in the range, most read first. */
+/**
+ * Each author's posts written and going live, drafts open, views and average words in the range,
+ * most read first.
+ */
 export const writersReport = async (scope: ReportScope): Promise<z.infer<typeof WriterRow>[]> => {
   const { join, views } = postViewsIn(scope);
 
@@ -36,9 +50,11 @@ export const writersReport = async (scope: ReportScope): Promise<z.infer<typeof 
       authorKind: posts.authorKind,
       authorId: posts.authorId,
       authorName: posts.authorName,
+      created: sql<number>`count(*) filter (where ${isCreatedIn(scope)})`.mapWith(Number),
       published: publishedIn(scope),
       drafts: sql<number>`count(*) filter (where ${eq(posts.status, 'draft')})`.mapWith(Number),
       views: sql<number>`coalesce(sum(${views}), 0)`.mapWith(Number),
+      averageWords: averageWords(scope),
     })
     .from(posts)
     .$dynamic();
@@ -70,7 +86,7 @@ export const writersReport = async (scope: ReportScope): Promise<z.infer<typeof 
   );
 
   return rows
-    .filter((row) => row.published > 0 || row.drafts > 0 || row.views > 0)
+    .filter((row) => row.created > 0 || row.published > 0 || row.drafts > 0 || row.views > 0)
     .map((row) => ({ ...row, topPost: topOf.get(keyOf(row)) ?? null }))
     .toSorted((a, b) => b.views - a.views || b.published - a.published);
 };

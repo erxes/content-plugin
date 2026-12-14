@@ -1,0 +1,70 @@
+import { IconChartBar } from '@tabler/icons-react';
+import { memberQueries } from '@erxes/core-contract/client';
+import { useQuery } from '@tanstack/react-query';
+import { MemberLink, Spinner } from 'erxes-ui';
+import { useParams } from 'react-router-dom';
+import { ContentPage } from '~/components/ContentPage.tsx';
+import { useAccess } from '~/lib/access.tsx';
+import { useWebsite, websitePath } from '~/lib/website.ts';
+import { orpc } from '~/orpc.ts';
+import { PeriodPicker } from '@/overview/PeriodPicker.tsx';
+import { SharedCards, useReportPeriod, ViewsSince } from './SharedCards.tsx';
+import { WriterStats } from './SummaryStats.tsx';
+import { TopPostsCard } from './TopPostsCard.tsx';
+import { HistoryCard, OpenDraftsCard, QualityCard } from './WriterCards.tsx';
+
+/**
+ * `reports/writers/:authorId`: one member's output, views, quality and history over the period,
+ * against the range before and what the website's writers average. Members see their own;
+ * those who see everyone's posts open anyone's from the leaderboard.
+ */
+export const WriterReportPage = () => {
+  const { authorId = '' } = useParams();
+  const { websiteId, website } = useWebsite();
+  const { can } = useAccess();
+  const { period, input } = useReportPeriod();
+
+  const { data } = useQuery(
+    orpc.reports.writers.get.queryOptions({ input: { websiteId, authorId, ...input } }),
+  );
+
+  return (
+    <ContentPage
+      icon={IconChartBar}
+      crumbs={[
+        { label: website?.name ?? 'Website', to: websitePath(websiteId, 'posts') },
+        ...(can('post.all_authors')
+          ? [{ label: 'Reports', to: websitePath(websiteId, 'reports') }]
+          : []),
+        { label: 'Writer report' },
+      ]}
+      actions={<PeriodPicker state={period} />}
+    >
+      {data ? (
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
+          <div className="flex items-center gap-2">
+            <MemberLink memberId={authorId} members={memberQueries} />
+          </div>
+          <ViewsSince since={data.viewsSince} />
+          <WriterStats websiteId={websiteId} authorId={authorId} data={data} />
+          <SharedCards
+            websiteId={websiteId}
+            data={data}
+            authorId={authorId}
+            desk={data.deskPublished}
+          />
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            <QualityCard quality={data.quality} />
+            <OpenDraftsCard websiteId={websiteId} drafts={data.openDrafts} />
+          </div>
+          <TopPostsCard websiteId={websiteId} posts={data.topPosts} showAuthor={false} />
+          <HistoryCard websiteId={websiteId} history={data.history} />
+        </div>
+      ) : (
+        <div className="flex flex-1 items-center justify-center">
+          <Spinner />
+        </div>
+      )}
+    </ContentPage>
+  );
+};

@@ -56,9 +56,9 @@ const useRowActions = (actions: ReturnType<typeof usePostActions>) => {
         onClick: () => actions.duplicate(post),
       },
       can('post.delete') && {
-        label: 'Delete',
+        label: 'Move to trash',
         icon: IconTrash,
-        onClick: () => actions.remove(post),
+        onClick: () => actions.trash(post),
         destructive: true,
       },
     ];

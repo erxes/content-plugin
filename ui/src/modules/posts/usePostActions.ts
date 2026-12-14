@@ -20,10 +20,10 @@ export const usePostActions = (websiteId: string) => {
   const onSuccess = () => queryClient.invalidateQueries({ queryKey: orpc.posts.key() });
   const featured = useMutation(orpc.posts.toggleFeatured.mutationOptions({ onError, onSuccess }));
   const status = useMutation(orpc.posts.setStatus.mutationOptions({ onError, onSuccess }));
-
-  const removeMany = useMutation(
-    orpc.posts.removeMany.mutationOptions(useRemoveOptions(orpc.posts.key(), POST_TYPE)),
-  );
+  const removed = useRemoveOptions(orpc.posts.key(), POST_TYPE);
+  const removeMany = useMutation(orpc.posts.removeMany.mutationOptions(removed));
+  const restore = useMutation(orpc.posts.restore.mutationOptions({ onError, onSuccess }));
+  const purge = useMutation(orpc.posts.purge.mutationOptions(removed));
 
   const duplicate = useMutation(
     orpc.posts.duplicate.mutationOptions({
@@ -35,33 +35,56 @@ export const usePostActions = (websiteId: string) => {
     }),
   );
 
-  const remove = async (ids: string[], message: string, after?: () => void) => {
-    await confirm({
-      message,
-      options: {
-        description: t('Its translations go too. This cannot be undone.'),
-        okLabel: t('Delete'),
-        variants: { ok: 'destructive' },
-      },
-    });
-
+  // The Trash gives a post back for 30 days, so moving one there asks nothing.
+  const trash = (ids: string[], after?: () => void) =>
     removeMany.mutate(
       { ids },
       {
         onSuccess: ({ deletedCount }) => {
-          toast({ title: t('Deleted {{total}} posts', { total: deletedCount }) });
+          toast({ title: t('Moved {{total}} posts to the trash', { total: deletedCount }) });
           after?.();
         },
       },
     );
+
+  const deleteForever = async (ids: string[], message: string) => {
+    await confirm({
+      message,
+      options: {
+        description: t('Their translations go too. This cannot be undone.'),
+        okLabel: t('Delete forever'),
+        variants: { ok: 'destructive' },
+      },
+    });
+
+    purge.mutate(
+      { ids },
+      {
+        onSuccess: ({ deletedCount }) =>
+          toast({ title: t('Deleted {{total}} posts forever', { total: deletedCount }) }),
+      },
+    );
   };
+
+  const restoreAll = async (ids: string[]) =>
+    restore.mutate(
+      { ids },
+      {
+        onSuccess: (restored) =>
+          toast({ title: t('Restored {{total}} posts', { total: restored.ids.length }) }),
+      },
+    );
 
   return {
     toggleFeatured: (post: Post) => featured.mutate({ id: post.id }),
     setStatus: (ids: string[], next: Post['status']) => status.mutateAsync({ ids, status: next }),
     duplicate: (post: Post) => duplicate.mutate({ id: post.id }),
-    remove: (post: Post, after?: () => void) =>
-      void remove([post.id], t('Delete “{{name}}”?', { name: post.title }), after),
-    removeMany: (ids: string[]) => remove(ids, t('Delete {{total}} posts?', { total: ids.length })),
+    trash: (post: Post, after?: () => void) => trash([post.id], after),
+    trashMany: async (ids: string[]) => trash(ids),
+    restore: restoreAll,
+    deleteForever: (post: Post) =>
+      void deleteForever([post.id], t('Delete “{{name}}” forever?', { name: post.title })),
+    deleteManyForever: (ids: string[]) =>
+      deleteForever(ids, t('Delete {{total}} posts forever?', { total: ids.length })),
   };
 };

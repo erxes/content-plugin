@@ -9,8 +9,9 @@ import { reads, writes } from '#/orpc.ts';
 import { openWebsite, requireAny } from '../access.ts';
 import { visibleOn } from '../category-access/scope.ts';
 import { Id } from '../inputs.ts';
-import { openPost } from '../posts/posts.ts';
-import { Post, postColumns } from '../posts/query.ts';
+import { openPost } from '../posts/open.ts';
+import { recordPostEvents } from '../posts/events.ts';
+import { notTrashed, Post, postColumns } from '../posts/query.ts';
 import { queueReviewNotice, reviewsTopic } from './notices.ts';
 
 type Row = typeof posts.$inferSelect;
@@ -57,6 +58,9 @@ const request = writes(PERMISSIONS.view)
       reviewNote: '',
     });
 
+    await recordPostEvents(tx, member.orgId, member.userId, [
+      { post: requested, kind: 'review_requested' },
+    ]);
     await queueReviewNotice(tx, member.orgId, {
       postId: post.id,
       notice: 'requested',
@@ -80,7 +84,16 @@ const withdraw = writes(PERMISSIONS.view)
 
     if (post.reviewRequestedBy !== member.userId) requireAny(member, PERMISSIONS.approve);
 
-    return setReview(tx, post.id, { reviewRequestedAt: null, reviewRequestedBy: null });
+    const withdrawn = await setReview(tx, post.id, {
+      reviewRequestedAt: null,
+      reviewRequestedBy: null,
+    });
+
+    await recordPostEvents(tx, member.orgId, member.userId, [
+      { post: withdrawn, kind: 'review_withdrawn' },
+    ]);
+
+    return withdrawn;
   });
 
 /** An editor sends the draft back with what to change; its writer is notified. */
@@ -101,6 +114,9 @@ const sendBack = writes(PERMISSIONS.approve)
       reviewNote: input.note,
     });
 
+    await recordPostEvents(tx, member.orgId, member.userId, [
+      { post: returned, kind: 'sent_back', details: { note: input.note } },
+    ]);
     await queueReviewNotice(tx, member.orgId, {
       postId: post.id,
       notice: 'returned',
@@ -127,6 +143,7 @@ const waiting = reads(PERMISSIONS.view)
         and(
           eq(posts.websiteId, input.websiteId),
           isNotNull(posts.reviewRequestedAt),
+          notTrashed,
           await visibleOn(tx, member, input.websiteId),
         ),
       );

@@ -9,7 +9,8 @@ import { posts } from '#/db/schema/posts.ts';
 import { publishStatuses } from './activity.ts';
 import { queueWatermark } from '../watermarks/job.ts';
 import { queueNotify } from './notify.ts';
-import { postColumns } from './query.ts';
+import { recordPostEvents, statusEvents } from './events.ts';
+import { notTrashed, postColumns } from './query.ts';
 import { inOrder, repeatWhile } from '#/sequence.ts';
 
 type Timed = {
@@ -68,7 +69,7 @@ const goLive = async (tx: Tx, orgId: string) => {
   const due = await tx
     .select({ id: posts.id, publishedAt: posts.publishedAt })
     .from(posts)
-    .where(and(eq(posts.status, 'scheduled'), lte(posts.scheduledAt, sql`now()`)))
+    .where(and(eq(posts.status, 'scheduled'), notTrashed, lte(posts.scheduledAt, sql`now()`)))
     .orderBy(asc(posts.scheduledAt))
     .limit(BATCH)
     .for('update', { skipLocked: true });
@@ -98,24 +99,24 @@ const goLive = async (tx: Tx, orgId: string) => {
     await queueWatermark(tx, orgId, post);
   });
 
-  await publishStatuses(
-    tx,
-    null,
-    live.map((post) => ({ before: 'scheduled' as const, post })),
-  );
+  const moved = live.map((post) => ({ before: 'scheduled' as const, post }));
+
+  await publishStatuses(tx, null, moved);
+  await recordPostEvents(tx, orgId, null, statusEvents(moved));
   await signalChanged(tx, live);
 
   return due.length;
 };
 
 /** Published posts past their archive time are archived. */
-const expire = async (tx: Tx) => {
+const expire = async (tx: Tx, orgId: string) => {
   const due = tx
     .select({ id: posts.id })
     .from(posts)
     .where(
       and(
         eq(posts.status, 'published'),
+        notTrashed,
         isNotNull(posts.archiveAt),
         lte(posts.archiveAt, sql`now()`),
       ),
@@ -130,11 +131,10 @@ const expire = async (tx: Tx) => {
     .where(inArray(posts.id, due))
     .returning(postColumns);
 
-  await publishStatuses(
-    tx,
-    null,
-    archived.map((post) => ({ before: 'published' as const, post })),
-  );
+  const moved = archived.map((post) => ({ before: 'published' as const, post }));
+
+  await publishStatuses(tx, null, moved);
+  await recordPostEvents(tx, orgId, null, statusEvents(moved));
   await signalChanged(tx, archived);
 
   return archived.length;
@@ -151,7 +151,7 @@ export const settleSchedule = (orgId: string) =>
   repeatWhile(ROUNDS, async () => {
     const settled = await withOrg(orgId, async (tx) => {
       const live = await goLive(tx, orgId);
-      const archived = await expire(tx);
+      const archived = await expire(tx, orgId);
 
       return Math.max(live, archived);
     });

@@ -13,7 +13,7 @@ import { logger } from '#/logger.ts';
 import { followsPost } from '../subscriptions/subscriptions.ts';
 import { publishPostNotified } from './activity.ts';
 import { postPath } from './path.ts';
-import { postColumns } from './query.ts';
+import { notTrashed, postColumns } from './query.ts';
 
 type Live = {
   id: string;
@@ -41,7 +41,10 @@ export const queueNotify = async (tx: Tx, orgId: string, post: Live, wasLive: bo
 /** The live post, its website and who follows it; nothing when it shouldn't go out (any more). */
 const due = (orgId: string, postId: string) =>
   withOrg(orgId, async (tx) => {
-    const [post] = await tx.select(postColumns).from(posts).where(eq(posts.id, postId));
+    const [post] = await tx
+      .select(postColumns)
+      .from(posts)
+      .where(and(eq(posts.id, postId), notTrashed));
 
     if (!post || post.status !== 'published') return null;
 

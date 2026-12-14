@@ -8,7 +8,7 @@ import { reads } from '#/orpc.ts';
 import { canOpen, seesAllAuthors } from '../access.ts';
 import { categoryScopes, visiblePosts } from '../category-access/scope.ts';
 import { Id, Paging } from '../inputs.ts';
-import { Post } from './query.ts';
+import { notTrashed, Post } from './query.ts';
 
 const CustomerPost = Post.pick({
   id: true,
@@ -39,6 +39,7 @@ const ofCustomer = reads(PERMISSIONS.view)
     const where = and(
       eq(posts.authorKind, 'customer'),
       eq(posts.authorId, input.customerId),
+      notTrashed,
       canOpen(member),
       visiblePosts(member, await categoryScopes(tx, member)),
     );

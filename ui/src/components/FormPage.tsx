@@ -1,39 +1,37 @@
 import { IconDeviceFloppy } from '@tabler/icons-react';
-import { Button, cn, type Crumb, Form, Spinner } from 'erxes-ui';
-import type { ReactNode } from 'react';
-import type { FieldValues, UseFormReturn } from 'react-hook-form';
+import { Button, cn, type Crumb, Form, Spinner, Tabs } from 'erxes-ui';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type FieldValues, type UseFormReturn, useFormState } from 'react-hook-form';
 import { ContentPage } from './ContentPage.tsx';
 import { useT } from '~/i18n/i18n.ts';
+
+const WIDTHS = { narrow: 'max-w-3xl', wide: 'max-w-6xl', full: '' } as const;
 
 /**
  * A settings page or a record's own page, as core's Settings › Profile draws
  * one: the breadcrumb in the header, then a centered column of `FormCard`s.
- * `wide` makes room for `FormColumns`' column beside the cards. These pages
- * never use the side panel's rows.
+ * `wide` makes room for `FormColumns`' column beside the cards; `full` is a
+ * post's or a page's editor (`EditorColumns`). These pages never use the side
+ * panel's rows.
  */
 export const FormPage = ({
   icon,
   crumbs,
   actions,
-  wide = false,
+  width = 'narrow',
   children,
 }: {
   icon: NonNullable<Crumb['icon']>;
   crumbs: Crumb[];
   /** In the header: what the page shows rather than does, such as the language edited. */
   actions?: ReactNode;
-  wide?: boolean;
+  width?: keyof typeof WIDTHS;
   children: ReactNode;
 }) => (
   // The page's own box scrolls. Core's ScrollArea would size the column to its widest line, which
   // pushes the cards past a phone's screen.
   <ContentPage icon={icon} crumbs={crumbs} actions={actions}>
-    <div
-      className={cn(
-        'mx-auto flex w-full min-w-0 flex-col gap-4 p-3 sm:p-6',
-        wide ? 'max-w-6xl' : 'max-w-3xl',
-      )}
-    >
+    <div className={cn('mx-auto flex w-full min-w-0 flex-col gap-4 p-3 sm:p-6', WIDTHS[width])}>
       {children}
     </div>
   </ContentPage>
@@ -49,6 +47,85 @@ export const FormColumns = ({ aside, children }: { aside: ReactNode; children: R
     <aside className="flex w-full min-w-0 flex-col gap-4 lg:w-80 lg:shrink-0 xl:w-96">
       {aside}
     </aside>
+  </div>
+);
+
+/** One tab of an editor's settings: its label (English source text) and its cards. */
+export type EditorTab = { value: string; label: string; content: ReactNode };
+
+/**
+ * The editor's settings, one tab at a time. Every tab stays mounted, so its fields keep their
+ * values and checks; after a refused Save the tab with the first field in error opens, since a
+ * hidden field can't show its message.
+ */
+const SettingsTabs = ({ tabs }: { tabs: EditorTab[] }) => {
+  const t = useT();
+  const [open, setOpen] = useState(tabs[0]?.value ?? '');
+  const { submitCount } = useFormState();
+  const panels = useRef<HTMLDivElement>(null);
+
+  // Only a Save attempt moves the open tab, and not while the open one has a field in error.
+  useEffect(() => {
+    const box = panels.current;
+
+    if (!submitCount || !box) return;
+
+    setOpen((current) => {
+      const invalid = box.querySelector('[data-tab] [aria-invalid="true"]');
+
+      if (!invalid || box.querySelector(`[data-tab="${current}"] [aria-invalid="true"]`)) {
+        return current;
+      }
+
+      return invalid.closest<HTMLElement>('[data-tab]')?.dataset.tab ?? current;
+    });
+  }, [submitCount]);
+
+  return (
+    <Tabs value={open} onValueChange={setOpen}>
+      <Tabs.List variant="underline" className="mb-4">
+        {tabs.map((tab) => (
+          <Tabs.Trigger key={tab.value} value={tab.value}>
+            {t(tab.label)}
+          </Tabs.Trigger>
+        ))}
+      </Tabs.List>
+      <div ref={panels}>
+        {tabs.map((tab) => (
+          <Tabs.Content key={tab.value} value={tab.value} keepMounted>
+            <div data-tab={tab.value} className="flex flex-col gap-4">
+              {tab.content}
+            </div>
+          </Tabs.Content>
+        ))}
+      </div>
+    </Tabs>
+  );
+};
+
+/**
+ * A post's or a page's editor, laid out as the old content plugin's: the title row across the full
+ * width, then the body in two thirds and the settings, in tabs, in the last third. It differs from
+ * `FormColumns` because the body is the point of the page and the settings are too many to stack
+ * beside it. On a phone the settings follow the body.
+ */
+export const EditorColumns = ({
+  title,
+  tabs,
+  children,
+}: {
+  title: ReactNode;
+  tabs: EditorTab[];
+  children: ReactNode;
+}) => (
+  <div className="flex flex-col gap-4">
+    {title}
+    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+      <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">{children}</div>
+      <aside className="min-w-0">
+        <SettingsTabs tabs={tabs} />
+      </aside>
+    </div>
   </div>
 );
 
@@ -96,42 +173,62 @@ export const FormGrid = ({ columns = 2, children }: { columns?: 2 | 3; children:
   </div>
 );
 
+/** Discard (off until something changed) and Save. */
+const SaveButtons = <V extends FieldValues, O>({
+  form,
+  saving,
+}: {
+  form: UseFormReturn<V, unknown, O>;
+  saving: boolean;
+}) => {
+  const t = useT();
+  const { isDirty } = useFormState({ control: form.control });
+
+  return (
+    <>
+      <Button type="button" variant="ghost" disabled={!isDirty} onClick={() => form.reset()}>
+        {t('Discard')}
+      </Button>
+      <Button type="submit" disabled={saving || !isDirty}>
+        {saving ? <Spinner size="sm" /> : <IconDeviceFloppy />}
+        {t('Save')}
+      </Button>
+    </>
+  );
+};
+
 /**
  * The page's one form, saved by the sticky bar at the bottom: Discard (off
- * until something changed) and Save. Not a Save per card, nor in the header.
+ * until something changed) and Save. Not a Save per card, nor in the header;
+ * an editor gives `id` and saves from its own buttons in the header instead.
  */
 export const PageForm = <V extends FieldValues, O>({
+  id,
   form,
   onSubmit,
   saving,
   children,
 }: {
+  /** An editor's form, saved by buttons in its header (`form={id}`): no bar. */
+  id?: string;
   form: UseFormReturn<V, unknown, O>;
   onSubmit: (values: O) => void;
   saving: boolean;
   children: ReactNode;
-}) => {
-  const t = useT();
-  const dirty = form.formState.isDirty;
-
-  return (
-    <Form {...form}>
-      <form
-        noValidate
-        className="flex flex-col gap-4"
-        onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
-      >
-        {children}
+}) => (
+  <Form {...form}>
+    <form
+      id={id}
+      noValidate
+      className="flex flex-col gap-4"
+      onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
+    >
+      {children}
+      {!id && (
         <div className="sticky bottom-0 flex justify-end gap-2 border-t bg-background/95 py-3 backdrop-blur">
-          <Button type="button" variant="ghost" disabled={!dirty} onClick={() => form.reset()}>
-            {t('Discard')}
-          </Button>
-          <Button type="submit" disabled={saving || !dirty}>
-            {saving ? <Spinner size="sm" /> : <IconDeviceFloppy />}
-            {t('Save')}
-          </Button>
+          <SaveButtons form={form} saving={saving} />
         </div>
-      </form>
-    </Form>
-  );
-};
+      )}
+    </form>
+  </Form>
+);

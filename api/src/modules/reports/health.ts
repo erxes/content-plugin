@@ -1,4 +1,4 @@
-import { and, count, desc, eq, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, gt, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { posts } from '#/db/schema/posts.ts';
 import { translations } from '#/db/schema/translations.ts';
@@ -14,7 +14,8 @@ const GAPS: Record<Gap, SQL> = {
   thumbnail: sql`${isNull(posts.thumbnail)}`,
   category: sql`cardinality(${posts.categoryIds}) = 0`,
   excerpt: sql`${eq(posts.excerpt, '')}`,
-  seoDescription: sql`${eq(posts.seoDescription, '')}`,
+  // The website describes a post by its excerpt when it has no SEO description of its own.
+  seoDescription: sql`${and(eq(posts.seoDescription, ''), eq(posts.excerpt, ''))}`,
   author: sql`(${posts.authorId} is null and ${posts.authorName} is null)`,
 };
 
@@ -30,6 +31,8 @@ export const HealthReport = z.object({
     seoDescription: z.number(),
     author: z.number(),
     translations: z.array(z.object({ language: z.string(), posts: z.number() })),
+    /** Scheduled posts going live at the same minute as another. */
+    sameSlot: z.number(),
   }),
   posts: z.array(
     z.object({
@@ -46,6 +49,23 @@ export const HealthReport = z.object({
 const counted = (gap: Gap) => sql<number>`count(*) filter (where ${GAPS[gap]})`.mapWith(Number);
 
 const flagged = (gap: Gap) => sql<boolean>`${GAPS[gap]}`.mapWith(Boolean);
+
+/** Scheduled posts going live at the same minute as another. */
+const sameSlot = async (scope: ReportScope) => {
+  const slots = scope.tx
+    .select({ posts: count().as('posts') })
+    .from(posts)
+    .where(and(onWebsite(scope), eq(posts.status, 'scheduled')))
+    .groupBy(sql`date_trunc('minute', ${posts.scheduledAt})`)
+    .as('slots');
+
+  const [row] = await scope.tx
+    .select({ posts: sql<number>`coalesce(sum(${slots.posts}), 0)`.mapWith(Number) })
+    .from(slots)
+    .where(gt(slots.posts, 1));
+
+  return row?.posts ?? 0;
+};
 
 /**
  * The published posts missing a thumbnail, category, excerpt, SEO description, author or a
@@ -64,7 +84,7 @@ export const healthReport = async (
     where not exists (select 1 from ${translations} t where t.object_type = 'post'
       and t.object_id = ${posts.id} and t.language = l))`;
 
-  const [[totals], perLanguage, rows] = await Promise.all([
+  const [[totals], perLanguage, rows, clashes] = await Promise.all([
     scope.tx
       .select({
         thumbnail: counted('thumbnail'),
@@ -112,6 +132,7 @@ export const healthReport = async (
       )
       .orderBy(desc(posts.publishedAt), desc(posts.id))
       .limit(LISTED),
+    sameSlot(scope),
   ]);
 
   return {
@@ -122,6 +143,7 @@ export const healthReport = async (
       seoDescription: totals?.seoDescription ?? 0,
       author: totals?.author ?? 0,
       translations: perLanguage,
+      sameSlot: clashes,
     },
     posts: rows.map(({ id, title, publishedAt, untranslated, ...gaps }) => ({
       id,

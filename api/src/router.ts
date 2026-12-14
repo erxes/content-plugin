@@ -3,6 +3,7 @@ import { bannerProcedures } from '#/modules/banners/banners.ts';
 import { placementProcedures } from '#/modules/banners/placements.ts';
 import { bannerReportProcedures } from '#/modules/banners/report.ts';
 import { categoryProcedures } from '#/modules/categories/categories.ts';
+import { categoryPinProcedures } from '#/modules/categories/pins.ts';
 import { categoryAccessProcedures } from '#/modules/category-access/category-access.ts';
 import { fieldGroupProcedures } from '#/modules/field-groups/field-groups.ts';
 import { lockProcedures } from '#/modules/locks/locks.ts';
@@ -16,6 +17,7 @@ import { postActionProcedures } from '#/modules/posts/actions.ts';
 import { customerPostProcedures } from '#/modules/posts/customers.ts';
 import { postImportProcedures } from '#/modules/posts/import.ts';
 import { postProcedures } from '#/modules/posts/posts.ts';
+import { postTrashProcedures } from '#/modules/posts/trash.ts';
 import { viewProcedures } from '#/modules/posts/views.ts';
 import { reportProcedures } from '#/modules/reports/reports.ts';
 import { reviewProcedures } from '#/modules/reviews/reviews.ts';
@@ -34,6 +36,7 @@ export const router = {
   posts: {
     ...postProcedures,
     ...postActionProcedures,
+    ...postTrashProcedures,
     ...viewProcedures,
     ...customerPostProcedures,
     ...postImportProcedures,
@@ -42,6 +45,7 @@ export const router = {
   reviews: reviewProcedures,
   revisions: revisionProcedures,
   categories: categoryProcedures,
+  categoryPins: categoryPinProcedures,
   categoryAccess: categoryAccessProcedures,
   tags: tagProcedures,
   pages: { ...pageProcedures, ...pageImportProcedures },

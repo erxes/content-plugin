@@ -5,12 +5,16 @@ import { banners } from '#/db/schema/banners.ts';
 import { menuItems, pages } from '#/db/schema/pages.ts';
 import { categories, posts } from '#/db/schema/posts.ts';
 import { translations } from '#/db/schema/translations.ts';
+import { notTrashed } from '../posts/query.ts';
 import { websites } from '#/db/schema/websites.ts';
 
 const mentions = (table: PgTable, text: string) => sql`strpos(${table}::text, ${text}) > 0`;
 
 const livePosts = (tx: Tx) =>
-  tx.select({ id: posts.id }).from(posts).where(eq(posts.status, 'published'));
+  tx
+    .select({ id: posts.id })
+    .from(posts)
+    .where(and(eq(posts.status, 'published'), notTrashed));
 
 const publishedPages = (tx: Tx) =>
   tx.select({ id: pages.id }).from(pages).where(eq(pages.status, 'published'));
@@ -36,7 +40,7 @@ const isNamed = async (tx: Tx, text: string) => {
     tx
       .select({ id: posts.id })
       .from(posts)
-      .where(and(eq(posts.status, 'published'), mentions(posts, text))),
+      .where(and(eq(posts.status, 'published'), notTrashed, mentions(posts, text))),
     tx
       .select({ id: pages.id })
       .from(pages)

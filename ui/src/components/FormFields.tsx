@@ -144,8 +144,12 @@ export const RichText = ({
   </div>
 );
 
-/** A body in the rich text editor, as tall as its content and at least 24rem. */
-export const RichTextField = (props: FieldProps) => {
+/**
+ * A body in the rich text editor, as tall as its content and at least 24rem. A `tall` one, an
+ * editor's body, is at least 40rem on a wide screen, so it isn't a short box beside the long
+ * settings column.
+ */
+export const RichTextField = ({ tall = false, ...props }: FieldProps & { tall?: boolean }) => {
   const t = useT();
 
   return (
@@ -156,7 +160,7 @@ export const RichTextField = (props: FieldProps) => {
           value={typeof field.value === 'string' ? field.value : ''}
           onChange={field.onChange}
           label={t(props.label)}
-          className="h-auto min-h-96"
+          className={cn('h-auto min-h-96', tall && 'lg:min-h-160')}
         />
       )}
     />
@@ -171,7 +175,12 @@ const timeOf = (value: string) => value.slice(11, 16);
  * A day and a time as one `yyyy-MM-ddTHH:mm` value: core's calendar for the day and its time
  * field beside it. A day picked first starts at 09:00; the time waits until there is a day.
  */
-export const DateTimeField = (props: FieldProps) => {
+export const DateTimeField = ({
+  placeholder,
+  ...props
+}: FieldProps & {
+  /** English source text, shown while there is no date. */ placeholder?: string;
+}) => {
   const t = useT();
 
   return (
@@ -186,6 +195,7 @@ export const DateTimeField = (props: FieldProps) => {
               <Form.Control>
                 <DatePicker
                   value={dayOf(value) || undefined}
+                  placeholder={placeholder && t(placeholder)}
                   clearable
                   onChange={(date) =>
                     field.onChange(

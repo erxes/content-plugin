@@ -1,10 +1,8 @@
 import { compileFilter, type FilterFields, FilterParam } from '@erxes/plugin-sdk/filter';
 import type { PluginMember } from '@erxes/plugin-sdk';
-import { ORPCError } from '@orpc/server';
-import { eq, isNotNull } from 'drizzle-orm';
+import { isNotNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
-import type { Tx } from '#/db/client.ts';
 import type { PostStatus } from '#/db/enums.ts';
 import { posts } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
@@ -17,13 +15,7 @@ import {
   workingLanguage,
   type Website,
 } from '../access.ts';
-import {
-  allowedCategories,
-  categoryScopes,
-  requirePostAccess,
-  scopedCategories,
-  visibleOn,
-} from '../category-access/scope.ts';
+import { allowedCategories, scopedCategories, visibleOn } from '../category-access/scope.ts';
 import { Id, Language } from '../inputs.ts';
 import { takeLanguage } from '../list-filter.ts';
 import { EditingBy, InLanguage, Translated } from '../outputs.ts';
@@ -34,30 +26,15 @@ import {
   upsertTranslation,
 } from '../translations/fields.ts';
 import { publishPostChanged, publishPostCreated } from './activity.ts';
-import { requireAuthorChoice, requireAuthorToGoLive } from './authors.ts';
+import { requireAuthorChoice } from './authors.ts';
 import { requireNotEditedByOther, withEditors } from '../locks/editors.ts';
 import { approveReviews } from '../reviews/notices.ts';
 import { recordRevision, textIn } from '../revisions/record.ts';
 import { watchTranslations } from '../activity.ts';
-import { findPosts, Post, PostFilter, postColumns, typeIdOf } from './query.ts';
+import { createdEvents, recordPostEvents, savedEvents } from './events.ts';
+import { openPost } from './open.ts';
+import { findPosts, Post, PostFilter, typeIdOf } from './query.ts';
 import { createPost, PostFields, updatePost } from './service.ts';
-
-/** A post the member may work on, with its website. */
-export const openPost = async (tx: Tx, member: PluginMember, id: string, { lock = false } = {}) => {
-  const [post] = await tx.select(postColumns).from(posts).where(eq(posts.id, id));
-
-  if (!post) throw new ORPCError('NOT_FOUND', { message: 'No such post' });
-
-  const website = await openWebsite(tx, member, post.websiteId, { lock });
-  const scopes = await categoryScopes(tx, member, [post.websiteId]);
-
-  requirePostAccess(member, scopes, post);
-
-  /** The member's categories on the website, or null when it doesn't limit them. */
-  const allowed = scopes.get(post.websiteId) ?? null;
-
-  return { post, website, allowed };
-};
 
 /**
  * Publishing, scheduling or archiving is an approval; any other change is an edit. A writer who
@@ -91,8 +68,11 @@ const statusOnCreate = (member: PluginMember, website: Website, asked?: PostStat
 
 const languagesOf = (fields: PostFields) => (fields.translations ?? []).map((t) => t.language);
 
-/** The member to credit the post to; a writer is its author unless an editor picks another. */
-const AuthorId = Id.optional();
+/**
+ * The member to credit the post to; a writer is its author unless an editor picks another, or null
+ * for a post with no author.
+ */
+const AuthorId = Id.nullable().optional();
 
 /** What the posts list's filter bar narrows by, at `subject.<field>`. */
 const POST_FIELDS = {
@@ -108,6 +88,8 @@ const POST_FIELDS = {
   'subject.scheduledAt': { type: 'date', expr: posts.scheduledAt },
   'subject.createdAt': { type: 'date', expr: posts.createdAt },
   'subject.updatedAt': { type: 'date', expr: posts.updatedAt },
+  'subject.deletedAt': { type: 'date', expr: posts.deletedAt },
+  'subject.deletedBy': { type: 'member', expr: posts.deletedBy },
 } satisfies FilterFields;
 
 /**
@@ -124,6 +106,8 @@ const list = reads(PERMISSIONS.view)
       filter: FilterParam.optional(),
       /** Only the drafts waiting for an editor's review. */
       inReview: z.boolean().optional(),
+      /** The Trash: the posts moved there, instead of those in use. */
+      trashed: z.boolean().optional(),
     }),
   )
   .output(
@@ -134,16 +118,21 @@ const list = reads(PERMISSIONS.view)
     }),
   )
   .handler(async ({ input, context: { tx, member } }) => {
-    const { filter, inReview, ...rest } = input;
+    const { filter, inReview, trashed, ...rest } = input;
     const website = await openWebsite(tx, member, input.websiteId);
     const picked = takeLanguage(filter);
     const language = readingLanguage(member, website, input.language ?? picked.language);
 
-    const found = await findPosts(tx, { ...rest, language }, [
-      await visibleOn(tx, member, website.id),
-      inReview ? isNotNull(posts.reviewRequestedAt) : undefined,
-      compileFilter(POST_FIELDS, picked.rest, { me: member.userId }),
-    ]);
+    const found = await findPosts(
+      tx,
+      { ...rest, language },
+      [
+        await visibleOn(tx, member, website.id),
+        inReview ? isNotNull(posts.reviewRequestedAt) : undefined,
+        compileFilter(POST_FIELDS, picked.rest, { me: member.userId }),
+      ],
+      { trashed },
+    );
 
     const read = await inLanguage(tx, 'post', found.posts, language, website.language);
 
@@ -208,11 +197,12 @@ const create = writes(PERMISSIONS.view)
         tx,
         website,
         { ...fields, categoryIds, status: statusOnCreate(member, website, fields.status) },
-        { kind: 'member', id: authorId ?? member.userId },
+        { kind: 'member', id: authorId === undefined ? member.userId : authorId },
         await typeIdOf(tx, websiteId, fields.type ?? 'post'),
       );
 
       await publishPostCreated(tx, member, post);
+      await recordPostEvents(tx, member.orgId, member.userId, createdEvents(post));
 
       if (language !== website.language) {
         await upsertTranslation(
@@ -237,7 +227,7 @@ const create = writes(PERMISSIONS.view)
 const update = writes(PERMISSIONS.view)
   .route({
     summary:
-      'Changes a post in a language; a status other than draft needs `approve`, and `scheduledAt`/`archiveAt` are ISO date-times',
+      'Changes a post in a language; a status other than draft needs `approve`, and `scheduledAt`/`publishedAt`/`archiveAt` are ISO date-times',
   })
   .input(PostFields.extend({ id: Id, language: Language.optional(), authorId: AuthorId }))
   .output(Post)
@@ -246,12 +236,10 @@ const update = writes(PERMISSIONS.view)
     const categoryIds = scopedCategories(allowed, fields.categoryIds, post.categoryIds);
 
     requireStatusChange(member, fields.status, post.status);
+
+    // Dating a post is publishing it: a live post's date is an editor's to change.
+    if (fields.publishedAt) requireStatusChange(member, 'published', post.status);
     requireAuthorChoice(member, fields.authorId, post.authorId);
-    requireAuthorToGoLive(post.status, {
-      status: fields.status ?? post.status,
-      authorId: fields.authorId ?? post.authorId,
-      authorName: fields.authorId ? null : post.authorName,
-    });
     await requireNotEditedByOther(tx, member, 'post', id);
 
     const language = workingLanguage(member, website, asked);
@@ -265,6 +253,7 @@ const update = writes(PERMISSIONS.view)
     await recordRevision(tx, { website, post: updated, language, before, userId: member.userId });
 
     await publishPostChanged(tx, member, post, updated, await translations.changed());
+    await recordPostEvents(tx, member.orgId, member.userId, savedEvents(post, updated));
     await approveReviews(tx, member, [{ before: post, status: updated.status }]);
 
     return updated;

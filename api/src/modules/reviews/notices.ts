@@ -2,7 +2,7 @@ import { type NotificationInput } from '@erxes/core-contract';
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { enqueueJob } from '@erxes/plugin-sdk';
 import { ORPCError } from '@orpc/server';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { core, JOBS, PERMISSIONS, REVIEW_NOTICES, TIMELINES } from '#/core.ts';
 import { liveSignal } from '#/db/core-functions.ts';
@@ -12,6 +12,7 @@ import { posts } from '#/db/schema/posts.ts';
 import { websites } from '#/db/schema/websites.ts';
 import { logger } from '#/logger.ts';
 import { inOrder } from '#/sequence.ts';
+import { notTrashed } from '../posts/query.ts';
 
 /** Each notice's title, as the manifest's translations key it; `{{title}}` is the post's. */
 const REVIEW_TITLES = {
@@ -144,7 +145,7 @@ const postOf = (orgId: string, postId: string) =>
       })
       .from(posts)
       .innerJoin(websites, eq(websites.id, posts.websiteId))
-      .where(eq(posts.id, postId));
+      .where(and(eq(posts.id, postId), notTrashed));
 
     return found;
   });

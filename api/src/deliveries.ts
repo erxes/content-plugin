@@ -8,6 +8,7 @@ import { logger } from '#/logger.ts';
 import { applyCustomerEvent } from '#/modules/customer-events.ts';
 import { notifySubscribers } from '#/modules/posts/notify.ts';
 import { settleSchedule } from '#/modules/posts/schedule.ts';
+import { purgeTrash } from '#/modules/posts/trash.ts';
 import { sendReviewNotice } from '#/modules/reviews/notices.ts';
 import { watermarkPost } from '#/modules/watermarks/job.ts';
 
@@ -22,6 +23,7 @@ const RUNS: Record<string, (job: PluginJobDelivery) => Promise<void>> = {
   [JOBS.settleSchedule]: (job) => settleSchedule(job.orgId),
   [JOBS.watermark]: (job) => watermarkPost(job.orgId, PostJob.parse(job.payload).postId),
   [JOBS.reviewNotice]: (job) => sendReviewNotice(job.orgId, job.payload),
+  [JOBS.purgeTrash]: (job) => purgeTrash(job.orgId),
 };
 
 const bodyOf = (req: express.Request) => (typeof req.body === 'string' ? req.body : '');

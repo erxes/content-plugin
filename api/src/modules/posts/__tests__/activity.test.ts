@@ -21,7 +21,9 @@ describe("a post's timeline", () => {
 
     const copy = await admin.posts.duplicate({ id: post.id });
 
+    // The Trash keeps the post; deleting it forever is its deletion.
     await admin.posts.remove({ id: post.id });
+    await admin.posts.purge({ ids: [post.id] });
 
     const events = await since();
 
@@ -81,6 +83,7 @@ describe("a post's timeline", () => {
     await admin.posts.setStatus({ ids: [post.id], status: 'published' });
     await admin.posts.update({ id: post.id, seoTitle: 'Story' });
     await admin.posts.remove({ id: post.id });
+    await admin.posts.purge({ ids: [post.id] });
 
     const events = await since();
 

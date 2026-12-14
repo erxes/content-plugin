@@ -12,9 +12,16 @@ import { CardEmpty, DashboardCard } from './DashboardCard.tsx';
 type Overview = Outputs['overview']['get'];
 
 /** A list's address with its filter bar set to one condition, so it opens filtered. */
-export const filteredList = (websiteId: string, list: string, path: string, value: string) =>
+export const filteredList = (websiteId: string, list: string, rules: Record<string, string>) =>
   `${websitePath(websiteId, list)}?advanced=${encodeURIComponent(
-    JSON.stringify({ match: 'all', rules: [{ path: `subject.${path}`, op: 'eq', value }] }),
+    JSON.stringify({
+      match: 'all',
+      rules: Object.entries(rules).map(([path, value]) => ({
+        path: `subject.${path}`,
+        op: 'eq',
+        value,
+      })),
+    }),
   )}`;
 
 /** A row that opens what it counts or names. */
@@ -46,19 +53,19 @@ export const NeedsAttention = ({
       key: 'drafts',
       label: t('Draft posts'),
       total: attention.drafts,
-      to: filteredList(websiteId, 'posts', 'status', 'draft'),
+      to: filteredList(websiteId, 'posts', { status: 'draft' }),
     },
     {
       key: 'pages',
       label: t('Draft pages'),
       total: attention.draftPages,
-      to: filteredList(websiteId, 'pages', 'status', 'draft'),
+      to: filteredList(websiteId, 'pages', { status: 'draft' }),
     },
     ...attention.untranslated.map(({ language, posts }) => ({
       key: `language-${language}`,
       label: t('Published posts not in {{language}}', { language: t(languageName(language)) }),
       total: posts,
-      to: filteredList(websiteId, 'posts', 'language', language),
+      to: filteredList(websiteId, 'posts', { language }),
     })),
   ].filter((row) => row.total > 0);
 
@@ -166,7 +173,7 @@ export const RecentlyPublished = ({ websiteId }: { websiteId: string }) => {
       title={t('Recently published')}
       actions={
         <Link
-          to={filteredList(websiteId, 'posts', 'status', 'published')}
+          to={filteredList(websiteId, 'posts', { status: 'published' })}
           className="text-xs font-medium text-primary-text hover:underline"
         >
           {t('View all')}

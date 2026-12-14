@@ -26,6 +26,8 @@ export const JOBS = {
   watermark: 'posts.watermark',
   /** A review was asked for or decided: tell the editors or the writer (`reviews/notices.ts`). */
   reviewNotice: 'posts.review-notice',
+  /** Posts in the Trash for 30 days are deleted forever (`posts/trash.ts`). */
+  purgeTrash: 'posts.purge-trash',
 } as const;
 
 /** What members hear of a post's review, as core's notification kinds (`reviews/notices.ts`). */
@@ -179,6 +181,8 @@ export const manifest = {
       cron: '*/15 * * * *',
       retry: { attempts: 5, delay: 30, maxDelay: 600 },
     },
+    // Once a day: posts in the Trash for 30 days are deleted forever.
+    { name: JOBS.purgeTrash, cron: '0 3 * * *', retry: { attempts: 5, delay: 60, maxDelay: 3600 } },
   ],
   subscriptions: [...CUSTOMER_EVENTS],
   // The websites and categories customers follow, in core's customer filter (`relations.ts`).

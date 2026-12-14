@@ -6,6 +6,7 @@ import {
   IconLayoutList,
   IconMenu2,
   IconNews,
+  IconPin,
   IconTags,
   IconWorld,
 } from '@tabler/icons-react';
@@ -115,9 +116,17 @@ export const CONFIG: IUIConfig = {
       Title: later<Slot, 'CategoryTitle'>(categoryPanel, 'CategoryTitle'),
       Actions: later<Slot, 'CategoryActions'>(categoryPanel, 'CategoryActions'),
       Detail: later<Slot, 'CategoryDetail'>(categoryPanel, 'CategoryDetail'),
-      tabs: translationsTab(
-        later<Slot, 'CategoryTranslations'>(categoryPanel, 'CategoryTranslations'),
-      ),
+      tabs: [
+        {
+          value: 'order',
+          label: 'Order',
+          icon: IconPin,
+          component: later<Slot, 'CategoryOrder'>(categoryPanel, 'CategoryOrder'),
+        },
+        ...translationsTab(
+          later<Slot, 'CategoryTranslations'>(categoryPanel, 'CategoryTranslations'),
+        ),
+      ],
       New: later<Draft, 'CategoryNew'>(categoryPanel, 'CategoryNew'),
     },
     {

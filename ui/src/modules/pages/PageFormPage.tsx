@@ -8,7 +8,13 @@ import {
   TextareaField,
   TextInputField,
 } from '~/components/FormFields.tsx';
-import { FormCard, FormGrid, FormPage, PageForm } from '~/components/FormPage.tsx';
+import {
+  EditorColumns,
+  type EditorTab,
+  FormCard,
+  FormPage,
+  PageForm,
+} from '~/components/FormPage.tsx';
 import { EditLockDialog } from '~/components/locks/EditLockDialog.tsx';
 import { ImageUrlField } from '~/components/media/ImageFields.tsx';
 import { FilesCard, MediaCard } from '~/components/media/MediaCards.tsx';
@@ -27,6 +33,51 @@ import { type PageForm as Loaded, usePageForm } from './usePageForm.ts';
 
 const STATUS_CHOICES = PAGE_STATUSES.map((value) => ({ value, label: humanize(value) }));
 
+/** The tabs beside the body: where the page sits and whether it is live, then its media. */
+const pageTabs = (form: Loaded): EditorTab[] => [
+  {
+    value: 'page',
+    label: 'Page',
+    content: (
+      <FormCard
+        title="Publishing"
+        description="Whether it is on the website, and where it sits among the pages."
+      >
+        <ChoiceField
+          name="status"
+          label="Status"
+          choices={STATUS_CHOICES}
+          hint="A draft stays off the website until it is published."
+        />
+        {/* The API refuses a parent under the page itself. */}
+        <TermPickField
+          name="parentId"
+          label="Parent"
+          websiteId={form.websiteId}
+          kind="page"
+          placeholder="Parent"
+          none={{ value: NO_PARENT, label: 'No parent' }}
+          exclude={form.page ? [form.page.id] : []}
+        />
+        <TextareaField name="description" label="Description" rows={3} />
+      </FormCard>
+    ),
+  },
+  {
+    value: 'media',
+    label: 'Media',
+    content: (
+      <>
+        <FormCard title="Cover image" description="Shown at the top of the page.">
+          <ImageUrlField name="coverImage" label="Cover image" hideLabel />
+        </FormCard>
+        <MediaCard />
+        <FilesCard />
+      </>
+    ),
+  },
+];
+
 /** The page's fields, its body and its blocks in one form, saved by the bar at the bottom. */
 const PageEditor = ({ form }: { form: Loaded }) => {
   const shown = groupFields(form.customGroups);
@@ -41,47 +92,33 @@ const PageEditor = ({ form }: { form: Loaded }) => {
 
   return (
     <PageForm form={saving.form} onSubmit={saving.onSubmit} saving={saving.saving}>
-      <FormCard
-        title="Page"
-        description="Its name, address, status and place among the website's pages."
+      <EditorColumns
+        title={
+          <FormCard title="Page" description="Its name and address.">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+              <div className="min-w-0 lg:col-span-2">
+                <TextInputField name="name" label="Name" />
+              </div>
+              <TextInputField
+                name="slug"
+                label="Slug"
+                hint="Left empty on a new page, it follows the name."
+              />
+            </div>
+          </FormCard>
+        }
+        tabs={pageTabs(form)}
       >
-        <FormGrid>
-          <TextInputField name="name" label="Name" />
-          <TextInputField
-            name="slug"
-            label="Slug"
-            hint="Left empty on a new page, it follows the name."
-          />
-          <ChoiceField
-            name="status"
-            label="Status"
-            choices={STATUS_CHOICES}
-            hint="A draft stays off the website until it is published."
-          />
-          {/* The API refuses a parent under the page itself. */}
-          <TermPickField
-            name="parentId"
-            label="Parent"
-            websiteId={form.websiteId}
-            kind="page"
-            placeholder="Parent"
-            none={{ value: NO_PARENT, label: 'No parent' }}
-            exclude={form.page ? [form.page.id] : []}
-          />
-        </FormGrid>
-        <TextareaField name="description" label="Description" rows={2} />
-        <FormGrid>
-          <ImageUrlField name="coverImage" label="Cover image" />
-        </FormGrid>
-      </FormCard>
-      {/* The body is long, so it takes the card's full width under the card's own title. */}
-      <FormCard title="Content" description="Type / for headings, lists, tables, images and files.">
-        <RichTextField name="content" label="Content" hideLabel />
-      </FormCard>
-      <MediaCard />
-      <FilesCard />
-      <CustomFieldCards groups={form.customGroups} />
-      <BlocksEditor />
+        {/* The body is long, so it takes the card's full width under the card's own title. */}
+        <FormCard
+          title="Content"
+          description="Type / for headings, lists, tables, images and files."
+        >
+          <RichTextField name="content" label="Content" hideLabel tall />
+        </FormCard>
+        <CustomFieldCards groups={form.customGroups} />
+        <BlocksEditor />
+      </EditorColumns>
     </PageForm>
   );
 };
@@ -95,6 +132,7 @@ export const PageFormPage = () => {
   return (
     <FormPage
       icon={IconFileText}
+      width="full"
       crumbs={[
         { label: form.website?.name ?? 'Website', to: websitePath(form.websiteId, 'posts') },
         { label: 'Pages', to: websitePath(form.websiteId, 'pages') },
