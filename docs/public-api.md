@@ -96,6 +96,8 @@ Files are core's, and `url` (`/core/v1/files/<file id>/download`) opens only for
 
 `https://<plugin address>/public/files/<org id>/<file id>`
 
+A post's or a page's `pdfAttachment` is `{ pdf, pages }` or `null`: the PDF, and an image of each of its pages in order (up to 100), so a site shows the PDF as `<img>`s with no PDF viewer.
+
 The org id is your erxes organisation's. Images and file links inside a post's or a page's `content` already use that address. It redirects to a storage link that lasts a few minutes; browsers may keep the redirect for a minute. It answers 404 unless a published post or page, an active category, a menu entry, an active banner, a translation of one of them, or the site's settings names the file. A draft's file stays private.
 
 ## Banners

@@ -38,7 +38,7 @@ const KIND_ICONS: Record<ReturnType<typeof fileKind>, Icon> = {
 };
 
 /** A stored file: its icon, its name opening it, its size, and what can be done with it. */
-const FileRow = ({ file, actions }: { file: Attachment; actions: ReactNode }) => {
+export const FileRow = ({ file, actions }: { file: Attachment; actions: ReactNode }) => {
   const t = useT();
   const KindIcon = KIND_ICONS[fileKind(file)];
 
@@ -63,7 +63,7 @@ const FileRow = ({ file, actions }: { file: Attachment; actions: ReactNode }) =>
   );
 };
 
-const RemoveButton = ({ file, onClick }: { file: Attachment; onClick: () => void }) => {
+export const RemoveButton = ({ file, onClick }: { file: Attachment; onClick: () => void }) => {
   const t = useT();
 
   return (

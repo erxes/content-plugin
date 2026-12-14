@@ -25,10 +25,22 @@ export const Watermark = z.object({
 
 export type Watermark = z.infer<typeof Watermark>;
 
-/** A PDF and the image of each of its pages, so websites can show it without a PDF viewer. */
+/** The most pages a PDF attachment may have; the member's browser makes an image of each. */
+export const PDF_PAGES_MAX = 100;
+
+/**
+ * A PDF and the image of each of its pages, in order, so websites can show it without a PDF
+ * viewer. The editor makes the page images in the browser and uploads them with the PDF.
+ */
 export const PdfAttachment = z.object({
-  pdf: Attachment,
-  pages: z.array(Attachment).max(500).default([]),
+  pdf: Attachment.refine(
+    (file) => file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf'),
+    'A PDF file',
+  ),
+  pages: z
+    .array(Attachment.refine((file) => file.type.startsWith('image/'), 'An image of the page'))
+    .min(1, 'An image of each page')
+    .max(PDF_PAGES_MAX, `Up to ${PDF_PAGES_MAX} pages`),
 });
 
 export type PdfAttachment = z.infer<typeof PdfAttachment>;

@@ -7,6 +7,7 @@ import {
   toLocalInput,
   writingStats,
 } from '~/lib/posts.ts';
+import { onePdf } from '~/lib/pdf.ts';
 
 describe('post drafts', () => {
   it('leaves an empty slug and excerpt for the API to derive', () => {
@@ -55,6 +56,22 @@ describe('post drafts', () => {
     expect(fieldsOf(saved, saved)).not.toHaveProperty('authorId');
     expect(fieldsOf({ ...saved, authorId: 'u2' }, saved)).toMatchObject({ authorId: 'u2' });
     expect(fieldsOf({ ...saved, authorId: '' }, saved)).toMatchObject({ authorId: null });
+  });
+
+  it('sends the PDF with its page images, and null once removed', () => {
+    const pdfAttachment = {
+      pdf: { url: '/core/v1/files/p1/download', name: 'menu.pdf', type: 'application/pdf' },
+      pages: [
+        { url: '/core/v1/files/p2/download', name: 'menu-page-001.webp', type: 'image/webp' },
+      ],
+    };
+
+    expect(
+      fieldsOf({ ...emptyDraft(), title: 'Menu', pdfAttachment }, emptyDraft()).pdfAttachment,
+    ).toEqual(pdfAttachment);
+    expect(fieldsOf({ ...emptyDraft(), title: 'Menu' }, emptyDraft()).pdfAttachment).toBeNull();
+    expect(onePdf(pdfAttachment)).toEqual(pdfAttachment);
+    expect(onePdf({ pdf: pdfAttachment.pdf })).toBeNull();
   });
 
   it('sends a schedule only for scheduled posts', () => {

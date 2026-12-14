@@ -946,5 +946,17 @@
   "Category address": "Ангиллын хаяг",
   "Where menus link a category: {id} or {slug} is its. A menu entry with several categories repeats ?categoryId={id}.": "Цэс ангилал руу холбох хаяг: {id} эсвэл {slug} нь ангиллынх. Олон ангилалтай цэсний мөр ?categoryId={id}-г давтана.",
   "Start it with /": "/-ээр эхэлнэ үү",
-  "Put {id} or {slug} where the category goes": "Ангилал орох газарт {id} эсвэл {slug} бичнэ үү"
+  "Put {id} or {slug} where the category goes": "Ангилал орох газарт {id} эсвэл {slug} бичнэ үү",
+  "PDF": "PDF",
+  "Websites show each page as an image, so readers need no PDF viewer.": "Вэбсайт хуудас бүрийг зураг болгон харуулдаг тул уншигчдад PDF уншигч хэрэггүй.",
+  "Upload a PDF": "PDF байршуулах",
+  "Choose a PDF.": "PDF файл сонгоно уу.",
+  "Reading the PDF…": "PDF-г уншиж байна…",
+  "Drawing page {{done}} of {{total}}…": "{{total}} хуудаснаас {{done}}-г зурж байна…",
+  "Uploading {{done}} of {{total}}…": "{{total}} файлаас {{done}}-г байршуулж байна…",
+  "This PDF could not be read": "Энэ PDF-г унших боломжгүй байна",
+  "This PDF has {{pages}} pages; up to {{max}} can be shown": "Энэ PDF {{pages}} хуудастай; дээд тал нь {{max}} хуудас харуулах боломжтой",
+  "Page {{page}}": "{{page}}-р хуудас",
+  "Pages on the website: {{pages}}": "Вэбсайт дээрх хуудас: {{pages}}",
+  "Pages on the website: {{pages}}, {{more}} more not shown here": "Вэбсайт дээрх хуудас: {{pages}}, үүнээс {{more}} нь энд харагдахгүй"
 }
