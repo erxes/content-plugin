@@ -14,7 +14,9 @@ export interface BulkAction {
 
 /**
  * Actions on the selected rows, at the bottom of the screen, as on core's lists. `children` are
- * pickers that change the rows as they pick (`BulkTermPicker`), shown before the actions.
+ * pickers that change the rows as they pick (`BulkTermPicker`), shown before the actions. On a
+ * phone they wrap within the screen's width: a wider bar widens the page and leaves itself below
+ * the screen.
  */
 export const SelectionBar = ({
   ids,
@@ -32,7 +34,7 @@ export const SelectionBar = ({
 
   return (
     <CommandBar open={ids.length > 0}>
-      <CommandBar.Bar>
+      <CommandBar.Bar className="max-w-screen flex-wrap justify-center">
         <CommandBar.Value onClose={() => table.resetRowSelection(true)}>
           {t('{{total}} selected', { total: ids.length })}
         </CommandBar.Value>

@@ -4,7 +4,8 @@ import { useT } from '~/i18n/i18n.ts';
 
 /**
  * A page as core draws one: the breadcrumb and the page's actions in the
- * header, the list's filter bar under it, then the body.
+ * header, the list's filter bar under it, then the body. On a phone the actions
+ * go under the breadcrumb when both don't fit on one line.
  */
 export const ContentPage = ({
   icon,
