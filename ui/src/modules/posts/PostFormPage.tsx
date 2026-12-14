@@ -1,4 +1,4 @@
-import { IconExternalLink, IconNews, IconTrash } from '@tabler/icons-react';
+import { IconNews, IconTrash } from '@tabler/icons-react';
 import { Button, Spinner } from 'erxes-ui';
 import { useWatch } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
@@ -19,6 +19,7 @@ import { websitePath } from '~/lib/website.ts';
 import { ReviewCard } from '@/reviews/ReviewCard.tsx';
 import { HistoryCard } from '@/revisions/HistoryCard.tsx';
 import { useRestore } from '@/revisions/useRestore.ts';
+import { PostPublicUrlButton } from './PostPublicUrlButton.tsx';
 import { PostPublishPanel } from './PostPublishPanel.tsx';
 import { PostSeoPanel, PostThumbnailPanel } from './PostSeoPanel.tsx';
 import { PostTermsPanel } from './PostTermsPanel.tsx';
@@ -72,22 +73,6 @@ const PostCustomFields = ({ form }: { form: PostForm }) => {
   );
 };
 
-/** The published post on the website, in a new tab. */
-const OpenOnWebsite = ({ url }: { url: string }) => {
-  const t = useT();
-  const label = t('Open on the website');
-
-  return (
-    <Button
-      variant="outline"
-      render={<a href={url} target="_blank" rel="noopener noreferrer" aria-label={label} />}
-    >
-      <IconExternalLink />
-      {label}
-    </Button>
-  );
-};
-
 /** One language's form: the text in the main column, what the post shares beside it. */
 const PostEditor = ({ form, crumbs }: { form: PostForm; crumbs: Crumbs }) => {
   const { can } = useAccess();
@@ -118,7 +103,7 @@ const PostEditor = ({ form, crumbs }: { form: PostForm; crumbs: Crumbs }) => {
       wide
       actions={
         <>
-          {form.publicUrl && <OpenOnWebsite url={form.publicUrl} />}
+          <PostPublicUrlButton url={form.publicUrl} />
           <LanguageSelect
             languages={form.languages}
             value={form.language}
