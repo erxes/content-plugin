@@ -98,7 +98,11 @@ export const PostPublishPanel = ({ post }: { post?: Post }) => (
     description="Who wrote it, whether it is featured and who hears of it."
   >
     <AuthorField post={post} />
-    <SwitchField name="featured" label="Featured" hint="Shown first where the site lists posts." />
+    <SwitchField
+      name="featured"
+      label="Featured"
+      hint="Websites can list featured posts on their own, such as in a top block."
+    />
     <NotifyField post={post} />
   </FormCard>
 );

@@ -283,7 +283,7 @@
   "Send to subscribers": "Дагагчдад илгээх",
   "Sent to subscribers on {{date}}": "{{date}}-нд дагагчдад илгээсэн",
   "Settings": "Тохиргоо",
-  "Shown first where the site lists posts.": "Сайт нийтлэлүүдийг жагсаахдаа эхэнд харуулна.",
+  "Websites can list featured posts on their own, such as in a top block.": "Вэбсайт онцолсон нийтлэлүүдийг тусад нь, жишээ нь дээд хэсэгт жагсааж болно.",
   "Shows on": "Харагдах газар",
   "Sites using the old key stop working at once.": "Хуучин түлхүүр ашигладаг сайтууд шууд ажиллахаа болино.",
   "Slug": "Хаягийн нэр",

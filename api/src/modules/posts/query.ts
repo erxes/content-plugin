@@ -1,20 +1,6 @@
 import { escapeLike } from '@erxes/plugin-sdk/filter';
 import { ORPCError } from '@orpc/server';
-import {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  gte,
-  ilike,
-  isNotNull,
-  isNull,
-  lte,
-  or,
-  sql,
-  type SQL,
-} from 'drizzle-orm';
+import { and, count, eq, gte, ilike, isNotNull, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
@@ -48,6 +34,7 @@ const SORTABLE = [
   'title',
   'number',
   'viewCount',
+  'featuredAt',
 ] as const;
 
 const DATE_FIELDS = ['createdAt', 'updatedAt', 'publishedAt', 'scheduledAt'] as const;
@@ -131,7 +118,8 @@ const conditions = async (tx: Tx, filter: PostFilter, extra: (SQL | undefined)[]
 
 /**
  * One page of posts and the total, of the posts in use or, with `trashed`, of the Trash.
- * `pinned` posts lead the list in their order, and the rest follow in the filter's.
+ * `pinned` posts lead the list in their order, and the rest follow in the filter's. Posts without
+ * the sort's date, such as those never featured for `featuredAt`, come last either way.
  */
 export const findPosts = async (
   tx: Tx,
@@ -140,7 +128,7 @@ export const findPosts = async (
   { pinned = [], trashed = false }: { pinned?: string[]; trashed?: boolean } = {},
 ) => {
   const where = await conditions(tx, filter, [trashed ? inTrash : notTrashed, ...extra]);
-  const order = filter.sortDirection === 'asc' ? asc : desc;
+  const direction = filter.sortDirection === 'asc' ? sql`asc` : sql`desc`;
 
   const pinnedFirst = pinned.length
     ? [sql`array_position(${sql.param(pinned)}::text[], ${posts.id}) asc nulls last`]
@@ -151,7 +139,11 @@ export const findPosts = async (
       .select(columns)
       .from(posts)
       .where(where)
-      .orderBy(...pinnedFirst, order(posts[filter.sortField]), order(posts.id))
+      .orderBy(
+        ...pinnedFirst,
+        sql`${posts[filter.sortField]} ${direction} nulls last`,
+        sql`${posts.id} ${direction}`,
+      )
       .limit(filter.perPage)
       .offset((filter.page - 1) * filter.perPage),
     tx.select({ value: count() }).from(posts).where(where),

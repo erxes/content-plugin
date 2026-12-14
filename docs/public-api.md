@@ -40,6 +40,9 @@ A list of one category (`categoryIds=` with a single id) starts with the posts e
 that category, in their order; the rest follow by `sortField`. Lists of several categories, or of
 none, are not reordered.
 
+`featured=true` lists only the posts editors featured, and `sortField=featuredAt` puts the most
+recently featured first. Posts never featured come last in that order.
+
 ## Posts as returned
 
 Each post has its `type` code, `categories` and `tags` (`id`, `name`, `slug`), `authorKind` (`member`, `customer` or `website`) and `authorId` (null for the website), and `customFieldsMap`: `{ groupCode: { fieldCode: value } }` for the field groups that show on it. `seoTitle` and `seoDescription` fall back to the title and excerpt.
