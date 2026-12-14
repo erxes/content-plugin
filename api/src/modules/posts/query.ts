@@ -129,6 +129,10 @@ export const findPosts = async (
 ) => {
   const where = await conditions(tx, filter, [trashed ? inTrash : notTrashed, ...extra]);
   const direction = filter.sortDirection === 'asc' ? sql`asc` : sql`desc`;
+  const sortColumn = posts[filter.sortField];
+
+  // Only for a date that may be empty: a not-null sort keeps the order its index reads in.
+  const nullsLast = sortColumn.notNull ? sql`` : sql` nulls last`;
 
   const pinnedFirst = pinned.length
     ? [sql`array_position(${sql.param(pinned)}::text[], ${posts.id}) asc nulls last`]
@@ -141,7 +145,7 @@ export const findPosts = async (
       .where(where)
       .orderBy(
         ...pinnedFirst,
-        sql`${posts[filter.sortField]} ${direction} nulls last`,
+        sql`${sortColumn} ${direction}${nullsLast}`,
         sql`${posts.id} ${direction}`,
       )
       .limit(filter.perPage)
