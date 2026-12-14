@@ -50,8 +50,12 @@ const websiteOf = async (orgId: string, portalId: string) => {
 
 const sites = new WeakMap<Request, Site>();
 
-/** Whom each call is limited as (`verifyPortalRequest`'s `visitor`), per website. */
-const visitors = new WeakMap<Request, string>();
+/**
+ * Whom each call is limited as, per website, and whether that is one person (a quarter of a
+ * server's limit): a signed-in customer by their id, since a mobile carrier puts many customers
+ * on one address; anyone else as `verifyPortalRequest`'s `visitor`.
+ */
+const visitors = new WeakMap<Request, { id: string; person: boolean }>();
 
 /**
  * The portal token names the portal, and so its website; a customer token with it must be for
@@ -93,21 +97,27 @@ const portalCall = async (req: Request, res: Response, next: NextFunction) => {
     keyKind: call.key?.kind ?? null,
     customer: call.customer,
   });
-  visitors.set(req, `${found.websiteId}:${call.visitor}`);
+  visitors.set(
+    req,
+    call.customer
+      ? { id: `${found.websiteId}:customer:${call.customer.customerId}`, person: true }
+      : { id: `${found.websiteId}:${call.visitor}`, person: call.visitor.startsWith('ip:') },
+  );
   next();
 };
 
 /**
- * Per visitor of each website: a publishable key's caller by address, at a quarter of a
- * server's limit; a server by the visitor it names in `X-Visitor-Ip`, or as one caller.
+ * Per visitor of each website, at a quarter of a server's limit for one person: a signed-in
+ * customer, else a publishable key's caller by address; a server by the visitor it names in
+ * `X-Visitor-Ip`, or as one caller.
  */
 const limit = (perMinute: number) =>
   rateLimit({
     windowMs: 60_000,
-    limit: (req) => (visitors.get(req)?.includes(':ip:') ? Math.ceil(perMinute / 4) : perMinute),
+    limit: (req) => (visitors.get(req)?.person ? Math.ceil(perMinute / 4) : perMinute),
     standardHeaders: true,
     legacyHeaders: false,
-    keyGenerator: (req) => visitors.get(req) ?? 'unknown',
+    keyGenerator: (req) => visitors.get(req)?.id ?? 'unknown',
     validate: { keyGeneratorIpFallback: false },
     message: {
       code: 'RATE_LIMITED',

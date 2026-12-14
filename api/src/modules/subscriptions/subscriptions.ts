@@ -111,13 +111,22 @@ const follow = customerReads
     return mine(tx, website.id, customerId);
   });
 
+/**
+ * Takes `?categoryId=` in the query, since many mobile HTTP clients and proxies drop a DELETE's
+ * body; a body, as browsers send it, still works.
+ */
 const unfollow = customerReads
   .route({
     method: 'DELETE',
     path: '/subscriptions',
+    inputStructure: 'detailed',
     summary: 'Stop following the website or a category (customer token)',
   })
-  .input(Target)
+  .input(
+    z
+      .object({ query: Target, body: Target.optional() })
+      .transform(({ query, body }) => body ?? query),
+  )
   .output(z.array(Subscription))
   .handler(async ({ input, context: { tx, website, customerId } }) => {
     await tx
