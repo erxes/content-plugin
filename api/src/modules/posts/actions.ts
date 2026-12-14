@@ -30,10 +30,19 @@ import { queueSettle } from './schedule.ts';
 import { createPost } from './service.ts';
 import { inOrder } from '#/sequence.ts';
 
-/** Opens each of the posts the member may change, or refuses them all; with their websites. */
-const openAll = async (tx: Tx, member: PluginMember, input: string[]) => {
+/**
+ * Opens each of the posts the member may change, or refuses them all; with their websites and
+ * the member's category limits on them.
+ */
+export const openAll = async (tx: Tx, member: PluginMember, input: string[]) => {
   const ids = [...new Set(input)];
-  const found = await tx.select(postColumns).from(posts).where(inArray(posts.id, ids));
+
+  // Locked, so two changes to the same posts at once apply one after the other.
+  const found = await tx
+    .select(postColumns)
+    .from(posts)
+    .where(inArray(posts.id, ids))
+    .for('update');
 
   if (found.length !== ids.length) throw new ORPCError('NOT_FOUND', { message: 'No such post' });
 
@@ -47,7 +56,7 @@ const openAll = async (tx: Tx, member: PluginMember, input: string[]) => {
 
   for (const post of found) requirePostAccess(member, scopes, post);
 
-  return { found, ids: found.map((post) => post.id), websites };
+  return { found, ids: found.map((post) => post.id), websites, scopes };
 };
 
 const remove = writes(PERMISSIONS.delete)

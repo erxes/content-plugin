@@ -12,7 +12,7 @@ import { inOrder } from '#/sequence.ts';
 import { logger } from '#/logger.ts';
 import { followsPost } from '../subscriptions/subscriptions.ts';
 import { publishPostNotified } from './activity.ts';
-import { postPath } from './path.ts';
+import { postUrl } from './path.ts';
 import { postColumns } from './query.ts';
 
 type Live = {
@@ -118,9 +118,7 @@ const sendAll = async (
   followers: string[],
   email: boolean,
 ) => {
-  const url = website.publicUrl
-    ? `${website.publicUrl.replace(/\/+$/u, '')}${postPath(website, post)}`
-    : null;
+  const url = postUrl(website, post);
 
   const body = [post.excerpt.trim(), url].filter(Boolean).join('\n\n').slice(0, 2000);
 

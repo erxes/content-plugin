@@ -1,6 +1,6 @@
 import type { Icon } from '@tabler/icons-react';
 import { Button, CommandBar, RecordTable, Separator } from 'erxes-ui';
-import { Fragment } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { useT } from '~/i18n/i18n.ts';
 
 export interface BulkAction {
@@ -12,12 +12,23 @@ export interface BulkAction {
   destructive?: boolean;
 }
 
-/** Actions on the selected rows, at the bottom of the screen, as on core's lists. */
-export const SelectionBar = ({ ids, actions }: { ids: string[]; actions: BulkAction[] }) => {
+/**
+ * Actions on the selected rows, at the bottom of the screen, as on core's lists. `children` are
+ * pickers that change the rows as they pick (`BulkTermPicker`), shown before the actions.
+ */
+export const SelectionBar = ({
+  ids,
+  actions,
+  children,
+}: {
+  ids: string[];
+  actions: BulkAction[];
+  children?: ReactNode;
+}) => {
   const t = useT();
   const { table } = RecordTable.useRecordTable();
 
-  if (!actions.length) return null;
+  if (!actions.length && !children) return null;
 
   return (
     <CommandBar open={ids.length > 0}>
@@ -25,6 +36,7 @@ export const SelectionBar = ({ ids, actions }: { ids: string[]; actions: BulkAct
         <CommandBar.Value onClose={() => table.resetRowSelection(true)}>
           {t('{{total}} selected', { total: ids.length })}
         </CommandBar.Value>
+        {children}
         {actions.map(({ label, icon: ActionIcon, run, destructive }) => (
           <Fragment key={label}>
             <Separator.Inline />

@@ -127,6 +127,8 @@ export const usePostForm = () => {
     websiteId,
     website,
     post,
+    /** Where the website shows the post while it is published. */
+    publicUrl: loaded.data?.publicUrl ?? null,
     /** The form starts from these, so it waits for all of them. */
     loading:
       websiteLoading ||

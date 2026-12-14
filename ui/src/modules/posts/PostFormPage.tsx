@@ -1,4 +1,4 @@
-import { IconNews, IconTrash } from '@tabler/icons-react';
+import { IconExternalLink, IconNews, IconTrash } from '@tabler/icons-react';
 import { Button, Spinner } from 'erxes-ui';
 import { useWatch } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
@@ -72,6 +72,22 @@ const PostCustomFields = ({ form }: { form: PostForm }) => {
   );
 };
 
+/** The published post on the website, in a new tab. */
+const OpenOnWebsite = ({ url }: { url: string }) => {
+  const t = useT();
+  const label = t('Open on the website');
+
+  return (
+    <Button
+      variant="outline"
+      render={<a href={url} target="_blank" rel="noopener noreferrer" aria-label={label} />}
+    >
+      <IconExternalLink />
+      {label}
+    </Button>
+  );
+};
+
 /** One language's form: the text in the main column, what the post shares beside it. */
 const PostEditor = ({ form, crumbs }: { form: PostForm; crumbs: Crumbs }) => {
   const { can } = useAccess();
@@ -101,13 +117,16 @@ const PostEditor = ({ form, crumbs }: { form: PostForm; crumbs: Crumbs }) => {
       crumbs={crumbs}
       wide
       actions={
-        <LanguageSelect
-          languages={form.languages}
-          value={form.language}
-          onChange={(next) =>
-            form.setLanguage(next, values.formState.isDirty ? values.getValues() : undefined)
-          }
-        />
+        <>
+          {form.publicUrl && <OpenOnWebsite url={form.publicUrl} />}
+          <LanguageSelect
+            languages={form.languages}
+            value={form.language}
+            onChange={(next) =>
+              form.setLanguage(next, values.formState.isDirty ? values.getValues() : undefined)
+            }
+          />
+        </>
       }
     >
       <PageForm form={values} onSubmit={saving.onSubmit} saving={saving.saving}>

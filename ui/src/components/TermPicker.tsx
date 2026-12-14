@@ -45,7 +45,12 @@ const usePickedNames = (websiteId: string, kind: TermKind, picked: string[]) =>
  * their names show whatever is searched. Pages, posts and tags are searched on the server;
  * categories are read whole.
  */
-const useTermOptions = (websiteId: string, kind: TermKind, search: string, picked: string[]) => {
+export const useTermOptions = (
+  websiteId: string,
+  kind: TermKind,
+  search: string,
+  picked: string[],
+) => {
   const term = useDeferredValue(search.trim()) || undefined;
   const live = { placeholderData: keepPreviousData };
   const pickedNames = usePickedNames(websiteId, kind, picked);
