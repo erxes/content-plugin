@@ -1,3 +1,4 @@
+import { CORE_API_PREFIX } from '@erxes/core-contract';
 import { enqueueJob } from '@erxes/plugin-sdk';
 import { and, eq, inArray } from 'drizzle-orm';
 import { config } from '#/config.ts';
@@ -112,8 +113,20 @@ const planOf = (orgId: string, postId: string) =>
     };
   });
 
-/** Core's storage links: a bucket's own, or core's (`/core/v1/files/signed/…`) for local storage. */
-const storageUrl = (url: string) => new URL(url, config.coreUrl);
+const CORE_SIGNED = `${CORE_API_PREFIX}/files/signed/`;
+
+/**
+ * Where the job reads or writes a storage link: a bucket's link as it is, and core's own for local
+ * storage (`/core/v1/files/signed/…`) at `CORE_URL`. Core gives plugins that one under its public
+ * address, which a server inside the deployment may not reach.
+ */
+const storageUrl = (url: string) => {
+  const link = new URL(url, config.coreUrl);
+
+  return link.pathname.startsWith(CORE_SIGNED)
+    ? new URL(`${link.pathname}${link.search}`, config.coreUrl)
+    : link;
+};
 
 const download = async (url: string) => {
   const response = await fetch(storageUrl(url), { signal: AbortSignal.timeout(60_000) });

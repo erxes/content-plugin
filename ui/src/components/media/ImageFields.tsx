@@ -28,6 +28,7 @@ interface FieldProps {
 
 const IMAGES = 'image/*';
 
+/** The whole image, fitted in a 16:9 frame: a member sees all of what they picked, uncut. */
 const Preview = ({ file, className }: { file: Attachment; className?: string }) => {
   const t = useT();
 
@@ -35,7 +36,7 @@ const Preview = ({ file, className }: { file: Attachment; className?: string }) 
     <img
       src={readImage(file.url)}
       alt={file.name || t('Image')}
-      className={cn('aspect-video w-full rounded-md border bg-muted object-cover', className)}
+      className={cn('aspect-video w-full rounded-md border bg-muted object-contain', className)}
     />
   );
 };

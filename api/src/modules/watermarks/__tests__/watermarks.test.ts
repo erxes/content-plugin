@@ -33,7 +33,9 @@ vi.mock('#/core.ts', async (importOriginal) => {
               id,
               name: file.name,
               contentType: file.type,
-              downloadUrl: `${storage.url}/${id}`,
+              // Core's local storage, as core gives it to plugins: under its public address,
+              // which the plugin can't reach, and answered at CORE_URL.
+              downloadUrl: `http://127.0.0.1:9/core/v1/files/signed/${id}`,
             };
           },
           createUpload: async (input: { name: string; contentType: string }) => {
@@ -64,6 +66,9 @@ vi.mock('@erxes/plugin-sdk', async (importOriginal) =>
   (await import('#/test/portals.ts')).sdkStandIn(await importOriginal<typeof Sdk>()),
 );
 
+/** The stored file a storage link names: a bucket's `/<id>`, or core's signed `/core/v1/files/signed/<id>`. */
+const fileIdAt = (path: string) => path.replace(/^\/(?:core\/v1\/files\/signed\/)?/u, '');
+
 let base = '';
 let app: Server;
 let bucket: Server;
@@ -83,7 +88,7 @@ const listen = async (server: Server) => {
 
 beforeAll(async () => {
   bucket = createServer((req, res) => {
-    const id = (req.url ?? '').slice(1);
+    const id = fileIdAt(req.url ?? '');
     const file = storage.files.get(id);
 
     if (!file) return void res.writeHead(404).end();
@@ -152,7 +157,7 @@ const watermarkOf = async () => ({
 const servedId = async (orgId: string, fileId: string) => {
   const response = await fetch(`${base}/public/files/${orgId}/${fileId}`, { redirect: 'manual' });
 
-  return new URL(response.headers.get('location') ?? '').pathname.slice(1);
+  return fileIdAt(new URL(response.headers.get('location') ?? '').pathname);
 };
 
 /** The colour of one pixel of a stored image. */
