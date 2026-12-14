@@ -50,9 +50,30 @@ const draftIn = (
  * language is its own form; unsaved changes wait in `stash` while another
  * language is shown, and come back when it is picked again.
  */
-export const usePostForm = () => {
+/**
+ * After a post saves: its lists and history load again, and the editor goes back to the list of
+ * its type, or, staying, to a new post's own page. Another language's unsaved changes keep the
+ * editor open, since leaving would lose them.
+ */
+const useAfterSave = (websiteId: string, lists: ReturnType<typeof usePostLists>) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+
+  return async (type: string, id: string, { isNew, stay, unsaved }: AfterSave) => {
+    void queryClient.invalidateQueries({ queryKey: orpc.revisions.key() });
+    await queryClient.invalidateQueries({ queryKey: orpc.posts.key() });
+
+    if (stay && isNew) {
+      void navigate(websitePath(websiteId, `posts/detail/${id}`), { replace: true });
+    } else if (!stay && Object.keys(unsaved).length === 0) {
+      void navigate(websitePath(websiteId, lists.listOf(type).path));
+    }
+  };
+};
+
+type AfterSave = { isNew: boolean; stay: boolean; unsaved: Record<string, unknown> };
+
+export const usePostForm = () => {
   const { can, writesIn, userId, loading: accessLoading } = useAccess();
   const { postId } = useParams<{ postId: string }>();
   const { websiteId, website, loading: websiteLoading } = useWebsite();
@@ -97,13 +118,10 @@ export const usePostForm = () => {
     translation: loaded.data?.translations.find((row) => row.language === language),
   });
 
-  const toList = (type: string) => void navigate(websitePath(websiteId, lists.listOf(type).path));
+  const afterSave = useAfterSave(websiteId, lists);
 
-  /**
-   * Saves this language and goes back to the list of the post's type. Another language's unsaved
-   * changes keep the editor open, since leaving would lose them.
-   */
-  const save = async (draft: PostDraft) => {
+  /** Saves this language, then leaves for the list unless it `stay`s (`useAfterSave`). */
+  const save = async (draft: PostDraft, stay = false) => {
     const changes = {
       ...(isDefault || !post ? fieldsOf(draft, saved) : { language, ...translatedFieldsOf(draft) }),
       ...custom.dataOf(draft),
@@ -117,10 +135,7 @@ export const usePostForm = () => {
     const { [language]: _saved, ...unsaved } = post ? stash : {};
 
     setStash(unsaved);
-    void queryClient.invalidateQueries({ queryKey: orpc.revisions.key() });
-    await queryClient.invalidateQueries({ queryKey: orpc.posts.key() });
-
-    if (Object.keys(unsaved).length === 0) toList(draft.type);
+    await afterSave(draft.type, written.id, { isNew: !post, stay, unsaved });
 
     return written;
   };

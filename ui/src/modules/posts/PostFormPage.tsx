@@ -163,7 +163,12 @@ const PostEditor = ({ form, crumbs }: { form: PostForm; crumbs: Crumbs }) => {
       width="full"
       actions={
         <>
-          <PostPreview form={values} post={post} language={form.language} />
+          <PostPreview
+            form={values}
+            post={post}
+            language={form.language}
+            onSaveDraft={saving.saveDraft}
+          />
           <LanguageSelect
             languages={form.languages}
             value={form.language}

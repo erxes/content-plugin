@@ -34,7 +34,7 @@ const translated =
  * A settings page's or a record page's one form: the zod schema checks it, `save` sends it, a toast
  * says it saved and a failure shows as a toast too. Only Save sends anything.
  */
-export const useSaveForm = <I extends FieldValues, O>({
+export const useSaveForm = <I extends FieldValues, O, R = unknown>({
   schema,
   defaults,
   changes,
@@ -45,7 +45,7 @@ export const useSaveForm = <I extends FieldValues, O>({
   defaults: DefaultValues<I>;
   /** Unsaved changes to start from instead, kept from an earlier visit. */
   changes?: I;
-  save: (values: O) => Promise<unknown>;
+  save: (values: O) => Promise<R>;
 }) => {
   const t = useT();
   const { toast } = useToast();
@@ -70,5 +70,7 @@ export const useSaveForm = <I extends FieldValues, O>({
     form,
     saving: mutation.isPending,
     onSubmit: (values: O) => mutation.mutate(values),
+    /** Saves like `onSubmit` and gives what `save` returned; rejects when it fails. */
+    submit: (values: O) => mutation.mutateAsync(values),
   };
 };

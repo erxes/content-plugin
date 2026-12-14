@@ -51,7 +51,7 @@ const ReaderView = ({
   onClose,
 }: {
   form: UseFormReturn<PostDraft>;
-  /** The website has a preview page, which shows only what is saved. */
+  /** The website has a preview page, which shows only what is saved: here a live post's changes. */
   savedOnly: boolean;
   onClose: () => void;
 }) => {
@@ -68,7 +68,7 @@ const ReaderView = ({
         title={t('Preview')}
         description={t(
           savedOnly
-            ? 'Save to see these changes on the website.'
+            ? 'Update the post to see these changes on the website.'
             : 'A plain reading view. Set a preview page in the website details to see it in the site’s design.',
         )}
         className="max-w-4xl"
@@ -91,17 +91,22 @@ const ReaderView = ({
 };
 
 /**
- * Preview: a saved post opens on the website's preview page in a new tab, in the site's design;
- * unsaved changes, a new post, or a website without a preview page open the reader view.
+ * Preview: the post opens on the website's preview page in a new tab, in the site's design. A new
+ * post or a draft with changes is saved as a draft first ("Save and preview"); a live post's
+ * unsaved changes, which saving would publish, and a website without a preview page open the
+ * reader view.
  */
 export const PostPreview = ({
   form,
   post,
   language,
+  onSaveDraft,
 }: {
   form: UseFormReturn<PostDraft>;
   post?: Post;
   language: string;
+  /** Saves the post as a draft and stays in the editor; its id, or null when it didn't save. */
+  onSaveDraft: () => Promise<string | null>;
 }) => {
   const t = useT();
   const onError = useErrorToast();
@@ -109,15 +114,18 @@ export const PostPreview = ({
   const { isDirty } = useFormState({ control: form.control });
   const [reading, setReading] = useState(false);
   const hasPage = Boolean(website?.previewUrl);
+  const saved = post !== undefined && !isDirty;
+  const savesFirst = hasPage && !saved && (!post || post.status === 'draft');
 
-  const openOnSite = async (id: string) => {
+  const openOnSite = async () => {
     // Opened now, while the click allows it, and pointed at the link once it comes.
     const tab = window.open('', '_blank');
 
     if (tab) tab.opener = null;
 
     try {
-      const { url } = await client.previews.get({ id, language });
+      const id = saved ? post.id : await onSaveDraft();
+      const url = id ? (await client.previews.get({ id, language })).url : null;
 
       if (url && tab) tab.location.href = url;
       else tab?.close();
@@ -128,7 +136,7 @@ export const PostPreview = ({
   };
 
   const open = () => {
-    if (hasPage && post && !isDirty) void openOnSite(post.id);
+    if (hasPage && (saved || savesFirst)) void openOnSite();
     else setReading(true);
   };
 
@@ -136,7 +144,7 @@ export const PostPreview = ({
     <>
       <Button type="button" variant="outline" onClick={open}>
         <IconEye />
-        {t('Preview')}
+        {t(savesFirst ? 'Save and preview' : 'Preview')}
       </Button>
       {reading && <ReaderView form={form} savedOnly={hasPage} onClose={() => setReading(false)} />}
     </>

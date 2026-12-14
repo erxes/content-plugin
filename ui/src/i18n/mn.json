@@ -799,8 +799,9 @@
   "Who": "Хэн",
   "What": "Юу",
   "How images look on the website. Members see the originals in the editor.": "Вэбсайт дээр зураг ингэж харагдана. Засварлагч дээр гишүүд эх зургийг харна.",
-  "Save to see these changes on the website.": "Эдгээр өөрчлөлтийг вэбсайт дээр харахын тулд хадгална уу.",
   "A plain reading view. Set a preview page in the website details to see it in the site’s design.": "Энгийн уншлагын харагдац. Сайтын загвараар харахын тулд вэбсайтын мэдээлэлд урьдчилан харах хуудас тохируулна уу.",
   "Preview page": "Урьдчилан харах хуудас",
-  "The site's page that shows drafts, such as https://news.mn/api/preview. Preview opens it with the post's token and address.": "Сайтын ноорог харуулах хуудас, жишээ нь https://news.mn/api/preview. «Урьдчилан харах» үүнийг нийтлэлийн токен ба хаягтай нээнэ."
+  "The site's page that shows drafts, such as https://news.mn/api/preview. Preview opens it with the post's token and address.": "Сайтын ноорог харуулах хуудас, жишээ нь https://news.mn/api/preview. «Урьдчилан харах» үүнийг нийтлэлийн токен ба хаягтай нээнэ.",
+  "Save and preview": "Хадгалаад харах",
+  "Update the post to see these changes on the website.": "Эдгээр өөрчлөлтийг вэбсайт дээр харахын тулд мэдээгээ шинэчилнэ үү."
 }
