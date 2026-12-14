@@ -518,7 +518,7 @@
   "Take over": "Засахаар авах",
   "Go back": "Буцах",
   "Watermark": "Усан тэмдэг",
-  "A logo drawn on the thumbnail, gallery and images of posts published from now on.": "Одоос хойш нийтлэгдэх нийтлэлийн нүүр зураг, цомог болон доторх зургууд дээр лого тавина.",
+  "A logo on the thumbnail, gallery and images of posts published from now on. Only the website shows it: the editor keeps the originals.": "Одоос хойш нийтлэгдэх нийтлэлийн нүүр зураг, цомог болон доторх зургууд дээр лого тавина. Зөвхөн вэбсайт дээр харагдана: засварлагч дээр эх зураг хэвээр үлдэнэ.",
   "Watermark post images": "Нийтлэлийн зурагт усан тэмдэг тавих",
   "Posts published before it is turned on keep their images as they are.": "Үүнийг асаахаас өмнө нийтлэгдсэн нийтлэлийн зургууд өөрчлөгдөхгүй.",
   "A PNG with a transparent background.": "Тунгалаг дэвсгэртэй PNG.",
@@ -797,5 +797,6 @@
   "More posts": "Олон",
   "When": "Хэзээ",
   "Who": "Хэн",
-  "What": "Юу"
+  "What": "Юу",
+  "How images look on the website. Members see the originals in the editor.": "Вэбсайт дээр зураг ингэж харагдана. Засварлагч дээр гишүүд эх зургийг харна."
 }

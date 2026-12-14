@@ -2,6 +2,7 @@ import { useFormContext, useWatch } from 'react-hook-form';
 import { ChoiceField, SwitchField } from '~/components/FormFields.tsx';
 import { FormCard, FormGrid } from '~/components/FormPage.tsx';
 import { ImageField } from '~/components/media/ImageFields.tsx';
+import { WatermarkPreview } from './WatermarkPreview.tsx';
 import {
   WATERMARK_OPACITIES,
   WATERMARK_POSITIONS,
@@ -21,7 +22,7 @@ const POSITIONS = WATERMARK_POSITIONS.map((value) => ({ value, label: POSITION_L
 const SIZES = WATERMARK_SIZES.map((value) => ({ value, label: `${value}%` }));
 const OPACITIES = WATERMARK_OPACITIES.map((value) => ({ value, label: `${value}%` }));
 
-/** The logo drawn on the images of posts published while it is on. */
+/** The logo the website shows on the images of posts published while it is on, previewed. */
 export const WatermarkSection = () => {
   const { control } = useFormContext<WebsiteSettingsValues>();
   const on = useWatch({ control, name: 'watermarkOn' });
@@ -29,7 +30,7 @@ export const WatermarkSection = () => {
   return (
     <FormCard
       title="Watermark"
-      description="A logo drawn on the thumbnail, gallery and images of posts published from now on."
+      description="A logo on the thumbnail, gallery and images of posts published from now on. Only the website shows it: the editor keeps the originals."
     >
       <SwitchField
         name="watermarkOn"
@@ -55,6 +56,7 @@ export const WatermarkSection = () => {
             />
             <ChoiceField name="watermarkOpacity" label="Opacity" choices={OPACITIES} />
           </FormGrid>
+          <WatermarkPreview />
         </>
       )}
     </FormCard>
