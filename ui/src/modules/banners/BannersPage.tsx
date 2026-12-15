@@ -17,7 +17,7 @@ import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import { Button, type RecordTableColumnDef, useFormat, useListFilterParams } from 'erxes-ui';
 import { Link, useNavigate } from 'react-router-dom';
 import { ContentPage } from '~/components/ContentPage.tsx';
-import { DateCell, head, NameCell } from '~/components/list/cells.tsx';
+import { DateCell, FigureCell, head, NameCell } from '~/components/list/cells.tsx';
 import { ListBar, type ListField } from '~/components/list/ListBar.tsx';
 import { ListTable, nextPage } from '~/components/list/ListTable.tsx';
 import { type Menu, MORE_COLUMN } from '~/components/list/RowMenu.tsx';
@@ -69,10 +69,6 @@ const useFields = (websiteId: string): ListField[] => {
   ];
 };
 
-const Figure = ({ value }: { value: string }) => (
-  <span className="w-full px-2 text-right tabular-nums">{value}</span>
-);
-
 const useColumns = (websiteId: string): RecordTableColumnDef<Row>[] => {
   const format = useFormat();
   const placements = usePlacements(websiteId);
@@ -110,20 +106,20 @@ const useColumns = (websiteId: string): RecordTableColumnDef<Row>[] => {
       id: 'impressions',
       header: head(IconEye, 'Views'),
       size: 100,
-      cell: ({ row }) => <Figure value={format.number(row.original.impressions)} />,
+      cell: ({ row }) => <FigureCell value={format.number(row.original.impressions)} />,
     },
     {
       id: 'clicks',
       header: head(IconClick, 'Clicks'),
       size: 100,
-      cell: ({ row }) => <Figure value={format.number(row.original.clicks)} />,
+      cell: ({ row }) => <FigureCell value={format.number(row.original.clicks)} />,
     },
     {
       id: 'rate',
       header: head(IconPercentage, 'Click rate'),
       size: 110,
       cell: ({ row }) => (
-        <Figure value={clickRate(row.original.clicks, row.original.impressions)} />
+        <FigureCell value={clickRate(row.original.clicks, row.original.impressions)} />
       ),
     },
     {

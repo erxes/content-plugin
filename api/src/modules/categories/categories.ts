@@ -18,6 +18,7 @@ import { openWebsite, readingLanguage, workingLanguage, type Website } from '../
 import { allowedCategories } from '../category-access/scope.ts';
 import { Id, Language, Name, Paging, SlugInput } from '../inputs.ts';
 import { checkParent } from '../parents.ts';
+import { postCounts } from './counts.ts';
 import { columnsOf, InLanguage, Removed, Translated } from '../outputs.ts';
 import { createSlug, freeSlug } from '../slugs.ts';
 import {
@@ -61,7 +62,7 @@ const CATEGORY_FIELDS = {
 const list = reads(PERMISSIONS.view)
   .route({
     summary:
-      "Lists a website's post categories (200 a page by default), by search, active or inactive status, or filter, read in the asked language",
+      "Lists a website's post categories (200 a page by default), by search, active or inactive status, or filter, read in the asked language, each with how many posts are in it",
   })
   .input(
     Paging.extend({
@@ -73,7 +74,12 @@ const list = reads(PERMISSIONS.view)
       perPage: z.number().int().min(1).max(1000).default(200),
     }),
   )
-  .output(z.object({ categories: z.array(Category.extend(Translated)), totalCount: z.number() }))
+  .output(
+    z.object({
+      categories: z.array(Category.extend({ ...Translated, postCount: z.number() })),
+      totalCount: z.number(),
+    }),
+  )
   .handler(async ({ input, context: { tx, member } }) => {
     const website = await openWebsite(tx, member, input.websiteId);
     const language = readingLanguage(member, website, input.language);
@@ -98,8 +104,16 @@ const list = reads(PERMISSIONS.view)
 
     const [total] = await tx.select({ value: count() }).from(categories).where(where);
 
+    const counts = await postCounts(
+      tx,
+      website.id,
+      rows.map((row) => row.id),
+    );
+
+    const counted = rows.map((row) => ({ ...row, postCount: counts.get(row.id) ?? 0 }));
+
     return {
-      categories: await inLanguage(tx, 'category', rows, language, website.language),
+      categories: await inLanguage(tx, 'category', counted, language, website.language),
       totalCount: total?.value ?? 0,
     };
   });

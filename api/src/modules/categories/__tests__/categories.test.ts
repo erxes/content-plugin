@@ -94,4 +94,26 @@ describe('categories and tags', () => {
       slug: 'hot',
     });
   });
+
+  it('counts the posts in each category, leaving out Trash', async () => {
+    const { admin, site } = await setup();
+    const news = await admin.categories.create({ websiteId: site.id, name: 'News' });
+    const sport = await admin.categories.create({ websiteId: site.id, name: 'Sport' });
+    await admin.categories.create({ websiteId: site.id, name: 'Empty' });
+
+    const post = (title: string, categoryIds: string[], status?: 'published') =>
+      admin.posts.create({ websiteId: site.id, title, categoryIds, status });
+
+    await post('Budget', [news.id], 'published');
+    await post('Draft', [news.id]);
+    await post('Final', [news.id, sport.id], 'published');
+    const binned = await post('Old', [sport.id], 'published');
+
+    await admin.posts.remove({ id: binned.id });
+
+    const { categories } = await admin.categories.list({ websiteId: site.id });
+    const counts = Object.fromEntries(categories.map((c) => [c.name, c.postCount]));
+
+    expect(counts).toEqual({ News: 3, Sport: 1, Empty: 0 });
+  });
 });

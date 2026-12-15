@@ -105,6 +105,11 @@ export const CodeCell = ({ children }: { children: ReactNode }) => (
   <span className="truncate px-2 font-mono text-xs">{children}</span>
 );
 
+/** A figure, set to the right so its digits line up down the column. */
+export const FigureCell = ({ value }: { value: string }) => (
+  <span className="w-full px-2 text-right tabular-nums">{value}</span>
+);
+
 /** A column head as core's lists draw one: the field's icon and its name (English source text). */
 const Head = ({ icon, label }: { icon: Icon; label: string }) => {
   const t = useT();

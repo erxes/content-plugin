@@ -1,6 +1,17 @@
-import { IconCircleDashed, IconLetterCase, IconLink, IconPencil } from '@tabler/icons-react';
-import { type RecordTableColumnDef, RecordTableInlineCell, useOpenRecord } from 'erxes-ui';
-import { CodeCell, head, NameCell } from '~/components/list/cells.tsx';
+import {
+  IconCircleDashed,
+  IconLetterCase,
+  IconLink,
+  IconNews,
+  IconPencil,
+} from '@tabler/icons-react';
+import {
+  type RecordTableColumnDef,
+  RecordTableInlineCell,
+  useFormat,
+  useOpenRecord,
+} from 'erxes-ui';
+import { CodeCell, FigureCell, head, NameCell } from '~/components/list/cells.tsx';
 import { type Menu, MORE_COLUMN, type RowAction } from '~/components/list/RowMenu.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { CATEGORY_TYPE } from '~/lib/records.ts';
@@ -20,6 +31,7 @@ export const useCategoryColumns = (
   rowMenu: (row: CategoryRow) => Menu;
 } => {
   const { open } = useOpenRecord();
+  const format = useFormat();
   const statusActions = useCategoryActions();
 
   const openOf = (category: CategoryRow) => () =>
@@ -43,6 +55,12 @@ export const useCategoryColumns = (
             <span className="truncate">{row.original.name}</span>
           </NameCell>
         ),
+      },
+      {
+        id: 'posts',
+        header: head(IconNews, 'Posts'),
+        size: 100,
+        cell: ({ row }) => <FigureCell value={format.number(row.original.postCount)} />,
       },
       {
         id: 'slug',
