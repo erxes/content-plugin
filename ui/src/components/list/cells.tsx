@@ -107,7 +107,7 @@ export const CodeCell = ({ children }: { children: ReactNode }) => (
 
 /** A figure, set to the right so its digits line up down the column. */
 export const FigureCell = ({ value }: { value: string }) => (
-  <span className="w-full px-2 text-right tabular-nums">{value}</span>
+  <span className="block w-full px-2 text-right tabular-nums">{value}</span>
 );
 
 /** A column head as core's lists draw one: the field's icon and its name (English source text). */
