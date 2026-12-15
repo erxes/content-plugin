@@ -22,7 +22,7 @@ concurrency:
 
 env:
   # deploy/docker-compose.yml runs this tag; the images job builds it.
-CONTENT_IMAGE: content-plugin:ci-${{ github.run_id }}
+  CONTENT_IMAGE: content-plugin:ci-${{ github.run_id }}
 jobs:
   static:
     name: Static checks and build
@@ -159,14 +159,11 @@ jobs:
       - name: Keep the tested image for e2e and the push
         run: docker save "$CONTENT_IMAGE" | gzip > content-plugin.tar.gz
       - uses: actions/upload-artifact@v7
-        if: (runner.environment == 'github-hosted') && runner.environment == 'github-hosted'
+        if: runner.environment == 'github-hosted'
         with:
           name: content-image
           path: content-plugin.tar.gz
           retention-days: 3
-      - name: Keep the image on this server for the next jobs
-        if: (runner.environment == 'github-hosted') && runner.environment == 'self-hosted'
-        run: mkdir -p /var/tmp/ci-images && cp content-plugin.tar.gz "/var/tmp/ci-images/${{ github.repository_id }}-${{ github.run_id }}-content-image.tar.gz"
       - name: Keep the image on this server for the next jobs
         if: runner.environment == 'self-hosted'
         run: mkdir -p /var/tmp/ci-images && cp content-plugin.tar.gz "/var/tmp/ci-images/${{ github.repository_id }}-${{ github.run_id }}-content-image.tar.gz"
@@ -200,12 +197,9 @@ jobs:
           } >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
-        if: (runner.environment == 'github-hosted') && runner.environment == 'github-hosted'
+        if: runner.environment == 'github-hosted'
         with:
           name: content-image
-      - name: The image kept on this server
-        if: (runner.environment == 'github-hosted') && runner.environment == 'self-hosted'
-        run: cp "/var/tmp/ci-images/${{ github.repository_id }}-${{ github.run_id }}-content-image.tar.gz" content-plugin.tar.gz
       - name: The image kept on this server
         if: runner.environment == 'self-hosted'
         run: cp "/var/tmp/ci-images/${{ github.repository_id }}-${{ github.run_id }}-content-image.tar.gz" content-plugin.tar.gz
@@ -269,12 +263,9 @@ jobs:
       contents: read
     steps:
       - uses: actions/download-artifact@v8
-        if: (runner.environment == 'github-hosted') && runner.environment == 'github-hosted'
+        if: runner.environment == 'github-hosted'
         with:
           name: content-image
-      - name: The image kept on this server
-        if: (runner.environment == 'github-hosted') && runner.environment == 'self-hosted'
-        run: cp "/var/tmp/ci-images/${{ github.repository_id }}-${{ github.run_id }}-content-image.tar.gz" content-plugin.tar.gz
       - name: The image kept on this server
         if: runner.environment == 'self-hosted'
         run: cp "/var/tmp/ci-images/${{ github.repository_id }}-${{ github.run_id }}-content-image.tar.gz" content-plugin.tar.gz
