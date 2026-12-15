@@ -36,7 +36,7 @@ Add `?language=mn` to any read to get the content in another of the website's la
 
 ## Posts as returned
 
-Each post has its `type` code, `categories` and `tags` (`id`, `name`, `slug`), `authorKind` (`member`, `customer` or `website`) and `authorId` (null for the website), and `customFieldsMap`: `{ groupCode: { fieldCode: value } }` for the field groups that show on it. `seoTitle` and `seoDescription` fall back to the title and excerpt.
+Each post has its `type` code, `categories` and `tags` (`id`, `name`, `slug`), `authorKind` (`member`, `customer` or `website`) and `authorId` (null for the website), `authorName` (a member's post: the name on their profile; an imported post: the old site's byline) and `authorAvatarUrl` (the member's profile photo, which opens with no token; null when they have none), and `customFieldsMap`: `{ groupCode: { fieldCode: value } }` for the field groups that show on it. `seoTitle` and `seoDescription` fall back to the title and excerpt.
 
 Scheduled posts appear at their time, and posts with an archive time leave when it passes: core runs the plugin's schedule job then, usually within seconds. Reads never change a post, so answers can be cached.
 

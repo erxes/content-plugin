@@ -25,7 +25,8 @@ const CORE_FILE_IN_HTML = new RegExp(
 const withPublicLinks = (orgId: string, html: string) =>
   html.replaceAll(CORE_FILE_IN_HTML, (_address, fileId: string) => publicFileUrl(orgId, fileId));
 
-const publicUrlOf = (orgId: string, url: string) => {
+/** A file's address websites can open: a core file's public one, any other address as it is. */
+export const publicUrlOf = (orgId: string, url: string) => {
   const fileId = CORE_FILE.exec(url)?.[1];
 
   return fileId ? publicFileUrl(orgId, fileId) : url;

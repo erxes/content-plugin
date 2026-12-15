@@ -10,7 +10,8 @@ import type { FieldGroup } from '../field-groups/field-groups.ts';
 import { fieldGroupColumns } from '../field-groups/field-groups.ts';
 import { Post } from '../posts/query.ts';
 import { Tag } from '../tags/tags.ts';
-import { PublicMedia, withPublicMedia, withPublicUrls } from './file-urls.ts';
+import { memberBylines } from './authors.ts';
+import { PublicMedia, publicUrlOf, withPublicMedia, withPublicUrls } from './file-urls.ts';
 
 type Group = z.infer<typeof FieldGroup>;
 
@@ -24,6 +25,8 @@ export const PublicPost = Post.extend({
   categories: z.array(Category.pick({ id: true, name: true, slug: true })),
   tags: z.array(Tag.pick({ id: true, name: true, slug: true, colorCode: true })),
   customFieldsMap: CustomFieldsMap,
+  /** The writer's profile photo, for a member's post. */
+  authorAvatarUrl: z.string().nullable(),
   ...PublicMedia,
 });
 
@@ -80,7 +83,8 @@ export const websiteFieldGroups = (tx: Tx, websiteId: string) =>
 
 /**
  * Posts as websites see them: their categories, tags and type spelled out,
- * custom fields by code, and SEO text that falls back to the title and excerpt.
+ * custom fields by code, SEO text that falls back to the title and excerpt, and a member's
+ * post signed with the name and photo on their profile.
  */
 export const presentPosts = async <T extends Post>(
   tx: Tx,
@@ -90,7 +94,11 @@ export const presentPosts = async <T extends Post>(
   const categoryIds = [...new Set(rows.flatMap((row) => row.categoryIds))];
   const tagIds = [...new Set(rows.flatMap((row) => row.tagIds))];
 
-  const [groups, categoryRows, tagRows, typeRows] = await Promise.all([
+  const memberIds = rows.flatMap((row) =>
+    row.authorKind === 'member' && row.authorId && !row.authorName ? [row.authorId] : [],
+  );
+
+  const [groups, categoryRows, tagRows, typeRows, bylines] = await Promise.all([
     websiteFieldGroups(tx, websiteId),
     categoryIds.length
       ? tx
@@ -108,24 +116,31 @@ export const presentPosts = async <T extends Post>(
       .select({ id: postTypes.id, code: postTypes.code, label: postTypes.label })
       .from(postTypes)
       .where(eq(postTypes.websiteId, websiteId)),
+    memberBylines(orgId, memberIds),
   ]);
 
   const categoryById = new Map(categoryRows.map((row) => [row.id, row]));
   const tagById = new Map(tagRows.map((row) => [row.id, row]));
   const typeById = new Map(typeRows.map((row) => [row.id, row]));
 
-  return rows.map((post) => ({
-    ...withPublicMedia(orgId, post),
-    type: typeById.get(post.type)?.code ?? 'post',
-    seoTitle: post.seoTitle || post.title,
-    seoDescription: post.seoDescription || post.excerpt,
-    categories: post.categoryIds.flatMap((id) => categoryById.get(id) ?? []),
-    tags: post.tagIds.flatMap((id) => tagById.get(id) ?? []),
-    customFieldsMap: customFieldsMap(
-      orgId,
-      groups,
-      { id: post.id, kind: 'post', type: post.type, categoryIds: post.categoryIds },
-      post.customFieldsData,
-    ),
-  }));
+  return rows.map((post) => {
+    const byline = post.authorName ? undefined : bylines.get(post.authorId ?? '');
+
+    return {
+      ...withPublicMedia(orgId, post),
+      authorName: post.authorName ?? byline?.name ?? null,
+      authorAvatarUrl: byline?.avatarUrl ? publicUrlOf(orgId, byline.avatarUrl) : null,
+      type: typeById.get(post.type)?.code ?? 'post',
+      seoTitle: post.seoTitle || post.title,
+      seoDescription: post.seoDescription || post.excerpt,
+      categories: post.categoryIds.flatMap((id) => categoryById.get(id) ?? []),
+      tags: post.tagIds.flatMap((id) => tagById.get(id) ?? []),
+      customFieldsMap: customFieldsMap(
+        orgId,
+        groups,
+        { id: post.id, kind: 'post', type: post.type, categoryIds: post.categoryIds },
+        post.customFieldsData,
+      ),
+    };
+  });
 };

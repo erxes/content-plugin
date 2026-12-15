@@ -125,7 +125,15 @@ export const manifest = {
   // customers:read: core sends customer merges and deletions (`subscriptions/customers.ts`).
   // portals:write: a website joins the portal customers sign in to (`websites/sign-in.ts`).
   // products:read: a products custom field's products, for websites (`/portal/v1/products`).
-  scopes: ['notifications:write', 'customers:read', 'files:read', 'portals:write', 'products:read'],
+  // users:read: the name and photo a member's post is signed with, for websites (`public/authors.ts`).
+  scopes: [
+    'notifications:write',
+    'customers:read',
+    'files:read',
+    'portals:write',
+    'products:read',
+    'users:read',
+  ],
   jobs: [
     { name: JOBS.notifySubscribers, retry: { attempts: 8, delay: 60, maxDelay: 3600 } },
     // Queued for each post's time; the cron settles any a lost job left behind.
