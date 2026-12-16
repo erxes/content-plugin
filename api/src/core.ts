@@ -147,7 +147,8 @@ export const manifest = {
   // portals:write: a website joins the portal customers sign in to (`websites/sign-in.ts`).
   // products:read: a products custom field's products, for websites (`/portal/v1/products`).
   // files:write: a post's watermarked images are stored as files of their own (`watermarks/`).
-  // users:read: the editors a review request goes to (`reviews/notices.ts`).
+  // users:read: the editors a review request goes to (`reviews/notices.ts`), and the name and photo
+  // a member's post is signed with, for websites (`public/authors.ts`).
   scopes: [
     'notifications:write',
     'customers:read',
