@@ -20,7 +20,7 @@ import {
   RecordTableInlineCell,
   useOpenRecord,
 } from 'erxes-ui';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { DateCell, head } from '~/components/list/cells.tsx';
 import { EditingBy } from '~/components/locks/EditingBy.tsx';
 import { PostAuthor } from '~/components/PostAuthor.tsx';
@@ -38,8 +38,20 @@ export type PostRow = Outputs['posts']['list']['posts'][number];
 const useRowActions = (actions: ReturnType<typeof usePostActions>) => {
   const { can } = useAccess();
   const { open } = useOpenRecord();
+  const navigate = useNavigate();
 
   return (post: PostRow): RowAction[] => {
+    // A deleted post, listed by its stage, is restored or deleted for good in the Trash.
+    if (post.deletedAt) {
+      return [
+        {
+          label: 'Open the Trash',
+          icon: IconTrash,
+          onClick: () => void navigate(websitePath(post.websiteId, 'trash/posts')),
+        },
+      ];
+    }
+
     const rows: (RowAction | false)[] = [
       {
         label: 'Quick edit',
@@ -87,7 +99,14 @@ const TitleCell = ({ post }: { post: PostRow }) => {
     <Button
       variant="ghost"
       className="w-full justify-start"
-      render={<Link to={websitePath(post.websiteId, `posts/detail/${post.id}`)} />}
+      render={
+        <Link
+          to={websitePath(
+            post.websiteId,
+            post.deletedAt ? 'trash/posts' : `posts/detail/${post.id}`,
+          )}
+        />
+      }
     >
       {post.featured && <IconStarFilled className="text-warning" />}
       <span className="truncate">{post.title || t('Untitled')}</span>
