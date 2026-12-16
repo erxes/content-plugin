@@ -18,6 +18,7 @@ import { reads, writes } from '#/orpc.ts';
 import type { Website } from '../access.ts';
 import { Id, Ids, Language, Name, Paging } from '../inputs.ts';
 import { columnsOf, Removed } from '../outputs.ts';
+import { live } from '../trash/live.ts';
 import { openBannerWebsite } from './live.ts';
 
 const columns = columnsOf(banners);
@@ -92,7 +93,13 @@ const requireOwn = async (
   const [found] = await tx
     .select({ value: count() })
     .from(table)
-    .where(and(eq(table.websiteId, websiteId), inArray(table.id, wanted)));
+    .where(
+      and(
+        eq(table.websiteId, websiteId),
+        inArray(table.id, wanted),
+        table === categories ? live(categories) : undefined,
+      ),
+    );
 
   if ((found?.value ?? 0) !== wanted.length) throw new ORPCError('BAD_REQUEST', { message });
 };

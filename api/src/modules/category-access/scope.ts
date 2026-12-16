@@ -5,6 +5,7 @@ import type { Tx } from '#/db/client.ts';
 import { categoryAccess } from '#/db/schema/category-access.ts';
 import { categories, posts } from '#/db/schema/posts.ts';
 import { isOwner, seesAllAuthors } from '../access.ts';
+import { live } from '../trash/live.ts';
 
 /**
  * The categories the member is limited to on each website that limits them, with every
@@ -38,9 +39,12 @@ export const categoryScopes = async (
     .select({ id: categories.id, parentId: categories.parentId, websiteId: categories.websiteId })
     .from(categories)
     .where(
-      inArray(
-        categories.websiteId,
-        rows.map((row) => row.websiteId),
+      and(
+        inArray(
+          categories.websiteId,
+          rows.map((row) => row.websiteId),
+        ),
+        live(categories),
       ),
     );
 

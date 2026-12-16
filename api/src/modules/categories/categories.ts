@@ -5,27 +5,27 @@ import {
   FilterParam,
 } from '@erxes/plugin-sdk/filter';
 import { ORPCError } from '@orpc/server';
-import { and, asc, count, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, count, eq, ilike, inArray, or } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { CATEGORY_STATUSES } from '#/db/enums.ts';
-import { categoryAccess } from '#/db/schema/category-access.ts';
-import { categories, posts } from '#/db/schema/posts.ts';
+import { categories } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, readingLanguage, workingLanguage, type Website } from '../access.ts';
 import { allowedCategories } from '../category-access/scope.ts';
 import { Id, Language, Name, Paging, SlugInput } from '../inputs.ts';
 import { checkParent } from '../parents.ts';
 import { postCounts } from './counts.ts';
-import { columnsOf, InLanguage, Removed, Translated } from '../outputs.ts';
+import { categoryRemoveProcedures } from './remove.ts';
+import { live } from '../trash/live.ts';
+import { columnsOf, InLanguage, Translated } from '../outputs.ts';
 import { createSlug, freeSlug } from '../slugs.ts';
 import {
   CustomFieldsData,
   inLanguage,
   inLanguageOne,
-  removeTranslations,
   saveTranslations,
   splitChange,
   TranslationInput,
@@ -88,6 +88,7 @@ const list = reads(PERMISSIONS.view)
 
     const where = and(
       eq(categories.websiteId, website.id),
+      live(categories),
       allowed ? inArray(categories.id, [...allowed]) : undefined,
       pattern ? or(ilike(categories.name, pattern), ilike(categories.slug, pattern)) : undefined,
       input.status ? eq(categories.status, input.status) : undefined,
@@ -119,7 +120,10 @@ const list = reads(PERMISSIONS.view)
   });
 
 const openCategory = async (tx: Tx, id: string) => {
-  const [category] = await tx.select(columns).from(categories).where(eq(categories.id, id));
+  const [category] = await tx
+    .select(columns)
+    .from(categories)
+    .where(and(eq(categories.id, id), live(categories)));
 
   if (!category) throw new ORPCError('NOT_FOUND', { message: 'No such category' });
 
@@ -251,38 +255,11 @@ const toggleStatus = writes(PERMISSIONS.manage)
     return category;
   });
 
-/** Its posts lose the category and its children move up to the top level. */
-const remove = writes(PERMISSIONS.manage)
-  .route({
-    summary:
-      'Deletes a category: its posts lose it and the categories under it move to the top level',
-  })
-  .input(z.object({ id: Id }))
-  .output(Removed)
-  .handler(async ({ input, context: { tx, member } }) => {
-    const existing = await openCategory(tx, input.id);
-
-    await openWebsite(tx, member, existing.websiteId);
-    await tx
-      .update(posts)
-      .set({ categoryIds: sql`array_remove(${posts.categoryIds}, ${input.id})` })
-      .where(
-        and(eq(posts.websiteId, existing.websiteId), sql`${input.id} = any(${posts.categoryIds})`),
-      );
-    // Members limited to it stay limited, to their other categories or else their own posts.
-    await tx
-      .update(categoryAccess)
-      .set({ categoryIds: sql`array_remove(${categoryAccess.categoryIds}, ${input.id})` })
-      .where(
-        and(
-          eq(categoryAccess.websiteId, existing.websiteId),
-          sql`${input.id} = any(${categoryAccess.categoryIds})`,
-        ),
-      );
-    await removeTranslations(tx, 'category', [input.id]);
-    await tx.delete(categories).where(eq(categories.id, input.id));
-
-    return { id: input.id };
-  });
-
-export const categoryProcedures = { list, get, create, update, toggleStatus, remove };
+export const categoryProcedures = {
+  list,
+  get,
+  create,
+  update,
+  toggleStatus,
+  ...categoryRemoveProcedures,
+};

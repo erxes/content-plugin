@@ -8,8 +8,8 @@ import { logger } from '#/logger.ts';
 import { applyCustomerEvent } from '#/modules/customer-events.ts';
 import { notifySubscribers } from '#/modules/posts/notify.ts';
 import { settleSchedule } from '#/modules/posts/schedule.ts';
-import { purgeTrash } from '#/modules/posts/trash.ts';
 import { sendReviewNotice } from '#/modules/reviews/notices.ts';
+import { purgeTrash } from '#/modules/trash/purge.ts';
 import { watermarkPost } from '#/modules/watermarks/job.ts';
 
 // What core delivers: the manifest's jobs at /api/jobs/<name> and its subscribed events at

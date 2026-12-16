@@ -26,7 +26,7 @@ import { useAccess } from '~/lib/access.tsx';
 import { humanize, textOf } from '~/lib/format.ts';
 import { fromLocalInput, type Post, toLocalInput } from '~/lib/posts.ts';
 import { useTerms } from '~/lib/terms.ts';
-import { savingOf, useCrud } from '~/lib/useCrud.ts';
+import { useCrud } from '~/lib/useCrud.ts';
 import { orpc } from '~/orpc.ts';
 import { useStatusChoices } from './PostActionBar.tsx';
 
@@ -195,7 +195,7 @@ export const PostQuickEdit = ({ post, onCancel }: { post: Post; onCancel: () => 
 
   return (
     <RecordForm
-      busy={savingOf(update)}
+      busy={update.isPending}
       readOnly={!mayChange.some((action) => can(action))}
       onSubmit={(form) => update.mutate(changesOf(post, before, quick, form))}
       onCancel={onCancel}

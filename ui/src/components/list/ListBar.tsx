@@ -42,6 +42,7 @@ const LISTS = {
   'post-types': 'content:post_types',
   'field-groups': 'content:field_groups',
   banners: 'content:banners',
+  trash: 'content:trash',
 } as const;
 
 /**

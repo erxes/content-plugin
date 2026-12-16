@@ -6,6 +6,7 @@ import {
   IconPencil,
 } from '@tabler/icons-react';
 import {
+  RecordTable,
   type RecordTableColumnDef,
   RecordTableInlineCell,
   useFormat,
@@ -25,26 +26,30 @@ type CategoryRow = Outputs['categories']['list']['categories'][number] & TreePla
 
 /** The category tree as a table: each name sits indented under its parent. */
 export const useCategoryColumns = (
+  websiteId: string,
   fold: TreeFold,
 ): {
   columns: RecordTableColumnDef<CategoryRow>[];
   rowMenu: (row: CategoryRow) => Menu;
+  categoryActions: ReturnType<typeof useCategoryActions>;
 } => {
   const { open } = useOpenRecord();
   const format = useFormat();
-  const statusActions = useCategoryActions();
+  const categoryActions = useCategoryActions(websiteId);
 
   const openOf = (category: CategoryRow) => () =>
     open({ contentType: CATEGORY_TYPE, contentId: category.id });
 
   const actions = (category: CategoryRow): RowAction[] => [
     { label: 'Open', icon: IconPencil, onClick: openOf(category) },
-    ...statusActions(category),
+    ...categoryActions.actionsOf(category),
   ];
 
   return {
+    categoryActions,
     rowMenu: (category) => ({ name: category.name, actions: actions(category) }),
     columns: [
+      RecordTable.checkboxColumnOf<CategoryRow>(),
       MORE_COLUMN,
       {
         id: 'name',

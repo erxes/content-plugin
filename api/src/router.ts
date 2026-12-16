@@ -26,6 +26,7 @@ import { revisionProcedures } from '#/modules/revisions/revisions.ts';
 import { subscriptionProcedures } from '#/modules/subscriptions/subscriptions.ts';
 import { tagProcedures } from '#/modules/tags/tags.ts';
 import { translationProcedures } from '#/modules/translations/translations.ts';
+import { trashProcedures } from '#/modules/trash/trash.ts';
 import { websiteProcedures } from '#/modules/websites/websites.ts';
 
 /** Every procedure, served at `/api/rpc/<group>/<name>`. */
@@ -55,6 +56,7 @@ export const router = {
   postTypes: postTypeProcedures,
   fieldGroups: fieldGroupProcedures,
   translations: translationProcedures,
+  trash: trashProcedures,
   subscriptions: subscriptionProcedures,
   banners: bannerProcedures,
   bannerReports: bannerReportProcedures,

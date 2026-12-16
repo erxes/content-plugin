@@ -20,13 +20,13 @@ import { createSlug, freeSlug } from '../slugs.ts';
 import {
   inLanguage,
   inLanguageOne,
-  removeTranslations,
   saveTranslations,
   splitChange,
   TranslationInput,
   translationsOf,
   upsertTranslation,
 } from '../translations/fields.ts';
+import { live } from '../trash/live.ts';
 
 const columns = columnsOf(tags);
 
@@ -75,6 +75,7 @@ const list = reads(PERMISSIONS.view)
 
     const where = and(
       eq(tags.websiteId, website.id),
+      live(tags),
       input.ids ? inArray(tags.id, input.ids) : undefined,
       pattern ? or(ilike(tags.name, pattern), ilike(tags.slug, pattern)) : undefined,
       compileFilter(TAG_FIELDS, input.filter, { me: member.userId }),
@@ -97,7 +98,10 @@ const list = reads(PERMISSIONS.view)
   });
 
 const openTag = async (tx: Tx, id: string) => {
-  const [tag] = await tx.select(columns).from(tags).where(eq(tags.id, id));
+  const [tag] = await tx
+    .select(columns)
+    .from(tags)
+    .where(and(eq(tags.id, id), live(tags)));
 
   if (!tag) throw new ORPCError('NOT_FOUND', { message: 'No such tag' });
 
@@ -210,10 +214,11 @@ const update = writes(PERMISSIONS.manage)
     },
   );
 
-/** Its posts lose the tag; the tags under it move to the top level. */
+/** Its posts lose the tag for good, restored or not; the tags under it move to the top level. */
 const remove = writes(PERMISSIONS.manage)
   .route({
-    summary: 'Deletes a tag: its posts lose it and the tags under it move to the top level',
+    summary:
+      'Moves a tag to the Trash, where it can be restored for 30 days: its posts lose it and the tags under it move to the top level',
   })
   .input(z.object({ id: Id }))
   .output(Removed)
@@ -225,8 +230,11 @@ const remove = writes(PERMISSIONS.manage)
       .update(posts)
       .set({ tagIds: sql`array_remove(${posts.tagIds}, ${input.id})` })
       .where(and(eq(posts.websiteId, existing.websiteId), sql`${input.id} = any(${posts.tagIds})`));
-    await removeTranslations(tx, 'tag', [input.id]);
-    await tx.delete(tags).where(eq(tags.id, input.id));
+    await tx.update(tags).set({ parentId: null }).where(eq(tags.parentId, input.id));
+    await tx
+      .update(tags)
+      .set({ deletedAt: new Date(), deletedBy: member.userId })
+      .where(eq(tags.id, input.id));
 
     return { id: input.id };
   });

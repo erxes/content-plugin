@@ -16,6 +16,7 @@ import {
   upsertTranslation,
 } from '../translations/fields.ts';
 import { reviewEnded } from '../reviews/notices.ts';
+import { live } from '../trash/live.ts';
 import { queueWatermark } from '../watermarks/job.ts';
 import { creditTo } from './authors.ts';
 import { queueNotify } from './notify.ts';
@@ -65,7 +66,7 @@ export const excerptOf = (html: string) => {
   return text.length > EXCERPT_LENGTH ? `${text.slice(0, EXCERPT_LENGTH)}...` : text;
 };
 
-/** Categories and tags must be the website's own. */
+/** Categories and tags must be the website's own, and out of the Trash. */
 export const checkTerms = async (
   tx: Tx,
   websiteId: string,
@@ -79,7 +80,7 @@ export const checkTerms = async (
     const found = await tx
       .select({ id: table.id })
       .from(table)
-      .where(and(eq(table.websiteId, websiteId), inArray(table.id, unique)));
+      .where(and(eq(table.websiteId, websiteId), inArray(table.id, unique), live(table)));
 
     if (found.length !== unique.length) {
       throw new ORPCError('BAD_REQUEST', { message: `A ${label} is not on this website` });

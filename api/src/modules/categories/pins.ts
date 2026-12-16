@@ -11,6 +11,7 @@ import { openWebsite } from '../access.ts';
 import { allowedCategories } from '../category-access/scope.ts';
 import { Id } from '../inputs.ts';
 import { notTrashed } from '../posts/query.ts';
+import { live } from '../trash/live.ts';
 
 /** How many posts a category keeps at its top. */
 export const MAX_PINS = 20;
@@ -31,7 +32,7 @@ const openCategory = async (tx: Tx, member: PluginMember, id: string) => {
       pinnedPostIds: categories.pinnedPostIds,
     })
     .from(categories)
-    .where(eq(categories.id, id));
+    .where(and(eq(categories.id, id), live(categories)));
 
   if (!category) throw new ORPCError('NOT_FOUND', { message: 'No such category' });
 

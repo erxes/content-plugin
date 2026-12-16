@@ -19,6 +19,7 @@ import {
   viewsByDay,
 } from './views.ts';
 import { notTrashed } from '../posts/query.ts';
+import { live } from '../trash/live.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -160,7 +161,7 @@ const attention = async (scope: Scope) => {
     tx
       .select({ value: count() })
       .from(pages)
-      .where(and(eq(pages.websiteId, website.id), eq(pages.status, 'draft'))),
+      .where(and(eq(pages.websiteId, website.id), eq(pages.status, 'draft'), live(pages))),
     Promise.all(
       others.map(async (language) => ({
         language,

@@ -78,13 +78,17 @@ const changeMenuItem = siteWrites
   );
 
 const removeMenu = siteWrites
-  .route({ method: 'DELETE', path: '/menus/{id}', summary: 'Delete a menu entry (write key)' })
+  .route({
+    method: 'DELETE',
+    path: '/menus/{id}',
+    summary: 'Move a menu entry and those under it to the Trash (write key)',
+  })
   .input(z.object({ id: z.string().min(1).max(100) }))
   .output(Removed)
   .handler(async ({ input, context: { tx, website } }) => {
     await ownMenuItem(tx, website.id, input.id);
 
-    return removeMenuItem(tx, input.id);
+    return removeMenuItem(tx, input.id, null);
   });
 
 const addPostType = siteWrites

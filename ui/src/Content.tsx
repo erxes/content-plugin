@@ -19,6 +19,11 @@ const OverviewPage = page(() => import('@/overview/OverviewPage.tsx'), 'Overview
 const PostsPage = page(() => import('@/posts/PostsPage.tsx'), 'PostsPage');
 const ReviewPostsPage = page(() => import('@/posts/PostsPage.tsx'), 'ReviewPostsPage');
 const TrashPage = page(() => import('@/posts/TrashPage.tsx'), 'TrashPage');
+const trashPage = () => import('@/trash/TrashListPage.tsx');
+const PagesTrashPage = page(trashPage, 'PagesTrashPage');
+const CategoriesTrashPage = page(trashPage, 'CategoriesTrashPage');
+const TagsTrashPage = page(trashPage, 'TagsTrashPage');
+const MenusTrashPage = page(trashPage, 'MenusTrashPage');
 const PostFormPage = page(() => import('@/posts/PostFormPage.tsx'), 'PostFormPage');
 const PagesPage = page(() => import('@/pages/PagesPage.tsx'), 'PagesPage');
 const PageFormPage = page(() => import('@/pages/PageFormPage.tsx'), 'PageFormPage');
@@ -45,8 +50,13 @@ const WEBSITE_ROUTES: { path: string; Component: ComponentType; action: string }
   { path: 'overview', Component: OverviewPage, action: 'post.view' },
   { path: 'posts', Component: PostsPage, action: 'post.view' },
   { path: 'review', Component: ReviewPostsPage, action: 'post.view' },
-  // Only members who may delete posts restore them or delete them forever.
-  { path: 'trash', Component: TrashPage, action: 'post.delete' },
+  // Only members who may delete posts restore them or delete them forever; the website's other
+  // things, those who manage it.
+  { path: 'trash/posts', Component: TrashPage, action: 'post.delete' },
+  { path: 'trash/pages', Component: PagesTrashPage, action: 'website.manage' },
+  { path: 'trash/categories', Component: CategoriesTrashPage, action: 'website.manage' },
+  { path: 'trash/tags', Component: TagsTrashPage, action: 'website.manage' },
+  { path: 'trash/menus', Component: MenusTrashPage, action: 'website.manage' },
   // Reports cover everyone's posts, so only members who see them: editors, admins, owners.
   { path: 'reports', Component: ReportsPage, action: 'post.all_authors' },
   // A writer's own report; the API opens anyone else's to those who see everyone's posts.
@@ -108,6 +118,7 @@ const WebsitePages = () => (
         }
       />
     ))}
+    <Route path="trash" element={<Navigate to="posts" replace />} />
     <Route path="*" element={<Navigate to="posts" replace />} />
   </Routes>
 );

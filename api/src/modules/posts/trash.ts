@@ -1,5 +1,5 @@
 import type { PluginMember } from '@erxes/plugin-sdk';
-import { and, asc, inArray, lte, sql } from 'drizzle-orm';
+import { and, asc, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
@@ -8,11 +8,12 @@ import { posts } from '#/db/schema/posts.ts';
 import { writes } from '#/orpc.ts';
 import { inOrder, repeatWhile } from '#/sequence.ts';
 import type { Actor } from '../activity.ts';
-import { Id } from '../inputs.ts';
+import { BatchIds, Id } from '../inputs.ts';
 import { Removed } from '../outputs.ts';
 import { removeLocks } from '../locks/editors.ts';
 import { reviewsTopic } from '../reviews/notices.ts';
 import { removeTranslations } from '../translations/fields.ts';
+import { overdue } from '../trash/live.ts';
 import { queueWatermark } from '../watermarks/job.ts';
 import { publishPostsDeleted } from './activity.ts';
 import { eventsFor, recordPostEvents } from './events.ts';
@@ -22,12 +23,9 @@ import { inTrash, type Post, postColumns } from './query.ts';
 import { queueSettle } from './schedule.ts';
 
 // The Trash: a deleted post stays there, hidden everywhere else, until a member restores it or
-// deletes it forever, or core's job deletes it 30 days on (`purgeTrash`).
+// deletes it forever, or core's job deletes it 30 days on (`purgePostTrash`).
 
-/** Days a post stays in the Trash before the job deletes it forever. */
-const TRASH_DAYS = 30;
-
-const Ids = z.object({ ids: z.array(Id).min(1).max(500) });
+const Ids = z.object({ ids: BatchIds });
 
 type Gone = Pick<Post, 'id' | 'websiteId' | 'title' | 'authorKind' | 'authorId'>;
 
@@ -133,18 +131,16 @@ const BATCH = 500;
 const ROUNDS = 100;
 
 /**
- * Core's `posts.purge-trash` job, on the manifest's cron: deletes forever the organisation's
- * posts in the Trash for `TRASH_DAYS`, recording each as deleted by no one. Safe to repeat.
+ * For core's `posts.purge-trash` job: deletes forever the organisation's posts in the Trash for
+ * 30 days, recording each as deleted by no one. Safe to repeat.
  */
-export const purgeTrash = (orgId: string) =>
+export const purgePostTrash = (orgId: string) =>
   repeatWhile(ROUNDS, () =>
     withOrg(orgId, async (tx) => {
       const due = await tx
         .select(postColumns)
         .from(posts)
-        .where(
-          and(inTrash, lte(posts.deletedAt, sql`now() - make_interval(days => ${TRASH_DAYS})`)),
-        )
+        .where(and(inTrash, overdue(posts)))
         .orderBy(asc(posts.deletedAt))
         .limit(BATCH)
         .for('update', { skipLocked: true });

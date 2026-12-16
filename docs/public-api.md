@@ -33,7 +33,7 @@ Add `?language=mn` to any read to get the content in another of the website's la
 | Customer  | `GET`, `PUT` and `DELETE /subscriptions`                                        | What the signed-in customer follows; see Customers below            |
 | Write     | `POST /posts`                                                                   | Add a post; with a customer token it is theirs                      |
 | Write     | `POST /categories`, `/tags`, `/pages`, `/post-types`, `/field-groups`, `/menus` | Add structure; a page is a draft unless `status` is `published`     |
-| Write     | `PATCH` and `DELETE /menus/{id}`                                                | Change or delete a menu entry                                       |
+| Write     | `PATCH` and `DELETE /menus/{id}`                                                | Change a menu entry, or move it to the Trash                        |
 | Write     | `PUT /translations`                                                             | `{ objectType, objectId, language, title, content, excerpt }`       |
 
 A list of one category (`categoryIds=` with a single id) starts with the posts editors pinned to

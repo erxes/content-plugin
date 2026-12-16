@@ -1,6 +1,7 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { categories, posts } from '#/db/schema/posts.ts';
+import { live } from '../trash/live.ts';
 import { onWebsite, postViewsIn, publishedIn, type ReportScope } from './scope.ts';
 
 export const CategoryRow = z.object({
@@ -45,6 +46,7 @@ export const categoriesReport = async (
       .where(
         and(
           eq(categories.websiteId, scope.websiteId),
+          live(categories),
           // A member limited to some categories gets a row for each of theirs only.
           scope.allowed ? inArray(categories.id, [...scope.allowed]) : undefined,
         ),

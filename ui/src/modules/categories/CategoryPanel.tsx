@@ -26,9 +26,9 @@ import { useAccess } from '~/lib/access.tsx';
 import { textOf } from '~/lib/format.ts';
 import { useTerms } from '~/lib/terms.ts';
 import type { Outputs } from '~/lib/types.ts';
-import { CATEGORY_TYPE } from '~/lib/records.ts';
-import { savingOf, useCrud, useRemoveOptions } from '~/lib/useCrud.ts';
+import { savingOf, useCrud } from '~/lib/useCrud.ts';
 import { orpc } from '~/orpc.ts';
+import { useCategoryDelete } from './CategoryDelete.tsx';
 
 export type Category = Outputs['categories']['get']['category'];
 
@@ -127,17 +127,17 @@ export const CategoryTitle = ({ contentId }: TRecordSlotProps) => (
   <PanelTitle query={useCategory(contentId)} title={({ category }) => category.name} />
 );
 
-/** Activate or deactivate, and delete, for its row menu and its panel's header. */
-export const useCategoryActions = () => {
+/**
+ * Activate or deactivate, and move to the trash, for its row menu and its panel's header; the
+ * trash asks first in `dialog`, which the caller renders.
+ */
+export const useCategoryActions = (websiteId: string | undefined) => {
   const { can } = useAccess();
   const crud = useCrud(orpc.categories.key());
   const toggle = useMutation(orpc.categories.toggleStatus.mutationOptions(crud));
+  const { ask, dialog } = useCategoryDelete(websiteId);
 
-  const remove = useMutation(
-    orpc.categories.remove.mutationOptions(useRemoveOptions(orpc.categories.key(), CATEGORY_TYPE)),
-  );
-
-  return (category: Pick<Category, 'id' | 'name' | 'status'>) =>
+  const actionsOf = (category: Pick<Category, 'id' | 'name' | 'status'>) =>
     can('website.manage')
       ? [
           {
@@ -146,26 +146,27 @@ export const useCategoryActions = () => {
             onClick: () => toggle.mutate({ id: category.id }),
           },
           {
-            label: 'Delete',
+            label: 'Move to trash',
             icon: IconTrash,
             destructive: true,
-            onClick: () =>
-              void crud
-                .confirmDelete(
-                  category.name,
-                  'Posts lose this category; the ones under it move to the top level.',
-                )
-                .then(() => remove.mutate({ id: category.id })),
+            onClick: () => void ask([category]),
           },
         ]
       : [];
+
+  return { actionsOf, ask, dialog };
 };
 
 export const CategoryActions = ({ contentId }: TRecordSlotProps) => {
   const category = useCategory(contentId).data?.category;
-  const actions = useCategoryActions();
+  const { actionsOf, dialog } = useCategoryActions(category?.websiteId);
 
-  return category ? <MoreMenu ghost actions={actions(category)} /> : null;
+  return category ? (
+    <>
+      <MoreMenu ghost actions={actionsOf(category)} />
+      {dialog}
+    </>
+  ) : null;
 };
 
 const CategoryFields = ({ category }: { category: Category }) => {

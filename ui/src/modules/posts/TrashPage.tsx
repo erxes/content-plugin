@@ -130,7 +130,7 @@ const TrashSelectionBar = ({ posts, actions }: { posts: PostRow[]; actions: Acti
 };
 
 /**
- * `cms/:websiteId/trash`: the posts members moved to the Trash, newest first. They are gone from
+ * `cms/:websiteId/trash/posts`: the posts members moved to the Trash, newest first. They are gone from
  * the website and every other list until restored; 30 days on they are deleted forever.
  */
 export const TrashPage = () => {
@@ -145,7 +145,8 @@ export const TrashPage = () => {
       icon={IconTrash}
       crumbs={[
         { label: website?.name ?? 'Website', to: websitePath(websiteId, 'posts') },
-        { label: 'Trash' },
+        { label: 'Trash', to: websitePath(websiteId, 'trash/posts') },
+        { label: 'Posts' },
       ]}
       filters={<ListBar id="posts" allLabel="Trash" fields={fields} total={list.total} />}
     >

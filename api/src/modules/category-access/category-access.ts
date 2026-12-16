@@ -7,6 +7,7 @@ import { categories } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite } from '../access.ts';
 import { Id, Ids } from '../inputs.ts';
+import { live } from '../trash/live.ts';
 
 const Assignment = z.object({ userId: z.string(), categoryIds: z.array(z.string()) });
 
@@ -57,7 +58,13 @@ const set = writes(PERMISSIONS.manage)
     const found = await tx
       .select({ id: categories.id })
       .from(categories)
-      .where(and(eq(categories.websiteId, website.id), inArray(categories.id, categoryIds)));
+      .where(
+        and(
+          eq(categories.websiteId, website.id),
+          inArray(categories.id, categoryIds),
+          live(categories),
+        ),
+      );
 
     if (found.length !== categoryIds.length) {
       throw new ORPCError('BAD_REQUEST', { message: 'A category is not on this website' });

@@ -26,13 +26,13 @@ import { createSlug, freeSlug } from '../slugs.ts';
 import {
   inLanguage,
   inLanguageOne,
-  removeTranslations,
   saveTranslations,
   splitChange,
   TranslationInput,
   translationsOf,
   upsertTranslation,
 } from '../translations/fields.ts';
+import { live } from '../trash/live.ts';
 import { publishPageChanged, publishPageCreated, publishPageDeleted } from './activity.ts';
 
 const columns = columnsOf(pages);
@@ -100,6 +100,7 @@ const list = reads(PERMISSIONS.view)
 
     const where = and(
       eq(pages.websiteId, website.id),
+      live(pages),
       input.ids ? inArray(pages.id, input.ids) : undefined,
       pattern ? or(ilike(pages.name, pattern), ilike(pages.slug, pattern)) : undefined,
       compileFilter(PAGE_FIELDS, picked.rest, { me: member.userId }),
@@ -121,7 +122,10 @@ const list = reads(PERMISSIONS.view)
   });
 
 export const openPage = async (tx: Tx, id: string) => {
-  const [page] = await tx.select(columns).from(pages).where(eq(pages.id, id));
+  const [page] = await tx
+    .select(columns)
+    .from(pages)
+    .where(and(eq(pages.id, id), live(pages)));
 
   if (!page) throw new ORPCError('NOT_FOUND', { message: 'No such page' });
 
@@ -243,17 +247,24 @@ const update = writes(PERMISSIONS.manage)
     },
   );
 
+/** It keeps its translations in the Trash; the pages under it move to the top level. */
 const remove = writes(PERMISSIONS.manage)
-  .route({ summary: 'Deletes a page and its translations' })
+  .route({
+    summary:
+      'Moves a page to the Trash, where it can be restored for 30 days; the pages under it move to the top level',
+  })
   .input(z.object({ id: Id }))
   .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {
     const existing = await openPage(tx, input.id);
 
     await openWebsite(tx, member, existing.websiteId);
-    await removeTranslations(tx, 'page', [input.id]);
+    await tx.update(pages).set({ parentId: null }).where(eq(pages.parentId, input.id));
+    await tx
+      .update(pages)
+      .set({ deletedAt: new Date(), deletedBy: member.userId })
+      .where(eq(pages.id, input.id));
     await removeLocks(tx, 'page', [input.id]);
-    await tx.delete(pages).where(eq(pages.id, input.id));
     await publishPageDeleted(tx, member, existing);
 
     return { id: input.id };

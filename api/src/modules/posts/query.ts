@@ -1,6 +1,6 @@
 import { escapeLike } from '@erxes/plugin-sdk/filter';
 import { ORPCError } from '@orpc/server';
-import { and, count, eq, gte, ilike, isNotNull, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
+import { and, count, eq, gte, ilike, lte, or, sql, type SQL } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
@@ -9,17 +9,15 @@ import { postTypes, posts } from '#/db/schema/posts.ts';
 import { translations } from '#/db/schema/translations.ts';
 import { Id, Ids, Language, Paging } from '../inputs.ts';
 import { columnsOf } from '../outputs.ts';
+import { live, isTrashed } from '../trash/live.ts';
 
 const columns = columnsOf(posts);
 
-/**
- * The posts in use: every read of posts but the Trash's own leaves out those moved to the Trash,
- * so a trashed post is gone from lists, counts, reports, menus and websites until it is restored.
- */
-export const notTrashed = isNull(posts.deletedAt);
+/** The posts in use, out of the Trash. */
+export const notTrashed = live(posts);
 
 /** The posts in the Trash. */
-export const inTrash = isNotNull(posts.deletedAt);
+export const inTrash = isTrashed(posts);
 
 export const postColumns = columns;
 export const Post = createSelectSchema(posts).omit({ orgId: true });

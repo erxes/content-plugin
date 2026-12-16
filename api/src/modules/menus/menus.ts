@@ -13,6 +13,7 @@ import { openWebsite, readingLanguage, workingLanguage } from '../access.ts';
 import { Id, Language } from '../inputs.ts';
 import { InLanguage, Removed, Translated } from '../outputs.ts';
 import { inLanguage, inLanguageOne, translationsOf } from '../translations/fields.ts';
+import { live } from '../trash/live.ts';
 import { withLink, withLinks } from './links.ts';
 import {
   createMenuItem,
@@ -61,6 +62,7 @@ const list = reads(PERMISSIONS.view)
       .where(
         and(
           eq(menuItems.websiteId, website.id),
+          live(menuItems),
           input.kind ? eq(menuItems.kind, input.kind) : undefined,
           pattern ? or(ilike(menuItems.label, pattern), ilike(menuItems.url, pattern)) : undefined,
           compileFilter(MENU_FIELDS, input.filter, { me: member.userId }),
@@ -118,7 +120,10 @@ const update = writes(PERMISSIONS.manage)
   });
 
 const remove = writes(PERMISSIONS.manage)
-  .route({ summary: 'Deletes a menu entry, the entries under it, and their translations' })
+  .route({
+    summary:
+      'Moves a menu entry and the entries under it to the Trash, where they can be restored together for 30 days',
+  })
   .input(z.object({ id: Id }))
   .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {
@@ -126,7 +131,7 @@ const remove = writes(PERMISSIONS.manage)
 
     await openWebsite(tx, member, existing.websiteId);
 
-    return removeMenuItem(tx, input.id);
+    return removeMenuItem(tx, input.id, member.userId);
   });
 
 export const menuProcedures = { list, get, create, update, remove };

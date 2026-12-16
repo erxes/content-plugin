@@ -810,5 +810,19 @@
   "Show all": "Бүгдийг харах",
   "Scheduled for": "Товлосон хугацаа",
   "Pick a time": "Цаг сонгох",
-  "When it goes live": "Нийтлэгдэх хугацаа"
+  "When it goes live": "Нийтлэгдэх хугацаа",
+  "Menu items": "Цэсний мөрүүд",
+  "Restored {{total}}": "{{total}}-ийг сэргээлээ",
+  "Delete {{total}} forever?": "{{total}}-ийг бүр мөсөн устгах уу?",
+  "What is moved to the trash waits here for 30 days, to be restored or deleted forever.": "Хогийн саванд орсон зүйл энд 30 хоног хадгалагдаж, сэргээх эсвэл бүр мөсөн устгах боломжтой.",
+  "Its {{total}} posts": "Түүний {{total}} нийтлэл",
+  "Leave them without it": "Ангилалгүй үлдээх",
+  "Move them to another category": "Өөр ангилал руу шилжүүлэх",
+  "Move them to": "Шилжүүлэх ангилал",
+  "The categories under it": "Доорх ангиллууд",
+  "Move them up a level": "Нэг түвшин дээш шилжүүлэх",
+  "Move them to the trash too": "Тэднийг мөн хогийн саванд хийх",
+  "Move “{{name}}” to the trash?": "“{{name}}”-ийг хогийн саванд хийх үү?",
+  "Move {{total}} categories to the trash?": "{{total}} ангиллыг хогийн саванд хийх үү?",
+  "It waits in the trash for 30 days. Restoring it does not move posts back.": "Хогийн саванд 30 хоног хадгалагдана. Сэргээхэд нийтлэлүүд буцаж шилжихгүй."
 }

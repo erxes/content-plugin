@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { PERMISSIONS as P } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
 import { posts } from '#/db/schema/posts.ts';
-import { purgeTrash } from '#/modules/posts/trash.ts';
+import { purgeTrash } from '#/modules/trash/purge.ts';
 import { countView } from '#/modules/posts/views.ts';
 import { publicPosts } from '#/modules/public/posts.ts';
 import { clientAs, newOrg } from '#/test/clients.ts';

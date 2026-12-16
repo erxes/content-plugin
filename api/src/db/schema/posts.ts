@@ -12,7 +12,16 @@ import {
   timestamp,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import { createdAt, emptyTextArray, id, orgId, updatedAt, websiteId } from '../columns.ts';
+import {
+  createdAt,
+  emptyTextArray,
+  id,
+  orgId,
+  trashColumns,
+  trashIndex,
+  updatedAt,
+  websiteId,
+} from '../columns.ts';
 import { AUTHOR_KINDS, CATEGORY_STATUSES, POST_STATUSES, REACTIONS } from '../enums.ts';
 import { table } from '../table.ts';
 import type { Attachment, CustomFieldValue, PdfAttachment } from './shapes.ts';
@@ -91,13 +100,8 @@ export const posts = table(
       .notNull()
       .default({}),
     ...mediaColumns(),
-    /**
-     * When a member moved it to the Trash, which hides it everywhere but there; null for a post in
-     * use. It keeps its slug and number, so restoring it clashes with nothing.
-     */
-    deletedAt: timestamp({ withTimezone: true }),
-    /** The member who moved it to the Trash. */
-    deletedBy: text(),
+    /** It keeps its number in the Trash too. */
+    ...trashColumns(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -125,10 +129,7 @@ export const posts = table(
     index('content_posts_review_idx')
       .on(t.orgId, t.websiteId, t.reviewRequestedAt)
       .where(sql`${t.reviewRequestedAt} is not null`),
-    /** The Trash, newest first, and the posts in it long enough to delete for good. */
-    index('content_posts_trash_idx')
-      .on(t.orgId, t.websiteId, t.deletedAt.desc())
-      .where(sql`${t.deletedAt} is not null`),
+    trashIndex('content_posts_trash_idx', t),
     check('content_posts_number_check', sql`${t.number} > 0`),
   ],
 );
@@ -152,11 +153,13 @@ export const categories = table(
      * that leaves the category or is no longer published drops out where it is read.
      */
     pinnedPostIds: text().array().notNull().default(emptyTextArray),
+    ...trashColumns(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
     websiteRef('content_categories_website_fkey', t),
+    trashIndex('content_categories_trash_idx', t),
     foreignKey({
       name: 'content_categories_parent_fkey',
       columns: [t.parentId],
@@ -179,11 +182,13 @@ export const tags = table(
     slug: text().notNull(),
     colorCode: text().notNull().default(''),
     createdBy: text(),
+    ...trashColumns(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
     websiteRef('content_tags_website_fkey', t),
+    trashIndex('content_tags_trash_idx', t),
     foreignKey({
       name: 'content_tags_parent_fkey',
       columns: [t.parentId],

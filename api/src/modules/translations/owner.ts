@@ -3,28 +3,22 @@ import type { Tx } from '#/db/client.ts';
 import type { Translatable } from '#/db/enums.ts';
 import { menuItems, pages } from '#/db/schema/pages.ts';
 import { categories, posts, tags } from '#/db/schema/posts.ts';
-import { notTrashed } from '../posts/query.ts';
+import { live } from '../trash/live.ts';
 
-/** Each translatable table, and the rows in use: a post in the Trash takes no translation. */
-const TABLES = {
-  post: { table: posts, inUse: notTrashed },
-  category: { table: categories, inUse: undefined },
-  tag: { table: tags, inUse: undefined },
-  page: { table: pages, inUse: undefined },
-  menu: { table: menuItems, inUse: undefined },
-};
+/** Each translatable table. */
+const TABLES = { post: posts, category: categories, tag: tags, page: pages, menu: menuItems };
 
 /**
- * The website a translatable object belongs to, or undefined when there is no such object (or it
- * is a post in the Trash).
+ * The website a translatable object belongs to, or undefined when there is no such object or it
+ * is in the Trash, which takes no translation.
  */
 export const websiteOfObject = async (tx: Tx, objectType: Translatable, objectId: string) => {
-  const { table, inUse } = TABLES[objectType];
+  const table = TABLES[objectType];
 
   const [row] = await tx
     .select({ websiteId: table.websiteId })
     .from(table)
-    .where(and(eq(table.id, objectId), inUse));
+    .where(and(eq(table.id, objectId), live(table)));
 
   return row?.websiteId;
 };

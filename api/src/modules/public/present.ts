@@ -1,4 +1,4 @@
-import { eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
 import { fieldGroups } from '#/db/schema/pages.ts';
@@ -10,6 +10,7 @@ import type { FieldGroup } from '../field-groups/field-groups.ts';
 import { fieldGroupColumns } from '../field-groups/field-groups.ts';
 import { Post } from '../posts/query.ts';
 import { Tag } from '../tags/tags.ts';
+import { live } from '../trash/live.ts';
 import {
   PublicAttachment,
   PublicMedia,
@@ -110,13 +111,13 @@ export const presentPosts = async <T extends Post>(
       ? tx
           .select({ id: categories.id, name: categories.name, slug: categories.slug })
           .from(categories)
-          .where(inArray(categories.id, categoryIds))
+          .where(and(inArray(categories.id, categoryIds), live(categories)))
       : [],
     tagIds.length
       ? tx
           .select({ id: tags.id, name: tags.name, slug: tags.slug, colorCode: tags.colorCode })
           .from(tags)
-          .where(inArray(tags.id, tagIds))
+          .where(and(inArray(tags.id, tagIds), live(tags)))
       : [],
     tx
       .select({ id: postTypes.id, code: postTypes.code, label: postTypes.label })

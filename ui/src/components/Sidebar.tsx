@@ -19,7 +19,7 @@ import {
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { AppLayoutFooterLink, NavigationMenuLinkItem, Sidebar } from 'erxes-ui';
-import { useEffect, useRef } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 import { Link, useLocation, useMatch } from 'react-router-dom';
 import { useAccess } from '~/lib/access.tsx';
 import { useT } from '~/i18n/i18n.ts';
@@ -28,6 +28,7 @@ import { orpc } from '~/orpc.ts';
 import { WebsiteSwitcher, WebsiteSwitcherItem } from './WebsiteSwitcher.tsx';
 import { useReviewCount } from '@/reviews/useReviews.ts';
 import { settingsByGroup, settingsPath } from '@/settings/sections.ts';
+import { TrashLists } from '@/trash/TrashLists.tsx';
 
 /**
  * A website's content, under `/content/cms/:websiteId/`; each route checks the same permission.
@@ -137,6 +138,7 @@ const WebsiteNav = ({ websiteId }: { websiteId: string }) => {
   });
 
   const waiting = useReviewCount(websiteId);
+  const inTrash = useMatch('/content/cms/:websiteId/trash/*') !== null;
 
   return (
     <Sidebar.Group>
@@ -145,16 +147,18 @@ const WebsiteNav = ({ websiteId }: { websiteId: string }) => {
           {items
             .filter((item) => can(item.action))
             .map(({ path, name, icon }) => (
-              <NavigationMenuLinkItem
-                key={path}
-                to={`/content/cms/${websiteId}/${path}`}
-                icon={icon}
-                name={t(name)}
-                action={
-                  path === 'review' &&
-                  waiting > 0 && <Sidebar.MenuBadge>{waiting}</Sidebar.MenuBadge>
-                }
-              />
+              <Fragment key={path}>
+                <NavigationMenuLinkItem
+                  to={`/content/cms/${websiteId}/${path}`}
+                  icon={icon}
+                  name={t(name)}
+                  action={
+                    path === 'review' &&
+                    waiting > 0 && <Sidebar.MenuBadge>{waiting}</Sidebar.MenuBadge>
+                  }
+                />
+                {path === 'trash' && inTrash && <TrashLists websiteId={websiteId} />}
+              </Fragment>
             ))}
         </Sidebar.Menu>
       </Sidebar.GroupContent>

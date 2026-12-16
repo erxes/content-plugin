@@ -15,6 +15,7 @@ import { countView, mostViewed, MostViewedInput, react } from '../posts/views.ts
 import { inLanguage, inLanguageOne } from '../translations/fields.ts';
 import { presentPosts, PublicPost } from './present.ts';
 import { siteReads, siteWrites } from './site.ts';
+import { live } from '../trash/live.ts';
 
 /** `a,b,c` in a query string. */
 const IdList = z
@@ -51,7 +52,7 @@ const pinsOf = async (tx: Tx, website: Website, categoryIds: string[] | undefine
   const [category] = await tx
     .select({ pinnedPostIds: categories.pinnedPostIds })
     .from(categories)
-    .where(and(eq(categories.websiteId, website.id), eq(categories.id, only)));
+    .where(and(eq(categories.websiteId, website.id), eq(categories.id, only), live(categories)));
 
   return category?.pinnedPostIds ?? [];
 };

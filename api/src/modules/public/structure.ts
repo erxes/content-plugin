@@ -15,6 +15,7 @@ import { Page, pageColumns } from '../pages/pages.ts';
 import { PostType, postTypeColumns } from '../post-types/post-types.ts';
 import { Tag, tagColumns } from '../tags/tags.ts';
 import { inLanguage } from '../translations/fields.ts';
+import { live } from '../trash/live.ts';
 import { WebsiteRow } from '../websites/websites.ts';
 import {
   PublicMedia,
@@ -73,7 +74,13 @@ const categoryList = siteReads
     const rows = await tx
       .select(categoryColumns)
       .from(categories)
-      .where(and(eq(categories.websiteId, website.id), eq(categories.status, 'active')))
+      .where(
+        and(
+          eq(categories.websiteId, website.id),
+          eq(categories.status, 'active'),
+          live(categories),
+        ),
+      )
       .orderBy(asc(categories.name));
 
     return withFields(
@@ -101,6 +108,7 @@ const category = siteReads
         and(
           eq(categories.websiteId, website.id),
           eq(categories.status, 'active'),
+          live(categories),
           byIdOrSlug(categories, input.key),
         ),
       );
@@ -129,7 +137,7 @@ const tagList = siteReads
     const rows = await tx
       .select(tagColumns)
       .from(tags)
-      .where(eq(tags.websiteId, website.id))
+      .where(and(eq(tags.websiteId, website.id), live(tags)))
       .orderBy(asc(tags.name));
 
     return inLanguage(tx, 'tag', rows, language, website.language);
@@ -157,7 +165,7 @@ const pageList = siteReads
     const rows = await tx
       .select(pageColumns)
       .from(pages)
-      .where(and(eq(pages.websiteId, website.id), eq(pages.status, 'published')))
+      .where(and(eq(pages.websiteId, website.id), eq(pages.status, 'published'), live(pages)))
       .orderBy(desc(pages.createdAt));
 
     return presentPages(tx, website, rows, language);
@@ -177,6 +185,7 @@ const page = siteReads
         and(
           eq(pages.websiteId, website.id),
           eq(pages.status, 'published'),
+          live(pages),
           byIdOrSlug(pages, input.key),
         ),
       );
@@ -204,6 +213,7 @@ const menuList = siteReads
       .where(
         and(
           eq(menuItems.websiteId, website.id),
+          live(menuItems),
           input.kind ? eq(menuItems.kind, input.kind) : undefined,
         ),
       )
