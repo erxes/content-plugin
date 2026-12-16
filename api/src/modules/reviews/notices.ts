@@ -2,7 +2,7 @@ import { type NotificationInput } from '@erxes/core-contract';
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { enqueueJob } from '@erxes/plugin-sdk';
 import { ORPCError } from '@orpc/server';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, or } from 'drizzle-orm';
 import { z } from 'zod';
 import { core, JOBS, PERMISSIONS, REVIEW_NOTICES, TIMELINES } from '#/core.ts';
 import { liveSignal } from '#/db/core-functions.ts';
@@ -19,9 +19,10 @@ const REVIEW_TITLES = {
   requested: 'Review requested: {{title}}',
   approved: 'Approved: {{title}}',
   returned: 'Sent back for changes: {{title}}',
+  accepted: 'Accepted: {{title}}',
 } as const;
 
-const NOTICES = ['requested', 'approved', 'returned'] as const;
+const NOTICES = ['requested', 'approved', 'returned', 'accepted'] as const;
 
 /** The job's payload: who asked and when, kept here because the post forgets it once decided. */
 export const ReviewNoticeJob = z.object({
@@ -37,11 +38,27 @@ type ReviewNoticeJob = z.infer<typeof ReviewNoticeJob>;
 /** Live topic: the website's review queue changed. */
 export const reviewsTopic = (websiteId: string) => `post-reviews.${websiteId}`;
 
+/** The review's columns once it ends: no request, editor or acceptance. */
+export const noReview = {
+  reviewRequestedAt: null,
+  reviewRequestedBy: null,
+  reviewerId: null,
+  reviewAcceptedAt: null,
+} as const;
+
 /** A post that leaves draft is no longer waiting: its review, and any note, end with it. */
 export const reviewEnded = (status: PostStatus | undefined) =>
-  status && status !== 'draft'
-    ? { reviewRequestedAt: null, reviewRequestedBy: null, reviewNote: '' }
-    : {};
+  status && status !== 'draft' ? { ...noReview, reviewNote: '' } : {};
+
+/**
+ * The waiting posts a member sees in For review: those sent to them, to any editor, or by them.
+ * A post sent to one editor stays out of the others' queue.
+ */
+export const waitingFor = (userId: string) =>
+  and(
+    isNotNull(posts.reviewRequestedAt),
+    or(isNull(posts.reviewerId), eq(posts.reviewerId, userId), eq(posts.reviewRequestedBy, userId)),
+  );
 
 /** In the change's transaction: core tells the members the notice is for. */
 export const queueReviewNotice = (tx: Tx, orgId: string, job: ReviewNoticeJob) =>
@@ -107,10 +124,13 @@ const membersWho = async (
 };
 
 /**
- * The editors who can open and publish the post: they approve, work on everyone's posts, and
- * may open the website.
+ * The editors who can open and publish the website's posts: they approve, work on everyone's
+ * posts, and may open the website.
  */
-const editorsOf = async (orgId: string, website: { accessPolicy: string; memberIds: string[] }) => {
+export const editorsOf = async (
+  orgId: string,
+  website: { accessPolicy: string; memberIds: string[] },
+) => {
   const [approvers, allAuthors] = await Promise.all([
     membersWho(orgId, PERMISSIONS.approve),
     membersWho(orgId, PERMISSIONS.allAuthors),
@@ -139,6 +159,7 @@ const postOf = (orgId: string, postId: string) =>
           websiteId: posts.websiteId,
           title: posts.title,
           reviewRequestedAt: posts.reviewRequestedAt,
+          reviewerId: posts.reviewerId,
           reviewNote: posts.reviewNote,
         },
         website: { accessPolicy: websites.accessPolicy, memberIds: websites.memberIds },
@@ -159,6 +180,9 @@ const recipientsOf = async (
 
   // Withdrawn, decided or asked again since: this request no longer waits.
   if (found.post.reviewRequestedAt?.toISOString() !== job.requestedAt) return [];
+
+  // Sent to one editor: only they hear it.
+  if (found.post.reviewerId) return [found.post.reviewerId];
 
   return editorsOf(orgId, found.website);
 };

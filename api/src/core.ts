@@ -38,6 +38,8 @@ export const REVIEW_NOTICES = {
   approved: 'content.post.review_approved',
   /** An editor sent it back with a note: the writer hears it. */
   returned: 'content.post.review_returned',
+  /** An editor took it on: the writer hears it. */
+  accepted: 'content.post.review_accepted',
 } as const;
 
 /** Core's events content follows: subscriptions and customers' posts move with the customer. */
@@ -169,6 +171,11 @@ export const manifest = {
       kind: REVIEW_NOTICES.returned,
       label: 'Post sent back',
       description: 'An editor sent a post you sent for review back with what to change.',
+    },
+    {
+      kind: REVIEW_NOTICES.accepted,
+      label: 'Post accepted',
+      description: 'An editor took on a post you sent for review.',
     },
   ],
   jobs: [

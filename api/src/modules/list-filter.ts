@@ -22,3 +22,20 @@ export const takeLanguage = (
 
   return { language: text(rule.value), rest: rules.length ? { ...group, rules } : undefined };
 };
+
+/**
+ * Whether the filter asks only for `value` on `path`: a top-level "is" or "is any of" rule of an
+ * all-of filter that names it alone. The post list reads the Trash for the `deleted` stage.
+ */
+export const asksOnly = (group: ConditionGroup | undefined, path: string, value: string) =>
+  group?.match === 'all' &&
+  group.rules.some(
+    (part) =>
+      !('rules' in part) &&
+      part.path === path &&
+      ((part.op === 'eq' && part.value === value) ||
+        (part.op === 'in' &&
+          Array.isArray(part.value) &&
+          part.value.length === 1 &&
+          part.value[0] === value)),
+  );

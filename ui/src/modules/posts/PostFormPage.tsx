@@ -91,7 +91,7 @@ const PostSettings = ({ form, restored }: { form: PostForm; restored: number }) 
 
   return (
     <>
-      {form.isDefault && post && <ReviewCard post={post} />}
+      {form.isDefault && <ReviewCard post={post} websiteId={form.websiteId} />}
       {form.isDefault && <PostPublishPanel post={post} />}
       {form.isDefault && <PostCategoriesCard websiteId={form.websiteId} />}
       <PostSummaryCard key={restored} />

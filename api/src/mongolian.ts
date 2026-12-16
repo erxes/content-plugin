@@ -37,6 +37,10 @@ export const MONGOLIAN = {
   'Review requested: {{title}}': 'Хянуулах хүсэлт: {{title}}',
   'Approved: {{title}}': 'Зөвшөөрсөн: {{title}}',
   'Sent back for changes: {{title}}': 'Засуулахаар буцаасан: {{title}}',
+  'Post accepted': 'Редактор хүлээж авсан',
+  'An editor took on a post you sent for review.':
+    'Таны хянуулахаар илгээсэн нийтлэлийг редактор хүлээж авсан.',
+  'Accepted: {{title}}': 'Редактор хүлээж авсан: {{title}}',
   'Page created': 'Хуудас үүсгэсэн',
   'Page edited': 'Хуудас зассан',
   'Page published': 'Хуудас нийтэлсэн',

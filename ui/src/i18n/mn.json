@@ -835,5 +835,17 @@
   "Restored the post": "Нийтлэлийг сэргээлээ",
   "Restored “{{name}}”": "“{{name}}”-ийг сэргээлээ",
   "Files readers download, and a video that goes with it.": "Уншигчдын татах файлууд, хамт явах видео.",
-  "The website's watermark goes on it once the post is published.": "Нийтлэл нийтлэгдэхэд сайтын усан тэмдэг үүн дээр тавигдана."
+  "The website's watermark goes on it once the post is published.": "Нийтлэл нийтлэгдэхэд сайтын усан тэмдэг үүн дээр тавигдана.",
+  "Took on the review of “{{title}}”": "“{{title}}”-ийг хянахаар хүлээж авсан",
+  "New": "Шинэ",
+  "Sent to editor": "Редакторт хүргүүлсэн",
+  "Accepted by editor": "Редактор хүлээж авсан",
+  "Deleted": "Устгагдсан",
+  "Stage": "Шат",
+  "{{name}} took it on {{date}}.": "{{name}} {{date}}-нд хүлээж авсан.",
+  "You sent it to {{name}} on {{date}}.": "Та {{date}}-нд {{name}}-д хянуулахаар илгээсэн.",
+  "Send for review goes to the editor picked here.": "«Хянуулахаар илгээх» нь энд сонгосон редакторт очно.",
+  "Any editor": "Аль ч редактор",
+  "Accept": "Хүлээж авах",
+  "You": "Та"
 }

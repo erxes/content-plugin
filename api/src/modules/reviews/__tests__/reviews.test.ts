@@ -239,3 +239,119 @@ describe('an editor’s decision', () => {
     });
   });
 });
+
+const staged = (stage: string) =>
+  JSON.stringify({ match: 'all', rules: [{ path: 'subject.stage', op: 'eq', value: stage }] });
+
+describe('the newsroom’s stages', () => {
+  it('follows a draft from new to sent, accepted, published and the Trash', async () => {
+    const { orgId, writer, editor, site, draft, done } = await setup();
+    const stageOf = async () => (await editor.posts.get({ id: draft.id })).post.stage;
+
+    const inStage = async (stage: string) =>
+      (await editor.posts.list({ websiteId: site.id, filter: staged(stage) })).posts.map(
+        (post) => post.id,
+      );
+
+    expect(draft.stage).toBe('new');
+    await expect(inStage('new')).resolves.toEqual([draft.id]);
+
+    await writer.reviews.request({ id: draft.id });
+    expect(await stageOf()).toBe('sent');
+
+    const accepted = await editor.reviews.accept({ id: draft.id });
+    expect(accepted).toMatchObject({ stage: 'accepted', reviewerId: 'editor' });
+    await deliver(orgId, done);
+    expect(team.sent.at(-1)).toMatchObject({
+      userIds: ['writer'],
+      kind: 'content.post.review_accepted',
+      title: 'Accepted: Flood in the north',
+    });
+
+    // Taken on, the writer can no longer take it back.
+    await expect(writer.reviews.withdraw({ id: draft.id })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+
+    await editor.posts.update({ id: draft.id, status: 'published' });
+    expect(await stageOf()).toBe('published');
+
+    await editor.posts.update({ id: draft.id, status: 'draft' });
+    expect(await stageOf()).toBe('unpublished');
+
+    await clientAs(orgId, { userId: 'admin' }).posts.remove({ id: draft.id });
+    await expect(inStage('deleted')).resolves.toEqual([draft.id]);
+    await expect(inStage('unpublished')).resolves.toEqual([]);
+  });
+
+  it('calls a draft sent back, or taken back, unpublished, never new again', async () => {
+    const { writer, editor, site } = await setup();
+    const returned = await writer.posts.create({ websiteId: site.id, title: 'Returned' });
+    const withdrawn = await writer.posts.create({ websiteId: site.id, title: 'Withdrawn' });
+
+    await writer.reviews.request({ id: returned.id });
+    await writer.reviews.request({ id: withdrawn.id });
+    await editor.reviews.sendBack({ id: returned.id, note: 'Shorter' });
+    await writer.reviews.withdraw({ id: withdrawn.id });
+
+    const stages = await Promise.all(
+      [returned, withdrawn].map(async (post) => (await writer.posts.get({ id: post.id })).post),
+    );
+
+    expect(stages.map((post) => post.stage)).toEqual(['unpublished', 'unpublished']);
+    expect(stages.map((post) => post.reviewerId)).toEqual([null, null]);
+  });
+});
+
+describe('sending to one editor', () => {
+  it('lists the website’s editors, and shows the post only in that editor’s queue', async () => {
+    const { orgId, writer, editor, site, draft, done } = await setup();
+    team.members.push({ id: 'second', role: 'member', permissions: EDITOR });
+    const second = clientAs(orgId, { userId: 'second', permissions: EDITOR });
+
+    await expect(writer.reviews.editors({ websiteId: site.id })).resolves.toEqual({
+      userIds: ['editor', 'boss', 'second'],
+    });
+    await expect(
+      writer.reviews.request({ id: draft.id, reviewerId: 'own-only' }),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+
+    await writer.reviews.request({ id: draft.id, reviewerId: 'second' });
+    await deliver(orgId, done);
+    expect(team.sent.map((notice) => notice.userIds)).toEqual([['second']]);
+
+    const queue = async (client: typeof editor) =>
+      (await client.posts.list({ websiteId: site.id, inReview: true })).posts.map(
+        (post) => post.id,
+      );
+
+    await expect(queue(second)).resolves.toEqual([draft.id]);
+    await expect(queue(writer)).resolves.toEqual([draft.id]);
+    await expect(queue(editor)).resolves.toEqual([]);
+    await expect(editor.reviews.count({ websiteId: site.id })).resolves.toEqual({ count: 0 });
+
+    await expect(editor.reviews.accept({ id: draft.id })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+    await expect(editor.reviews.sendBack({ id: draft.id, note: 'No' })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+    await expect(second.reviews.accept({ id: draft.id })).resolves.toMatchObject({
+      stage: 'accepted',
+    });
+  });
+
+  it('lets any editor take on a post sent to every editor, which then is theirs', async () => {
+    const { orgId, writer, editor, site, draft } = await setup();
+
+    await writer.reviews.request({ id: draft.id });
+    await editor.reviews.accept({ id: draft.id });
+
+    const others = await clientAs(orgId, { userId: 'boss' }).posts.list({
+      websiteId: site.id,
+      inReview: true,
+    });
+
+    expect(others.posts).toEqual([]);
+  });
+});

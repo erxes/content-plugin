@@ -5,6 +5,7 @@ import {
   IconCircleDashed,
   IconLayoutList,
   IconLetterCase,
+  IconProgress,
   IconStar,
   IconTags,
   IconUser,
@@ -12,13 +13,14 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { languageField, type ListField } from '~/components/list/ListBar.tsx';
 import { humanize } from '~/lib/format.ts';
-import { POST_STATUSES } from '~/lib/posts.ts';
+import { POST_STAGES, POST_STATUSES } from '~/lib/posts.ts';
+import { STAGE_TEXT } from '@/reviews/StageBadge.tsx';
 import { useTerms } from '~/lib/terms.ts';
 import type { Website } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
 
 /**
- * What the bar narrows posts by, the API applying each (`posts.list`): title, status, type,
+ * What the bar narrows posts by, the API applying each (`posts.list`): title, status, stage, type,
  * category, tag (the first 1000 by name), author, featured, dates, and the language the list reads.
  */
 export const usePostFields = (websiteId: string, website: Website | undefined): ListField[] => {
@@ -36,6 +38,13 @@ export const usePostFields = (websiteId: string, website: Website | undefined): 
       type: 'select',
       icon: IconCircleDashed,
       options: POST_STATUSES.map((value) => ({ value, label: humanize(value) })),
+    },
+    {
+      path: 'subject.stage',
+      label: 'Stage',
+      type: 'select',
+      icon: IconProgress,
+      options: POST_STAGES.map((value) => ({ value, label: STAGE_TEXT[value] })),
     },
     {
       path: 'subject.type',
