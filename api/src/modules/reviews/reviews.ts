@@ -1,3 +1,4 @@
+import type { PluginMember } from '@erxes/plugin-sdk';
 import { ORPCError } from '@orpc/server';
 import { and, count, eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -6,7 +7,7 @@ import { liveSignal } from '#/db/core-functions.ts';
 import type { Tx } from '#/db/client.ts';
 import { posts } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
-import { openWebsite, requireAny } from '../access.ts';
+import { isOwner, openWebsite, requireAny } from '../access.ts';
 import { visibleOn } from '../category-access/scope.ts';
 import { Id } from '../inputs.ts';
 import { openPost } from '../posts/open.ts';
@@ -30,9 +31,9 @@ const setReview = async (tx: Tx, id: string, review: Partial<Row>) => {
   return post;
 };
 
-/** Refuses an editor other than the one the post was sent to. */
-const requireReviewer = (post: Pick<Row, 'reviewerId'>, userId: string) => {
-  if (post.reviewerId && post.reviewerId !== userId) {
+/** Refuses an editor other than the one the post was sent to; an owner may step in. */
+const requireReviewer = (post: Pick<Row, 'reviewerId'>, member: PluginMember) => {
+  if (post.reviewerId && post.reviewerId !== member.userId && !isOwner(member)) {
     throw new ORPCError('FORBIDDEN', { message: 'This post was sent to another editor' });
   }
 };
@@ -103,8 +104,8 @@ const withdraw = writes(PERMISSIONS.view)
 
     if (!post.reviewRequestedAt) return post;
 
-    // Once an editor took it on, only an editor takes it back.
-    if (post.reviewRequestedBy !== member.userId || post.reviewAcceptedAt) {
+    // Once an editor took it on, only an editor, or an owner, takes it back.
+    if ((post.reviewRequestedBy !== member.userId || post.reviewAcceptedAt) && !isOwner(member)) {
       requireAny(member, PERMISSIONS.approve);
     }
 
@@ -129,7 +130,7 @@ const sendBack = writes(PERMISSIONS.approve)
       throw new ORPCError('BAD_REQUEST', { message: 'This post is not waiting for review' });
     }
 
-    requireReviewer(post, member.userId);
+    requireReviewer(post, member);
 
     const returned = await setReview(tx, post.id, { ...noReview, reviewNote: input.note });
 
@@ -162,7 +163,7 @@ const accept = writes(PERMISSIONS.approve)
       throw new ORPCError('BAD_REQUEST', { message: 'This post is not waiting for review' });
     }
 
-    requireReviewer(post, member.userId);
+    requireReviewer(post, member);
 
     if (post.reviewAcceptedAt) return post;
 

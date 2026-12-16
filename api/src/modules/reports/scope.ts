@@ -3,6 +3,7 @@ import { and, eq, gte, lte, type SQL, sql, sum } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
 import { postViews, posts } from '#/db/schema/posts.ts';
+import { seesAllAuthors } from '../access.ts';
 import { categoryScopes, visiblePosts } from '../category-access/scope.ts';
 import { keptSince, utcDay } from '../overview/views.ts';
 import { notTrashed } from '../posts/query.ts';
@@ -44,6 +45,11 @@ export interface ReportScope {
   allowed: Set<string> | null;
   /** The posts the member may see: `visiblePosts`. */
   visible: SQL | undefined;
+  /**
+   * Whether the member sees every post of the website but drafts held for another editor's
+   * review: everyone's posts, in every category.
+   */
+  everyPost: boolean;
   /** One member's posts only, for their own report; null for everyone's. */
   author: string | null;
 }
@@ -76,6 +82,7 @@ export const reportScope = async (
     timeZone: range.timeZone,
     allowed: scopes.get(websiteId) ?? null,
     visible: visiblePosts(member, scopes),
+    everyPost: seesAllAuthors(member) && !scopes.has(websiteId),
     viewsFrom: viewsFromOf(from, now),
     viewsTo: utcDay(to),
     author: null,

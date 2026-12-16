@@ -1,8 +1,9 @@
-import { and, desc, eq, exists, gte, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, exists, gte, lte, not, notExists, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { postEvents } from '#/db/schema/post-events.ts';
 import { posts } from '#/db/schema/posts.ts';
+import type { SQL } from 'drizzle-orm';
 import { columnsOf } from '../outputs.ts';
 import type { ReportScope } from './scope.ts';
 
@@ -20,24 +21,28 @@ export const TrashFigures = z.object({
 });
 
 /**
- * The website's events in the range. A writer's report has the ones they did; otherwise a member
- * limited to some categories sees those of the posts they can see, which leaves out the posts
+ * The website's events in the range. A writer's report has the ones they did. A member who sees
+ * every post sees all the rest but those of drafts held for another editor's review; a member
+ * limited to some categories, those of the posts they can see, which leaves out the posts
  * deleted forever.
  */
+const visibleEvents = (scope: ReportScope, visible: SQL) => {
+  const post = (where: SQL | undefined) =>
+    scope.tx
+      .select({ id: posts.id })
+      .from(posts)
+      .where(and(eq(posts.id, postEvents.postId), where));
+
+  return scope.everyPost ? notExists(post(not(visible))) : exists(post(visible));
+};
+
 export const eventsIn = (scope: ReportScope) =>
   and(
     eq(postEvents.websiteId, scope.websiteId),
     scope.from ? gte(postEvents.at, scope.from) : undefined,
     lte(postEvents.at, scope.to),
     scope.author ? eq(postEvents.userId, scope.author) : undefined,
-    !scope.author && scope.visible
-      ? exists(
-          scope.tx
-            .select({ id: posts.id })
-            .from(posts)
-            .where(and(eq(posts.id, postEvents.postId), scope.visible)),
-        )
-      : undefined,
+    scope.author || !scope.visible ? undefined : visibleEvents(scope, scope.visible),
   );
 
 const counted = (kind: 'trashed' | 'restored' | 'deleted') =>

@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { type FieldValues, type UseFormReturn, useFormState } from 'react-hook-form';
 import { ContentPage } from './ContentPage.tsx';
 import { useT } from '~/i18n/i18n.ts';
+import { useLeaveGuard } from '~/lib/useLeaveGuard.ts';
 
 const WIDTHS = { narrow: 'max-w-3xl', wide: 'max-w-6xl', full: '' } as const;
 
@@ -206,6 +207,22 @@ const SaveButtons = <V extends FieldValues, O>({
   );
 };
 
+/** Asks before leaving while the form, or something it keeps aside, has unsaved changes. */
+const LeaveGuard = <V extends FieldValues, O>({
+  form,
+  unsaved,
+}: {
+  form: UseFormReturn<V, unknown, O>;
+  unsaved: boolean;
+}) => {
+  const { isDirty } = useFormState({ control: form.control });
+
+  // A save that goes on to another page navigates itself, past the guard: only links and Back ask.
+  useLeaveGuard(isDirty || unsaved);
+
+  return null;
+};
+
 /**
  * The page's one form, saved by the sticky bar at the bottom: Discard (off
  * until something changed) and Save. Not a Save per card, nor in the header;
@@ -216,6 +233,7 @@ export const PageForm = <V extends FieldValues, O>({
   form,
   onSubmit,
   saving,
+  unsaved = false,
   children,
 }: {
   /** An editor's form, saved by buttons in its header (`form={id}`): no bar. */
@@ -223,9 +241,12 @@ export const PageForm = <V extends FieldValues, O>({
   form: UseFormReturn<V, unknown, O>;
   onSubmit: (values: O) => void;
   saving: boolean;
+  /** Changes kept outside the form, such as another language's, that leaving would lose too. */
+  unsaved?: boolean;
   children: ReactNode;
 }) => (
   <Form {...form}>
+    <LeaveGuard form={form} unsaved={unsaved} />
     <form
       id={id}
       noValidate

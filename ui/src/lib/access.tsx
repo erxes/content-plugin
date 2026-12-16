@@ -21,6 +21,8 @@ export const useAccess = () => {
     loading: isPending,
     userId: data?.userId,
     readOnly: data?.readOnly ?? false,
+    /** An owner sees every post, a draft held for one editor's review too, and may take it back. */
+    isOwner: data?.role === 'owner',
     can,
     /** Whether the member may write in this language. */
     writesIn: (language: string) => can('language.all') || can(`language.${language}`),

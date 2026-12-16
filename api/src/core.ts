@@ -45,7 +45,10 @@ export const REVIEW_NOTICES = {
 /** Core's events content follows: subscriptions and customers' posts move with the customer. */
 export const CUSTOMER_EVENTS = ['core.customer.merged', 'core.customer.deleted'] as const;
 
-/** The actions members can be granted in core's roles. */
+/**
+ * Content's actions. Content's own roles grant them (`modules/team/`), not core's: core only
+ * declares them, for API documents, timelines and keys.
+ */
 export const PERMISSIONS = {
   /** See websites and their posts, pages, menus and categories. */
   view: 'content.post.view',
@@ -71,6 +74,8 @@ export const PERMISSIONS = {
   import: 'content.post.import',
   /** Banners, their placements and their report, on websites that have banners on. */
   banners: 'content.banner.manage',
+  /** Content's members and roles: who may do what, in which languages and categories. */
+  team: 'content.team.manage',
 } as const;
 
 /** One permission per language a member can be limited to, besides `content.language.all`. */
@@ -225,56 +230,12 @@ export const manifest = {
       label: 'Manage banners and see their report',
       group: 'Content',
     },
+    { action: PERMISSIONS.team, label: 'Manage members and roles', group: 'Content' },
     ...Object.entries(LANGUAGES).map(([code, name]) => ({
       action: languagePermission(code),
       label: `Write in ${name}`,
       group: 'Content',
     })),
-  ],
-  // Ready-made roles for a newsroom, offered when an owner builds a role; no role gets one alone.
-  permissionSets: [
-    {
-      key: 'reporter',
-      label: 'Reporter',
-      description: 'Writes posts and sends them to an editor, who publishes them',
-      permissions: [
-        PERMISSIONS.view,
-        PERMISSIONS.submit,
-        PERMISSIONS.edit,
-        PERMISSIONS.allLanguages,
-      ],
-    },
-    {
-      key: 'journalist',
-      label: 'Journalist',
-      description: 'Writes and publishes posts, or sends them to an editor for review',
-      permissions: [
-        PERMISSIONS.view,
-        PERMISSIONS.publish,
-        PERMISSIONS.edit,
-        PERMISSIONS.allLanguages,
-      ],
-    },
-    {
-      key: 'editor',
-      label: 'Editor',
-      description: "Reviews, publishes, schedules and deletes everyone's posts",
-      permissions: [
-        PERMISSIONS.view,
-        PERMISSIONS.publish,
-        PERMISSIONS.edit,
-        PERMISSIONS.approve,
-        PERMISSIONS.delete,
-        PERMISSIONS.allAuthors,
-        PERMISSIONS.allLanguages,
-      ],
-    },
-    {
-      key: 'ad_manager',
-      label: 'Ad manager',
-      description: 'Runs banners and sends their report to advertisers',
-      permissions: [PERMISSIONS.view, PERMISSIONS.banners],
-    },
   ],
   timelines: [
     { type: TIMELINES.post, label: 'Post', permission: PERMISSIONS.view },

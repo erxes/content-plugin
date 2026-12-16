@@ -76,6 +76,8 @@ export const posts = table(
     featured: boolean().notNull().default(false),
     /** Off: the website's watermark leaves the thumbnail as it is. */
     thumbnailWatermark: boolean().notNull().default(true),
+    /** The core files of images in the body or gallery the website's watermark leaves as they are. */
+    watermarkOff: text().array().notNull().default(emptyTextArray),
     featuredAt: timestamp({ withTimezone: true }),
     publishedAt: timestamp({ withTimezone: true }),
     /** A scheduled post goes live at this time. */

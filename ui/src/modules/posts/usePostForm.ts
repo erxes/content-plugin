@@ -158,6 +158,8 @@ export const usePostForm = () => {
     saved,
     /** Unsaved changes in this language, left when another language was picked. */
     stashed: stash[language],
+    /** Some language keeps unsaved changes, so leaving the editor loses them. */
+    hasStash: Object.keys(stash).length > 0,
     language,
     languages,
     /** Shows another language, keeping this one's unsaved `changes`. */

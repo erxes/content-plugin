@@ -16,7 +16,8 @@ const OPEN = new Set(['me']);
 
 /**
  * What a read-only organisation (one whose plan dropped the plugin) may still call. `signIn`
- * only reads the website's portal id: it no longer makes a portal. `editors` lists who reviews.
+ * only reads the website's portal id: it no longer makes a portal. `editors` lists who reviews,
+ * and `copies` which of a post's images are watermarked.
  */
 const READS = new Set([
   'list',
@@ -28,6 +29,7 @@ const READS = new Set([
   'signIn',
   'portals',
   'editors',
+  'copies',
 ]);
 
 const memberOf = (permissions: string[], canChange = true): PluginMember => ({

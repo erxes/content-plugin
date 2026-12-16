@@ -21,6 +21,7 @@ import {
   SearchEnginesSection,
 } from './GeneralSection.tsx';
 import { LanguagesSection } from './LanguagesSection.tsx';
+import { MembersSection } from './MembersSection.tsx';
 import { RolesSection } from './RolesSection.tsx';
 import { WatermarkSection } from './WatermarkSection.tsx';
 import { WebsiteApiSection } from './WebsiteApiSection.tsx';
@@ -104,10 +105,13 @@ const DeleteWebsiteSection = ({ website }: { website: Website }) => {
  */
 const SettingsFrame = ({
   name,
+  width,
   children,
 }: {
   /** English source text, as the settings sidebar names the page. */
   name: string;
+  /** `wide` for a page whose table needs the room, as Roles' column per role. */
+  width?: 'wide';
   children: (website: Website) => ReactNode;
 }) => {
   const { website } = useWebsite();
@@ -119,6 +123,7 @@ const SettingsFrame = ({
   return (
     <Page
       icon={IconSettings}
+      width={width}
       crumbs={[
         site,
         { label: 'Settings', to: websitePath(website.id, 'settings') },
@@ -189,18 +194,28 @@ export const LanguagesSettingsPage = () => (
   <FormSettings name="Languages">{() => <LanguagesSection />}</FormSettings>
 );
 
-/** `settings/permissions`: who opens the website, saved with the form; roles save at once. */
-export const PermissionsSettingsPage = () => (
-  <SettingsFrame name="Permissions">
+/**
+ * `settings/members`: who opens the website, saved with the form; each member's role and
+ * languages, and their categories here, save at once.
+ */
+export const MembersSettingsPage = () => (
+  <SettingsFrame name="Members">
     {(website) => (
       <>
         <SettingsForm key={website.updatedAt.toString()} website={website}>
           <AccessSection />
         </SettingsForm>
-        <RolesSection />
+        <MembersSection website={website} />
         <CategoryAccessSection websiteId={website.id} />
       </>
     )}
+  </SettingsFrame>
+);
+
+/** `settings/roles`: what each content role may do, on every website; each change saves at once. */
+export const RolesSettingsPage = () => (
+  <SettingsFrame name="Roles" width="wide">
+    {() => <RolesSection />}
   </SettingsFrame>
 );
 

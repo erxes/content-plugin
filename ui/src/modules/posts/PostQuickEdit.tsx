@@ -1,6 +1,7 @@
 import { memberQueries } from '@erxes/core-contract/client';
 import {
   IconCalendarCheck,
+  IconChecklist,
   IconCalendarTime,
   IconCategory,
   IconCircleDashed,
@@ -28,6 +29,7 @@ import { fromLocalInput, type Post, toLocalInput } from '~/lib/posts.ts';
 import { useTerms } from '~/lib/terms.ts';
 import { useCrud } from '~/lib/useCrud.ts';
 import { orpc } from '~/orpc.ts';
+import { QuickReview } from '@/reviews/ReviewCard.tsx';
 import { useStatusChoices } from './PostActionBar.tsx';
 
 /** What quick edit changes besides the title and slug, which the form's inputs hold. */
@@ -98,6 +100,11 @@ const StatusRows = ({ post, quick, change }: { post: Post; quick: Quick; change:
           <StatusBadge status={post.status} />
         )}
       </FormRow>
+      {post.status === 'draft' && (
+        <FormRow label="Review" icon={IconChecklist}>
+          <QuickReview post={post} />
+        </FormRow>
+      )}
       {quick.status === 'scheduled' && (
         <FormRow label="Scheduled for" icon={IconCalendarTime} required>
           <DateTimeInput

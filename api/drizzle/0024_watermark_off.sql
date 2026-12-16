@@ -1,0 +1,1 @@
+ALTER TABLE "content_posts" ADD COLUMN "watermark_off" text[] DEFAULT '{}'::text[] NOT NULL;

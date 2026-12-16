@@ -13,7 +13,7 @@ import { websites } from '#/db/schema/websites.ts';
 import { logger } from '#/logger.ts';
 import { inOrder } from '#/sequence.ts';
 import { forgetLinks } from '../public/file-links.ts';
-import { coreFileIdOf } from '../public/file-urls.ts';
+import { coreFileIdOf, coreFileMention } from '../public/file-urls.ts';
 import { isWatermarkable, watermarkImage } from './compose.ts';
 import { notTrashed } from '../posts/query.ts';
 
@@ -66,11 +66,17 @@ const fileIdsOf = (urls: string[]) =>
 
 /**
  * The core files a post shows as images, its thumbnail, its gallery and the images in its text,
- * split into those that take the watermark and those a member turned it off for. A file shown
- * both ways takes it.
+ * split into those that take the watermark and those a member turned it off for: the thumbnail's
+ * switch, an image in the post's `watermarkOff`, or one its text marks `data-watermark="off"`.
+ * `watermarkOff` names a file for every language and wins; else a file shown both ways takes it.
  */
 const imagesOf = (
-  post: { thumbnail: Attachment | null; thumbnailWatermark: boolean; images: Attachment[] },
+  post: {
+    thumbnail: Attachment | null;
+    thumbnailWatermark: boolean;
+    images: Attachment[];
+    watermarkOff: string[];
+  },
   texts: string[],
 ) => {
   const tags = texts.flatMap((html) => [...html.matchAll(IMG_TAG)].map((match) => match[0]));
@@ -78,15 +84,22 @@ const imagesOf = (
   const inText = (on: boolean) =>
     tags.filter((tag) => NO_WATERMARK.test(tag) !== on).map((tag) => SRC.exec(tag)?.[1] ?? '');
 
-  const wanted = fileIdsOf([
-    ...(post.thumbnail && post.thumbnailWatermark ? [post.thumbnail.url] : []),
-    ...post.images.map((image) => image.url),
-    ...inText(true),
-  ]);
+  const turnedOff = new Set(post.watermarkOff);
+
+  const wanted = new Set(
+    [
+      ...fileIdsOf([
+        ...(post.thumbnail && post.thumbnailWatermark ? [post.thumbnail.url] : []),
+        ...post.images.map((image) => image.url),
+        ...inText(true),
+      ]),
+    ].filter((id) => !turnedOff.has(id)),
+  );
 
   const off = fileIdsOf([
     ...(post.thumbnail && !post.thumbnailWatermark ? [post.thumbnail.url] : []),
     ...inText(false),
+    ...post.watermarkOff.map(coreFileMention),
   ]);
 
   return { wanted: [...wanted], off: [...off].filter((id) => !wanted.has(id)) };
@@ -252,6 +265,9 @@ export const watermarkPost = async (orgId: string, postId: string) => {
   await inOrder(plan.fileIds, (fileId) =>
     watermarkFile(orgId, plan.websiteId, plan.watermark, logo, fileId),
   );
+
+  // A link given before its copy was made would keep serving the original for a while.
+  forgetLinks(orgId, plan.fileIds);
 
   logger.info({ orgId, postId, images: plan.fileIds.length }, 'post images watermarked');
 };

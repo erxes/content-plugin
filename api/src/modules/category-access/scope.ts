@@ -1,6 +1,6 @@
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { ORPCError } from '@orpc/server';
-import { and, eq, inArray, or, type SQL, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, or, type SQL, sql } from 'drizzle-orm';
 import type { Tx } from '#/db/client.ts';
 import { categoryAccess } from '#/db/schema/category-access.ts';
 import { categories, posts } from '#/db/schema/posts.ts';
@@ -74,12 +74,45 @@ export const categoryScopes = async (
   return scopes;
 };
 
+/** What deciding whether a member may see a post reads of it. */
+type ScopedPost = Pick<
+  typeof posts.$inferSelect,
+  | 'websiteId'
+  | 'authorId'
+  | 'categoryIds'
+  | 'reviewRequestedAt'
+  | 'reviewerId'
+  | 'reviewRequestedBy'
+>;
+
+/**
+ * A draft waiting for review that was sent to one editor, or that one took on, is theirs alone:
+ * only they, its writer, whoever sent it and the owners see it, until the review ends.
+ */
+const notHeldFrom = (userId: string) =>
+  or(
+    isNull(posts.reviewRequestedAt),
+    isNull(posts.reviewerId),
+    eq(posts.reviewerId, userId),
+    eq(posts.reviewRequestedBy, userId),
+    eq(posts.authorId, userId),
+  );
+
+/** Whether the post is held for another editor's review, out of the member's sight. */
+const heldFrom = (post: ScopedPost, member: PluginMember) =>
+  !isOwner(member) &&
+  post.reviewRequestedAt !== null &&
+  post.reviewerId !== null &&
+  ![post.reviewerId, post.reviewRequestedBy, post.authorId].includes(member.userId);
+
 /**
  * The posts the member may see: everyone's with `all_authors`, else their own; and on a website
- * that limits them, only their own or those in one of their categories.
+ * that limits them, only their own or those in one of their categories. Never a draft held for
+ * another editor's review, except to an owner, who may take it back from an editor who is away.
  */
 export const visiblePosts = (member: PluginMember, scopes: CategoryScopes): SQL | undefined =>
   and(
+    isOwner(member) ? undefined : notHeldFrom(member.userId),
     seesAllAuthors(member) ? undefined : eq(posts.authorId, member.userId),
     ...[...scopes].map(([websiteId, allowed]) =>
       or(
@@ -98,14 +131,19 @@ export const visibleOn = async (tx: Tx, member: PluginMember, websiteId: string)
 export const allowedCategories = async (tx: Tx, member: PluginMember, websiteId: string) =>
   (await categoryScopes(tx, member, [websiteId])).get(websiteId) ?? null;
 
-type ScopedPost = { websiteId: string; authorId: string | null; categoryIds: string[] };
-
-/** Throws FORBIDDEN unless the member may work on the post. */
+/**
+ * Throws FORBIDDEN unless the member may work on the post; NOT_FOUND for a draft held for another
+ * editor's review, which the member must not know of.
+ */
 export const requirePostAccess = (
   member: PluginMember,
   scopes: CategoryScopes,
   post: ScopedPost,
 ) => {
+  if (heldFrom(post, member)) {
+    throw new ORPCError('NOT_FOUND', { message: 'No such post' });
+  }
+
   const mine = post.authorId === member.userId;
 
   if (!seesAllAuthors(member) && !mine) {

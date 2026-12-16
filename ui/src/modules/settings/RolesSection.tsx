@@ -1,109 +1,110 @@
-import { memberQueries, orpc as core } from '@erxes/core-contract/client';
-import { IconPlus } from '@tabler/icons-react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button, Checkbox, Skeleton, Table } from 'erxes-ui';
-import { Link } from 'react-router-dom';
+import { IconPlus, IconTrash } from '@tabler/icons-react';
+import { Button, Checkbox, Input, Skeleton, Table } from 'erxes-ui';
+import { Fragment, useState } from 'react';
+import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
 import { FormCard } from '~/components/FormPage.tsx';
 import { useT } from '~/i18n/i18n.ts';
-import { useErrorToast } from '~/lib/errors.ts';
-import { PLUGIN } from '~/orpc.ts';
+import {
+  actionGroups,
+  ADMIN,
+  grantable,
+  type Role,
+  useRoleActions,
+  useRoleName,
+  useRoles,
+} from './team.ts';
 
-/** Core's built-in roles, whose seeded names the plugin translates. */
-const BUILTIN_NAMES = new Set(['Owner', 'Admin', 'Member']);
-
-/**
- * Core's roles with content's permissions and ready-made roles. Roles live in core, so a change
- * here is the same as one on core's Roles page, and core checks it the same way.
- */
-const useContentRoles = () => {
-  const queryClient = useQueryClient();
-  const onError = useErrorToast();
-  const me = useQuery(memberQueries.me);
-  const roles = useQuery(core.roles.list.queryOptions());
-  const permissions = useQuery(core.roles.permissions.queryOptions());
-  const presets = useQuery(core.roles.permissionSets.queryOptions());
-
-  const onSuccess = () => queryClient.invalidateQueries({ queryKey: core.roles.key() });
-  const update = useMutation(core.roles.update.mutationOptions({ onSuccess, onError }));
-  const create = useMutation(core.roles.create.mutationOptions({ onSuccess, onError }));
-
-  return {
-    loading: roles.isPending || permissions.isPending || presets.isPending,
-    canManage: me.data?.permissions.includes('roles.manage') ?? false,
-    roles: roles.data?.data ?? [],
-    actions: (permissions.data?.data ?? []).filter((permission) => permission.source === PLUGIN),
-    presets: (presets.data?.data ?? []).filter((preset) => preset.source === PLUGIN),
-    update,
-    create,
-  };
-};
-
-type Role = ReturnType<typeof useContentRoles>['roles'][number];
-
-/** A role's name as members read it: core's built-in roles in their language. */
-const useRoleName = () => {
+/** A role's column head: its name, how many have it, and Remove for one an admin added. */
+const RoleHead = ({ role }: { role: Role }) => {
   const t = useT();
-
-  return (role: { name: string }) => (BUILTIN_NAMES.has(role.name) ? t(role.name) : role.name);
-};
-
-/** Owner and Admin have everything; another role has what it lists, or everything with `*`. */
-const holds = (role: Role, action: string) =>
-  !role.editable || role.permissions.includes('*') || role.permissions.includes(action);
-
-/** The roles as columns and content's permissions as rows, each cell a role's permission. */
-const RoleTable = ({ access }: { access: ReturnType<typeof useContentRoles> }) => {
-  const t = useT();
-  const { roles, actions, canManage, update } = access;
   const roleName = useRoleName();
+  const { remove } = useRoleActions();
+
+  return (
+    <Table.Head className="w-32 text-center align-top">
+      <span className="block font-medium" title={role.key ? t(role.description) : role.description}>
+        {roleName(role)}
+      </span>
+      <span className="block text-xs font-normal text-muted-foreground">
+        {t('Members: {{total}}', { total: role.members })}
+      </span>
+      {role.key === null && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="mx-auto"
+          aria-label={t('Remove {{name}}', { name: role.name })}
+          title={role.members ? t('Give its members another role first') : t('Remove')}
+          disabled={role.members > 0 || remove.isPending}
+          onClick={() => remove.mutate({ id: role.id })}
+        >
+          <IconTrash />
+        </Button>
+      )}
+    </Table.Head>
+  );
+};
+
+/** The roles as columns and the actions as rows, grouped; each cell switches one at once. */
+const RoleTable = ({ roles, actions }: { roles: Role[]; actions: string[] }) => {
+  const t = useT();
+  const roleName = useRoleName();
+  const { update } = useRoleActions();
 
   const toggle = (role: Role, action: string, on: boolean) =>
     update.mutate({
-      key: role.key,
-      permissions: on
-        ? [...role.permissions, action]
-        : role.permissions.filter((held) => held !== action),
+      id: role.id,
+      permissions: grantable(
+        on ? [...role.permissions, action] : role.permissions.filter((held) => held !== action),
+      ),
     });
 
   return (
     <div className="overflow-x-auto rounded-md border">
-      {/* Fixed columns: the permission's name, then a narrow one per role, scrolling past the card. */}
+      {/* Fixed columns: the action's name, then a narrow one per role, scrolling past the card. */}
       <Table className="w-auto min-w-full">
         <Table.Header>
           <Table.Row>
-            <Table.Head className="w-80 min-w-44">{t('Permission')}</Table.Head>
+            <Table.Head className="w-80 min-w-44">{t('What they can do')}</Table.Head>
             {roles.map((role) => (
-              <Table.Head key={role.key} className="w-28 text-center">
-                <span className="block font-medium">{roleName(role)}</span>
-                <span className="block text-xs font-normal text-muted-foreground">
-                  {t('Members: {{total}}', { total: role.members })}
-                </span>
-              </Table.Head>
+              <RoleHead key={role.id} role={role} />
             ))}
           </Table.Row>
         </Table.Header>
         <Table.Body>
-          {actions.map((permission) => (
-            <Table.Row key={permission.action}>
-              <Table.Cell className="h-auto whitespace-normal">
-                <span className="block">{t(permission.label)}</span>
-                {permission.description && (
-                  <span className="block text-xs text-muted-foreground">
-                    {t(permission.description)}
+          {actionGroups(actions).map((group) => (
+            <Fragment key={group.name}>
+              <Table.Row>
+                <Table.Cell colSpan={roles.length + 1}>
+                  <span className="text-xs font-medium text-muted-foreground uppercase">
+                    {t(group.name)}
                   </span>
-                )}
-              </Table.Cell>
-              {roles.map((role) => (
-                <Table.Cell key={role.key} className="text-center">
-                  <Checkbox
-                    aria-label={`${roleName(role)}: ${t(permission.label)}`}
-                    checked={holds(role, permission.action)}
-                    disabled={!canManage || !role.editable || update.isPending}
-                    onCheckedChange={(on) => toggle(role, permission.action, on)}
-                  />
                 </Table.Cell>
+              </Table.Row>
+              {group.actions.map((item) => (
+                <Table.Row key={item.action}>
+                  <Table.Cell className="h-auto whitespace-normal">
+                    <span className="block">{t(item.label)}</span>
+                    {item.description && (
+                      <span className="block text-xs text-muted-foreground">
+                        {t(item.description)}
+                      </span>
+                    )}
+                  </Table.Cell>
+                  {roles.map((role) => (
+                    <Table.Cell key={role.id} className="text-center">
+                      <Checkbox
+                        aria-label={`${roleName(role)}: ${t(item.label)}`}
+                        checked={role.permissions.includes(item.action)}
+                        disabled={role.key === ADMIN || update.isPending}
+                        onCheckedChange={(on) => toggle(role, item.action, on)}
+                      />
+                    </Table.Cell>
+                  ))}
+                </Table.Row>
               ))}
-            </Table.Row>
+            </Fragment>
           ))}
         </Table.Body>
       </Table>
@@ -111,71 +112,67 @@ const RoleTable = ({ access }: { access: ReturnType<typeof useContentRoles> }) =
   );
 };
 
-/** A button per ready-made role the organisation doesn't have yet, which adds it. */
-const PresetButtons = ({ access }: { access: ReturnType<typeof useContentRoles> }) => {
+/** A new role on the right: its name, starting as a copy of another role's actions. */
+const NewRole = ({ roles }: { roles: Role[] }) => {
   const t = useT();
-  const { roles, presets, create } = access;
-  const names = new Set(roles.map((role) => role.name));
-  const missing = presets.filter((preset) => !names.has(t(preset.label)));
+  const roleName = useRoleName();
+  const { create } = useRoleActions();
+  const [name, setName] = useState('');
+  const [copyOf, setCopyOf] = useState(roles[0]?.id ?? '');
 
-  if (!missing.length) return null;
+  const add = () =>
+    create.mutate(
+      {
+        name: name.trim(),
+        permissions: grantable(roles.find((role) => role.id === copyOf)?.permissions ?? []),
+      },
+      { onSuccess: () => setName('') },
+    );
 
   return (
-    <div className="flex flex-wrap gap-2">
-      {missing.map((preset) => (
-        <Button
-          key={preset.key}
-          type="button"
-          variant="outline"
-          size="sm"
-          title={preset.description ? t(preset.description) : undefined}
-          disabled={create.isPending}
-          onClick={() =>
-            create.mutate({
-              name: t(preset.label),
-              description: preset.description ? t(preset.description) : '',
-              permissions: preset.permissions,
-            })
-          }
-        >
-          <IconPlus />
-          {t('New role: {{name}}', { name: t(preset.label) })}
-        </Button>
-      ))}
+    <div className="flex flex-col gap-2 rounded-md border border-dashed p-3 sm:flex-row sm:items-center">
+      <Input
+        aria-label={t('New role name')}
+        placeholder={t('New role name')}
+        className="sm:w-56"
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+      />
+      <div className="sm:w-60">
+        <ChoiceSelect
+          label="Copy of"
+          value={copyOf}
+          choices={roles.map((role) => ({ value: role.id, label: roleName(role) }))}
+          onChange={setCopyOf}
+        />
+      </div>
+      <Button type="button" disabled={!name.trim() || create.isPending} onClick={add}>
+        <IconPlus />
+        {t('Add role')}
+      </Button>
     </div>
   );
 };
 
 /**
- * What each role may do in content, changed in place. Roles are the organisation's, so a change
- * applies to every website; giving a member a role stays on core's Team members page.
+ * What each content role may do, on every website, changed for everyone in it at once. Admin
+ * always holds everything; owners can do everything without a role.
  */
 export const RolesSection = () => {
-  const t = useT();
-  const access = useContentRoles();
+  const { loading, roles, actions } = useRoles();
 
   return (
     <FormCard
       title="Roles"
-      description="What each role may do in content, on every website. Owner and Admin can do everything."
-      actions={
-        <div className="flex gap-2">
-          <Button variant="ghost" size="sm" render={<Link to="/settings/team-members" />}>
-            {t('Give members a role')}
-          </Button>
-          <Button variant="ghost" size="sm" render={<Link to="/settings/roles" />}>
-            {t('All permissions')}
-          </Button>
-        </div>
-      }
+      description="What each role may do in content, on every website. A change applies at once to everyone with the role. Admin always holds everything, and owners can do everything."
     >
-      {access.loading ? <Skeleton className="h-64" /> : <RoleTable access={access} />}
-      {access.canManage ? (
-        <PresetButtons access={access} />
+      {loading ? (
+        <Skeleton className="h-64" />
       ) : (
-        <p className="text-sm text-muted-foreground">
-          {t('Only members who can manage roles change them.')}
-        </p>
+        <>
+          <RoleTable roles={roles} actions={actions} />
+          <NewRole roles={roles} />
+        </>
       )}
     </FormCard>
   );

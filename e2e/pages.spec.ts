@@ -42,19 +42,24 @@ const opensThroughSidebar = async (page: Page, href: string, errors: string[]) =
   expect(errors).toEqual([]);
 };
 
+/**
+ * Each opens from the next one's page. For review, Categories and Tags show under Posts only while
+ * Posts is open, so each of them comes just before another page of Posts.
+ */
 const WEBSITE_PAGES = [
   'overview',
-  'posts',
   'review',
+  'categories',
+  'tags',
+  'posts',
   'trash/posts',
   'reports',
   'pages',
-  'categories',
-  'tags',
   'menus',
-  'custom-types',
-  'custom-fields',
 ];
+
+/** The lists the sidebar shows under Posts while Posts is open. */
+const UNDER_POSTS = ['review', 'categories', 'tags'];
 
 /** The website's settings, each a page of the settings sidebar, under `settings/`, in its order. */
 const SETTINGS_PAGES = [
@@ -62,9 +67,12 @@ const SETTINGS_PAGES = [
   'appearance',
   'languages',
   'posts',
+  'post-types',
+  'custom-fields',
   'search',
   'banners',
-  'permissions',
+  'members',
+  'roles',
   'api',
 ];
 
@@ -77,6 +85,27 @@ test('the sidebar lists every website page the specs open', async ({ page, error
   expect((await sidebarPaths(page, website.id)).toSorted()).toEqual(
     [...WEBSITE_PAGES, 'settings'].toSorted(),
   );
+
+  // Out of Posts, its lists fold away under it.
+  await page.goto(`/content/cms/${website.id}/pages`);
+  expect((await sidebarPaths(page, website.id)).toSorted()).toEqual(
+    [...WEBSITE_PAGES.filter((path) => !UNDER_POSTS.includes(path)), 'settings'].toSorted(),
+  );
+  expect(errors).toEqual([]);
+});
+
+test('the old addresses of post types and custom fields open them in the settings', async ({
+  page,
+  errors,
+  content,
+}) => {
+  const website = await websiteOf(content);
+  const cms = `/content/cms/${website.id}`;
+
+  await page.goto(`${cms}/custom-types`);
+  await expect(page).toHaveURL(`${cms}/settings/post-types`);
+  await page.goto(`${cms}/custom-fields`);
+  await expect(page).toHaveURL(`${cms}/settings/custom-fields`);
   expect(errors).toEqual([]);
 });
 

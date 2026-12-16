@@ -4,10 +4,10 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { ContentSidebar, SettingsSidebar, WebsiteSettingsLink } from '~/components/Sidebar.tsx';
 import { InLastWebsite, WebsiteGate } from '~/components/WebsiteGate.tsx';
 import { useT } from '~/i18n/i18n.ts';
-import { AccessGuard } from '~/lib/access.tsx';
+import { AccessGuard, useAccess } from '~/lib/access.tsx';
 import { addContentStyles } from '~/pluginStyles.ts';
 import { useWebsiteId } from '~/lib/website.ts';
-import { type SectionId, settingsByGroup, settingsPath } from '@/settings/sections.ts';
+import { actionOf, type SectionId, settingsByGroup, settingsPath } from '@/settings/sections.ts';
 
 addContentStyles();
 
@@ -42,6 +42,14 @@ const WebsitesPage = page(() => import('@/websites/WebsitesPage.tsx'), 'Websites
 const RecordRoute = page(() => import('@/records/RecordRoutes.tsx'), 'RecordRoute');
 const PostRoute = page(() => import('@/records/RecordRoutes.tsx'), 'PostRoute');
 
+/** A settings page that once had its own address among the website's pages. */
+const MovedToSettings = ({ id }: { id: SectionId }) => (
+  <Navigate to={settingsPath(useWebsiteId(), id)} replace />
+);
+
+const PostTypesMoved = () => <MovedToSettings id="post-types" />;
+const FieldGroupsMoved = () => <MovedToSettings id="custom-fields" />;
+
 /**
  * A website's pages under `/content/cms/:websiteId/`, at the old addresses. `action` is the
  * permission that opens each, without `content.`.
@@ -65,8 +73,9 @@ const WEBSITE_ROUTES: { path: string; Component: ComponentType; action: string }
   { path: 'posts/detail/:postId', Component: PostFormPage, action: 'post.view' },
   // A post type's own list, from its place in the sidebar.
   { path: 'types/:typeCode', Component: PostsPage, action: 'post.view' },
-  { path: 'custom-types', Component: PostTypesPage, action: 'website.manage' },
-  { path: 'custom-fields', Component: FieldGroupsPage, action: 'website.manage' },
+  // Addresses from before Post types and Custom fields moved into the website's settings.
+  { path: 'custom-types', Component: PostTypesMoved, action: 'website.manage' },
+  { path: 'custom-fields', Component: FieldGroupsMoved, action: 'website.manage' },
   { path: 'pages', Component: PagesPage, action: 'post.view' },
   { path: 'pages/detail', Component: PageFormPage, action: 'website.manage' },
   { path: 'pages/detail/:pageId', Component: PageFormPage, action: 'post.view' },
@@ -85,17 +94,35 @@ const SETTINGS_ROUTES: Record<SectionId, ComponentType> = {
   appearance: page(settingsPage, 'AppearanceSettingsPage'),
   languages: page(settingsPage, 'LanguagesSettingsPage'),
   posts: page(settingsPage, 'PostsSettingsPage'),
+  'post-types': PostTypesPage,
+  'custom-fields': FieldGroupsPage,
   search: page(settingsPage, 'SearchSettingsPage'),
   banners: page(settingsPage, 'BannersSettingsPage'),
-  permissions: page(settingsPage, 'PermissionsSettingsPage'),
+  members: page(settingsPage, 'MembersSettingsPage'),
+  roles: page(settingsPage, 'RolesSettingsPage'),
   api: page(settingsPage, 'WebsiteApiSettingsPage'),
 };
 
+/** The action each settings page needs, by its address. */
+const SECTION_ACTIONS = new Map<string, string>(
+  settingsByGroup().flatMap(({ sections }) =>
+    sections.map((section) => [section.id, actionOf(section)]),
+  ),
+);
+
+/** The first settings page the member may open; the refusal when there is none. */
 const ToSettingsHome = () => {
   const websiteId = useWebsiteId();
-  const first = settingsByGroup().flatMap(({ sections }) => sections)[0];
+  const { can, loading } = useAccess();
+  const first = settingsByGroup(can).flatMap(({ sections }) => sections)[0];
 
-  return first ? <Navigate to={settingsPath(websiteId, first.id)} replace /> : null;
+  if (loading) return null;
+
+  return first ? (
+    <Navigate to={settingsPath(websiteId, first.id)} replace />
+  ) : (
+    <AccessGuard action="website.manage">{null}</AccessGuard>
+  );
 };
 
 const Loading = () => (
@@ -131,25 +158,20 @@ const WebsiteSettings = () => {
       <WebsiteGate>
         <Suspense fallback={<Loading />}>
           <Routes>
-            <Route
-              index
-              element={
-                <AccessGuard action="website.manage">
-                  <ToSettingsHome />
-                </AccessGuard>
-              }
-            />
+            <Route index element={<ToSettingsHome />} />
             {Object.entries(SETTINGS_ROUTES).map(([path, Component]) => (
               <Route
                 key={path}
                 path={path}
                 element={
-                  <AccessGuard action="website.manage">
+                  <AccessGuard action={SECTION_ACTIONS.get(path) ?? 'website.manage'}>
                     <Component />
                   </AccessGuard>
                 }
               />
             ))}
+            {/* Permissions became Members and Roles. */}
+            <Route path="permissions" element={<MovedToSettings id="members" />} />
             {/* An old address, such as the retired settings/sign-in, opens the first section. */}
             <Route path="*" element={<ToSettingsHome />} />
           </Routes>

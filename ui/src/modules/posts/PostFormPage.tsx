@@ -30,6 +30,7 @@ import { PostPreview } from './PostPreview.tsx';
 import { PostPublicUrlButton } from './PostPublicUrlButton.tsx';
 import { PostPublishPanel } from './PostPublishPanel.tsx';
 import { PostSeoPanel, PostThumbnailPanel } from './PostSeoPanel.tsx';
+import { PostWatermarkCard } from './PostWatermarkCard.tsx';
 import { PostCategoriesCard, PostTermsPanel } from './PostTermsPanel.tsx';
 import { PostContentCard, PostSummaryCard, PostTitleCard } from './PostTextFields.tsx';
 import { usePostActions } from './usePostActions.ts';
@@ -124,6 +125,7 @@ const postTabs = (
           content: (
             <>
               <PostThumbnailPanel />
+              <PostWatermarkCard post={form.post} />
               <FilesCard />
             </>
           ),
@@ -188,7 +190,13 @@ const PostEditor = ({ form, crumbs }: { form: PostForm; crumbs: Crumbs }) => {
         </>
       }
     >
-      <PageForm id={formId} form={values} onSubmit={saving.onSubmit} saving={saving.saving}>
+      <PageForm
+        id={formId}
+        form={values}
+        onSubmit={saving.onSubmit}
+        saving={saving.saving}
+        unsaved={form.hasStash}
+      >
         <EditorColumns
           title={<PostTitleCard key={restored} isDefault={form.isDefault} />}
           tabs={postTabs(form, restored, restore)}
