@@ -1,16 +1,118 @@
-import { IconChartBar } from '@tabler/icons-react';
-import { Table, useFormat } from 'erxes-ui';
+import { memberQueries } from '@erxes/core-contract/client';
+import { IconWorld } from '@tabler/icons-react';
+import { Avatar, memberName, Table, useFormat, useMembersById } from 'erxes-ui';
 import { Link } from 'react-router-dom';
-import { PostAuthor } from '~/components/PostAuthor.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { websitePath } from '~/lib/website.ts';
 import { CardEmpty, DashboardCard } from './DashboardCard.tsx';
-import { Figure, ReportTable } from './ReportCards.tsx';
+import { Figure } from './ReportCards.tsx';
 import type { Reports } from './reportSheets.ts';
 
+type Writer = Reports['writers'][number];
+
+const rowKey = (writer: Writer) =>
+  `${writer.authorKind}:${writer.authorId ?? ''}:${writer.authorName ?? ''}`;
+
+/** A writer's share of the top writer's views, as a bar's width. */
+const share = (views: number, most: number) => `${most ? Math.round((views / most) * 100) : 0}%`;
+
+/** Who wrote: their picture or initial, their name, and the post of theirs read the most. */
+const WriterCell = ({
+  websiteId,
+  writer,
+  name,
+  avatarUrl,
+}: {
+  websiteId: string;
+  writer: Writer;
+  name: string;
+  avatarUrl?: string;
+}) => {
+  const t = useT();
+  const isMember = writer.authorKind === 'member' && writer.authorId;
+
+  return (
+    <div className="flex min-w-0 items-center gap-3 px-2 py-2">
+      <Avatar size="xl">
+        <Avatar.Image src={avatarUrl} alt="" />
+        <Avatar.Fallback>
+          {writer.authorKind === 'website' && !writer.authorName ? (
+            <IconWorld className="size-4" aria-hidden />
+          ) : (
+            name.charAt(0)
+          )}
+        </Avatar.Fallback>
+      </Avatar>
+      <div className="flex min-w-0 flex-1 flex-col">
+        {isMember ? (
+          <Link
+            to={websitePath(websiteId, `reports/writers/${writer.authorId}`)}
+            title={t('Open report')}
+            className="truncate font-medium hover:underline"
+          >
+            {name}
+          </Link>
+        ) : (
+          <span className="truncate font-medium">{name}</span>
+        )}
+        {writer.topPost ? (
+          <Link
+            to={websitePath(websiteId, `posts/detail/${writer.topPost.id}`)}
+            className="truncate text-xs text-muted-foreground hover:underline"
+          >
+            {t('Most read: {{title}}', { title: writer.topPost.title || t('Untitled') })}
+          </Link>
+        ) : (
+          <span className="truncate text-xs text-muted-foreground">{t('Nothing read yet')}</span>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/** Views, and a bar of them against the top writer's. */
+const ViewsCell = ({ views, most }: { views: number; most: number }) => {
+  const format = useFormat();
+
+  return (
+    <Table.Cell>
+      <div className="flex items-center gap-3 px-2">
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+          <div
+            className="h-full w-(--share) rounded-full bg-primary"
+            style={{ '--share': share(views, most) }}
+          />
+        </div>
+        <span className="w-16 text-right font-medium tabular-nums">{format.number(views)}</span>
+      </div>
+    </Table.Cell>
+  );
+};
+
+const LeaderboardHead = () => {
+  const t = useT();
+
+  return (
+    <Table.Header>
+      <Table.Row>
+        <Table.Head className="w-10 text-right">#</Table.Head>
+        <Table.Head className="w-72">{t('Writer')}</Table.Head>
+        {[t('Written'), t('Published'), t('Drafts')].map((label) => (
+          <Table.Head key={label} className="w-24 text-right">
+            {label}
+          </Table.Head>
+        ))}
+        <Table.Head className="w-56 text-right">{t('Views')}</Table.Head>
+        <Table.Head className="w-24 text-right">{t('Per post')}</Table.Head>
+        <Table.Head className="w-28 text-right">{t('Average words')}</Table.Head>
+      </Table.Row>
+    </Table.Header>
+  );
+};
+
 /**
- * Each writer's posts written, going live and open, views, views per post and words in the
- * period, with their most read post; a member's name opens their own report.
+ * Each writer's posts written, going live and open, views beside the top writer's, views per
+ * post and words in the period, with their most read post; a member's name opens their report.
  */
 export const WritersCard = ({
   websiteId,
@@ -20,66 +122,60 @@ export const WritersCard = ({
   writers: Reports['writers'];
 }) => {
   const t = useT();
-  const format = useFormat();
+
+  const members = useMembersById(
+    writers.flatMap((writer) =>
+      writer.authorKind === 'member' && writer.authorId ? [writer.authorId] : [],
+    ),
+    memberQueries,
+  );
+
+  const most = Math.max(0, ...writers.map((writer) => writer.views));
+
+  const nameOf = (writer: Writer) => {
+    const member = writer.authorId ? members.get(writer.authorId) : undefined;
+
+    if (writer.authorKind === 'member' && member) return memberName(member);
+
+    return writer.authorName ?? t(writer.authorKind === 'customer' ? 'Customer' : 'Website');
+  };
 
   return (
     <DashboardCard title={t('Writer leaderboard')}>
       {writers.length ? (
         <div className="overflow-x-auto">
-          <ReportTable
-            columns={[
-              t('Writer'),
-              t('Written'),
-              t('Published'),
-              t('Drafts'),
-              t('Views'),
-              t('Per post'),
-              t('Average words'),
-            ]}
-          >
-            {writers.map((writer) => (
-              <Table.Row
-                key={`${writer.authorKind}:${writer.authorId ?? ''}:${writer.authorName ?? ''}`}
-              >
-                <Table.Cell className="h-auto whitespace-normal">
-                  <div className="flex min-w-0 flex-col items-start gap-1">
-                    <div className="flex items-center gap-2">
-                      <PostAuthor post={writer} />
-                      {writer.authorKind === 'member' && writer.authorId && (
-                        <Link
-                          to={websitePath(websiteId, `reports/writers/${writer.authorId}`)}
-                          className="flex items-center gap-1 text-xs text-primary hover:underline"
-                        >
-                          <IconChartBar className="size-3.5" aria-hidden />
-                          {t('Open report')}
-                        </Link>
-                      )}
-                    </div>
-                    {writer.topPost && (
-                      <Link
-                        to={websitePath(websiteId, `posts/detail/${writer.topPost.id}`)}
-                        className="truncate text-xs text-muted-foreground hover:underline"
-                      >
-                        {t('Most read: {{title}}', {
-                          title: writer.topPost.title || t('Untitled'),
-                        })}
-                      </Link>
-                    )}
-                  </div>
-                </Table.Cell>
-                <Figure value={writer.created} />
-                <Figure value={writer.published} />
-                <Figure value={writer.drafts} />
-                <Figure value={writer.views} />
-                <Figure
-                  value={writer.published ? Math.round(writer.views / writer.published) : 0}
-                />
-                <Table.Cell className="text-right">
-                  <span className="tabular-nums">{format.number(writer.averageWords)}</span>
-                </Table.Cell>
-              </Table.Row>
-            ))}
-          </ReportTable>
+          <Table className="min-w-4xl">
+            <LeaderboardHead />
+            <Table.Body>
+              {writers.map((writer, index) => (
+                <Table.Row key={rowKey(writer)}>
+                  <Table.Cell className="text-right">
+                    <span className="block px-2 text-muted-foreground tabular-nums">
+                      {index + 1}
+                    </span>
+                  </Table.Cell>
+                  <Table.Cell className="max-w-0">
+                    <WriterCell
+                      websiteId={websiteId}
+                      writer={writer}
+                      name={nameOf(writer)}
+                      avatarUrl={
+                        (writer.authorId && members.get(writer.authorId)?.avatarUrl) || undefined
+                      }
+                    />
+                  </Table.Cell>
+                  <Figure value={writer.created} />
+                  <Figure value={writer.published} />
+                  <Figure value={writer.drafts} />
+                  <ViewsCell views={writer.views} most={most} />
+                  <Figure
+                    value={writer.published ? Math.round(writer.views / writer.published) : 0}
+                  />
+                  <Figure value={writer.averageWords} />
+                </Table.Row>
+              ))}
+            </Table.Body>
+          </Table>
         </div>
       ) : (
         <CardEmpty>{t('No posts in this period.')}</CardEmpty>
