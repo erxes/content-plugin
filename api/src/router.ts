@@ -11,11 +11,13 @@ import { me } from '#/modules/me.ts';
 import { menuProcedures } from '#/modules/menus/menus.ts';
 import { overviewProcedures } from '#/modules/overview/overview.ts';
 import { pageImportProcedures } from '#/modules/pages/import.ts';
+import { pageBulkProcedures } from '#/modules/pages/bulk.ts';
 import { pageProcedures } from '#/modules/pages/pages.ts';
 import { postTypeProcedures } from '#/modules/post-types/post-types.ts';
 import { postActionProcedures } from '#/modules/posts/actions.ts';
 import { customerPostProcedures } from '#/modules/posts/customers.ts';
 import { postImportProcedures } from '#/modules/posts/import.ts';
+import { postTermProcedures } from '#/modules/posts/terms.ts';
 import { postProcedures } from '#/modules/posts/posts.ts';
 import { postTrashProcedures } from '#/modules/posts/trash.ts';
 import { viewProcedures } from '#/modules/posts/views.ts';
@@ -39,6 +41,7 @@ export const router = {
     ...postProcedures,
     ...postActionProcedures,
     ...postTrashProcedures,
+    ...postTermProcedures,
     ...viewProcedures,
     ...customerPostProcedures,
     ...postImportProcedures,
@@ -51,7 +54,7 @@ export const router = {
   categoryPins: categoryPinProcedures,
   categoryAccess: categoryAccessProcedures,
   tags: tagProcedures,
-  pages: { ...pageProcedures, ...pageImportProcedures },
+  pages: { ...pageProcedures, ...pageBulkProcedures, ...pageImportProcedures },
   menus: menuProcedures,
   postTypes: postTypeProcedures,
   fieldGroups: fieldGroupProcedures,

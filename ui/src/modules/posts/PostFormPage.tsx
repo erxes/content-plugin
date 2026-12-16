@@ -27,6 +27,7 @@ import { useRestore } from '@/revisions/useRestore.ts';
 import type { RevisionText } from '@/revisions/VersionDialog.tsx';
 import { PostActionBar } from './PostActionBar.tsx';
 import { PostPreview } from './PostPreview.tsx';
+import { PostPublicUrlButton } from './PostPublicUrlButton.tsx';
 import { PostPublishPanel } from './PostPublishPanel.tsx';
 import { PostSeoPanel, PostThumbnailPanel } from './PostSeoPanel.tsx';
 import { PostCategoriesCard, PostTermsPanel } from './PostTermsPanel.tsx';
@@ -169,6 +170,7 @@ const PostEditor = ({ form, crumbs }: { form: PostForm; crumbs: Crumbs }) => {
             language={form.language}
             onSaveDraft={saving.saveDraft}
           />
+          <PostPublicUrlButton url={form.publicUrl} />
           <LanguageSelect
             languages={form.languages}
             value={form.language}

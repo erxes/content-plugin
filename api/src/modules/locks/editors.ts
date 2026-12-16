@@ -49,16 +49,20 @@ export const withEditors = async <T extends { id: string }>(
   return rows.map((row) => ({ ...row, editingBy: editors.get(row.id) ?? null }));
 };
 
-/** Refuses a change to a post or page another member is editing now, as from a tab they took it from. */
+/**
+ * Refuses a change to posts or pages another member is editing now, as from a tab they took one
+ * from.
+ */
 export const requireNotEditedByOther = async (
   tx: Tx,
   member: PluginMember,
   objectType: Lockable,
-  objectId: string,
+  objectIds: string[],
 ) => {
-  const editor = (await editorsOf(tx, objectType, [objectId])).get(objectId);
+  const editors = await editorsOf(tx, objectType, objectIds);
+  const editor = [...editors.values()].find((userId) => userId !== member.userId);
 
-  if (editor && editor !== member.userId) {
+  if (editor) {
     throw new ORPCError('CONFLICT', {
       message: `Another member is editing this ${objectType} now`,
       data: { userId: editor },

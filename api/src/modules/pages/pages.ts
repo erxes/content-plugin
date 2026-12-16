@@ -207,7 +207,7 @@ const update = writes(PERMISSIONS.manage)
       const existing = await openPage(tx, id);
       const website = await openWebsite(tx, member, existing.websiteId, { lock: true });
 
-      await requireNotEditedByOther(tx, member, 'page', id);
+      await requireNotEditedByOther(tx, member, 'page', [id]);
 
       const language = workingLanguage(member, website, asked);
 

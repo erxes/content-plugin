@@ -848,5 +848,12 @@
   "Any editor": "Аль ч редактор",
   "Accept": "Хүлээж авах",
   "You": "Та",
-  "Open the Trash": "Хогийн савыг нээх"
+  "Open the Trash": "Хогийн савыг нээх",
+  "Icon": "Дүрс тэмдэг",
+  "Remove the icon": "Дүрс тэмдгийг хасах",
+  "Open on the website": "Вэбсайт дээр нээх",
+  "Words: {{words}} · {{minutes}} min read": "Үг: {{words}} · {{minutes}} мин унших",
+  "Give categories or tags to add or remove": "Нэмэх эсвэл хасах ангилал, шошгоо сонгоно уу",
+  "Give a status or a parent": "Төлөв эсвэл эцэг хуудсаа сонгоно уу",
+  "A page cannot sit under itself": "Хуудас өөрийнхөө доор байх боломжгүй"
 }
