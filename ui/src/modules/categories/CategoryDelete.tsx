@@ -47,7 +47,7 @@ const PostsChoice = ({
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-sm font-medium">{t('Its {{total}} posts', { total: posts })}</p>
+      <p className="text-sm font-medium">{t('Posts in it: {{total}}', { total: posts })}</p>
       <RadioGroup
         value={postsTo === null ? 'leave' : 'move'}
         onValueChange={(value) => onChange(value === 'move' ? (staying[0]?.id ?? null) : null)}

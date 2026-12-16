@@ -65,9 +65,12 @@ const useTrashActions = (kind: TrashKind) => {
 
       toast({ title: t('Restored {{total}}', { total: restored.length }) });
     },
-    purge: async (ids: string[]) => {
+    /** `name` names the one being deleted, from its row. */
+    purge: async (ids: string[], name?: string) => {
       await confirm({
-        message: t('Delete {{total}} forever?', { total: ids.length }),
+        message: name
+          ? t('Delete “{{name}}” forever?', { name })
+          : t('Delete {{total}} forever?', { total: ids.length }),
         options: {
           description: t('Their translations go too. This cannot be undone.'),
           okLabel: t('Delete forever'),
@@ -90,7 +93,7 @@ const useColumns = (actions: Actions) => ({
       {
         label: 'Delete forever',
         icon: IconTrashX,
-        onClick: () => void actions.purge([row.id]),
+        onClick: () => void actions.purge([row.id], row.name),
         destructive: true,
       },
     ],
@@ -130,7 +133,12 @@ const TrashSelectionBar = ({ rows, actions }: { rows: TrashRow[]; actions: Actio
 
   const bulk: BulkAction[] = [
     { label: 'Restore', icon: IconArrowBackUp, run: actions.restore },
-    { label: 'Delete forever', icon: IconTrashX, run: actions.purge, destructive: true },
+    {
+      label: 'Delete forever',
+      icon: IconTrashX,
+      run: (selected) => actions.purge(selected),
+      destructive: true,
+    },
   ];
 
   return <SelectionBar ids={ids} actions={bulk} />;

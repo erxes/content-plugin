@@ -10,18 +10,28 @@ const openNew = async (page: Page, name: string, create: string) => {
   await expect(page.getByRole('button', { name: create, exact: true })).toBeVisible();
 };
 
-/** Runs a row's menu action; a delete is confirmed in core's dialog. */
+/**
+ * Runs a row's menu action; a delete is confirmed in core's dialog, and so is a move to the
+ * Trash that asks first (`Move to trash?`).
+ */
 const rowAction = async (page: Page, name: string, action: string) => {
   await page.getByRole('button', { name: `Actions for ${name}`, exact: true }).click();
   await page
     .getByRole('dialog', { name: `Actions for ${name}` })
-    .getByRole('option', { name: action, exact: true })
+    .getByRole('option', { name: action.replace(/\?$/u, ''), exact: true })
     .click();
 
   if (action === 'Delete') {
     const confirm = page.getByRole('alertdialog', { name: `Delete “${name}”?` });
 
     await confirm.getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(confirm).toBeHidden();
+  }
+
+  if (action === 'Move to trash?') {
+    const confirm = page.getByRole('alertdialog', { name: `Move “${name}” to the trash?` });
+
+    await confirm.getByRole('button', { name: 'Move to trash', exact: true }).click();
     await expect(confirm).toBeHidden();
   }
 };
@@ -59,10 +69,16 @@ test('categories are made, nested, deactivated and deleted in their panel and li
   await rowAction(page, 'Asia', 'Deactivate');
   await expect(rowOf(page, 'Asia')).toContainText('Inactive');
 
-  await rowAction(page, 'World', 'Delete');
+  // The dialog asks where its posts and the categories under it go; by default up a level.
+  await rowAction(page, 'World', 'Move to trash?');
   await expect(rowOf(page, 'World')).toHaveCount(0);
-  // Its child moves to the top level and stays.
   await expect(rowOf(page, 'Asia')).toBeVisible();
+  await expectAccessible(page);
+
+  await page.goto(`/content/cms/${website.id}/trash/categories`);
+  await expect(rowOf(page, 'World')).toBeVisible();
+  await rowAction(page, 'World', 'Restore');
+  await expect(page.getByText('The trash is empty')).toBeVisible();
   await expectAccessible(page);
 });
 
@@ -78,7 +94,7 @@ test('tags are made and deleted', async ({ page, content }) => {
   await page.keyboard.press('Escape');
   await expectAccessible(page);
 
-  await rowAction(page, 'Sport', 'Delete');
+  await rowAction(page, 'Sport', 'Move to trash?');
   await expect(page.getByText('No tags yet')).toBeVisible();
 });
 
@@ -111,7 +127,7 @@ test('a row menu stays open while the list refreshes under it', async ({ page, c
   await content.tags.create({ websiteId: website.id, name: 'Sport' });
   await page.goto(`/content/cms/${website.id}/tags`);
   await page.getByRole('button', { name: 'Actions for Sport', exact: true }).click();
-  await expect(page.getByRole('option', { name: 'Delete', exact: true })).toBeVisible();
+  await expect(page.getByRole('option', { name: 'Move to trash', exact: true })).toBeVisible();
 
   // Someone else adds a tag; the list reads it again when the connection comes back.
   await content.tags.create({ websiteId: website.id, name: 'Weather' });
@@ -119,7 +135,7 @@ test('a row menu stays open while the list refreshes under it', async ({ page, c
   await page.context().setOffline(false);
   await expect(rowOf(page, 'Weather')).toBeVisible();
 
-  await expect(page.getByRole('option', { name: 'Delete', exact: true })).toBeVisible();
+  await expect(page.getByRole('option', { name: 'Move to trash', exact: true })).toBeVisible();
 });
 
 test('a menu entry links to a page by its address and is deleted', async ({ page, content }) => {
@@ -141,7 +157,8 @@ test('a menu entry links to a page by its address and is deleted', async ({ page
   await expect(rowOf(page, 'About us')).toContainText('/about');
   await page.keyboard.press('Escape');
 
-  await rowAction(page, 'About us', 'Delete');
+  // The Trash gives it back, so moving it there asks nothing.
+  await rowAction(page, 'About us', 'Move to trash');
   await expect(rowOf(page, 'About us')).toHaveCount(0);
 });
 

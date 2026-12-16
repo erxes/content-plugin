@@ -40,6 +40,16 @@ export const useCrud = (queryKey: readonly unknown[]) => {
           variants: { ok: 'destructive' },
         },
       }),
+    /** Asks before a move to the Trash whose effects a restore does not undo. */
+    confirmTrash: (name: string, description: string) =>
+      confirm({
+        message: t('Move “{{name}}” to the trash?', { name }),
+        options: {
+          description: t(description),
+          okLabel: t('Move to trash'),
+          variants: { ok: 'destructive' },
+        },
+      }),
   };
 };
 

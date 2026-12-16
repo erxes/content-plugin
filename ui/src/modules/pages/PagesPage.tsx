@@ -73,12 +73,12 @@ const usePageColumns = (): {
                 status: page.status === 'published' ? 'draft' : 'published',
               }),
           },
+          // The Trash gives it back for 30 days, so moving it there asks nothing.
           {
-            label: 'Delete',
+            label: 'Move to trash',
             icon: IconTrash,
             destructive: true,
-            onClick: () =>
-              void crud.confirmDelete(page.name).then(() => remove.mutate({ id: page.id })),
+            onClick: () => remove.mutate({ id: page.id }),
           },
         ]
       : [];

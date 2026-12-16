@@ -5,6 +5,7 @@ import {
   FilterParam,
 } from '@erxes/plugin-sdk/filter';
 import { randomUUID } from 'node:crypto';
+import type { PluginMember } from '@erxes/plugin-sdk';
 import { ORPCError } from '@orpc/server';
 import { and, count, desc, eq, ilike, inArray, or } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
@@ -15,6 +16,7 @@ import { PAGE_STATUSES } from '#/db/enums.ts';
 import { pages } from '#/db/schema/pages.ts';
 import { PageItem } from '#/db/schema/shapes.ts';
 import { reads, writes } from '#/orpc.ts';
+import { inOrder } from '#/sequence.ts';
 import { openWebsite, readingLanguage, workingLanguage, type Website } from '../access.ts';
 import { Id, Ids, Language, LongText, MediaInput, Name, Paging, SlugInput } from '../inputs.ts';
 import { checkParent } from '../parents.ts';
@@ -247,7 +249,22 @@ const update = writes(PERMISSIONS.manage)
     },
   );
 
-/** It keeps its translations in the Trash; the pages under it move to the top level. */
+/**
+ * Moves the pages to the Trash as the member did: they keep their translations there, and the
+ * pages under them move to the top level.
+ */
+export const trashPages = async (tx: Tx, member: PluginMember, found: z.infer<typeof Page>[]) => {
+  const ids = found.map((page) => page.id);
+
+  await tx.update(pages).set({ parentId: null }).where(inArray(pages.parentId, ids));
+  await tx
+    .update(pages)
+    .set({ deletedAt: new Date(), deletedBy: member.userId })
+    .where(inArray(pages.id, ids));
+  await removeLocks(tx, 'page', ids);
+  await inOrder(found, (page) => publishPageDeleted(tx, member, page));
+};
+
 const remove = writes(PERMISSIONS.manage)
   .route({
     summary:
@@ -259,13 +276,7 @@ const remove = writes(PERMISSIONS.manage)
     const existing = await openPage(tx, input.id);
 
     await openWebsite(tx, member, existing.websiteId);
-    await tx.update(pages).set({ parentId: null }).where(eq(pages.parentId, input.id));
-    await tx
-      .update(pages)
-      .set({ deletedAt: new Date(), deletedBy: member.userId })
-      .where(eq(pages.id, input.id));
-    await removeLocks(tx, 'page', [input.id]);
-    await publishPageDeleted(tx, member, existing);
+    await trashPages(tx, member, [existing]);
 
     return { id: input.id };
   });

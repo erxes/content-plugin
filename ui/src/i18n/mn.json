@@ -815,7 +815,6 @@
   "Restored {{total}}": "{{total}}-ийг сэргээлээ",
   "Delete {{total}} forever?": "{{total}}-ийг бүр мөсөн устгах уу?",
   "What is moved to the trash waits here for 30 days, to be restored or deleted forever.": "Хогийн саванд орсон зүйл энд 30 хоног хадгалагдаж, сэргээх эсвэл бүр мөсөн устгах боломжтой.",
-  "Its {{total}} posts": "Түүний {{total}} нийтлэл",
   "Leave them without it": "Ангилалгүй үлдээх",
   "Move them to another category": "Өөр ангилал руу шилжүүлэх",
   "Move them to": "Шилжүүлэх ангилал",
@@ -824,5 +823,8 @@
   "Move them to the trash too": "Тэднийг мөн хогийн саванд хийх",
   "Move “{{name}}” to the trash?": "“{{name}}”-ийг хогийн саванд хийх үү?",
   "Move {{total}} categories to the trash?": "{{total}} ангиллыг хогийн саванд хийх үү?",
-  "It waits in the trash for 30 days. Restoring it does not move posts back.": "Хогийн саванд 30 хоног хадгалагдана. Сэргээхэд нийтлэлүүд буцаж шилжихгүй."
+  "It waits in the trash for 30 days. Restoring it does not move posts back.": "Хогийн саванд 30 хоног хадгалагдана. Сэргээхэд нийтлэлүүд буцаж шилжихгүй.",
+  "Moved {{total}} pages to the trash": "{{total}} хуудсыг хогийн сав руу зөөлөө",
+  "Posts lose this tag, and restoring it does not give it back.": "Нийтлэлүүд энэ шошгоо алдах ба сэргээхэд буцаж нэмэгдэхгүй.",
+  "Posts in it: {{total}}": "Доторх нийтлэл: {{total}}"
 }
