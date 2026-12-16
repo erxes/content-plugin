@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { PostAuthor } from '~/components/PostAuthor.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { websitePath } from '~/lib/website.ts';
-import { CardEmpty, DashboardCard } from '@/overview/DashboardCard.tsx';
+import { CardEmpty, DashboardCard } from './DashboardCard.tsx';
 import { Sparkline } from './charts.tsx';
 import { Figure } from './ReportCards.tsx';
 import type { Reports } from './reportSheets.ts';

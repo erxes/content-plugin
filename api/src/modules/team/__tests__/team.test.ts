@@ -151,6 +151,11 @@ describe("a member's rights", () => {
     expect(editor.can(P.approve)).toBe(true);
     expect(editor.can(P.allLanguages)).toBe(true);
     expect(editor.can(P.manage)).toBe(false);
+    // Editors read the reports, as they did when reports came with everyone's posts; writers don't.
+    expect(editor.can(P.reports)).toBe(true);
+    expect(
+      (await withContentRights(memberOf(orgId, 'wr', { permissions: [P.view] }))).can(P.reports),
+    ).toBe(false);
 
     const admin = clientAs(orgId);
     const { roles } = await admin.roles.list({});

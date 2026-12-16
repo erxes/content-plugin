@@ -1,7 +1,7 @@
 import { Table, useFormat } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useT } from '~/i18n/i18n.ts';
-import { CardEmpty, DashboardCard } from '@/overview/DashboardCard.tsx';
+import { CardEmpty, DashboardCard } from './DashboardCard.tsx';
 import type { Reports } from './reportSheets.ts';
 
 /**

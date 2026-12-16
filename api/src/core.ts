@@ -76,6 +76,11 @@ export const PERMISSIONS = {
   banners: 'content.banner.manage',
   /** Content's members and roles: who may do what, in which languages and categories. */
   team: 'content.team.manage',
+  /**
+   * The website's reports and every writer's: figures on everyone's posts, read only. Without it a
+   * member sees only their own report.
+   */
+  reports: 'content.reports.view',
 } as const;
 
 /** One permission per language a member can be limited to, besides `content.language.all`. */
@@ -231,6 +236,13 @@ export const manifest = {
       group: 'Content',
     },
     { action: PERMISSIONS.team, label: 'Manage members and roles', group: 'Content' },
+    {
+      action: PERMISSIONS.reports,
+      label: 'View all reports',
+      description:
+        "The website's reports and every writer's. Without it, a member sees only their own report.",
+      group: 'Content',
+    },
     ...Object.entries(LANGUAGES).map(([code, name]) => ({
       action: languagePermission(code),
       label: `Write in ${name}`,

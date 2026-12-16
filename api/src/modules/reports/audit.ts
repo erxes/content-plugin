@@ -1,9 +1,10 @@
-import { and, desc, eq, exists, gte, lte, not, notExists, sql } from 'drizzle-orm';
+import { and, count, desc, eq, exists, gte, lte, not, notExists, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { postEvents } from '#/db/schema/post-events.ts';
 import { posts } from '#/db/schema/posts.ts';
 import type { SQL } from 'drizzle-orm';
+import type { Paging } from '../inputs.ts';
 import { columnsOf } from '../outputs.ts';
 import type { ReportScope } from './scope.ts';
 
@@ -59,6 +60,22 @@ export const trashFigures = async (scope: ReportScope): Promise<z.infer<typeof T
     .where(eventsIn(scope));
 
   return row ?? { trashed: 0, restored: 0, deleted: 0 };
+};
+
+/** The range's events a page at a time, newest first, and how many there are in all. */
+export const auditPage = async (scope: ReportScope, { page, perPage }: z.infer<typeof Paging>) => {
+  const [items, [total]] = await Promise.all([
+    scope.tx
+      .select(columnsOf(postEvents))
+      .from(postEvents)
+      .where(eventsIn(scope))
+      .orderBy(desc(postEvents.at), desc(postEvents.id))
+      .limit(perPage)
+      .offset((page - 1) * perPage),
+    scope.tx.select({ value: count() }).from(postEvents).where(eventsIn(scope)),
+  ]);
+
+  return { items, totalCount: total?.value ?? 0 };
 };
 
 /** The latest events in the range, newest first. */

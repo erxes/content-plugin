@@ -1,6 +1,6 @@
 import { cn, useFormat } from 'erxes-ui';
 import { useT } from '~/i18n/i18n.ts';
-import { type Bucket, useBarLabel } from '@/overview/ViewsChart.tsx';
+import { type Bucket, useBarLabel } from './ViewsChart.tsx';
 
 /** Up to this many bars, each carries its date under it; past it, the first and last do. */
 const LABEL_EACH = 12;

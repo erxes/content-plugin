@@ -162,11 +162,41 @@ describe('reports', () => {
     ]);
   });
 
-  it('is for members who see everyone’s posts', async () => {
-    const { site, journalist } = await setup();
+  it('is for members given reports, apart from seeing everyone’s posts', async () => {
+    const { orgId, site, journalist } = await setup();
 
-    await expect(journalist.reports.get({ websiteId: site.id })).rejects.toMatchObject({
-      status: 403,
+    await journalist.posts.create({ websiteId: site.id, title: 'Theirs', status: 'published' });
+
+    // Reports alone: everyone's figures, read only, and any writer's report.
+    const reader = clientAs(orgId, { userId: 'reader', permissions: [P.view, P.reports] });
+    // Everyone's posts alone: no reports but their own.
+    const editor = clientAs(orgId, { userId: 'editor', permissions: [P.view, P.allAuthors] });
+
+    const report = await reader.reports.get({ websiteId: site.id });
+
+    expect(report.summary.published).toBe(1);
+    expect(report.writers.map((row) => row.authorId)).toEqual(['journalist']);
+    await expect(reader.reports.audit.list({ websiteId: site.id })).resolves.toMatchObject({
+      totalCount: 2,
     });
+    await expect(
+      reader.reports.writers.get({ websiteId: site.id, authorId: 'journalist' }),
+    ).resolves.toMatchObject({ summary: { published: 1 } });
+
+    for (const member of [journalist, editor]) {
+      await expect(member.reports.get({ websiteId: site.id })).rejects.toMatchObject({
+        status: 403,
+      });
+      await expect(member.reports.audit.list({ websiteId: site.id })).rejects.toMatchObject({
+        status: 403,
+      });
+    }
+
+    await expect(
+      editor.reports.writers.get({ websiteId: site.id, authorId: 'journalist' }),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      editor.reports.writers.get({ websiteId: site.id, authorId: 'editor' }),
+    ).resolves.toMatchObject({ rank: null });
   });
 });

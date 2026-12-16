@@ -73,12 +73,15 @@ export const NavSubLink = ({
   icon: Icon,
   name,
   count = 0,
+  search = '',
 }: {
   to: string;
   icon: ElementType;
   /** Translated. */
   name: string;
   count?: number;
+  /** A query the link carries along, such as a report's period; it doesn't decide when it is lit. */
+  search?: string;
 }) => {
   const isActive = useOnPath(to);
 
@@ -87,7 +90,7 @@ export const NavSubLink = ({
       <Sidebar.SubButton
         isActive={isActive}
         aria-current={isActive ? 'page' : undefined}
-        render={<Link to={to} />}
+        render={<Link to={`${to}${search}`} />}
       >
         <Icon />
         <span className="min-w-0 flex-1 truncate">{name}</span>

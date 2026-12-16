@@ -111,4 +111,25 @@ describe('the Trash in the reports', () => {
     );
     expect(report.history.some((entry) => entry.title === 'Theirs')).toBe(false);
   });
+
+  it('pages through the whole log for members who see everyone, newest first', async () => {
+    const { site, owner, journalist, publish } = await setup();
+
+    for (const title of ['One', 'Two', 'Three']) await publish(title);
+
+    // Each post is written, then goes live: six events, on two pages of four.
+    const first = await owner.reports.audit.list({ websiteId: site.id, perPage: 4 });
+    const second = await owner.reports.audit.list({ websiteId: site.id, perPage: 4, page: 2 });
+    const all = [...first.items, ...second.items];
+
+    expect(first.totalCount).toBe(6);
+    expect([first.items.length, second.items.length]).toEqual([4, 2]);
+    expect(all.map((entry) => entry.at.getTime())).toEqual(
+      all.map((entry) => entry.at.getTime()).toSorted((a, b) => b - a),
+    );
+    expect(new Set(all.map((entry) => entry.postTitle))).toEqual(new Set(['One', 'Two', 'Three']));
+    await expect(journalist.reports.audit.list({ websiteId: site.id })).rejects.toMatchObject({
+      status: 403,
+    });
+  });
 });

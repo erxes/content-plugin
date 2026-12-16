@@ -3,7 +3,6 @@ import {
   IconChartBar,
   IconChevronLeft,
   IconFileText,
-  IconLayoutDashboard,
   IconLayoutGrid,
   IconMenu2,
   IconNews,
@@ -21,6 +20,7 @@ import { useWebsites } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
 import { WebsiteSwitcher, WebsiteSwitcherItem } from './WebsiteSwitcher.tsx';
 import { PostsNav } from '@/posts/PostLists.tsx';
+import { ReportsNav } from '@/reports/ReportsNav.tsx';
 import { settingsByGroup, settingsPath } from '@/settings/sections.ts';
 import { TrashNav } from '@/trash/TrashLists.tsx';
 
@@ -31,7 +31,6 @@ import { TrashNav } from '@/trash/TrashLists.tsx';
  * (`WebsiteSettingsLink`).
  */
 const WEBSITE_NAV = [
-  { name: 'Overview', path: 'overview', action: 'post.view', icon: IconLayoutDashboard },
   { name: 'Posts', path: 'posts', action: 'post.view', icon: IconNews },
   { name: 'Pages', path: 'pages', action: 'post.view', icon: IconFileText },
   { name: 'Menus', path: 'menus', action: 'post.view', icon: IconMenu2 },
@@ -121,8 +120,8 @@ const WebsiteNav = ({ websiteId }: { websiteId: string }) => {
   const { can, userId } = useAccess();
 
   const items = useWebsiteNav(websiteId).flatMap((item) => {
-    // Everyone's reports for those who see everyone's posts; a writer's own for the others.
-    if (item.path !== 'reports' || can('post.all_authors')) return [item];
+    // Everyone's reports for those given them; a writer's own for the others.
+    if (item.path !== 'reports' || can('reports.view')) return [item];
 
     return userId ? [{ ...item, name: 'My report', path: `reports/writers/${userId}` }] : [];
   });
@@ -136,6 +135,8 @@ const WebsiteNav = ({ websiteId }: { websiteId: string }) => {
             .map(({ path, name, icon }) =>
               path === 'posts' ? (
                 <PostsNav key={path} websiteId={websiteId} />
+              ) : path === 'reports' ? (
+                <ReportsNav key={path} websiteId={websiteId} />
               ) : (
                 <NavigationMenuLinkItem
                   key={path}

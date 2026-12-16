@@ -2,7 +2,7 @@ import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { reads } from '#/orpc.ts';
-import { openWebsite, seesAllAuthors } from '../access.ts';
+import { openWebsite, seesReports } from '../access.ts';
 import { Id } from '../inputs.ts';
 import { reportScope } from './scope.ts';
 import { ReportInput, SharedReports, sharedReports } from './shared.ts';
@@ -22,7 +22,10 @@ const perWriter = (total: number, writers: number) =>
   writers ? Math.round((total / writers) * 10) / 10 : 0;
 
 const WriterReport = SharedReports.extend({
-  /** Their place by views among the writers with posts in the range, and how many there are. */
+  /**
+   * Their place by views among the members with posts in the range, and how many there are; the
+   * website's own posts and an old site's authors don't count.
+   */
   rank: z.number().nullable(),
   writers: z.number(),
   /** What a writer averages in the range: posts going live, views and words. */
@@ -42,20 +45,21 @@ const WriterReport = SharedReports.extend({
 export const writerProcedure = reads(PERMISSIONS.view)
   .route({
     summary:
-      "One member's report as a writer on a website between `from` and `to` (as `reports.get`): their posts written and published against the range before, views and their rank, posts per day, week or month against the writers' average, by status and category, most read, by weekday and hour, how complete they are against the average, what they saved and published, and their open drafts. A member's own, or anyone's with `all_authors`",
+      "One member's report as a writer on a website between `from` and `to` (as `reports.get`): their posts written and published against the range before, views and their rank, posts per day, week or month against the writers' average, by status and category, most read, by weekday and hour, how complete they are against the average, what they saved and published, and their open drafts. A member's own, or anyone's with `reports.view`",
   })
   .input(ReportInput.and(z.object({ authorId: Id })))
   .output(WriterReport)
   .handler(async ({ input, context: { tx, member } }) => {
-    if (input.authorId !== member.userId && !seesAllAuthors(member)) {
-      throw new ORPCError('FORBIDDEN', { message: "Another writer's report needs all_authors" });
+    if (input.authorId !== member.userId && !seesReports(member)) {
+      throw new ORPCError('FORBIDDEN', { message: "Another writer's report needs reports.view" });
     }
 
     const website = await openWebsite(tx, member, input.websiteId);
     const scope = await reportScope(tx, member, website.id, input);
     const theirs = { ...scope, author: input.authorId };
-    // The averages cover every writer's posts, which a writer sees only as these figures.
-    const everyone = { ...scope, visible: undefined };
+    // The averages cover every member's posts, which a writer sees only as these figures. The
+    // website's own posts and an old site's authors are no writer to rank or average.
+    const everyone = { ...scope, visible: undefined, members: true };
 
     const [shared, writers, team, deskQuality, quality, history, openDrafts] = await Promise.all([
       sharedReports(theirs),

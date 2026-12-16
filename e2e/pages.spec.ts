@@ -44,15 +44,19 @@ const opensThroughSidebar = async (page: Page, href: string, errors: string[]) =
 
 /**
  * Each opens from the next one's page. For review, Categories and Tags show under Posts only while
- * Posts is open, so each of them comes just before another page of Posts.
+ * Posts is open, so each of them comes just before another page of Posts; the reports' pages, as
+ * well, just before another report.
  */
 const WEBSITE_PAGES = [
-  'overview',
   'review',
   'categories',
   'tags',
   'posts',
   'trash/posts',
+  'reports/posts',
+  'reports/writers',
+  'reports/health',
+  'reports/audit',
   'reports',
   'pages',
   'menus',
@@ -60,6 +64,9 @@ const WEBSITE_PAGES = [
 
 /** The lists the sidebar shows under Posts while Posts is open. */
 const UNDER_POSTS = ['review', 'categories', 'tags'];
+
+/** The report pages the sidebar shows under Reports while a report is open. */
+const UNDER_REPORTS = ['reports/posts', 'reports/writers', 'reports/health', 'reports/audit'];
 
 /** The website's settings, each a page of the settings sidebar, under `settings/`, in its order. */
 const SETTINGS_PAGES = [
@@ -81,20 +88,21 @@ test('the sidebar lists every website page the specs open', async ({ page, error
 
   await page.goto(`/content/cms/${website.id}/posts`);
 
-  // The content pages, and the website's settings at the sidebar's foot.
+  // The content pages, and the website's settings at the sidebar's foot; the reports' pages fold
+  // away out of them.
   expect((await sidebarPaths(page, website.id)).toSorted()).toEqual(
-    [...WEBSITE_PAGES, 'settings'].toSorted(),
+    [...WEBSITE_PAGES.filter((path) => !UNDER_REPORTS.includes(path)), 'settings'].toSorted(),
   );
 
-  // Out of Posts, its lists fold away under it.
-  await page.goto(`/content/cms/${website.id}/pages`);
+  // Out of Posts, its lists fold away under it; in a report, the reports' pages show.
+  await page.goto(`/content/cms/${website.id}/reports`);
   expect((await sidebarPaths(page, website.id)).toSorted()).toEqual(
     [...WEBSITE_PAGES.filter((path) => !UNDER_POSTS.includes(path)), 'settings'].toSorted(),
   );
   expect(errors).toEqual([]);
 });
 
-test('the old addresses of post types and custom fields open them in the settings', async ({
+test('the old addresses of post types, custom fields and the overview open where they went', async ({
   page,
   errors,
   content,
@@ -106,6 +114,9 @@ test('the old addresses of post types and custom fields open them in the setting
   await expect(page).toHaveURL(`${cms}/settings/post-types`);
   await page.goto(`${cms}/custom-fields`);
   await expect(page).toHaveURL(`${cms}/settings/custom-fields`);
+  // The overview went into the reports.
+  await page.goto(`${cms}/overview`);
+  await expect(page).toHaveURL(`${cms}/reports`);
   expect(errors).toEqual([]);
 });
 

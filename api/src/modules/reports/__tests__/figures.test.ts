@@ -1,6 +1,8 @@
+import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vite-plus/test';
 import { PERMISSIONS as P } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
+import { posts } from '#/db/schema/posts.ts';
 import { clientAs, newOrg } from '#/test/clients.ts';
 import { countView } from '../../posts/views.ts';
 
@@ -64,7 +66,7 @@ const setup = async () => {
     for (const id of [live.id, live.id, own.id]) await countView(tx, { id, orgId });
   });
 
-  return { owner, site, journalist, live, own, next };
+  return { orgId, owner, site, journalist, live, own, next };
 };
 
 const week = () => ({ from: new Date(Date.now() - 6 * DAY), timeZone: ZONE });
@@ -142,5 +144,61 @@ describe('report figures', () => {
     await expect(
       owner.reports.writers.get({ websiteId: site.id, authorId: 'journalist', ...week() }),
     ).resolves.toMatchObject({ rank: 1 });
+  });
+
+  it('starts all time at the first post to go live, an imported one before any was written', async () => {
+    const { owner, site } = await setup();
+    const publishedAt = new Date(Date.now() - 400 * DAY);
+
+    await owner.posts.create({
+      websiteId: site.id,
+      title: 'Archive',
+      status: 'published',
+      publishedAt,
+    });
+
+    const all = await owner.reports.get({ websiteId: site.id, timeZone: ZONE });
+    const published = all.activity.bars.reduce((sum, bar) => sum + bar.published, 0);
+
+    expect(all.summary.published).toBe(3);
+    expect(published).toBe(3);
+    expect(all.activity.bars[0]?.published).toBe(1);
+  });
+
+  it("starts all time's views at the first post, not when views stop being kept", async () => {
+    const { owner, site } = await setup();
+    const all = await owner.reports.get({ websiteId: site.id, timeZone: ZONE });
+
+    expect(all.viewsSeries.bars).toEqual([
+      { from: new Date().toISOString().slice(0, 10), views: 3 },
+    ]);
+  });
+
+  it("measures a writer against members only, not the website's own posts", async () => {
+    const { orgId, owner, site, journalist } = await setup();
+
+    const byWebsite = await owner.posts.create({
+      websiteId: site.id,
+      title: 'From the website',
+      status: 'published',
+    });
+
+    await withOrg(orgId, (tx) =>
+      tx
+        .update(posts)
+        .set({ authorKind: 'website', authorId: null })
+        .where(eq(posts.id, byWebsite.id)),
+    );
+
+    const mine = await journalist.reports.writers.get({
+      websiteId: site.id,
+      authorId: 'journalist',
+      ...week(),
+    });
+
+    const website = await owner.reports.get({ websiteId: site.id, ...week() });
+
+    expect(mine).toMatchObject({ rank: 1, writers: 2, desk: { published: 1 } });
+    expect(website.writers.map((row) => row.authorKind)).toContain('website');
   });
 });

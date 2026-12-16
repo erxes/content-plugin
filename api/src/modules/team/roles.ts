@@ -18,6 +18,7 @@ export const ROLE_ACTIONS = [
   PERMISSIONS.manage,
   PERMISSIONS.banners,
   PERMISSIONS.team,
+  PERMISSIONS.reports,
 ] as const;
 
 /** The role that holds every action, always: it can't change or go. */
@@ -53,6 +54,7 @@ const DEFAULT_ROLES: {
       PERMISSIONS.approve,
       PERMISSIONS.allAuthors,
       PERMISSIONS.delete,
+      PERMISSIONS.reports,
     ],
   },
   {

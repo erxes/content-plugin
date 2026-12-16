@@ -1,4 +1,4 @@
-import { and, count, min, sql } from 'drizzle-orm';
+import { and, count, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { POST_STATUSES } from '#/db/enums.ts';
 import { posts } from '#/db/schema/posts.ts';
@@ -22,12 +22,20 @@ export const HeatmapCell = z.object({
 
 export const StatusRow = z.object({ status: z.enum(POST_STATUSES), posts: z.number() });
 
-/** Where the range's bars start: its first day, or the first post's for all time. */
-const startOf = async (scope: ReportScope) => {
+/**
+ * Where the range's bars start: its first day, or for all time the first post's writing or going
+ * live, whichever came first: an imported post went live on the old site long before it was
+ * written here.
+ */
+export const startOf = async (scope: ReportScope) => {
   if (scope.from) return scope.from;
 
   const [row] = await scope.tx
-    .select({ first: min(posts.createdAt) })
+    .select({
+      first: sql<Date | null>`least(min(${posts.createdAt}), min(${posts.publishedAt}))`.mapWith(
+        (value: string | Date | null) => (value === null ? null : new Date(value)),
+      ),
+    })
     .from(posts)
     .where(onWebsite(scope));
 

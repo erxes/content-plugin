@@ -1,9 +1,9 @@
 import { localTimeZone, useFormat } from 'erxes-ui';
 import { useT } from '~/i18n/i18n.ts';
-import { DashboardCard } from '@/overview/DashboardCard.tsx';
-import { filteredList } from '@/overview/OverviewCards.tsx';
-import { usePeriod } from '@/overview/PeriodPicker.tsx';
-import { ViewsChart } from '@/overview/ViewsChart.tsx';
+import { DashboardCard } from './DashboardCard.tsx';
+import { filteredList } from './AttentionCards.tsx';
+import { usePeriod } from './PeriodPicker.tsx';
+import { ViewsChart } from './ViewsChart.tsx';
 import { ActivityChart } from './ActivityChart.tsx';
 import { Heatmap, StatusBars } from './charts.tsx';
 import { CategoriesCard } from './ReportCards.tsx';
@@ -29,19 +29,20 @@ export const ViewsSince = ({ since }: { since: string | null }) => {
   ) : null;
 };
 
+type ChartData = Pick<Reports, 'activity' | 'viewsSeries' | 'statuses' | 'heatmap' | 'categories'>;
+
 /**
- * The charts a website report and a writer's both show: posts per day, week or month, views,
- * posts by status, when posts go live and posts by category. With `authorId`, a status opens the
+ * Posts per day, week or month, views, and posts by status. With `authorId`, a status opens the
  * writer's posts in it, and `desk` draws what a writer averages.
  */
-export const SharedCards = ({
+export const ActivityCards = ({
   websiteId,
   data,
   authorId,
   desk,
 }: {
   websiteId: string;
-  data: Pick<Reports, 'activity' | 'viewsSeries' | 'statuses' | 'heatmap' | 'categories'>;
+  data: Pick<ChartData, 'activity' | 'viewsSeries' | 'statuses'>;
   authorId?: string;
   desk?: number[];
 }) => {
@@ -67,12 +68,28 @@ export const SharedCards = ({
           />
         </DashboardCard>
       </div>
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <DashboardCard title={t('When posts go live')}>
-          <Heatmap cells={data.heatmap} />
-        </DashboardCard>
-        <CategoriesCard categories={data.categories} />
-      </div>
     </>
   );
 };
+
+/** When posts go live, and posts and views by category. */
+export const TimingCards = ({ data }: { data: Pick<ChartData, 'heatmap' | 'categories'> }) => {
+  const t = useT();
+
+  return (
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      <DashboardCard title={t('When posts go live')}>
+        <Heatmap cells={data.heatmap} />
+      </DashboardCard>
+      <CategoriesCard categories={data.categories} />
+    </div>
+  );
+};
+
+/** The charts a writer's report shows: `ActivityCards`, then `TimingCards`. */
+export const SharedCards = (props: Parameters<typeof ActivityCards>[0] & { data: ChartData }) => (
+  <>
+    <ActivityCards {...props} />
+    <TimingCards data={props.data} />
+  </>
+);

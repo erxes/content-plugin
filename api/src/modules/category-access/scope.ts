@@ -110,10 +110,15 @@ const heldFrom = (post: ScopedPost, member: PluginMember) =>
  * that limits them, only their own or those in one of their categories. Never a draft held for
  * another editor's review, except to an owner, who may take it back from an editor who is away.
  */
-export const visiblePosts = (member: PluginMember, scopes: CategoryScopes): SQL | undefined =>
+export const visiblePosts = (
+  member: PluginMember,
+  scopes: CategoryScopes,
+  /** Everyone's posts whatever the member's own right, as reports count them. */
+  { everyone = false } = {},
+): SQL | undefined =>
   and(
     isOwner(member) ? undefined : notHeldFrom(member.userId),
-    seesAllAuthors(member) ? undefined : eq(posts.authorId, member.userId),
+    everyone || seesAllAuthors(member) ? undefined : eq(posts.authorId, member.userId),
     ...[...scopes].map(([websiteId, allowed]) =>
       or(
         sql`${posts.websiteId} <> ${websiteId}`,

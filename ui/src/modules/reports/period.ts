@@ -1,4 +1,4 @@
-/** The periods the overview offers, as its address keeps them (`?period=`). */
+/** The periods the reports offer, as its address keeps them (`?period=`). */
 export const PERIODS = ['7d', '30d', '90d', 'year', 'all', 'custom'] as const;
 
 export type Period = (typeof PERIODS)[number];
@@ -23,9 +23,9 @@ const endOfDay = (date: Date) =>
   new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 999));
 
 /**
- * The range the overview asks for: rolling days ending today, this year, all time (no start),
+ * The range a report asks for: rolling days ending today, this year, all time (no start),
  * or the days picked. Days are UTC days, as views are counted, so 7 days is 7 of them wherever
- * the member is; a range starts at a day's start, so it stays the same all day and the overview
+ * the member is; a range starts at a day's start, so it stays the same all day and the report
  * is not asked again on every render. A custom range without both days is 30 days.
  */
 export const rangeOf = (
@@ -51,4 +51,23 @@ export const rangeOf = (
   return {
     from: startOfDay(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - (days - 1)),
   };
+};
+
+/** The period a report's address names, kept as `?period=` and its days. */
+const PERIOD_KEYS = ['period', 'from', 'to'];
+
+/** The period part of an address, so the next report covers the same days; empty without one. */
+export const periodSearch = (search: string) => {
+  const params = new URLSearchParams(search);
+  const kept = new URLSearchParams();
+
+  for (const key of PERIOD_KEYS) {
+    const value = params.get(key);
+
+    if (value) kept.set(key, value);
+  }
+
+  const text = kept.toString();
+
+  return text ? `?${text}` : '';
 };

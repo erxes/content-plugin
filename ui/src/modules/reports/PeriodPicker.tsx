@@ -39,7 +39,7 @@ const pickedOf = (value: unknown) => {
 };
 
 /**
- * The overview's one control, as eCommerce's: the period it covers, and for a custom range,
+ * A report's one control, as eCommerce's: the period it covers, and for a custom range,
  * core's range calendar beside it.
  */
 export const PeriodPicker = ({ state }: { state: PeriodState }) => {

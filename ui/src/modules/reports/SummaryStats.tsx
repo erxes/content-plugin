@@ -14,9 +14,9 @@ import { useAccess } from '~/lib/access.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import type { Outputs } from '~/lib/types.ts';
 import { websitePath } from '~/lib/website.ts';
-import { filteredList } from '@/overview/OverviewCards.tsx';
-import { StatCard } from '@/overview/StatCard.tsx';
-import { useChange } from '@/overview/useChange.ts';
+import { filteredList } from './AttentionCards.tsx';
+import { StatCard } from './StatCard.tsx';
+import { useChange } from './useChange.ts';
 
 type Shared = Outputs['reports']['get'];
 

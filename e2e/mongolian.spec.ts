@@ -102,7 +102,11 @@ test('every page reads in Mongolian', async ({ page, content }) => {
   await read('websites');
 
   for (const [path, add] of [
-    ['overview', null],
+    ['reports', null],
+    ['reports/posts', null],
+    ['reports/writers', null],
+    ['reports/health', null],
+    ['reports/audit', null],
     ['posts', 'Шинэ нийтлэл'],
     ['pages', 'Шинэ хуудас'],
     ['categories', 'Шинэ ангилал'],

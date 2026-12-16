@@ -6,7 +6,7 @@ import { InLastWebsite, WebsiteGate } from '~/components/WebsiteGate.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { AccessGuard, useAccess } from '~/lib/access.tsx';
 import { addContentStyles } from '~/pluginStyles.ts';
-import { useWebsiteId } from '~/lib/website.ts';
+import { useWebsiteId, websitePath } from '~/lib/website.ts';
 import { actionOf, type SectionId, settingsByGroup, settingsPath } from '@/settings/sections.ts';
 
 addContentStyles();
@@ -15,7 +15,6 @@ addContentStyles();
 const page = <K extends string>(loader: () => Promise<Record<K, ComponentType>>, name: K) =>
   lazy(async () => ({ default: (await loader())[name] }));
 
-const OverviewPage = page(() => import('@/overview/OverviewPage.tsx'), 'OverviewPage');
 const PostsPage = page(() => import('@/posts/PostsPage.tsx'), 'PostsPage');
 const ReviewPostsPage = page(() => import('@/posts/PostsPage.tsx'), 'ReviewPostsPage');
 const TrashPage = page(() => import('@/posts/TrashPage.tsx'), 'TrashPage');
@@ -32,7 +31,12 @@ const TagsPage = page(() => import('@/tags/TagsPage.tsx'), 'TagsPage');
 const MenusPage = page(() => import('@/menus/MenusPage.tsx'), 'MenusPage');
 const PostTypesPage = page(() => import('@/post-types/PostTypesPage.tsx'), 'PostTypesPage');
 const FieldGroupsPage = page(() => import('@/field-groups/FieldGroupsPage.tsx'), 'FieldGroupsPage');
-const ReportsPage = page(() => import('@/reports/ReportsPage.tsx'), 'ReportsPage');
+const reportsPage = () => import('@/reports/ReportsPage.tsx');
+const ReportsPage = page(reportsPage, 'ReportsPage');
+const ReportPostsPage = page(reportsPage, 'ReportPostsPage');
+const ReportWritersPage = page(reportsPage, 'ReportWritersPage');
+const ReportHealthPage = page(reportsPage, 'ReportHealthPage');
+const ReportAuditPage = page(reportsPage, 'ReportAuditPage');
 const WriterReportPage = page(() => import('@/reports/WriterReportPage.tsx'), 'WriterReportPage');
 const BannersPage = page(() => import('@/banners/BannersPage.tsx'), 'BannersPage');
 const BannerFormPage = page(() => import('@/banners/BannerFormPage.tsx'), 'BannerFormPage');
@@ -48,6 +52,17 @@ const MovedToSettings = ({ id }: { id: SectionId }) => (
 );
 
 const PostTypesMoved = () => <MovedToSettings id="post-types" />;
+
+/** The overview, folded into the reports: everyone's for those who see them, else their own. */
+const OverviewMoved = () => {
+  const websiteId = useWebsiteId();
+  const { can, userId } = useAccess();
+
+  const to = can('reports.view') ? 'reports' : userId ? `reports/writers/${userId}` : 'posts';
+
+  return <Navigate to={websitePath(websiteId, to)} replace />;
+};
+
 const FieldGroupsMoved = () => <MovedToSettings id="custom-fields" />;
 
 /**
@@ -55,7 +70,7 @@ const FieldGroupsMoved = () => <MovedToSettings id="custom-fields" />;
  * permission that opens each, without `content.`.
  */
 const WEBSITE_ROUTES: { path: string; Component: ComponentType; action: string }[] = [
-  { path: 'overview', Component: OverviewPage, action: 'post.view' },
+  { path: 'overview', Component: OverviewMoved, action: 'post.view' },
   { path: 'posts', Component: PostsPage, action: 'post.view' },
   { path: 'review', Component: ReviewPostsPage, action: 'post.view' },
   // Only members who may delete posts restore them or delete them forever; the website's other
@@ -65,8 +80,12 @@ const WEBSITE_ROUTES: { path: string; Component: ComponentType; action: string }
   { path: 'trash/categories', Component: CategoriesTrashPage, action: 'website.manage' },
   { path: 'trash/tags', Component: TagsTrashPage, action: 'website.manage' },
   { path: 'trash/menus', Component: MenusTrashPage, action: 'website.manage' },
-  // Reports cover everyone's posts, so only members who see them: editors, admins, owners.
-  { path: 'reports', Component: ReportsPage, action: 'post.all_authors' },
+  // Reports cover everyone's posts, so only members given them: editors, admins, owners.
+  { path: 'reports', Component: ReportsPage, action: 'reports.view' },
+  { path: 'reports/posts', Component: ReportPostsPage, action: 'reports.view' },
+  { path: 'reports/writers', Component: ReportWritersPage, action: 'reports.view' },
+  { path: 'reports/health', Component: ReportHealthPage, action: 'reports.view' },
+  { path: 'reports/audit', Component: ReportAuditPage, action: 'reports.view' },
   // A writer's own report; the API opens anyone else's to those who see everyone's posts.
   { path: 'reports/writers/:authorId', Component: WriterReportPage, action: 'post.view' },
   { path: 'posts/add', Component: PostFormPage, action: 'post.view' },

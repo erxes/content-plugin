@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useT } from '~/i18n/i18n.ts';
 import type { Outputs } from '~/lib/types.ts';
 import { websitePath } from '~/lib/website.ts';
-import { CardEmpty, DashboardCard } from '@/overview/DashboardCard.tsx';
+import { CardEmpty, DashboardCard } from './DashboardCard.tsx';
 import { EventIcon, POST_EVENTS, type PostEventKind } from './AuditLogCard.tsx';
 
 type Writer = Outputs['reports']['writers']['get'];

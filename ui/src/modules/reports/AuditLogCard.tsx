@@ -15,12 +15,15 @@ import {
   IconTrash,
   IconTrashX,
 } from '@tabler/icons-react';
-import { cn, MemberLink, useFormat } from 'erxes-ui';
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { cn, MemberLink, Spinner, useFormat, useLoadOnScroll } from 'erxes-ui';
 import { useT } from '~/i18n/i18n.ts';
-import type { Outputs } from '~/lib/types.ts';
-import { CardEmpty, DashboardCard } from '@/overview/DashboardCard.tsx';
+import { nextPage } from '~/components/list/ListTable.tsx';
+import type { Inputs, Outputs } from '~/lib/types.ts';
+import { orpc } from '~/orpc.ts';
+import { CardEmpty, DashboardCard } from './DashboardCard.tsx';
 
-type AuditEntry = Outputs['reports']['get']['auditLog'][number];
+type AuditEntry = Outputs['reports']['audit']['list']['items'][number];
 
 /** What happened to a post, and a version a writer saved, as their history lists it. */
 export type PostEventKind = Outputs['reports']['writers']['get']['history'][number]['kind'];
@@ -74,24 +77,57 @@ const Entry = ({ entry }: { entry: AuditEntry }) => {
   );
 };
 
+/** Entries each page of the log loads. */
+const PER_PAGE = 50;
+
 /**
- * The period's latest things members did to posts, newest first: who, what and when. The
- * schedule and the trash's own clean-up show as automatic.
+ * Everything members did to posts in the period, newest first: who, what and when, loading more as
+ * it scrolls. The schedule and the trash's own clean-up show as automatic.
  */
-export const AuditLogCard = ({ log }: { log: AuditEntry[] }) => {
+export const AuditLogCard = ({
+  websiteId,
+  range,
+}: {
+  websiteId: string;
+  range: Omit<Inputs['reports']['audit']['list'], 'websiteId' | 'page' | 'perPage'>;
+}) => {
   const t = useT();
+  const format = useFormat();
+
+  const query = useInfiniteQuery(
+    orpc.reports.audit.list.infiniteOptions({
+      input: (page: number) => ({ websiteId, ...range, page, perPage: PER_PAGE }),
+      initialPageParam: 1,
+      getNextPageParam: nextPage(PER_PAGE),
+    }),
+  );
+
+  const more = useLoadOnScroll(query);
+  const entries = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const total = query.data?.pages[0]?.totalCount ?? 0;
+
+  if (query.isPending) return <Spinner className="m-6" />;
 
   return (
-    <DashboardCard title={t('Audit log')}>
-      {log.length ? (
+    <DashboardCard
+      title={t('Audit log')}
+      actions={
+        <span className="text-xs text-muted-foreground tabular-nums">
+          {t('{{count}} events', { count: format.number(total) })}
+        </span>
+      }
+    >
+      {entries.length ? (
         <ul className="divide-y">
-          {log.map((entry) => (
+          {entries.map((entry) => (
             <Entry key={entry.id} entry={entry} />
           ))}
         </ul>
       ) : (
         <CardEmpty>{t('Nothing happened to posts in this period.')}</CardEmpty>
       )}
+      <div ref={more} />
+      {query.isFetchingNextPage && <Spinner className="m-4" />}
     </DashboardCard>
   );
 };

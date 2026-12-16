@@ -19,6 +19,10 @@ const ACTION_TEXT: Record<string, { label: string; description?: string }> = {
   'content.website.manage': { label: 'Website settings, pages, menus, categories and tags' },
   'content.banner.manage': { label: 'Banners and their report' },
   'content.team.manage': { label: 'Members and roles' },
+  'content.reports.view': {
+    label: 'View all reports',
+    description: "The website's reports and every writer's. Off: only their own report.",
+  },
 };
 
 /** The Roles table's groups of rows, in order, as English source text. */
@@ -36,6 +40,7 @@ const ACTION_GROUPS: { name: string; actions: string[] }[] = [
   { name: 'Editing and approval', actions: ['content.post.approve'] },
   { name: 'Deleting', actions: ['content.post.delete'] },
   { name: 'Website', actions: ['content.website.manage', 'content.banner.manage'] },
+  { name: 'Reports', actions: ['content.reports.view'] },
   { name: 'Team', actions: ['content.team.manage'] },
 ];
 

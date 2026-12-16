@@ -897,5 +897,8 @@
   "Leave without saving?": "Хадгалахгүйгээр гарах уу?",
   "Your changes on this page are not saved. Leaving loses them.": "Энэ хуудсан дээрх өөрчлөлт хадгалагдаагүй байна. Гарвал алга болно.",
   "Leave": "Гарах",
-  "Stay": "Үлдэх"
+  "Stay": "Үлдэх",
+  "{{count}} events": "{{count}} үйлдэл",
+  "View all reports": "Бүх тайланг харах",
+  "The website's reports and every writer's. Off: only their own report.": "Сайтын тайлан болон бүх зохиогчийн тайлан. Унтраалттай бол зөвхөн өөрийн тайлан."
 }
