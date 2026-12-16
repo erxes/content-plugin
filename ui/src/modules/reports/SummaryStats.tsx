@@ -76,7 +76,7 @@ const TrashStats = ({
         hint={t('{{posts}} restored', { posts: format.number(summary.restored) })}
         icon={IconTrash}
         tone="warning"
-        to={can('post.delete') ? websitePath(websiteId, 'trash') : undefined}
+        to={can('post.delete') ? websitePath(websiteId, 'trash/posts') : undefined}
       />
       <StatCard
         label={t('Deleted forever')}

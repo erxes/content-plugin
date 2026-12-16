@@ -67,7 +67,7 @@ test('the trash restores posts and deletes them forever', async ({ page, content
   const gone = await content.posts.create({ websiteId: website.id, title: 'Gone' });
 
   await content.posts.removeMany({ ids: [kept.id, gone.id] });
-  await page.goto(`/content/cms/${website.id}/trash`);
+  await page.goto(`/content/cms/${website.id}/trash/posts`);
   await expect(rowOf(page, 'Kept')).toHaveCount(1);
   await expectAccessible(page);
 

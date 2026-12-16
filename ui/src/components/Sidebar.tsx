@@ -38,7 +38,7 @@ const WEBSITE_NAV = [
   { name: 'Overview', path: 'overview', action: 'post.view', icon: IconLayoutDashboard },
   { name: 'Posts', path: 'posts', action: 'post.view', icon: IconNews },
   { name: 'For review', path: 'review', action: 'post.view', icon: IconClipboardCheck },
-  { name: 'Trash', path: 'trash', action: 'post.delete', icon: IconTrash },
+  { name: 'Trash', path: 'trash/posts', action: 'post.delete', icon: IconTrash },
   { name: 'Reports', path: 'reports', action: 'post.view', icon: IconChartBar },
   { name: 'Pages', path: 'pages', action: 'post.view', icon: IconFileText },
   { name: 'Categories', path: 'categories', action: 'post.view', icon: IconCategory },
@@ -152,12 +152,14 @@ const WebsiteNav = ({ websiteId }: { websiteId: string }) => {
                   to={`/content/cms/${websiteId}/${path}`}
                   icon={icon}
                   name={t(name)}
+                  // Trash opens on its posts and stays lit on its other lists.
+                  isActive={path === 'trash/posts' && inTrash ? true : undefined}
                   action={
                     path === 'review' &&
                     waiting > 0 && <Sidebar.MenuBadge>{waiting}</Sidebar.MenuBadge>
                   }
                 />
-                {path === 'trash' && inTrash && <TrashLists websiteId={websiteId} />}
+                {path === 'trash/posts' && inTrash && <TrashLists websiteId={websiteId} />}
               </Fragment>
             ))}
         </Sidebar.Menu>

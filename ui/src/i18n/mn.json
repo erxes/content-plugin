@@ -801,7 +801,6 @@
   "How images look on the website. Members see the originals in the editor.": "Вэбсайт дээр зураг ингэж харагдана. Засварлагч дээр гишүүд эх зургийг харна.",
   "A plain reading view. Set a preview page in the website details to see it in the site’s design.": "Энгийн уншлагын харагдац. Сайтын загвараар харахын тулд вэбсайтын мэдээлэлд урьдчилан харах хуудас тохируулна уу.",
   "Preview page": "Урьдчилан харах хуудас",
-  "The site's page that shows drafts, such as https://news.mn/api/preview. Preview opens it with the post's token and address.": "Сайтын ноорог харуулах хуудас, жишээ нь https://news.mn/api/preview. «Урьдчилан харах» үүнийг нийтлэлийн токен ба хаягтай нээнэ.",
   "Save and preview": "Хадгалаад харах",
   "Update the post to see these changes on the website.": "Эдгээр өөрчлөлтийг вэбсайт дээр харахын тулд мэдээгээ шинэчилнэ үү.",
   "Quick edit": "Хурдан засах",
@@ -826,5 +825,9 @@
   "It waits in the trash for 30 days. Restoring it does not move posts back.": "Хогийн саванд 30 хоног хадгалагдана. Сэргээхэд нийтлэлүүд буцаж шилжихгүй.",
   "Moved {{total}} pages to the trash": "{{total}} хуудсыг хогийн сав руу зөөлөө",
   "Posts lose this tag, and restoring it does not give it back.": "Нийтлэлүүд энэ шошгоо алдах ба сэргээхэд буцаж нэмэгдэхгүй.",
-  "Posts in it: {{total}}": "Доторх нийтлэл: {{total}}"
+  "Posts in it: {{total}}": "Доторх нийтлэл: {{total}}",
+  "The full address of the site's page that shows drafts. Preview opens it with the post's token and address.": "Сайтын ноорог харуулах хуудасны бүтэн хаяг. «Урьдчилан харах» үүнийг нийтлэлийн токен ба хаягтай нээнэ.",
+  "Manage banners and see their report": "Баннер удирдаж, тайланг нь харна",
+  "Ad manager": "Зар сурталчилгааны менежер",
+  "Runs banners and sends their report to advertisers": "Баннер ажиллуулж, тайланг нь сурталчлагчдад илгээнэ"
 }

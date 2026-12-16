@@ -118,7 +118,6 @@ const WebsitePages = () => (
         }
       />
     ))}
-    <Route path="trash" element={<Navigate to="posts" replace />} />
     <Route path="*" element={<Navigate to="posts" replace />} />
   </Routes>
 );

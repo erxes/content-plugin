@@ -40,6 +40,13 @@ const useContentRoles = () => {
 
 type Role = ReturnType<typeof useContentRoles>['roles'][number];
 
+/** A role's name as members read it: core's built-in roles in their language. */
+const useRoleName = () => {
+  const t = useT();
+
+  return (role: { name: string }) => (BUILTIN_NAMES.has(role.name) ? t(role.name) : role.name);
+};
+
 /** Owner and Admin have everything; another role has what it lists, or everything with `*`. */
 const holds = (role: Role, action: string) =>
   !role.editable || role.permissions.includes('*') || role.permissions.includes(action);
@@ -48,6 +55,7 @@ const holds = (role: Role, action: string) =>
 const RoleTable = ({ access }: { access: ReturnType<typeof useContentRoles> }) => {
   const t = useT();
   const { roles, actions, canManage, update } = access;
+  const roleName = useRoleName();
 
   const toggle = (role: Role, action: string, on: boolean) =>
     update.mutate({
@@ -66,9 +74,7 @@ const RoleTable = ({ access }: { access: ReturnType<typeof useContentRoles> }) =
             <Table.Head className="w-80 min-w-44">{t('Permission')}</Table.Head>
             {roles.map((role) => (
               <Table.Head key={role.key} className="w-28 text-center">
-                <span className="block font-medium">
-                  {BUILTIN_NAMES.has(role.name) ? t(role.name) : role.name}
-                </span>
+                <span className="block font-medium">{roleName(role)}</span>
                 <span className="block text-xs font-normal text-muted-foreground">
                   {t('Members: {{total}}', { total: role.members })}
                 </span>
@@ -90,7 +96,7 @@ const RoleTable = ({ access }: { access: ReturnType<typeof useContentRoles> }) =
               {roles.map((role) => (
                 <Table.Cell key={role.key} className="text-center">
                   <Checkbox
-                    aria-label={`${role.name}: ${t(permission.label)}`}
+                    aria-label={`${roleName(role)}: ${t(permission.label)}`}
                     checked={holds(role, permission.action)}
                     disabled={!canManage || !role.editable || update.isPending}
                     onCheckedChange={(on) => toggle(role, permission.action, on)}

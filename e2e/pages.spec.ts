@@ -26,7 +26,7 @@ const sidebarPaths = async (page: Page, websiteId: string) => {
     anchors.map((anchor) => anchor.getAttribute('href') ?? ''),
   );
 
-  return [...new Set(hrefs.map((href) => href.split('/').at(-1) ?? ''))];
+  return [...new Set(hrefs.map((href) => href.slice(`/content/cms/${websiteId}/`.length)))];
 };
 
 /** Clicks the sidebar link, then checks the page names itself, passes axe and threw nothing. */
@@ -45,6 +45,9 @@ const opensThroughSidebar = async (page: Page, href: string, errors: string[]) =
 const WEBSITE_PAGES = [
   'overview',
   'posts',
+  'review',
+  'trash/posts',
+  'reports',
   'pages',
   'categories',
   'tags',
@@ -60,6 +63,7 @@ const SETTINGS_PAGES = [
   'languages',
   'posts',
   'search',
+  'banners',
   'permissions',
   'api',
 ];
