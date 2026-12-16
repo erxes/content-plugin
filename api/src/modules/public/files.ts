@@ -4,8 +4,10 @@ import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { core } from '#/core.ts';
 import { logger } from '#/logger.ts';
+import { watermarkedCopyOf } from '../watermarks/job.ts';
+import { readPreview } from '../previews/token.ts';
 import { coreFileMention, FILE_ID } from './file-urls.ts';
-import { namedInPublished } from './published.ts';
+import { namedInPost, namedInPublished } from './published.ts';
 
 const Params = z.object({
   orgId: z.string().min(1).max(100),
@@ -29,6 +31,14 @@ export const filesPaths = {
       parameters: [
         pathParameter('orgId', 'The organisation, as in `publicUrl`'),
         pathParameter('fileId', 'The id in `/core/v1/files/{fileId}/download`'),
+        {
+          name: 'preview',
+          in: 'query',
+          required: false,
+          description:
+            "A preview link's token, which `GET /portal/v1/preview` adds: it opens the previewed post's files, draft or not",
+          schema: { type: 'string' },
+        },
       ],
       responses: {
         '302': { description: 'To the file; browsers may keep it for a minute' },
@@ -51,13 +61,26 @@ const linkOf = async (orgId: string, fileId: string) => {
 
   if (!(await isPublic(orgId, fileId))) return null;
 
-  const file = await core.forOrg(orgId).files.get({ id: fileId });
+  // A post's image goes out with the website's watermark once its copy is made.
+  const served = (await watermarkedCopyOf(orgId, fileId)) ?? fileId;
+  const file = await core.forOrg(orgId).files.get({ id: served });
 
   if (!file.downloadUrl) return null;
 
   links.set(key, { url: file.downloadUrl, until: Date.now() + REUSE_MS });
 
   return file.downloadUrl;
+};
+
+/** The file's storage link when the preview token's post names it; never cached or watermarked. */
+const previewLinkOf = async (orgId: string, fileId: string, token: string) => {
+  const opened = readPreview(token);
+
+  if (opened?.orgId !== orgId) return null;
+
+  if (!(await namedInPost(orgId, opened.postId, coreFileMention(fileId)))) return null;
+
+  return (await core.forOrg(orgId).files.get({ id: fileId })).downloadUrl ?? null;
 };
 
 export const filesRouter = (): Router => {
@@ -87,9 +110,12 @@ export const filesRouter = (): Router => {
     }
 
     const { orgId, fileId } = params.data;
+    const preview = typeof req.query.preview === 'string' ? req.query.preview : null;
 
     try {
-      const url = await linkOf(orgId, fileId);
+      const url = preview
+        ? await previewLinkOf(orgId, fileId, preview)
+        : await linkOf(orgId, fileId);
 
       if (!url) {
         res.sendStatus(404);
@@ -97,7 +123,9 @@ export const filesRouter = (): Router => {
         return;
       }
 
-      res.set('cache-control', `public, max-age=${REUSE_MS / 1000}`).redirect(302, url);
+      res
+        .set('cache-control', preview ? 'private, no-store' : `public, max-age=${REUSE_MS / 1000}`)
+        .redirect(302, url);
     } catch (error) {
       logger.warn({ err: error, orgId, fileId }, 'content file not served');
       res.sendStatus(404);

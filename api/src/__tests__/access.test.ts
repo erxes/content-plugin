@@ -18,7 +18,16 @@ const OPEN = new Set(['me']);
  * What a read-only organisation (one whose plan dropped the plugin) may still call. `signIn`
  * only reads the website's portal id: it no longer makes a portal.
  */
-const READS = new Set(['list', 'get', 'reach', 'ofCustomer', 'mostViewed', 'signIn', 'portals']);
+const READS = new Set([
+  'list',
+  'get',
+  'count',
+  'reach',
+  'ofCustomer',
+  'mostViewed',
+  'signIn',
+  'portals',
+]);
 
 const memberOf = (permissions: string[], canChange = true): PluginMember => ({
   userId: 'user-a',

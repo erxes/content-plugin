@@ -1,0 +1,1 @@
+ALTER TABLE "content_categories" ADD COLUMN "pinned_post_ids" text[] DEFAULT '{}'::text[] NOT NULL;

@@ -22,5 +22,8 @@ export const Removed = z.object({ id: z.string() });
 /** A row read in a language (`inLanguage`): whether it has that language. */
 export const Translated = { translated: z.boolean() };
 
+/** A post or page in a list (`withEditors`): the member editing it now, if any. */
+export const EditingBy = { editingBy: z.string().nullable() };
+
 /** What reading one object in a language adds: the language and the object's translations. */
 export const InLanguage = { language: z.string(), translations: z.array(Translation) };

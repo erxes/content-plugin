@@ -37,9 +37,9 @@ const PostsSelectionBar = ({
       run: (selected) => actions.setStatus(selected, 'archived'),
     },
     can('post.delete') && {
-      label: 'Delete',
+      label: 'Move to trash',
       icon: IconTrash,
-      run: actions.removeMany,
+      run: actions.trashMany,
       destructive: true,
     },
   ];
@@ -47,26 +47,48 @@ const PostsSelectionBar = ({
   return <SelectionBar ids={ids} actions={bulk.filter((action) => action !== false)} />;
 };
 
+/** The list's name and what it shows when empty: the review queue, a post type's or all posts. */
+const listTextOf = (review: boolean, type: { label: string; pluralLabel: string } | undefined) => {
+  if (review) {
+    return {
+      name: 'For review',
+      emptyTitle: 'Nothing waits for review',
+      emptyText:
+        'Drafts writers send for review show here until an editor publishes or sends them back.',
+    };
+  }
+
+  return {
+    name: type ? type.pluralLabel || type.label : 'Posts',
+    emptyTitle: 'No posts yet',
+    emptyText: 'Posts are the articles and news the website shows.',
+  };
+};
+
 /**
  * `cms/:websiteId/posts`: the website's posts under the filter bar. `types/:typeCode` is one
  * post type's own list: its posts only, named by the type, and new posts start as that type.
+ * `review` is the drafts writers sent for review, which editors publish or send back.
  */
-export const PostsPage = () => {
+export const PostsPage = ({ review = false }: { review?: boolean }) => {
   const t = useT();
   const { can } = useAccess();
   const { websiteId, website } = useWebsite();
   const { types } = useTerms(websiteId);
   const listType = useListType(websiteId);
   const allFields = usePostFields(websiteId, website);
-  const list = usePosts(websiteId, listType.code);
+  const list = usePosts(websiteId, { type: listType.code, inReview: review || undefined });
   const actions = usePostActions(websiteId);
 
-  // In a type's own list the type is the list, not a filter.
-  const fields = listType.code
-    ? allFields.filter((field) => field.path !== 'subject.type')
-    : allFields;
+  // In a type's own list the type is the list, not a filter; in review every post is a draft.
+  const fields = allFields.filter(
+    (field) =>
+      !(listType.code && field.path === 'subject.type') &&
+      !(review && field.path === 'subject.status'),
+  );
 
-  const listName = listType.type ? listType.type.pluralLabel || listType.type.label : 'Posts';
+  const text = listTextOf(review, listType.type);
+
   const newLabel = listType.type ? t('New {{name}}', { name: listType.type.label }) : t('New post');
 
   const addPath = websitePath(
@@ -80,7 +102,7 @@ export const PostsPage = () => {
   );
 
   const navigate = useNavigate();
-  const canWrite = can('post.publish') || can('post.submit');
+  const canWrite = !review && (can('post.publish') || can('post.submit'));
 
   if (listType.missing) return <Navigate to={websitePath(websiteId, 'posts')} replace />;
 
@@ -89,7 +111,7 @@ export const PostsPage = () => {
       icon={IconNews}
       crumbs={[
         { label: website?.name ?? 'Website', to: websitePath(websiteId, 'posts') },
-        { label: listName },
+        { label: text.name },
       ]}
       actions={
         canWrite && (
@@ -102,7 +124,7 @@ export const PostsPage = () => {
       filters={
         <ListBar
           id="posts"
-          allLabel={listType.type ? listName : 'All posts'}
+          allLabel={listType.type || review ? text.name : 'All posts'}
           fields={fields}
           total={list.total}
         />
@@ -120,8 +142,8 @@ export const PostsPage = () => {
         stickyColumns={['checkbox', 'more', 'title']}
         empty={{
           icon: IconNews,
-          title: 'No posts yet',
-          description: 'Posts are the articles and news the website shows.',
+          title: text.emptyTitle,
+          description: text.emptyText,
           action: canWrite && {
             label: newLabel,
             icon: IconPlus,
@@ -134,3 +156,6 @@ export const PostsPage = () => {
     </ContentPage>
   );
 };
+
+/** `cms/:websiteId/review`: the drafts waiting for an editor. */
+export const ReviewPostsPage = () => <PostsPage review />;

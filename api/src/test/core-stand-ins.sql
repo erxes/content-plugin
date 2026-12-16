@@ -39,3 +39,12 @@ BEGIN
   VALUES (p_org_id, p_type, p_payload, p_subject_type, p_subject_id, p_summary, p_link, p_notify, p_dedupe_key, p_actor_user_id, p_entity_type, p_entity_id);
   RETURN md5(random()::text);
 END $$;
+-- Tests only: a stand-in for core's live signal, refusing what core refuses and sending nothing.
+CREATE OR REPLACE FUNCTION core_live_signal(
+  p_org_id text, p_plugin text, p_topic text, p_user_ids text[] DEFAULT NULL
+) RETURNS void LANGUAGE plpgsql SECURITY DEFINER AS $$
+BEGIN
+  IF p_plugin !~ '^[a-z][a-z0-9_]{0,39}$' OR p_topic !~ '^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$' THEN
+    RAISE EXCEPTION 'core_live_signal: invalid plugin or topic';
+  END IF;
+END $$;

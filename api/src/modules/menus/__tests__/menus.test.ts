@@ -87,7 +87,7 @@ describe('menus', () => {
     ]);
   });
 
-  it('deletes an entry with its submenu and their translations', async () => {
+  it('trashes an entry with its submenu, and deletes their translations with them for good', async () => {
     const { orgId, admin, site } = await setup();
     const parent = await admin.menus.create({ websiteId: site.id, kind: 'main', label: 'Top' });
 
@@ -99,14 +99,18 @@ describe('menus', () => {
       translations: [{ language: 'mn', title: 'Хүүхэд' }],
     });
 
+    const left = () =>
+      withOrg(orgId, (tx) =>
+        tx.select().from(translations).where(eq(translations.objectId, child.id)),
+      );
+
     await admin.menus.remove({ id: parent.id });
 
     await expect(admin.menus.list({ websiteId: site.id })).resolves.toEqual([]);
+    await expect(left()).resolves.toHaveLength(1);
 
-    const left = await withOrg(orgId, (tx) =>
-      tx.select().from(translations).where(eq(translations.objectId, child.id)),
-    );
+    await admin.trash.purge({ kind: 'menuItem', ids: [parent.id] });
 
-    expect(left).toEqual([]);
+    await expect(left()).resolves.toEqual([]);
   });
 });

@@ -1,79 +1,24 @@
 import { ORPCError } from '@orpc/server';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import type { PluginMember } from '@erxes/plugin-sdk';
 import { PERMISSIONS } from '#/core.ts';
-import type { Tx } from '#/db/client.ts';
 import { POST_STATUSES } from '#/db/enums.ts';
 import { posts } from '#/db/schema/posts.ts';
 import { translations } from '#/db/schema/translations.ts';
 import { writes } from '#/orpc.ts';
-import { openWebsite, requireAny, requireAuthorAccess, requireLanguage } from '../access.ts';
+import { openWebsite, requireAny, requireLanguage } from '../access.ts';
 import { Id } from '../inputs.ts';
-import { Removed } from '../outputs.ts';
-import { removeTranslations } from '../translations/fields.ts';
-import {
-  publishPostChanged,
-  publishPostCreated,
-  publishPostsDeleted,
-  publishStatuses,
-} from './activity.ts';
+import { publishPostChanged, publishPostCreated, publishStatuses } from './activity.ts';
+import { approveReviews, reviewEnded } from '../reviews/notices.ts';
+import { queueWatermark } from '../watermarks/job.ts';
+import { createdEvents, recordPostEvents, statusEvents } from './events.ts';
 import { queueNotify } from './notify.ts';
-import { openPost, requireStatusChange } from './posts.ts';
+import { openAll, openPost } from './open.ts';
+import { requireStatusChange } from './posts.ts';
 import { Post, postColumns } from './query.ts';
 import { queueSettle } from './schedule.ts';
 import { createPost } from './service.ts';
 import { inOrder } from '#/sequence.ts';
-
-/** Opens each of the posts the member may change, or refuses them all; with their websites. */
-const openAll = async (tx: Tx, member: PluginMember, input: string[]) => {
-  const ids = [...new Set(input)];
-  const found = await tx.select(postColumns).from(posts).where(inArray(posts.id, ids));
-
-  if (found.length !== ids.length) throw new ORPCError('NOT_FOUND', { message: 'No such post' });
-
-  const websites = await Promise.all(
-    [...new Set(found.map((post) => post.websiteId))].map((websiteId) =>
-      openWebsite(tx, member, websiteId),
-    ),
-  );
-
-  for (const post of found) requireAuthorAccess(member, post);
-
-  return { found, ids: found.map((post) => post.id), websites };
-};
-
-const remove = writes(PERMISSIONS.delete)
-  .route({ summary: 'Deletes a post and its translations' })
-  .input(z.object({ id: Id }))
-  .output(Removed)
-  .handler(async ({ input, context: { tx, member } }) => {
-    const { post } = await openPost(tx, member, input.id);
-
-    await removeTranslations(tx, 'post', [input.id]);
-    await tx.delete(posts).where(eq(posts.id, input.id));
-    await publishPostsDeleted(tx, member, [post]);
-
-    return { id: input.id };
-  });
-
-/** Deletes all of them or none: one the member may not delete stops the whole call. */
-const removeMany = writes(PERMISSIONS.delete)
-  .route({
-    summary:
-      'Deletes up to 500 posts, all or none: one the member may not delete stops the whole call',
-  })
-  .input(z.object({ ids: z.array(Id).min(1).max(500) }))
-  .output(z.object({ deletedCount: z.number() }))
-  .handler(async ({ input, context: { tx, member } }) => {
-    const { found, ids } = await openAll(tx, member, input.ids);
-
-    await removeTranslations(tx, 'post', ids);
-    await tx.delete(posts).where(inArray(posts.id, ids));
-    await publishPostsDeleted(tx, member, found);
-
-    return { deletedCount: ids.length };
-  });
 
 /** Sets the status of all the posts or none; publishing stamps the first publish time. */
 const setStatus = writes(PERMISSIONS.view)
@@ -94,6 +39,7 @@ const setStatus = writes(PERMISSIONS.view)
       .update(posts)
       .set({
         status: input.status,
+        ...reviewEnded(input.status),
         ...(input.status === 'published'
           ? { publishedAt: sql`coalesce(${posts.publishedAt}, now())` }
           : {}),
@@ -108,12 +54,18 @@ const setStatus = writes(PERMISSIONS.view)
     await inOrder(moved, async (post) => {
       await queueNotify(tx, member.orgId, post, wasLive.has(post.id));
       await queueSettle(tx, member.orgId, post);
+      await queueWatermark(tx, member.orgId, post);
     });
 
-    await publishStatuses(
+    const changes = moved.map((post) => ({ before: before.get(post.id) ?? post.status, post }));
+
+    await publishStatuses(tx, member, changes);
+    await recordPostEvents(tx, member.orgId, member.userId, statusEvents(changes));
+
+    await approveReviews(
       tx,
       member,
-      moved.map((post) => ({ before: before.get(post.id) ?? post.status, post })),
+      found.map((post) => ({ before: post, status: input.status })),
     );
 
     return { ids };
@@ -173,6 +125,8 @@ const duplicate = writes(PERMISSIONS.view)
         tagIds: post.tagIds,
         seoTitle: post.seoTitle,
         seoDescription: post.seoDescription,
+        seoKeywords: post.seoKeywords,
+        seoImage: post.seoImage,
         reactions: post.reactions,
         thumbnail: post.thumbnail,
         images: post.images,
@@ -195,8 +149,9 @@ const duplicate = writes(PERMISSIONS.view)
       from ${translations}
       where ${and(eq(translations.objectType, 'post'), eq(translations.objectId, post.id))}`);
     await publishPostCreated(tx, member, copy, post);
+    await recordPostEvents(tx, member.orgId, member.userId, createdEvents(copy));
 
     return copy;
   });
 
-export const postActionProcedures = { remove, removeMany, setStatus, toggleFeatured, duplicate };
+export const postActionProcedures = { setStatus, toggleFeatured, duplicate };

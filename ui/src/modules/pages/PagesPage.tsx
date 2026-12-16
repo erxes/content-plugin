@@ -17,6 +17,7 @@ import { ContentPage } from '~/components/ContentPage.tsx';
 import { CodeCell, DateCell, head, NameCell } from '~/components/list/cells.tsx';
 import { languageField, ListBar, type ListField } from '~/components/list/ListBar.tsx';
 import { ListTable } from '~/components/list/ListTable.tsx';
+import { EditingBy } from '~/components/locks/EditingBy.tsx';
 import { type Menu, MORE_COLUMN, type RowAction } from '~/components/list/RowMenu.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
@@ -72,12 +73,12 @@ const usePageColumns = (): {
                 status: page.status === 'published' ? 'draft' : 'published',
               }),
           },
+          // The Trash gives it back for 30 days, so moving it there asks nothing.
           {
-            label: 'Delete',
+            label: 'Move to trash',
             icon: IconTrash,
             destructive: true,
-            onClick: () =>
-              void crud.confirmDelete(page.name).then(() => remove.mutate({ id: page.id })),
+            onClick: () => remove.mutate({ id: page.id }),
           },
         ]
       : [];
@@ -96,6 +97,7 @@ const usePageColumns = (): {
             {!row.original.translated && (
               <span className="text-xs text-muted-foreground">{t('not translated')}</span>
             )}
+            <EditingBy userId={row.original.editingBy} />
           </NameCell>
         ),
       },

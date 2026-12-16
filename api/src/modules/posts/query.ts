@@ -1,6 +1,6 @@
 import { escapeLike } from '@erxes/plugin-sdk/filter';
 import { ORPCError } from '@orpc/server';
-import { and, asc, count, desc, eq, gte, ilike, lte, or, sql, type SQL } from 'drizzle-orm';
+import { and, count, eq, gte, ilike, lte, or, sql, type SQL } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
@@ -9,8 +9,15 @@ import { postTypes, posts } from '#/db/schema/posts.ts';
 import { translations } from '#/db/schema/translations.ts';
 import { Id, Ids, Language, Paging } from '../inputs.ts';
 import { columnsOf } from '../outputs.ts';
+import { live, isTrashed } from '../trash/live.ts';
 
 const columns = columnsOf(posts);
+
+/** The posts in use, out of the Trash. */
+export const notTrashed = live(posts);
+
+/** The posts in the Trash. */
+export const inTrash = isTrashed(posts);
 
 export const postColumns = columns;
 export const Post = createSelectSchema(posts).omit({ orgId: true });
@@ -25,6 +32,7 @@ const SORTABLE = [
   'title',
   'number',
   'viewCount',
+  'featuredAt',
 ] as const;
 
 const DATE_FIELDS = ['createdAt', 'updatedAt', 'publishedAt', 'scheduledAt'] as const;
@@ -106,17 +114,38 @@ const conditions = async (tx: Tx, filter: PostFilter, extra: (SQL | undefined)[]
   );
 };
 
-/** One page of posts and the total. */
-export const findPosts = async (tx: Tx, filter: PostFilter, extra: (SQL | undefined)[] = []) => {
-  const where = await conditions(tx, filter, extra);
-  const order = filter.sortDirection === 'asc' ? asc : desc;
+/**
+ * One page of posts and the total, of the posts in use or, with `trashed`, of the Trash.
+ * `pinned` posts lead the list in their order, and the rest follow in the filter's. Posts without
+ * the sort's date, such as those never featured for `featuredAt`, come last either way.
+ */
+export const findPosts = async (
+  tx: Tx,
+  filter: PostFilter,
+  extra: (SQL | undefined)[] = [],
+  { pinned = [], trashed = false }: { pinned?: string[]; trashed?: boolean } = {},
+) => {
+  const where = await conditions(tx, filter, [trashed ? inTrash : notTrashed, ...extra]);
+  const direction = filter.sortDirection === 'asc' ? sql`asc` : sql`desc`;
+  const sortColumn = posts[filter.sortField];
+
+  // Only for a date that may be empty: a not-null sort keeps the order its index reads in.
+  const nullsLast = sortColumn.notNull ? sql`` : sql` nulls last`;
+
+  const pinnedFirst = pinned.length
+    ? [sql`array_position(${sql.param(pinned)}::text[], ${posts.id}) asc nulls last`]
+    : [];
 
   const [rows, [total]] = await Promise.all([
     tx
       .select(columns)
       .from(posts)
       .where(where)
-      .orderBy(order(posts[filter.sortField]), order(posts.id))
+      .orderBy(
+        ...pinnedFirst,
+        sql`${sortColumn} ${direction}${nullsLast}`,
+        sql`${posts.id} ${direction}`,
+      )
       .limit(filter.perPage)
       .offset((filter.page - 1) * filter.perPage),
     tx.select({ value: count() }).from(posts).where(where),

@@ -1,0 +1,1 @@
+ALTER TABLE "content_websites" ADD COLUMN "preview_url" text DEFAULT '' NOT NULL;

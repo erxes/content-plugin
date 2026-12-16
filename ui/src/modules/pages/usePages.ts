@@ -1,6 +1,7 @@
 import { useListFilterParams } from 'erxes-ui';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { nextPage } from '~/components/list/ListTable.tsx';
+import { useListEditors } from '~/components/locks/useEditLock.ts';
 import { orpc } from '~/orpc.ts';
 
 const PER_PAGE = 30;
@@ -17,8 +18,12 @@ export const usePages = (websiteId: string) => {
     }),
   );
 
+  const pages = query.data?.pages.flatMap((page) => page.pages) ?? [];
+
+  useListEditors('page', websiteId, pages, query.refetch);
+
   return {
-    pages: query.data?.pages.flatMap((page) => page.pages) ?? [],
+    pages,
     total: query.data?.pages[0]?.totalCount,
     loading: query.isPending,
     error: query.error,

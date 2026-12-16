@@ -25,6 +25,18 @@ export const MONGOLIAN = {
   'Post copied': 'Нийтлэл хуулбарласан',
   'Post deleted': 'Нийтлэл устгасан',
   'Sent to subscribers': 'Дагагчдад илгээсэн',
+  'Post waiting for review': 'Хянуулахаар хүлээж буй нийтлэл',
+  'A writer asked editors to review and publish a draft.':
+    'Сурвалжлагч ноорог нийтлэлээ хянаж нийтлэхийг редакторуудаас хүссэн.',
+  'Post approved': 'Нийтлэл зөвшөөрөгдсөн',
+  'An editor published or scheduled a post you sent for review.':
+    'Таны хянуулахаар илгээсэн нийтлэлийг редактор нийтэлсэн эсвэл товлосон.',
+  'Post sent back': 'Нийтлэл буцаагдсан',
+  'An editor sent a post you sent for review back with what to change.':
+    'Таны хянуулахаар илгээсэн нийтлэлийг редактор засах зүйлсийн хамт буцаасан.',
+  'Review requested: {{title}}': 'Хянуулах хүсэлт: {{title}}',
+  'Approved: {{title}}': 'Зөвшөөрсөн: {{title}}',
+  'Sent back for changes: {{title}}': 'Засуулахаар буцаасан: {{title}}',
   'Page created': 'Хуудас үүсгэсэн',
   'Page edited': 'Хуудас зассан',
   'Page published': 'Хуудас нийтэлсэн',

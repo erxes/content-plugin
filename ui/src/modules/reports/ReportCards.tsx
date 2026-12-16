@@ -1,0 +1,65 @@
+import { Table, useFormat } from 'erxes-ui';
+import type { ReactNode } from 'react';
+import { useT } from '~/i18n/i18n.ts';
+import { CardEmpty, DashboardCard } from '@/overview/DashboardCard.tsx';
+import type { Reports } from './reportSheets.ts';
+
+/**
+ * A report's table: the name column, then the figures, right aligned. On a phone the figures
+ * narrow and the name keeps room to read; past that the table scrolls sideways.
+ */
+export const ReportTable = ({ columns, children }: { columns: string[]; children: ReactNode }) => (
+  <Table>
+    <Table.Header>
+      <Table.Row>
+        {columns.map((column, index) => (
+          <Table.Head key={column} className={index ? 'w-20 text-right sm:w-24' : 'min-w-32'}>
+            {column}
+          </Table.Head>
+        ))}
+      </Table.Row>
+    </Table.Header>
+    <Table.Body>{children}</Table.Body>
+  </Table>
+);
+
+export const Figure = ({ value }: { value: number }) => {
+  const format = useFormat();
+
+  return (
+    <Table.Cell className="text-right">
+      <span className="tabular-nums">{format.number(value)}</span>
+    </Table.Cell>
+  );
+};
+
+/** Each category's posts going live and views in the period, and the posts in none. */
+export const CategoriesCard = ({ categories }: { categories: Reports['categories'] }) => {
+  const t = useT();
+
+  return (
+    <DashboardCard title={t('Categories')}>
+      {categories.length ? (
+        <ReportTable columns={[t('Category'), t('Published'), t('Views')]}>
+          {categories.map((category) => (
+            <Table.Row key={category.id ?? 'none'}>
+              <Table.Cell>
+                <span
+                  className={
+                    category.name ? 'block truncate' : 'block truncate text-muted-foreground'
+                  }
+                >
+                  {category.name ?? t('No category')}
+                </span>
+              </Table.Cell>
+              <Figure value={category.published} />
+              <Figure value={category.views} />
+            </Table.Row>
+          ))}
+        </ReportTable>
+      ) : (
+        <CardEmpty>{t('No categories yet.')}</CardEmpty>
+      )}
+    </DashboardCard>
+  );
+};

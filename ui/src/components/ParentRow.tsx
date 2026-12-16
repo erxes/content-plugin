@@ -6,7 +6,7 @@ import { textOf } from '~/lib/format.ts';
 import { descendantsOf, flattenTree } from '~/lib/tree.ts';
 
 /** "No parent", which the select holds as text. */
-const NONE = 'none';
+export const NONE = 'none';
 
 interface TreeItem {
   id: string;
@@ -15,7 +15,7 @@ interface TreeItem {
 }
 
 /** Parents a record can take: any other of its kind, except the ones under it. */
-const parentChoices = (items: TreeItem[], selfId?: string) => {
+export const parentChoices = (items: TreeItem[], selfId?: string) => {
   const excluded = selfId ? descendantsOf(items, selfId) : new Set<string>();
 
   return [

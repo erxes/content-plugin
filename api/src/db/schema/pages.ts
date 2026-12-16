@@ -9,7 +9,16 @@ import {
   text,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import { createdAt, emptyTextArray, id, orgId, updatedAt, websiteId } from '../columns.ts';
+import {
+  createdAt,
+  emptyTextArray,
+  id,
+  orgId,
+  trashColumns,
+  trashIndex,
+  updatedAt,
+  websiteId,
+} from '../columns.ts';
 import { MENU_LINK_TYPES, PAGE_STATUSES } from '../enums.ts';
 import { table } from '../table.ts';
 import { mediaColumns } from './posts.ts';
@@ -35,11 +44,13 @@ export const pages = table(
     pageItems: jsonb().$type<PageItem[]>().notNull().default([]),
     ...mediaColumns(),
     createdBy: text(),
+    ...trashColumns(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
     websiteRef('content_pages_website_fkey', t),
+    trashIndex('content_pages_trash_idx', t),
     foreignKey({
       name: 'content_pages_parent_fkey',
       columns: [t.parentId],
@@ -71,11 +82,14 @@ export const menuItems = table(
     icon: text().notNull().default(''),
     order: integer().notNull(),
     openInNewTab: boolean().notNull().default(false),
+    /** An entry trashed with the one above it shares its `deletedAt`, and comes back with it. */
+    ...trashColumns(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
     websiteRef('content_menu_items_website_fkey', t),
+    trashIndex('content_menu_items_trash_idx', t),
     foreignKey({
       name: 'content_menu_items_parent_fkey',
       columns: [t.parentId],

@@ -12,7 +12,16 @@ import {
   timestamp,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import { createdAt, emptyTextArray, id, orgId, updatedAt, websiteId } from '../columns.ts';
+import {
+  createdAt,
+  emptyTextArray,
+  id,
+  orgId,
+  trashColumns,
+  trashIndex,
+  updatedAt,
+  websiteId,
+} from '../columns.ts';
 import { AUTHOR_KINDS, CATEGORY_STATUSES, POST_STATUSES, REACTIONS } from '../enums.ts';
 import { table } from '../table.ts';
 import type { Attachment, CustomFieldValue, PdfAttachment } from './shapes.ts';
@@ -69,8 +78,20 @@ export const posts = table(
     notifySubscribers: boolean().notNull().default(true),
     /** When it reached them; a post reaches them once. */
     notifiedAt: timestamp({ withTimezone: true }),
+    /** When a writer asked an editor to publish the draft; null once an editor decides. */
+    reviewRequestedAt: timestamp({ withTimezone: true }),
+    /** The team member who asked for the review, told of the editor's decision. */
+    reviewRequestedBy: text(),
+    /** What the editor asked to change when sending the draft back; empty otherwise. */
+    reviewNote: text().notNull().default(''),
+    /** Empty: search engines and shares read the title. */
     seoTitle: text().notNull().default(''),
+    /** Empty: they read the excerpt. */
     seoDescription: text().notNull().default(''),
+    /** The words the post is about, for search engines; none leaves the keywords out. */
+    seoKeywords: text().array().notNull().default(emptyTextArray),
+    /** The picture a share shows; null: the thumbnail. */
+    seoImage: jsonb().$type<Attachment>(),
     viewCount: integer().notNull().default(0),
     /** The reactions visitors may leave; none turns reactions off. */
     reactions: text({ enum: REACTIONS }).array().notNull().default(emptyTextArray),
@@ -79,6 +100,8 @@ export const posts = table(
       .notNull()
       .default({}),
     ...mediaColumns(),
+    /** It keeps its number in the Trash too. */
+    ...trashColumns(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -102,6 +125,11 @@ export const posts = table(
     index('content_posts_due_idx')
       .on(t.orgId, t.websiteId)
       .where(sql`${t.status} = 'scheduled' or ${t.archiveAt} is not null`),
+    /** The drafts waiting for an editor, oldest request first. */
+    index('content_posts_review_idx')
+      .on(t.orgId, t.websiteId, t.reviewRequestedAt)
+      .where(sql`${t.reviewRequestedAt} is not null`),
+    trashIndex('content_posts_trash_idx', t),
     check('content_posts_number_check', sql`${t.number} > 0`),
   ],
 );
@@ -120,11 +148,18 @@ export const categories = table(
     description: text().notNull().default(''),
     status: text({ enum: CATEGORY_STATUSES }).notNull().default('active'),
     customFieldsData: jsonb().$type<CustomFieldValue[]>().notNull().default([]),
+    /**
+     * Posts pinned to the top of the category, in order; the rest follow by date. A pinned post
+     * that leaves the category or is no longer published drops out where it is read.
+     */
+    pinnedPostIds: text().array().notNull().default(emptyTextArray),
+    ...trashColumns(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
     websiteRef('content_categories_website_fkey', t),
+    trashIndex('content_categories_trash_idx', t),
     foreignKey({
       name: 'content_categories_parent_fkey',
       columns: [t.parentId],
@@ -147,11 +182,13 @@ export const tags = table(
     slug: text().notNull(),
     colorCode: text().notNull().default(''),
     createdBy: text(),
+    ...trashColumns(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
     websiteRef('content_tags_website_fkey', t),
+    trashIndex('content_tags_trash_idx', t),
     foreignKey({
       name: 'content_tags_parent_fkey',
       columns: [t.parentId],

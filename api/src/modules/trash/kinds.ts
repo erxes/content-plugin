@@ -1,0 +1,125 @@
+import { ORPCError } from '@orpc/server';
+import type { PluginMember } from '@erxes/plugin-sdk';
+import { and, inArray, sql } from 'drizzle-orm';
+import { z } from 'zod';
+import type { Tx } from '#/db/client.ts';
+import { menuItems, pages } from '#/db/schema/pages.ts';
+import { categories, tags } from '#/db/schema/posts.ts';
+import { openWebsite } from '../access.ts';
+import { removeLocks } from '../locks/editors.ts';
+import { removeTranslations } from '../translations/fields.ts';
+import { isTrashed } from './live.ts';
+
+/** What the Trash keeps besides posts, which have their own procedures. */
+export const TrashKind = z.enum(['page', 'category', 'tag', 'menuItem']);
+
+export type TrashKind = z.infer<typeof TrashKind>;
+
+/** Each kind's table, the name it shows in the Trash, and what to call one in a message. */
+export const KINDS = {
+  page: { table: pages, name: pages.name, noun: 'page', translatable: 'page' },
+  category: {
+    table: categories,
+    name: categories.name,
+    noun: 'category',
+    translatable: 'category',
+  },
+  tag: { table: tags, name: tags.name, noun: 'tag', translatable: 'tag' },
+  menuItem: { table: menuItems, name: menuItems.label, noun: 'menu entry', translatable: 'menu' },
+} as const;
+
+/**
+ * The rows the Trash lists: a menu entry trashed with the one above it (the same `deletedAt`)
+ * comes and goes with that one, so only the top one shows.
+ */
+export const listed = (kind: TrashKind) =>
+  kind === 'menuItem'
+    ? sql`not exists (select 1 from ${menuItems} above
+        where above.id = ${menuItems.parentId} and above.deleted_at = ${menuItems.deletedAt})`
+    : undefined;
+
+/** The trashed rows with these ids, on websites the member may open; all of them or an error. */
+export const openTrashed = async (
+  tx: Tx,
+  member: PluginMember,
+  kind: TrashKind,
+  input: string[],
+) => {
+  const { table, noun } = KINDS[kind];
+  const ids = [...new Set(input)];
+
+  const found = await tx
+    .select({ id: table.id, websiteId: table.websiteId })
+    .from(table)
+    .where(and(inArray(table.id, ids), isTrashed(table)));
+
+  if (found.length !== ids.length) {
+    throw new ORPCError('NOT_FOUND', { message: `No such ${noun} in the Trash` });
+  }
+
+  await Promise.all(
+    [...new Set(found.map((row) => row.websiteId))].map((websiteId) =>
+      openWebsite(tx, member, websiteId),
+    ),
+  );
+
+  return ids;
+};
+
+/** The menu entries trashed with these ones: under them, at the same time, at any depth. */
+const trashedWith = async (tx: Tx, ids: string[]) => {
+  const { rows } = await tx.execute<{ id: string }>(sql`
+    with recursive below as (
+      select id, deleted_at from ${menuItems} where id = any(${sql.param(ids)}::text[])
+      union
+      select m.id, m.deleted_at from ${menuItems} m
+        join below on m.parent_id = below.id and m.deleted_at = below.deleted_at
+    )
+    select id from below`);
+
+  return rows.map((row) => row.id);
+};
+
+/** Back from the Trash; a row whose parent is gone or still in the Trash moves to the top level. */
+export const restoreRows = async (tx: Tx, kind: TrashKind, asked: string[]) => {
+  const { table } = KINDS[kind];
+  const ids = kind === 'menuItem' ? await trashedWith(tx, asked) : asked;
+
+  await tx.update(table).set({ deletedAt: null, deletedBy: null }).where(inArray(table.id, ids));
+  await tx.execute(sql`
+    update ${table} t set parent_id = null
+    where t.id = any(${sql.param(ids)}::text[]) and t.parent_id is not null
+      and not exists (select 1 from ${table} p where p.id = t.parent_id and p.deleted_at is null)`);
+
+  return ids;
+};
+
+/**
+ * Deletes the rows forever with their translations; a page's edit locks go too, and a menu
+ * entry's entries under it.
+ */
+export const destroyRows = async (tx: Tx, kind: TrashKind, ids: string[]) => {
+  const { table, translatable } = KINDS[kind];
+
+  if (kind === 'menuItem') {
+    const { rows } = await tx.execute<{ id: string }>(sql`
+      with recursive below as (
+        select id from ${menuItems} where id = any(${sql.param(ids)}::text[])
+        union
+        select m.id from ${menuItems} m join below on m.parent_id = below.id
+      )
+      select id from below`);
+
+    await removeTranslations(
+      tx,
+      translatable,
+      rows.map((row) => row.id),
+    );
+  } else {
+    await removeTranslations(tx, translatable, ids);
+  }
+
+  if (kind === 'page') await removeLocks(tx, 'page', ids);
+
+  await tx.delete(table).where(inArray(table.id, ids));
+};

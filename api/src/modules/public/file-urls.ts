@@ -9,6 +9,9 @@ const CORE_FILE = /\/files\/([A-Za-z0-9_-]{1,100})\/download(?:[?#]|$)/u;
 
 export const coreFileMention = (fileId: string) => `/files/${fileId}/download`;
 
+/** The core file an address names (`…/files/<id>/download`), if it names one. */
+export const coreFileIdOf = (url: string) => CORE_FILE.exec(url)?.[1];
+
 const publicFileUrl = (orgId: string, fileId: string) =>
   `${config.publicUrl}/public/files/${encodeURIComponent(orgId)}/${encodeURIComponent(fileId)}`;
 
@@ -26,12 +29,12 @@ const withPublicLinks = (orgId: string, html: string) =>
   html.replaceAll(CORE_FILE_IN_HTML, (_address, fileId: string) => publicFileUrl(orgId, fileId));
 
 const publicUrlOf = (orgId: string, url: string) => {
-  const fileId = CORE_FILE.exec(url)?.[1];
+  const fileId = coreFileIdOf(url);
 
   return fileId ? publicFileUrl(orgId, fileId) : url;
 };
 
-const PublicAttachment = z.object({
+export const PublicAttachment = z.object({
   url: z.string(),
   publicUrl: z.string(),
   name: z.string(),
@@ -97,6 +100,9 @@ export const withPublicMedia = <T extends Media>(orgId: string, row: T) => {
       : null,
   };
 };
+
+/** One file with the address a website shows it at, or null. */
+export const withPublicFile = (orgId: string, file: Attachment | null) => linker(orgId).maybe(file);
 
 export const withPublicSiteImages = <T extends SiteImages>(orgId: string, row: T) => {
   const { maybe } = linker(orgId);

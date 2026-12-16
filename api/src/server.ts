@@ -9,6 +9,7 @@ import { config, PLUGIN } from '#/config.ts';
 import { manifest } from '#/core.ts';
 import { coreEvent, coreJob } from '#/deliveries.ts';
 import { logger } from '#/logger.ts';
+import { bannerClickPaths, bannerClicksRouter } from '#/modules/public/banner-clicks.ts';
 import { filesPaths, filesRouter } from '#/modules/public/files.ts';
 import { websiteApi, websiteRouter } from '#/modules/public/http.ts';
 import { router } from '#/router.ts';
@@ -42,7 +43,7 @@ const portalDoc = pluginOpenApi(websiteRouter, {
     "What a website's web and mobile apps (publishable key) and its server (secret key) call with the portal's token, from a portal key made in core (docs/public-api.md). Files of published content open with no token at `/public/files`.",
   server: config.publicUrl,
   prefix: '/portal/v1',
-}).then((doc) => ({ ...doc, paths: { ...doc.paths, ...filesPaths } }));
+}).then((doc) => ({ ...doc, paths: { ...doc.paths, ...filesPaths, ...bannerClickPaths } }));
 
 /** The member behind a request from the plugin UI, or null without a valid session token. */
 const memberOf = async (authorization: string | undefined) => {
@@ -112,6 +113,8 @@ export const createApp = () => {
   app.use('/public/v1', websiteApi('/public/v1'));
   // Files of published content: no token.
   app.use('/public/files', filesRouter());
+  // A banner's link: counts the click, then redirects. No token.
+  app.use('/public/banners', bannerClicksRouter());
 
   if (config.uiDir) app.use('/ui', express.static(config.uiDir));
 

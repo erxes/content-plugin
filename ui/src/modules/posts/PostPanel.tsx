@@ -1,26 +1,28 @@
 import {
   IconCalendar,
-  IconCalendarCheck,
   IconCalendarPlus,
-  IconCircleDashed,
   IconEdit,
   IconLayoutList,
-  IconLetterCase,
-  IconUser,
   IconWorld,
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { type TRecordSlotProps, useFormat } from 'erxes-ui';
 import { useNavigate } from 'react-router-dom';
 import { MoreMenu } from '~/components/list/RowMenu.tsx';
-import { Field, Loaded, PanelTitle, Section } from '~/components/Panel.tsx';
-import { PostAuthor } from '~/components/PostAuthor.tsx';
-import { StatusBadge } from '~/components/StatusBadge.tsx';
+import {
+  DetailForm,
+  Field,
+  Loaded,
+  PanelTitle,
+  Section,
+  useResetKey,
+} from '~/components/Panel.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import type { Post } from '~/lib/posts.ts';
 import { useTerms } from '~/lib/terms.ts';
 import { websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
+import { PostQuickEdit } from './PostQuickEdit.tsx';
 
 /** The post the panel shows; its slots share this one query. */
 const usePost = (id: string) => useQuery(orpc.posts.get.queryOptions({ input: { id } }));
@@ -50,7 +52,8 @@ export const PostActions = ({ contentId }: TRecordSlotProps) => {
   );
 };
 
-const PostFields = ({ post }: { post: Post }) => {
+/** What quick edit doesn't change: the post's website, type and dates. */
+const PostFacts = ({ post }: { post: Post }) => {
   const t = useT();
   const format = useFormat();
   const website = useQuery(orpc.websites.get.queryOptions({ input: { id: post.websiteId } }));
@@ -59,23 +62,11 @@ const PostFields = ({ post }: { post: Post }) => {
 
   return (
     <Section title="Post">
-      <Field label="Title" icon={IconLetterCase}>
-        <span className="truncate">{post.title || t('Untitled')}</span>
-      </Field>
-      <Field label="Status" icon={IconCircleDashed}>
-        <StatusBadge status={post.status} />
-      </Field>
       <Field label="Website" icon={IconWorld}>
         <span className="truncate">{website.data?.name}</span>
       </Field>
       <Field label="Type" icon={IconLayoutList}>
         {type?.label ?? t('Post')}
-      </Field>
-      <Field label="Author" icon={IconUser}>
-        <PostAuthor post={post} />
-      </Field>
-      <Field label="Published" icon={IconCalendarCheck}>
-        {post.publishedAt ? format.dateTime(post.publishedAt) : ''}
       </Field>
       <Field label="Updated" icon={IconCalendar}>
         {format.dateTime(post.updatedAt)}
@@ -87,7 +78,20 @@ const PostFields = ({ post }: { post: Post }) => {
   );
 };
 
-/** The Detail tab: what the post is and who wrote it; its editor changes it. */
+const PostFields = ({ post }: { post: Post }) => {
+  const reset = useResetKey(post.updatedAt);
+
+  return (
+    <>
+      <DetailForm>
+        <PostQuickEdit key={reset.key} post={post} onCancel={reset.reset} />
+      </DetailForm>
+      <PostFacts post={post} />
+    </>
+  );
+};
+
+/** The Detail tab: quick edit of the post's title, status, listing and author, then its facts. */
 export const PostDetail = ({ contentId }: TRecordSlotProps) => (
   <Loaded query={usePost(contentId)}>{({ post }) => <PostFields post={post} />}</Loaded>
 );

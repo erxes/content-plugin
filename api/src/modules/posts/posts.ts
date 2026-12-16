@@ -1,10 +1,8 @@
 import { compileFilter, type FilterFields, FilterParam } from '@erxes/plugin-sdk/filter';
 import type { PluginMember } from '@erxes/plugin-sdk';
-import { ORPCError } from '@orpc/server';
-import { eq } from 'drizzle-orm';
+import { isNotNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
-import type { Tx } from '#/db/client.ts';
 import type { PostStatus } from '#/db/enums.ts';
 import { posts } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
@@ -13,15 +11,14 @@ import {
   openWebsite,
   readingLanguage,
   requireAny,
-  requireAuthorAccess,
   requireLanguage,
-  seesAllAuthors,
   workingLanguage,
   type Website,
 } from '../access.ts';
+import { allowedCategories, scopedCategories, visibleOn } from '../category-access/scope.ts';
 import { Id, Language } from '../inputs.ts';
 import { takeLanguage } from '../list-filter.ts';
-import { InLanguage, Translated } from '../outputs.ts';
+import { EditingBy, InLanguage, Translated } from '../outputs.ts';
 import {
   inLanguage,
   inLanguageOne,
@@ -29,38 +26,40 @@ import {
   upsertTranslation,
 } from '../translations/fields.ts';
 import { publishPostChanged, publishPostCreated } from './activity.ts';
+import { requireAuthorChoice } from './authors.ts';
+import { requireNotEditedByOther, withEditors } from '../locks/editors.ts';
+import { approveReviews } from '../reviews/notices.ts';
+import { recordRevision, textIn } from '../revisions/record.ts';
 import { watchTranslations } from '../activity.ts';
-import { findPosts, Post, PostFilter, postColumns, typeIdOf } from './query.ts';
+import { createdEvents, recordPostEvents, savedEvents } from './events.ts';
+import { openPost } from './open.ts';
+import { findPosts, Post, PostFilter, typeIdOf } from './query.ts';
 import { createPost, PostFields, updatePost } from './service.ts';
 
-/** A post the member may work on, with its website. */
-export const openPost = async (tx: Tx, member: PluginMember, id: string, { lock = false } = {}) => {
-  const [post] = await tx.select(postColumns).from(posts).where(eq(posts.id, id));
+/**
+ * Publishing, scheduling or archiving is an approval; any other change is an edit. A writer who
+ * may publish also publishes a draft of theirs, as they could have when they wrote it.
+ */
+export const requireStatusChange = (
+  member: PluginMember,
+  status: PostStatus | undefined,
+  before?: PostStatus,
+) => {
+  if (status === 'published' && before === 'draft' && member.can(PERMISSIONS.publish)) return;
 
-  if (!post) throw new ORPCError('NOT_FOUND', { message: 'No such post' });
-
-  const website = await openWebsite(tx, member, post.websiteId, { lock });
-
-  requireAuthorAccess(member, post);
-
-  return { post, website };
-};
-
-/** Publishing, scheduling or archiving is an approval; any other change is an edit. */
-export const requireStatusChange = (member: PluginMember, status: PostStatus | undefined) => {
   if (status && status !== 'draft') requireAny(member, PERMISSIONS.approve);
   else requireAny(member, PERMISSIONS.edit, PERMISSIONS.approve);
 };
 
 /**
- * Who may write what: with `publish` alone a post goes live at once; with
- * `approve` too the writer picks; with only `submit` it waits as a draft.
+ * Who may write what: with `publish` alone a post goes live unless the writer keeps it a draft;
+ * with `approve` too the writer picks; with only `submit` it waits as a draft.
  */
 const statusOnCreate = (member: PluginMember, website: Website, asked?: PostStatus): PostStatus => {
   const canPublish = member.can(PERMISSIONS.publish) || member.role === 'owner';
   const canApprove = member.can(PERMISSIONS.approve) || member.role === 'owner';
 
-  if (canPublish && !canApprove) return 'published';
+  if (canPublish && !canApprove) return asked === 'draft' ? 'draft' : 'published';
 
   if (canPublish) return asked ?? website.defaultPostStatus;
 
@@ -68,6 +67,12 @@ const statusOnCreate = (member: PluginMember, website: Website, asked?: PostStat
 };
 
 const languagesOf = (fields: PostFields) => (fields.translations ?? []).map((t) => t.language);
+
+/**
+ * The member to credit the post to; a writer is its author unless an editor picks another, or null
+ * for a post with no author.
+ */
+const AuthorId = Id.nullable().optional();
 
 /** What the posts list's filter bar narrows by, at `subject.<field>`. */
 const POST_FIELDS = {
@@ -83,6 +88,8 @@ const POST_FIELDS = {
   'subject.scheduledAt': { type: 'date', expr: posts.scheduledAt },
   'subject.createdAt': { type: 'date', expr: posts.createdAt },
   'subject.updatedAt': { type: 'date', expr: posts.updatedAt },
+  'subject.deletedAt': { type: 'date', expr: posts.deletedAt },
+  'subject.deletedBy': { type: 'member', expr: posts.deletedBy },
 } satisfies FilterFields;
 
 /**
@@ -94,31 +101,42 @@ const list = reads(PERMISSIONS.view)
     summary:
       "Lists a website's posts a page at a time, by search, status, type, author, featured or filter, read in the asked language",
   })
-  .input(PostFilter.extend({ filter: FilterParam.optional() }))
+  .input(
+    PostFilter.extend({
+      filter: FilterParam.optional(),
+      /** Only the drafts waiting for an editor's review. */
+      inReview: z.boolean().optional(),
+      /** The Trash: the posts moved there, instead of those in use. */
+      trashed: z.boolean().optional(),
+    }),
+  )
   .output(
     z.object({
-      posts: z.array(Post.extend(Translated)),
+      posts: z.array(Post.extend({ ...Translated, ...EditingBy })),
       totalCount: z.number(),
       language: z.string(),
     }),
   )
   .handler(async ({ input, context: { tx, member } }) => {
-    const { filter, ...rest } = input;
+    const { filter, inReview, trashed, ...rest } = input;
     const website = await openWebsite(tx, member, input.websiteId);
     const picked = takeLanguage(filter);
     const language = readingLanguage(member, website, input.language ?? picked.language);
-    const own = seesAllAuthors(member) ? undefined : eq(posts.authorId, member.userId);
 
-    const found = await findPosts(tx, { ...rest, language }, [
-      own,
-      compileFilter(POST_FIELDS, picked.rest, { me: member.userId }),
-    ]);
+    const found = await findPosts(
+      tx,
+      { ...rest, language },
+      [
+        await visibleOn(tx, member, website.id),
+        inReview ? isNotNull(posts.reviewRequestedAt) : undefined,
+        compileFilter(POST_FIELDS, picked.rest, { me: member.userId }),
+      ],
+      { trashed },
+    );
 
-    return {
-      ...found,
-      language,
-      posts: await inLanguage(tx, 'post', found.posts, language, website.language),
-    };
+    const read = await inLanguage(tx, 'post', found.posts, language, website.language);
+
+    return { ...found, language, posts: await withEditors(tx, 'post', read) };
   });
 
 /** One post in a language, with every translation the member may work in. */
@@ -155,27 +173,36 @@ const create = writes(PERMISSIONS.view)
       websiteId: Id,
       title: z.string().trim().min(1).max(1000),
       language: Language.optional(),
+      authorId: AuthorId,
     }),
   )
   .output(Post)
   .handler(
-    async ({ input: { websiteId, language: asked, ...fields }, context: { tx, member } }) => {
+    async ({
+      input: { websiteId, language: asked, authorId, ...fields },
+      context: { tx, member },
+    }) => {
       requireAny(member, PERMISSIONS.publish, PERMISSIONS.submit);
+      requireAuthorChoice(member, authorId, member.userId);
 
       const website = await openWebsite(tx, member, websiteId, { lock: true });
       const language = workingLanguage(member, website, asked);
 
       for (const other of languagesOf(fields)) requireLanguage(member, other);
 
+      const allowed = await allowedCategories(tx, member, websiteId);
+      const categoryIds = scopedCategories(allowed, fields.categoryIds ?? [], []);
+
       const post = await createPost(
         tx,
         website,
-        { ...fields, status: statusOnCreate(member, website, fields.status) },
-        { kind: 'member', id: member.userId },
+        { ...fields, categoryIds, status: statusOnCreate(member, website, fields.status) },
+        { kind: 'member', id: authorId === undefined ? member.userId : authorId },
         await typeIdOf(tx, websiteId, fields.type ?? 'post'),
       );
 
       await publishPostCreated(tx, member, post);
+      await recordPostEvents(tx, member.orgId, member.userId, createdEvents(post));
 
       if (language !== website.language) {
         await upsertTranslation(
@@ -191,6 +218,8 @@ const create = writes(PERMISSIONS.view)
         );
       }
 
+      await recordRevision(tx, { website, post, language, before: null, userId: member.userId });
+
       return post;
     },
   );
@@ -198,23 +227,34 @@ const create = writes(PERMISSIONS.view)
 const update = writes(PERMISSIONS.view)
   .route({
     summary:
-      'Changes a post in a language; a status other than draft needs `approve`, and `scheduledAt`/`archiveAt` are ISO date-times',
+      'Changes a post in a language; a status other than draft needs `approve`, and `scheduledAt`/`publishedAt`/`archiveAt` are ISO date-times',
   })
-  .input(PostFields.extend({ id: Id, language: Language.optional() }))
+  .input(PostFields.extend({ id: Id, language: Language.optional(), authorId: AuthorId }))
   .output(Post)
   .handler(async ({ input: { id, language: asked, ...fields }, context: { tx, member } }) => {
-    const { post, website } = await openPost(tx, member, id, { lock: true });
+    const { post, website, allowed } = await openPost(tx, member, id, { lock: true });
+    const categoryIds = scopedCategories(allowed, fields.categoryIds, post.categoryIds);
 
-    requireStatusChange(member, fields.status);
+    requireStatusChange(member, fields.status, post.status);
+
+    // Dating a post is publishing it: a live post's date is an editor's to change.
+    if (fields.publishedAt) requireStatusChange(member, 'published', post.status);
+    requireAuthorChoice(member, fields.authorId, post.authorId);
+    await requireNotEditedByOther(tx, member, 'post', id);
 
     const language = workingLanguage(member, website, asked);
 
     for (const other of languagesOf(fields)) requireLanguage(member, other);
 
     const translations = await watchTranslations(tx, 'post', id);
-    const updated = await updatePost(tx, website, post, fields, language);
+    const before = await textIn(tx, post, language, website.language);
+    const updated = await updatePost(tx, website, post, { ...fields, categoryIds }, language);
+
+    await recordRevision(tx, { website, post: updated, language, before, userId: member.userId });
 
     await publishPostChanged(tx, member, post, updated, await translations.changed());
+    await recordPostEvents(tx, member.orgId, member.userId, savedEvents(post, updated));
+    await approveReviews(tx, member, [{ before: post, status: updated.status }]);
 
     return updated;
   });

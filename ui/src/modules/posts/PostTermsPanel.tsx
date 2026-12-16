@@ -1,11 +1,19 @@
 import { useWatch } from 'react-hook-form';
+import { CategoryTreeField } from '~/components/CategoryTree.tsx';
 import { ChoiceField } from '~/components/FormFields.tsx';
 import { FormCard } from '~/components/FormPage.tsx';
 import { TermPickField } from '~/components/TermPicker.tsx';
 import type { PostDraft } from '~/lib/posts.ts';
 import { useTerms } from '~/lib/terms.ts';
 
-/** The post's type, categories and tags. */
+/** The post's categories, as a tree of checkboxes in a card of its own. */
+export const PostCategoriesCard = ({ websiteId }: { websiteId: string }) => (
+  <FormCard title="Categories" description="The sections of the site the post is listed in.">
+    <CategoryTreeField name="categoryIds" websiteId={websiteId} />
+  </FormCard>
+);
+
+/** The post's type and tags. */
 export const PostTermsPanel = ({ websiteId }: { websiteId: string }) => {
   const { types } = useTerms(websiteId);
   const current = useWatch<PostDraft, 'type'>({ name: 'type' });
@@ -21,13 +29,6 @@ export const PostTermsPanel = ({ websiteId }: { websiteId: string }) => {
   return (
     <FormCard title="Organise" description="Where the post is listed on the site.">
       {typeChoices.length > 1 && <ChoiceField name="type" label="Type" choices={typeChoices} />}
-      <TermPickField
-        name="categoryIds"
-        label="Categories"
-        websiteId={websiteId}
-        kind="category"
-        placeholder="Pick categories"
-      />
       <TermPickField
         name="tagIds"
         label="Tags"

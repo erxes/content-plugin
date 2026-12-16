@@ -28,11 +28,33 @@ Add `?language=mn` to any read to get the content in another of the website's la
 | Structure | `GET /menus?kind=main`                                                          | Menu entries in order, each with its `url`; `parentId` for submenus |
 | Structure | `GET /post-types`, `GET /field-groups?postType=`                                | Post types and custom field definitions                             |
 | Structure | `GET /products?ids=a,b`                                                         | Products a `products` custom field picked; see Custom fields below  |
+| Banners   | `GET /banners?placement=&category=&language=&device=`                           | A placement's banners showing now; see Banners below                |
+| Banners   | `POST /banners/views`                                                           | `{ "ids": [...] }`: count the banners a page showed                 |
 | Customer  | `GET`, `PUT` and `DELETE /subscriptions`                                        | What the signed-in customer follows; see Customers below            |
 | Write     | `POST /posts`                                                                   | Add a post; with a customer token it is theirs                      |
 | Write     | `POST /categories`, `/tags`, `/pages`, `/post-types`, `/field-groups`, `/menus` | Add structure; a page is a draft unless `status` is `published`     |
-| Write     | `PATCH` and `DELETE /menus/{id}`                                                | Change or delete a menu entry                                       |
+| Write     | `PATCH` and `DELETE /menus/{id}`                                                | Change a menu entry, or move it to the Trash                        |
 | Write     | `PUT /translations`                                                             | `{ objectType, objectId, language, title, content, excerpt }`       |
+
+A list of one category (`categoryIds=` with a single id) starts with the posts editors pinned to
+that category, in their order; the rest follow by `sortField`. Lists of several categories, or of
+none, are not reordered.
+
+`featured=true` lists only the posts editors featured, and `sortField=featuredAt` puts the most
+recently featured first. Posts never featured come last in that order.
+
+## Previews
+
+Members preview a post, draft or not, on the site's own page. Set the page's address in the
+website's details as **Preview page**, such as `https://news.mn/api/preview`. **Preview** in the post
+editor opens it with three query parameters: `token`, `path` (the post's address on the site, such as
+`/posts/road-works`) and `language`.
+
+The page's server calls `GET /preview?token=…` with the portal token and gets the post as it is
+saved now, in the same shape as `GET /posts/{key}`, then renders it in the post layout. Its image and
+file addresses carry the token, so a draft's files load too. A token opens only that post on that
+website and lasts 15 minutes; after that the call answers 404. Don't cache a preview, and keep the
+page out of search engines (`noindex`).
 
 ## Posts as returned
 
@@ -53,7 +75,15 @@ Files are core's, and `url` (`/core/v1/files/<file id>/download`) opens only for
 
 `https://<plugin address>/public/files/<org id>/<file id>`
 
-The org id is your erxes organisation's. Images and file links inside a post's or a page's `content` already use that address. It redirects to a storage link that lasts a few minutes; browsers may keep the redirect for a minute. It answers 404 unless a published post or page, an active category, a menu entry, a translation of one of them, or the site's settings names the file. A draft's file stays private.
+The org id is your erxes organisation's. Images and file links inside a post's or a page's `content` already use that address. It redirects to a storage link that lasts a few minutes; browsers may keep the redirect for a minute. It answers 404 unless a published post or page, an active category, a menu entry, an active banner, a translation of one of them, or the site's settings names the file. A draft's file stays private.
+
+## Banners
+
+A website turns banners on in its Settings › Banners, which also lists its placements: the slots banners fill, each with a `code`. While banners are off, `/banners` answers 403.
+
+`GET /banners?placement=home-top` gives the placement (`code`, `name`, `width`, `height`, `rotation`, `afterParagraph`) and its banners showing now: active, inside their dates, and aimed at the page. Send the post's `category`, the `language` and the `device` (`desktop` or `mobile`) so banners aimed elsewhere stay out. A placement whose `rotation` is `random` gives one banner, picked by weight on each call; `all` gives every one, heaviest first, for the website to rotate.
+
+Each banner has `kind` (`image` or `html`), `image` and `mobileImage` with their `publicUrl`, `html`, `altText`, `newTab` and `clickUrl`. Link the banner to `clickUrl`, not to the advertiser: it counts the click and redirects. It needs no token and answers 404 once the banner stops showing. When banners come into view, send their ids once to `POST /banners/views`.
 
 ## Customers
 

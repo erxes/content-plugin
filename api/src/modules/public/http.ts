@@ -10,7 +10,9 @@ import { withOrg } from '#/db/client.ts';
 import { websites } from '#/db/schema/websites.ts';
 import { logger } from '#/logger.ts';
 import { publicSubscriptions } from '../subscriptions/subscriptions.ts';
+import { publicBanners } from './banners.ts';
 import { publicPosts } from './posts.ts';
+import { publicPreview } from './preview.ts';
 import { publicProducts } from './products.ts';
 import type { Site } from './site.ts';
 import { publicStructure } from './structure.ts';
@@ -18,6 +20,8 @@ import { publicWrites } from './writes.ts';
 
 export const websiteRouter = {
   ...publicPosts,
+  ...publicPreview,
+  ...publicBanners,
   ...publicProducts,
   ...publicStructure,
   ...publicWrites,

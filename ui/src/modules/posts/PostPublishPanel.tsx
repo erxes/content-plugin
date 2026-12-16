@@ -1,39 +1,50 @@
+import { memberQueries } from '@erxes/core-contract/client';
 import { useQuery } from '@tanstack/react-query';
-import { useFormat } from 'erxes-ui';
+import { Form, SelectMember, useFormat } from 'erxes-ui';
 import { useWatch } from 'react-hook-form';
 import { useWebsiteId } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
-import { DateTimeField, FormValue, ChoiceField, SwitchField } from '~/components/FormFields.tsx';
+import { FormField, FormValue, SwitchField } from '~/components/FormFields.tsx';
 import { FormCard } from '~/components/FormPage.tsx';
 import { PostAuthor } from '~/components/PostAuthor.tsx';
-import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
-import { humanize } from '~/lib/format.ts';
 import { useT } from '~/i18n/i18n.ts';
-import { type Post, POST_STATUSES, type PostDraft } from '~/lib/posts.ts';
+import type { Post, PostDraft } from '~/lib/posts.ts';
 
-const STATUS_CHOICES = POST_STATUSES.map((value) => ({ value, label: humanize(value) }));
-
-/** The status, picked by members who approve; others see it, or what saving a new post does. */
-const StatusField = ({ post }: { post?: Post }) => {
+/**
+ * Who wrote it. A member who works on everyone's posts credits it to any team member, or to no one
+ * for a post without a byline; others, and a customer's post, show the author as it is.
+ */
+const AuthorField = ({ post }: { post?: Post }) => {
   const t = useT();
   const { can } = useAccess();
+  const byCustomer = post?.authorKind === 'customer' && Boolean(post.authorId);
 
-  if (can('post.approve'))
-    return <ChoiceField name="status" label="Status" choices={STATUS_CHOICES} />;
+  if (!can('post.all_authors') || byCustomer) {
+    return post ? (
+      <FormValue label="Author">
+        <PostAuthor post={post} />
+      </FormValue>
+    ) : null;
+  }
 
   return (
-    <FormValue label="Status">
-      {post ? (
-        <StatusBadge status={post.status} />
-      ) : (
-        <span className="text-muted-foreground">
-          {can('post.publish')
-            ? t('Published when you save it.')
-            : t('Saved as a draft for an editor to publish.')}
-        </span>
+    <FormField
+      name="authorId"
+      label="Author"
+      hint="No author publishes it without a byline."
+      render={(field) => (
+        <Form.Control>
+          <SelectMember.Field
+            value={typeof field.value === 'string' && field.value ? field.value : null}
+            onValueChange={(id) => field.onChange(id ?? '')}
+            members={memberQueries}
+            noneLabel={t('No author')}
+            placeholder={post?.authorName ?? t('No author')}
+          />
+        </Form.Control>
       )}
-    </FormValue>
+    />
   );
 };
 
@@ -80,33 +91,18 @@ const NotifyField = ({ post }: { post?: Post }) => {
   );
 };
 
-/** Author, status, schedule, archive, featured and subscribers. */
-export const PostPublishPanel = ({ post }: { post?: Post }) => {
-  const status = useWatch<PostDraft, 'status'>({ name: 'status' });
-
-  return (
-    <FormCard
-      title="Publishing"
-      description="Who wrote it, when it shows, whether it is featured and who hears of it."
-    >
-      {post && (
-        <FormValue label="Author">
-          <PostAuthor post={post} />
-        </FormValue>
-      )}
-      <StatusField post={post} />
-      {status === 'scheduled' && <DateTimeField name="scheduledAt" label="Publish at" />}
-      <DateTimeField
-        name="archiveAt"
-        label="Archive at"
-        hint="Optional: it leaves the site then."
-      />
-      <SwitchField
-        name="featured"
-        label="Featured"
-        hint="Shown first where the site lists posts."
-      />
-      <NotifyField post={post} />
-    </FormCard>
-  );
-};
+/** Author, featured and subscribers; the status and its dates are in the header. */
+export const PostPublishPanel = ({ post }: { post?: Post }) => (
+  <FormCard
+    title="Publishing"
+    description="Who wrote it, whether it is featured and who hears of it."
+  >
+    <AuthorField post={post} />
+    <SwitchField
+      name="featured"
+      label="Featured"
+      hint="Websites can list featured posts on their own, such as in a top block."
+    />
+    <NotifyField post={post} />
+  </FormCard>
+);

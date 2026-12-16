@@ -11,6 +11,7 @@ const VARIANTS: Record<string, Variant> = {
   archived: 'warning',
   active: 'success',
   inactive: 'secondary',
+  paused: 'warning',
 };
 
 export const StatusBadge = ({ status, className }: { status: string; className?: string }) => {

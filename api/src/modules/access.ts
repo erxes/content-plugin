@@ -64,15 +64,12 @@ export const requireAny = (member: PluginMember, ...actions: string[]) => {
   }
 };
 
-/** Members without `all_authors` see and change only the posts they wrote. */
+/**
+ * Members without `all_authors` see and change only the posts they wrote; `category-access`
+ * narrows what any member sees to their categories.
+ */
 export const seesAllAuthors = (member: PluginMember) =>
   isOwner(member) || member.can(PERMISSIONS.allAuthors);
-
-export const requireAuthorAccess = (member: PluginMember, post: { authorId: string | null }) => {
-  if (!seesAllAuthors(member) && post.authorId !== member.userId) {
-    throw new ORPCError('FORBIDDEN', { message: 'You can only work on your own posts' });
-  }
-};
 
 /** Whether the member may write content in this language. */
 export const canWriteIn = (member: PluginMember, language: string) =>

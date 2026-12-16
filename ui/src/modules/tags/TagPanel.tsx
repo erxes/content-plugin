@@ -125,13 +125,17 @@ export const useTagActions = () => {
   return (tag: Pick<Tag, 'id' | 'name'>): RowAction[] =>
     can('website.manage')
       ? [
+          // Its posts lose it for good, so this asks first.
           {
-            label: 'Delete',
+            label: 'Move to trash',
             icon: IconTrash,
             destructive: true,
             onClick: () =>
               void crud
-                .confirmDelete(tag.name, 'Posts lose this tag.')
+                .confirmTrash(
+                  tag.name,
+                  'Posts lose this tag, and restoring it does not give it back.',
+                )
                 .then(() => remove.mutate({ id: tag.id })),
           },
         ]

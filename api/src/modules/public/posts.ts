@@ -2,18 +2,20 @@ import { ORPCError } from '@orpc/server';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { POST_URL_FIELDS, REACTIONS } from '#/db/enums.ts';
-import { posts } from '#/db/schema/posts.ts';
+import { categories, posts } from '#/db/schema/posts.ts';
 import type { Tx } from '#/db/client.ts';
 import type { Website } from '../access.ts';
 import { Language } from '../inputs.ts';
 import { Translated } from '../outputs.ts';
-import { findPosts, Post, PostFilter, postColumns, typeIdOf } from '../posts/query.ts';
+import { findPosts, notTrashed, Post, PostFilter, postColumns, typeIdOf } from '../posts/query.ts';
 import { publishPostCreated } from '../posts/activity.ts';
+import { createdEvents, recordPostEvents } from '../posts/events.ts';
 import { createPost, PostFields } from '../posts/service.ts';
 import { countView, mostViewed, MostViewedInput, react } from '../posts/views.ts';
 import { inLanguage, inLanguageOne } from '../translations/fields.ts';
 import { presentPosts, PublicPost } from './present.ts';
 import { siteReads, siteWrites } from './site.ts';
+import { live } from '../trash/live.ts';
 
 /** `a,b,c` in a query string. */
 const IdList = z
@@ -41,6 +43,20 @@ export const siteLanguage = (website: Website, asked?: string) => {
 
 const published = eq(posts.status, 'published');
 
+/** The posts pinned to the top of a list of one category; a list of several has none. */
+const pinsOf = async (tx: Tx, website: Website, categoryIds: string[] | undefined) => {
+  const [only, ...more] = categoryIds ?? [];
+
+  if (!only || more.length) return [];
+
+  const [category] = await tx
+    .select({ pinnedPostIds: categories.pinnedPostIds })
+    .from(categories)
+    .where(and(eq(categories.websiteId, website.id), eq(categories.id, only), live(categories)));
+
+  return category?.pinnedPostIds ?? [];
+};
+
 const list = siteReads
   .route({ method: 'GET', path: '/posts', summary: 'Published posts' })
   .input(
@@ -61,7 +77,11 @@ const list = siteReads
   )
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
-    const found = await findPosts(tx, { ...input, websiteId: website.id, language }, [published]);
+
+    const found = await findPosts(tx, { ...input, websiteId: website.id, language }, [published], {
+      pinned: await pinsOf(tx, website, input.categoryIds),
+    });
+
     const translated = await inLanguage(tx, 'post', found.posts, language, website.language);
 
     return {
@@ -104,7 +124,7 @@ const findPublished = async (tx: Tx, website: Website, key: string, by = website
   const [post] = await tx
     .select(postColumns)
     .from(posts)
-    .where(and(eq(posts.websiteId, website.id), published, match));
+    .where(and(eq(posts.websiteId, website.id), published, notTrashed, match));
 
   return post;
 };
@@ -167,23 +187,29 @@ const reaction = siteReads
   });
 
 /**
- * A post from the website's server. With a signed-in customer's token it is
- * theirs; without, it has no author. Its status defaults to the website's.
+ * A post from the website's server. With a signed-in customer's token it is theirs, and its status
+ * defaults to the website's. Without, it has no author, so it waits as a draft for an editor to
+ * credit and publish it.
  */
 const create = siteWrites
-  .route({ method: 'POST', path: '/posts', summary: 'Add a post (write key)' })
+  .route({
+    method: 'POST',
+    path: '/posts',
+    summary: 'Add a post (write key); without a customer token it is saved as a draft',
+  })
   .input(PostFields.extend({ title: z.string().trim().min(1).max(1000) }))
   .output(PublicPost)
   .handler(async ({ input, context: { tx, website, customer } }) => {
     const post = await createPost(
       tx,
       website,
-      { ...input, status: input.status ?? website.defaultPostStatus },
+      { ...input, status: customer ? (input.status ?? website.defaultPostStatus) : 'draft' },
       customer ? { kind: 'customer', id: customer.customerId } : { kind: 'website', id: null },
       await typeIdOf(tx, website.id, input.type ?? 'post'),
     );
 
     await publishPostCreated(tx, null, post);
+    await recordPostEvents(tx, website.orgId, null, createdEvents(post));
 
     const [presented] = await presentPosts(tx, website, [post]);
 

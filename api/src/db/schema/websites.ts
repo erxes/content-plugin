@@ -1,9 +1,9 @@
 import { sql } from 'drizzle-orm';
-import { boolean, check, jsonb, text, uniqueIndex } from 'drizzle-orm/pg-core';
+import { boolean, check, jsonb, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 import { createdAt, emptyTextArray, id, orgId, updatedAt } from '../columns.ts';
 import { ACCESS_POLICIES, PORTAL_ACCESS, POST_STATUSES, POST_URL_FIELDS } from '../enums.ts';
 import { table } from '../table.ts';
-import type { Attachment } from './shapes.ts';
+import type { Attachment, Watermark } from './shapes.ts';
 
 /**
  * A website whose content this plugin manages. Every post, page, menu and
@@ -19,12 +19,18 @@ export const websites = table(
     description: text().notNull().default(''),
     domain: text().notNull().default(''),
     publicUrl: text().notNull().default(''),
+    /** The site's page that shows drafts to members (`?token=…&path=…`); empty: no site preview. */
+    previewUrl: text().notNull().default(''),
     metaTitle: text().notNull().default(''),
     metaDescription: text().notNull().default(''),
     metaKeywords: text().array().notNull().default(emptyTextArray),
     metaImage: jsonb().$type<Attachment>(),
     siteLogo: jsonb().$type<Attachment>(),
     favicon: jsonb().$type<Attachment>(),
+    /** Drawn on the images of posts first published since `watermarkSince`; null: off. */
+    watermark: jsonb().$type<Watermark>(),
+    /** When the watermark was turned on: posts published before keep their images as they are. */
+    watermarkSince: timestamp({ withTimezone: true }),
     googleTrackingId: text().notNull().default(''),
     googleTagManagerId: text().notNull().default(''),
     customScripts: text().array().notNull().default(emptyTextArray),
@@ -51,6 +57,8 @@ export const websites = table(
     portalAccess: text({ enum: PORTAL_ACCESS }).notNull().default('read'),
     /** Off: the website API (`/portal/v1`) refuses every call for the website at once. */
     portalApiEnabled: boolean().notNull().default(true),
+    /** Off: banners are hidden in the plugin and the website API serves none. */
+    bannersEnabled: boolean().notNull().default(false),
     createdBy: text().notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

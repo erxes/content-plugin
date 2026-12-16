@@ -1,5 +1,5 @@
 import { ORPCError } from '@orpc/server';
-import { and, eq, max, sql } from 'drizzle-orm';
+import { and, eq, inArray, max, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
@@ -9,8 +9,8 @@ import type { Website } from '../access.ts';
 import { Id, Name } from '../inputs.ts';
 import { columnsOf } from '../outputs.ts';
 import { createSlug } from '../slugs.ts';
+import { live } from '../trash/live.ts';
 import {
-  removeTranslations,
   saveTranslations,
   splitChange,
   TranslationInput,
@@ -64,7 +64,13 @@ const linkColumns = async (
     const [parent] = await tx
       .select({ id: menuItems.id })
       .from(menuItems)
-      .where(and(eq(menuItems.id, fields.parentId), eq(menuItems.websiteId, website.id)));
+      .where(
+        and(
+          eq(menuItems.id, fields.parentId),
+          eq(menuItems.websiteId, website.id),
+          live(menuItems),
+        ),
+      );
 
     if (!parent) {
       throw new ORPCError('BAD_REQUEST', { message: 'The parent entry is not on this website' });
@@ -93,7 +99,10 @@ const linkColumns = async (
 };
 
 export const openMenuItem = async (tx: Tx, id: string) => {
-  const [item] = await tx.select(columns).from(menuItems).where(eq(menuItems.id, id));
+  const [item] = await tx
+    .select(columns)
+    .from(menuItems)
+    .where(and(eq(menuItems.id, id), live(menuItems)));
 
   if (!item) throw new ORPCError('NOT_FOUND', { message: 'No such menu entry' });
 
@@ -176,22 +185,29 @@ export const updateMenuItem = async (
   return withLink(tx, website, item);
 };
 
-/** Deletes the entry, the entries under it, and their translations. */
-export const removeMenuItem = async (tx: Tx, id: string) => {
+/**
+ * Moves the entry and the entries under it to the Trash at one time, which brings them back
+ * together. `deletedBy` is the member, or null for the website's server.
+ */
+export const removeMenuItem = async (tx: Tx, id: string, deletedBy: string | null) => {
   const { rows } = await tx.execute<{ id: string }>(sql`
     with recursive below as (
       select id from ${menuItems} where id = ${id}
       union all
       select m.id from ${menuItems} m join below on m.parent_id = below.id
+        where m.deleted_at is null
     )
     select id from below`);
 
-  await removeTranslations(
-    tx,
-    'menu',
-    rows.map((row) => row.id),
-  );
-  await tx.delete(menuItems).where(eq(menuItems.id, id));
+  await tx
+    .update(menuItems)
+    .set({ deletedAt: new Date(), deletedBy })
+    .where(
+      inArray(
+        menuItems.id,
+        rows.map((row) => row.id),
+      ),
+    );
 
   return { id };
 };

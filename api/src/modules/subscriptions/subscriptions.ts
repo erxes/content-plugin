@@ -1,5 +1,5 @@
 import { ORPCError } from '@orpc/server';
-import { and, countDistinct, eq, inArray, isNull, or } from 'drizzle-orm';
+import { and, countDistinct, eq, inArray, isNull, notInArray, or } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
@@ -9,6 +9,7 @@ import { reads } from '#/orpc.ts';
 import { openWebsite } from '../access.ts';
 import { Id, Ids } from '../inputs.ts';
 import { siteReads } from '../public/site.ts';
+import { live, isTrashed } from '../trash/live.ts';
 
 /** The subscriptions a post on the website in these categories reaches. */
 export const followsPost = (websiteId: string, categoryIds: string[]) =>
@@ -38,11 +39,23 @@ const customerReads = siteReads.use(({ context: { customer }, next }) => {
 const whose = (websiteId: string, customerId: string) =>
   and(eq(subscriptions.websiteId, websiteId), eq(subscriptions.customerId, customerId));
 
+/** A follow of a category in the Trash waits there with it. */
 const mine = (tx: Tx, websiteId: string, customerId: string) =>
   tx
     .select({ categoryId: subscriptions.categoryId, email: subscriptions.email })
     .from(subscriptions)
-    .where(whose(websiteId, customerId))
+    .where(
+      and(
+        whose(websiteId, customerId),
+        or(
+          isNull(subscriptions.categoryId),
+          notInArray(
+            subscriptions.categoryId,
+            tx.select({ id: categories.id }).from(categories).where(isTrashed(categories)),
+          ),
+        ),
+      ),
+    )
     .orderBy(subscriptions.createdAt);
 
 const list = customerReads
@@ -71,7 +84,13 @@ const follow = customerReads
       const [category] = await tx
         .select({ id: categories.id })
         .from(categories)
-        .where(and(eq(categories.id, input.categoryId), eq(categories.websiteId, website.id)));
+        .where(
+          and(
+            eq(categories.id, input.categoryId),
+            eq(categories.websiteId, website.id),
+            live(categories),
+          ),
+        );
 
       if (!category) throw new ORPCError('NOT_FOUND', { message: 'No such category' });
     }

@@ -3,7 +3,7 @@ import { draftProblems, emptyDraft, fieldsOf, PostDraftSchema, toLocalInput } fr
 
 describe('post drafts', () => {
   it('leaves an empty slug and excerpt for the API to derive', () => {
-    const fields = fieldsOf({ ...emptyDraft(), title: '  Hello  ' });
+    const fields = fieldsOf({ ...emptyDraft(), title: '  Hello  ' }, emptyDraft());
 
     expect(fields.title).toBe('Hello');
     expect(fields).not.toHaveProperty('slug');
@@ -19,14 +19,17 @@ describe('post drafts', () => {
       size: 9,
     };
 
-    const fields = fieldsOf({
-      ...emptyDraft(),
-      title: 'Gallery',
-      thumbnail: image,
-      images: [image],
-      documents: [{ ...image, name: 'report.pdf', type: 'application/pdf' }],
-      videoUrl: '  https://youtu.be/x  ',
-    });
+    const fields = fieldsOf(
+      {
+        ...emptyDraft(),
+        title: 'Gallery',
+        thumbnail: image,
+        images: [image],
+        documents: [{ ...image, name: 'report.pdf', type: 'application/pdf' }],
+        videoUrl: '  https://youtu.be/x  ',
+      },
+      emptyDraft(),
+    );
 
     expect(fields).toMatchObject({
       thumbnail: image,
@@ -39,11 +42,28 @@ describe('post drafts', () => {
     });
   });
 
+  it('sends the author only when it changed, and an emptied one as none', () => {
+    const saved = { ...emptyDraft('draft', 'u1'), title: 'Mine' };
+
+    expect(fieldsOf(saved, saved)).not.toHaveProperty('authorId');
+    expect(fieldsOf({ ...saved, authorId: 'u2' }, saved)).toMatchObject({ authorId: 'u2' });
+    expect(fieldsOf({ ...saved, authorId: '' }, saved)).toMatchObject({ authorId: null });
+  });
+
   it('sends a schedule only for scheduled posts', () => {
     const draft = { ...emptyDraft('scheduled'), title: 'Soon', scheduledAt: '2030-01-02T03:04' };
 
-    expect(fieldsOf(draft).scheduledAt).toEqual(new Date('2030-01-02T03:04'));
-    expect(fieldsOf({ ...draft, status: 'draft' }).scheduledAt).toBeNull();
+    expect(fieldsOf(draft, draft).scheduledAt).toEqual(new Date('2030-01-02T03:04'));
+    expect(fieldsOf({ ...draft, status: 'draft' }, draft).scheduledAt).toBeNull();
+  });
+
+  it('sends a publish date only for a published post whose date changed', () => {
+    const saved = { ...emptyDraft('published'), title: 'Live', publishedAt: '2026-01-02T03:04' };
+    const moved = { ...saved, publishedAt: '2025-12-01T09:00' };
+
+    expect(fieldsOf(saved, saved)).not.toHaveProperty('publishedAt');
+    expect(fieldsOf(moved, saved).publishedAt).toEqual(new Date('2025-12-01T09:00'));
+    expect(fieldsOf({ ...moved, status: 'draft' }, saved)).not.toHaveProperty('publishedAt');
   });
 
   it('round-trips local dates', () => {
@@ -66,6 +86,12 @@ describe('post drafts', () => {
       }),
     ).toEqual({ archiveAt: 'Archive after the post goes live' });
     expect(draftProblems({ ...emptyDraft(), title: 'A' })).toEqual({});
+    expect(
+      draftProblems(
+        { ...emptyDraft('published'), title: 'A', publishedAt: '2030-01-02T03:04' },
+        new Date('2029-12-31T00:00'),
+      ),
+    ).toEqual({ publishedAt: 'To publish later, choose Scheduled' });
   });
 
   it('puts each problem under its field in the form', () => {

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { FIELD_TYPES } from '../enums.ts';
+import { FIELD_TYPES, WATERMARK_POSITIONS } from '../enums.ts';
 
 /** A file core stores, as the UI's upload returns it. */
 export const Attachment = z.object({
@@ -11,6 +11,19 @@ export const Attachment = z.object({
 });
 
 export type Attachment = z.infer<typeof Attachment>;
+
+/**
+ * A website's watermark: its PNG logo drawn on the images of posts published while it is on,
+ * `size` percent of each image's width, at `opacity` percent.
+ */
+export const Watermark = z.object({
+  logo: Attachment.refine((file) => file.type === 'image/png', 'The logo must be a PNG'),
+  position: z.enum(WATERMARK_POSITIONS),
+  size: z.int().min(5).max(50),
+  opacity: z.int().min(10).max(100),
+});
+
+export type Watermark = z.infer<typeof Watermark>;
 
 /** A PDF and the image of each of its pages, so websites can show it without a PDF viewer. */
 export const PdfAttachment = z.object({

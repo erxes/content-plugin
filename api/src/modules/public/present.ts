@@ -1,4 +1,4 @@
-import { eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
 import { fieldGroups } from '#/db/schema/pages.ts';
@@ -10,7 +10,14 @@ import type { FieldGroup } from '../field-groups/field-groups.ts';
 import { fieldGroupColumns } from '../field-groups/field-groups.ts';
 import { Post } from '../posts/query.ts';
 import { Tag } from '../tags/tags.ts';
-import { PublicMedia, withPublicMedia, withPublicUrls } from './file-urls.ts';
+import { live } from '../trash/live.ts';
+import {
+  PublicAttachment,
+  PublicMedia,
+  withPublicFile,
+  withPublicMedia,
+  withPublicUrls,
+} from './file-urls.ts';
 
 type Group = z.infer<typeof FieldGroup>;
 
@@ -19,12 +26,20 @@ const FILE_FIELDS = new Set(['file', 'image']);
 /** `{ groupCode: { fieldCode: value } }`, from `customFieldsMap`. */
 export const CustomFieldsMap = z.record(z.string(), z.record(z.string(), z.unknown()));
 
-/** A post as websites see it (`presentPosts`). */
-export const PublicPost = Post.extend({
+/** A post as websites see it (`presentPosts`): its editorial review stays in the team. */
+export const PublicPost = Post.omit({
+  reviewRequestedAt: true,
+  reviewRequestedBy: true,
+  reviewNote: true,
+  deletedAt: true,
+  deletedBy: true,
+}).extend({
   categories: z.array(Category.pick({ id: true, name: true, slug: true })),
   tags: z.array(Tag.pick({ id: true, name: true, slug: true, colorCode: true })),
   customFieldsMap: CustomFieldsMap,
   ...PublicMedia,
+  /** The picture a share shows: the SEO image, or the thumbnail without one. */
+  seoImage: PublicAttachment.nullable(),
 });
 
 /** Where a field group shows. */
@@ -96,13 +111,13 @@ export const presentPosts = async <T extends Post>(
       ? tx
           .select({ id: categories.id, name: categories.name, slug: categories.slug })
           .from(categories)
-          .where(inArray(categories.id, categoryIds))
+          .where(and(inArray(categories.id, categoryIds), live(categories)))
       : [],
     tagIds.length
       ? tx
           .select({ id: tags.id, name: tags.name, slug: tags.slug, colorCode: tags.colorCode })
           .from(tags)
-          .where(inArray(tags.id, tagIds))
+          .where(and(inArray(tags.id, tagIds), live(tags)))
       : [],
     tx
       .select({ id: postTypes.id, code: postTypes.code, label: postTypes.label })
@@ -119,6 +134,7 @@ export const presentPosts = async <T extends Post>(
     type: typeById.get(post.type)?.code ?? 'post',
     seoTitle: post.seoTitle || post.title,
     seoDescription: post.seoDescription || post.excerpt,
+    seoImage: withPublicFile(orgId, post.seoImage ?? post.thumbnail),
     categories: post.categoryIds.flatMap((id) => categoryById.get(id) ?? []),
     tags: post.tagIds.flatMap((id) => tagById.get(id) ?? []),
     customFieldsMap: customFieldsMap(

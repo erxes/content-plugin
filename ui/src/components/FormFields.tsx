@@ -144,8 +144,12 @@ export const RichText = ({
   </div>
 );
 
-/** A body in the rich text editor, as tall as its content and at least 24rem. */
-export const RichTextField = (props: FieldProps) => {
+/**
+ * A body in the rich text editor, as tall as its content and at least 24rem. A `tall` one, an
+ * editor's body, is at least 40rem on a wide screen, so it isn't a short box beside the long
+ * settings column.
+ */
+export const RichTextField = ({ tall = false, ...props }: FieldProps & { tall?: boolean }) => {
   const t = useT();
 
   return (
@@ -156,7 +160,7 @@ export const RichTextField = (props: FieldProps) => {
           value={typeof field.value === 'string' ? field.value : ''}
           onChange={field.onChange}
           label={t(props.label)}
-          className="h-auto min-h-96"
+          className={cn('h-auto min-h-96', tall && 'lg:min-h-160')}
         />
       )}
     />
@@ -171,45 +175,65 @@ const timeOf = (value: string) => value.slice(11, 16);
  * A day and a time as one `yyyy-MM-ddTHH:mm` value: core's calendar for the day and its time
  * field beside it. A day picked first starts at 09:00; the time waits until there is a day.
  */
-export const DateTimeField = (props: FieldProps) => {
+export const DateTimeInput = ({
+  value,
+  onChange,
+  placeholder,
+  inForm = false,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  /** English source text, shown while there is no date. */
+  placeholder?: string;
+  /** In a form field, whose label names the day. */
+  inForm?: boolean;
+}) => {
   const t = useT();
 
-  return (
-    <FormField
-      {...props}
-      render={(field) => {
-        const value = typeof field.value === 'string' ? field.value : '';
-
-        return (
-          <div className="flex gap-2">
-            <div className="min-w-0 flex-1">
-              <Form.Control>
-                <DatePicker
-                  value={dayOf(value) || undefined}
-                  clearable
-                  onChange={(date) =>
-                    field.onChange(
-                      date instanceof Date ? `${toIsoDay(date)}T${timeOf(value) || '09:00'}` : '',
-                    )
-                  }
-                />
-              </Form.Control>
-            </div>
-            <TimeField
-              aria-label={t('Time')}
-              className="w-28"
-              value={timeOf(value)}
-              disabled={!value}
-              onChange={(event) =>
-                field.onChange(`${dayOf(value)}T${event.target.value || '00:00'}`)
-              }
-            />
-          </div>
-        );
-      }}
+  const day = (
+    <DatePicker
+      value={dayOf(value) || undefined}
+      placeholder={placeholder && t(placeholder)}
+      clearable
+      onChange={(date) =>
+        onChange(date instanceof Date ? `${toIsoDay(date)}T${timeOf(value) || '09:00'}` : '')
+      }
     />
   );
+
+  return (
+    <div className="flex gap-2">
+      <div className="min-w-0 flex-1">{inForm ? <Form.Control>{day}</Form.Control> : day}</div>
+      <TimeField
+        aria-label={t('Time')}
+        className="w-28"
+        value={timeOf(value)}
+        disabled={!value}
+        onChange={(event) => onChange(`${dayOf(value)}T${event.target.value || '00:00'}`)}
+      />
+    </div>
+  );
 };
+
+/** `DateTimeInput` as a form field. */
+export const DateTimeField = ({
+  placeholder,
+  ...props
+}: FieldProps & {
+  /** English source text, shown while there is no date. */ placeholder?: string;
+}) => (
+  <FormField
+    {...props}
+    render={(field) => (
+      <DateTimeInput
+        inForm
+        value={typeof field.value === 'string' ? field.value : ''}
+        onChange={field.onChange}
+        placeholder={placeholder}
+      />
+    )}
+  />
+);
 
 /** One of a fixed set of values. */
 export const ChoiceField = ({ choices, ...props }: FieldProps & { choices: Choice<string>[] }) => {

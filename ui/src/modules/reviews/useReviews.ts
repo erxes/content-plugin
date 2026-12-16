@@ -1,0 +1,36 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useLiveSignal } from 'erxes-ui';
+import { orpc, PLUGIN } from '~/orpc.ts';
+
+/**
+ * How many of the website's posts wait for review, kept current as writers ask and editors
+ * decide (`post-reviews.<website>`), along with any open post list.
+ */
+export const useReviewCount = (websiteId: string) => {
+  const queryClient = useQueryClient();
+  const query = useQuery(orpc.reviews.count.queryOptions({ input: { websiteId } }));
+
+  useLiveSignal(PLUGIN, `post-reviews.${websiteId}`, () => {
+    void queryClient.invalidateQueries({ queryKey: orpc.reviews.key() });
+    void queryClient.invalidateQueries({ queryKey: orpc.posts.list.key() });
+  });
+
+  return query.data?.count ?? 0;
+};
+
+/** Asking for a review, taking it back and sending a post back; each refreshes the post. */
+export const useReviewActions = () => {
+  const queryClient = useQueryClient();
+
+  const onSuccess = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: orpc.posts.key() }),
+      queryClient.invalidateQueries({ queryKey: orpc.reviews.key() }),
+    ]);
+
+  return {
+    request: useMutation(orpc.reviews.request.mutationOptions({ onSuccess })),
+    withdraw: useMutation(orpc.reviews.withdraw.mutationOptions({ onSuccess })),
+    sendBack: useMutation(orpc.reviews.sendBack.mutationOptions({ onSuccess })),
+  };
+};

@@ -126,6 +126,49 @@ describe('public files', () => {
     expect(await photo.text()).toBe('bytes of /fileThumb1');
   });
 
+  it('shares a post with its SEO image and keywords, and with its thumbnail without one', async () => {
+    const { orgId, admin, site, token } = await setup();
+
+    await admin.posts.create({
+      websiteId: site.id,
+      title: 'Plain',
+      status: 'published',
+      thumbnail: coreFile('fileThumb2'),
+    });
+    await admin.posts.create({
+      websiteId: site.id,
+      title: 'Shared',
+      status: 'published',
+      thumbnail: coreFile('fileThumb3'),
+      seoImage: coreFile('fileShare'),
+      seoKeywords: ['steppe', 'summer'],
+    });
+
+    const { posts } = z
+      .object({
+        posts: z.array(
+          z.object({ title: z.string(), seoImage: PublicFile, seoKeywords: z.array(z.string()) }),
+        ),
+      })
+      .parse(await read(token, '/posts'));
+
+    const shared = (title: string) => {
+      const post = posts.find((each) => each.title === title);
+
+      return {
+        image: new URL(post?.seoImage.publicUrl ?? base).pathname,
+        words: post?.seoKeywords,
+      };
+    };
+
+    expect(shared('Plain')).toEqual({ image: `/public/files/${orgId}/fileThumb2`, words: [] });
+    expect(shared('Shared')).toEqual({
+      image: `/public/files/${orgId}/fileShare`,
+      words: ['steppe', 'summer'],
+    });
+    expect(await statuses(orgId, ['fileShare'])).toEqual({ fileShare: 200 });
+  });
+
   it('gives the images and file links inside content at their public address', async () => {
     const { orgId, admin, site, token } = await setup();
 
@@ -263,6 +306,27 @@ describe('public files', () => {
       fileInactive: 404,
       fileUnknown: 404,
       'bad.id': 404,
+    });
+  });
+
+  it('answers 404 for a file only a post in the Trash names', async () => {
+    const { orgId, admin, site } = await setup();
+
+    const post = await admin.posts.create({
+      websiteId: site.id,
+      title: 'Trashed',
+      status: 'published',
+      thumbnail: coreFile('fileTrashed'),
+      translations: [
+        { language: 'mn', content: '<img src="/core/v1/files/fileTrashedMn/download">' },
+      ],
+    });
+
+    await admin.posts.remove({ id: post.id });
+
+    await expect(statuses(orgId, ['fileTrashed', 'fileTrashedMn'])).resolves.toEqual({
+      fileTrashed: 404,
+      fileTrashedMn: 404,
     });
   });
 

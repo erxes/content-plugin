@@ -1,6 +1,18 @@
-import { IconCircleDashed, IconLetterCase, IconLink, IconPencil } from '@tabler/icons-react';
-import { type RecordTableColumnDef, RecordTableInlineCell, useOpenRecord } from 'erxes-ui';
-import { CodeCell, head, NameCell } from '~/components/list/cells.tsx';
+import {
+  IconCircleDashed,
+  IconLetterCase,
+  IconLink,
+  IconNews,
+  IconPencil,
+} from '@tabler/icons-react';
+import {
+  RecordTable,
+  type RecordTableColumnDef,
+  RecordTableInlineCell,
+  useFormat,
+  useOpenRecord,
+} from 'erxes-ui';
+import { CodeCell, FigureCell, head, NameCell } from '~/components/list/cells.tsx';
 import { type Menu, MORE_COLUMN, type RowAction } from '~/components/list/RowMenu.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { CATEGORY_TYPE } from '~/lib/records.ts';
@@ -14,25 +26,30 @@ type CategoryRow = Outputs['categories']['list']['categories'][number] & TreePla
 
 /** The category tree as a table: each name sits indented under its parent. */
 export const useCategoryColumns = (
+  websiteId: string,
   fold: TreeFold,
 ): {
   columns: RecordTableColumnDef<CategoryRow>[];
   rowMenu: (row: CategoryRow) => Menu;
+  categoryActions: ReturnType<typeof useCategoryActions>;
 } => {
   const { open } = useOpenRecord();
-  const statusActions = useCategoryActions();
+  const format = useFormat();
+  const categoryActions = useCategoryActions(websiteId);
 
   const openOf = (category: CategoryRow) => () =>
     open({ contentType: CATEGORY_TYPE, contentId: category.id });
 
   const actions = (category: CategoryRow): RowAction[] => [
     { label: 'Open', icon: IconPencil, onClick: openOf(category) },
-    ...statusActions(category),
+    ...categoryActions.actionsOf(category),
   ];
 
   return {
+    categoryActions,
     rowMenu: (category) => ({ name: category.name, actions: actions(category) }),
     columns: [
+      RecordTable.checkboxColumnOf<CategoryRow>(),
       MORE_COLUMN,
       {
         id: 'name',
@@ -43,6 +60,12 @@ export const useCategoryColumns = (
             <span className="truncate">{row.original.name}</span>
           </NameCell>
         ),
+      },
+      {
+        id: 'posts',
+        header: head(IconNews, 'Posts'),
+        size: 100,
+        cell: ({ row }) => <FigureCell value={format.number(row.original.postCount)} />,
       },
       {
         id: 'slug',

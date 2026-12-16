@@ -10,7 +10,7 @@ import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { ACCESS_POLICIES, PORTAL_ACCESS, POST_STATUSES, POST_URL_FIELDS } from '#/db/enums.ts';
-import { Attachment } from '#/db/schema/shapes.ts';
+import { Attachment, Watermark } from '#/db/schema/shapes.ts';
 import { websites } from '#/db/schema/websites.ts';
 import { withOrg } from '#/db/client.ts';
 import { logger } from '#/logger.ts';
@@ -31,11 +31,23 @@ import {
 const columns = columnsOf(websites);
 
 // `origins` and `portalShared` are retired columns: no answer carries them.
-export const WebsiteRow = createSelectSchema(websites).omit({
+export const WebsiteRow = createSelectSchema(websites, { watermark: Watermark.nullable() }).omit({
   orgId: true,
   origins: true,
   portalShared: true,
 });
+
+/** Turning the watermark on stamps when, so only posts published from then on get it. */
+const withWatermarkSince = <T extends { watermark?: Watermark | null }>(
+  input: T,
+  current?: Pick<Website, 'watermark'>,
+) => {
+  if (input.watermark === undefined) return input;
+
+  if (!input.watermark) return { ...input, watermarkSince: null };
+
+  return current?.watermark ? input : { ...input, watermarkSince: new Date() };
+};
 
 /** `posts`, `/posts/`, ` blog ` → `/posts`, `/blog`. */
 const PostUrlPrefix = z
@@ -50,12 +62,15 @@ const WebsiteFields = z.object({
   description: z.string().max(5000),
   domain: z.string().trim().max(500),
   publicUrl: z.string().trim().max(2000),
+  previewUrl: z.string().trim().max(2000),
   metaTitle: z.string().max(500),
   metaDescription: z.string().max(5000),
   metaKeywords: z.array(z.string().trim().min(1).max(200)).max(100),
   metaImage: Attachment.nullable(),
   siteLogo: Attachment.nullable(),
   favicon: Attachment.nullable(),
+  /** The logo drawn on the images of posts published while it is on; null turns it off. */
+  watermark: Watermark.nullable(),
   googleTrackingId: z.string().trim().max(100),
   googleTagManagerId: z.string().trim().max(100),
   customScripts: z.array(z.string().max(100_000)).max(50),
@@ -71,6 +86,8 @@ const WebsiteFields = z.object({
   portalAccess: z.enum(PORTAL_ACCESS),
   /** Off: the website API refuses every call for the website. */
   portalApiEnabled: z.boolean(),
+  /** Off: banners are hidden in the plugin and the website API serves none. */
+  bannersEnabled: z.boolean(),
 });
 
 /** The default language is always one of the website's languages, listed first. */
@@ -151,7 +168,11 @@ const create = callsCore(PERMISSIONS.manage)
     const website = await withOrg(member.orgId, async (tx) => {
       const [created] = await tx
         .insert(websites)
-        .values({ ...withLanguages(fields), orgId: member.orgId, createdBy: member.userId })
+        .values({
+          ...withWatermarkSince(withLanguages(fields)),
+          orgId: member.orgId,
+          createdBy: member.userId,
+        })
         .returning(columns);
 
       if (!created) throw new ORPCError('INTERNAL_SERVER_ERROR');
@@ -187,7 +208,7 @@ const update = writes(PERMISSIONS.manage)
   .handler(async ({ input: { id, ...change }, context: { tx, member } }) => {
     const current = await openWebsite(tx, member, id, { lock: true });
 
-    const next = withLanguages(change, current);
+    const next = withWatermarkSince(withLanguages(change, current), current);
 
     if (next.language !== current.language) {
       await rehomeContent(tx, id, current.language, next.language);

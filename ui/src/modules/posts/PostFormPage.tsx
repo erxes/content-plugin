@@ -1,30 +1,43 @@
 import { IconNews, IconTrash } from '@tabler/icons-react';
 import { Button, Spinner } from 'erxes-ui';
+import { useId } from 'react';
 import { useWatch } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { ActivityCard } from '~/components/ActivityCard.tsx';
 import { CustomFieldCards } from '~/components/custom-fields/CustomFieldCards.tsx';
-import { FormCard, FormColumns, FormPage, PageForm } from '~/components/FormPage.tsx';
+import {
+  EditorColumns,
+  type EditorTab,
+  FormCard,
+  FormPage,
+  PageForm,
+} from '~/components/FormPage.tsx';
 import { LanguageSelect } from '~/components/LanguageSelect.tsx';
+import { EditLockDialog } from '~/components/locks/EditLockDialog.tsx';
 import { FilesCard, MediaCard } from '~/components/media/MediaCards.tsx';
 import { EmptyState } from '~/components/States.tsx';
 import { useAccess } from '~/lib/access.tsx';
-import { useSaveForm } from '~/lib/useSaveForm.ts';
 import { useT } from '~/i18n/i18n.ts';
-import { customProblems, groupFields } from '~/lib/customFields.ts';
-import { type Post, type PostDraft, PostDraftSchema } from '~/lib/posts.ts';
+import type { Post, PostDraft } from '~/lib/posts.ts';
 import { POST_TIMELINE } from '~/lib/records.ts';
 import { websitePath } from '~/lib/website.ts';
+import { ReviewCard } from '@/reviews/ReviewCard.tsx';
+import { HistoryCard } from '@/revisions/HistoryCard.tsx';
+import { useRestore } from '@/revisions/useRestore.ts';
+import type { RevisionText } from '@/revisions/VersionDialog.tsx';
+import { PostActionBar } from './PostActionBar.tsx';
+import { PostPreview } from './PostPreview.tsx';
 import { PostPublishPanel } from './PostPublishPanel.tsx';
 import { PostSeoPanel, PostThumbnailPanel } from './PostSeoPanel.tsx';
-import { PostTermsPanel } from './PostTermsPanel.tsx';
-import { PostTextFields } from './PostTextFields.tsx';
+import { PostCategoriesCard, PostTermsPanel } from './PostTermsPanel.tsx';
+import { PostContentCard, PostSummaryCard, PostTitleCard } from './PostTextFields.tsx';
 import { usePostActions } from './usePostActions.ts';
 import { type PostForm, usePostForm } from './usePostForm.ts';
+import { usePostSave } from './usePostSave.ts';
 
 type Crumbs = { label: string; to?: string }[];
 
-/** Deleting the post, after a confirmation: its own card, apart from Save. */
+/** Moving the post to the Trash: its own card, apart from Save. */
 const DeletePostCard = ({ post }: { post: Post }) => {
   const t = useT();
   const navigate = useNavigate();
@@ -32,19 +45,19 @@ const DeletePostCard = ({ post }: { post: Post }) => {
 
   return (
     <FormCard
-      title="Delete post"
-      description="Its translations go too. This cannot be undone."
+      title="Move to trash"
+      description="It leaves the website and the lists. The trash keeps it for 30 days, to restore or delete forever."
       actions={
         <Button
           type="button"
           variant="destructive"
           size="sm"
           onClick={() =>
-            actions.remove(post, () => void navigate(websitePath(post.websiteId, 'posts')))
+            actions.trash(post, () => void navigate(websitePath(post.websiteId, 'posts')))
           }
         >
           <IconTrash />
-          {t('Delete post')}
+          {t('Move to trash')}
         </Button>
       }
     />
@@ -68,74 +81,123 @@ const PostCustomFields = ({ form }: { form: PostForm }) => {
   );
 };
 
-/** One language's form: the text in the main column, what the post shares beside it. */
-const PostEditor = ({ form, crumbs }: { form: PostForm; crumbs: Crumbs }) => {
+/**
+ * The Post tab: its review, publishing, categories, summary and terms, then deleting it. Status and terms
+ * belong to the post, so they change in the default language only.
+ */
+const PostSettings = ({ form, restored }: { form: PostForm; restored: number }) => {
   const { can } = useAccess();
+  const { post } = form;
 
-  // Custom values are checked against the groups that show on the post as it is being saved.
-  const schema = PostDraftSchema.superRefine((draft, ctx) => {
-    const problems = customProblems(groupFields(form.customGroupsFor(draft)), draft.custom);
+  return (
+    <>
+      {form.isDefault && post && <ReviewCard post={post} />}
+      {form.isDefault && <PostPublishPanel post={post} />}
+      {form.isDefault && <PostCategoriesCard websiteId={form.websiteId} />}
+      <PostSummaryCard key={restored} />
+      {form.isDefault ? (
+        <PostTermsPanel websiteId={form.websiteId} />
+      ) : (
+        <FormCard
+          title="In every language"
+          description="Status, categories and media are the same in every language."
+        />
+      )}
+      {post && can('post.delete') && <DeletePostCard post={post} />}
+    </>
+  );
+};
 
-    for (const [id, message] of Object.entries(problems)) {
-      ctx.addIssue({ code: 'custom', path: ['custom', id], message });
-    }
-  });
+/** The tabs beside the body: media and search text are the post's, the history the language's. */
+const postTabs = (
+  form: PostForm,
+  restored: number,
+  restore: (text: RevisionText) => void,
+): EditorTab[] => [
+  { value: 'post', label: 'Post', content: <PostSettings form={form} restored={restored} /> },
+  ...(form.isDefault
+    ? [
+        {
+          value: 'media',
+          label: 'Media',
+          content: (
+            <>
+              <PostThumbnailPanel />
+              <MediaCard />
+              <FilesCard />
+            </>
+          ),
+        },
+        { value: 'seo', label: 'SEO', content: <PostSeoPanel /> },
+      ]
+    : []),
+  ...(form.post
+    ? [
+        {
+          value: 'history',
+          label: 'History',
+          content: (
+            <HistoryCard
+              postId={form.post.id}
+              language={form.language}
+              isDefault={form.isDefault}
+              onRestore={restore}
+            />
+          ),
+        },
+      ]
+    : []),
+];
 
-  const saving = useSaveForm({
-    schema,
-    defaults: form.saved,
-    changes: form.stashed,
-    save: form.save,
-  });
-
+/** One language's form: the title row, the body, and the post's settings in tabs beside it. */
+const PostEditor = ({ form, crumbs }: { form: PostForm; crumbs: Crumbs }) => {
+  const saving = usePostSave(form);
   const values = saving.form;
+  const { restored, restore } = useRestore(values.setValue, form.isDefault);
+  const { post } = form;
+  const formId = useId();
 
   return (
     <FormPage
       icon={IconNews}
       crumbs={crumbs}
-      wide
+      width="full"
       actions={
-        <LanguageSelect
-          languages={form.languages}
-          value={form.language}
-          onChange={(next) =>
-            form.setLanguage(next, values.formState.isDirty ? values.getValues() : undefined)
-          }
-        />
+        <>
+          <PostPreview
+            form={values}
+            post={post}
+            language={form.language}
+            onSaveDraft={saving.saveDraft}
+          />
+          <LanguageSelect
+            languages={form.languages}
+            value={form.language}
+            onChange={(next) =>
+              form.setLanguage(next, values.formState.isDirty ? values.getValues() : undefined)
+            }
+          />
+          <PostActionBar
+            form={values}
+            formId={formId}
+            saving={saving.saving}
+            post={post}
+            onReview={saving.sendForReview}
+          />
+        </>
       }
     >
-      <PageForm form={values} onSubmit={saving.onSubmit} saving={saving.saving}>
-        <FormColumns
-          aside={
-            form.isDefault ? (
-              <>
-                <PostPublishPanel post={form.post} />
-                <PostThumbnailPanel />
-                <PostTermsPanel websiteId={form.websiteId} />
-                <PostSeoPanel />
-              </>
-            ) : (
-              <FormCard
-                title="In every language"
-                description="Status, categories and media are the same in every language."
-              />
-            )
-          }
+      <PageForm id={formId} form={values} onSubmit={saving.onSubmit} saving={saving.saving}>
+        <EditorColumns
+          title={<PostTitleCard key={restored} isDefault={form.isDefault} />}
+          tabs={postTabs(form, restored, restore)}
         >
-          <PostTextFields isDefault={form.isDefault} />
-          {/* Media belong to the post, so they change in the default language, as status does. */}
-          {form.isDefault && (
-            <>
-              <MediaCard />
-              <FilesCard />
-            </>
-          )}
+          <PostContentCard key={restored} />
           <PostCustomFields form={form} />
-        </FormColumns>
+        </EditorColumns>
       </PageForm>
-      {form.post && <ActivityCard type={POST_TIMELINE} id={form.post.id} />}
-      {form.post && can('post.delete') && <DeletePostCard post={form.post} />}
+      {/* Outside the form: core's timeline has a search box, and Enter there must not save. */}
+      {post && <ActivityCard type={POST_TIMELINE} id={post.id} />}
     </FormPage>
   );
 };
@@ -170,6 +232,16 @@ export const PostFormPage = () => {
   }
 
   return (
-    <PostEditor key={`${form.post?.id ?? 'new'}-${form.language}`} form={form} crumbs={crumbs} />
+    <>
+      {form.post && (
+        <EditLockDialog
+          key={form.post.id}
+          objectType="post"
+          objectId={form.post.id}
+          backTo={websitePath(form.websiteId, form.list.path)}
+        />
+      )}
+      <PostEditor key={`${form.post?.id ?? 'new'}-${form.language}`} form={form} crumbs={crumbs} />
+    </>
   );
 };

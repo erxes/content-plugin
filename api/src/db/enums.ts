@@ -4,6 +4,28 @@ export const POST_STATUSES = ['draft', 'published', 'scheduled', 'archived'] as 
 
 export type PostStatus = (typeof POST_STATUSES)[number];
 
+/**
+ * What happened to a post, as `content_post_events` keeps it: written, its status moved (back to
+ * draft is `unpublished`), moved to the Trash and back, deleted forever, its address changed, or
+ * its review asked for, taken back or sent back by an editor.
+ */
+export const POST_EVENT_KINDS = [
+  'created',
+  'published',
+  'unpublished',
+  'scheduled',
+  'archived',
+  'trashed',
+  'restored',
+  'deleted',
+  'slug_changed',
+  'review_requested',
+  'review_withdrawn',
+  'sent_back',
+] as const;
+
+export type PostEventKind = (typeof POST_EVENT_KINDS)[number];
+
 /** Who wrote a post: a team member, a signed-in customer, or the website's server through its portal's token. */
 export const AUTHOR_KINDS = ['member', 'customer', 'website'] as const;
 
@@ -21,6 +43,15 @@ export const POST_URL_FIELDS = ['id', 'number', 'slug'] as const;
 
 export type PostUrlField = (typeof POST_URL_FIELDS)[number];
 
+/** Where a website's watermark sits on a post's images. */
+export const WATERMARK_POSITIONS = [
+  'top-left',
+  'top-right',
+  'center',
+  'bottom-left',
+  'bottom-right',
+] as const;
+
 /** `open`: every member with content access; `assigned`: only the members listed, and owners. */
 export const ACCESS_POLICIES = ['open', 'assigned'] as const;
 
@@ -32,6 +63,11 @@ export type MenuLinkType = (typeof MENU_LINK_TYPES)[number];
 export const TRANSLATABLE = ['post', 'category', 'tag', 'page', 'menu'] as const;
 
 export type Translatable = (typeof TRANSLATABLE)[number];
+
+/** What a member holds while editing it, so others see who has it and don't overwrite it. */
+export const LOCKABLE = ['post', 'page'] as const;
+
+export type Lockable = (typeof LOCKABLE)[number];
 
 /** The built-in post types a field group can attach to, besides a website's own types. */
 export const SYSTEM_POST_TYPES = ['post', 'page', 'category'] as const;
@@ -62,3 +98,14 @@ export type FieldType = (typeof FIELD_TYPES)[number];
 
 /** What the website's portal may do through the website API: read, or also add content. */
 export const PORTAL_ACCESS = ['read', 'write'] as const;
+
+/** `active` banners show while their dates allow; a draft or a paused one never does. */
+export const BANNER_STATUSES = ['draft', 'active', 'paused'] as const;
+
+/** An image with a link, or HTML such as an ad network's code. */
+export const BANNER_KINDS = ['image', 'html'] as const;
+
+/** A placement shows one banner picked by weight, or gives the site all of them to rotate. */
+export const BANNER_ROTATIONS = ['random', 'all'] as const;
+
+export const BANNER_DEVICES = ['desktop', 'mobile'] as const;

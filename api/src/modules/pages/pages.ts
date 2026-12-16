@@ -5,6 +5,7 @@ import {
   FilterParam,
 } from '@erxes/plugin-sdk/filter';
 import { randomUUID } from 'node:crypto';
+import type { PluginMember } from '@erxes/plugin-sdk';
 import { ORPCError } from '@orpc/server';
 import { and, count, desc, eq, ilike, inArray, or } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
@@ -15,23 +16,25 @@ import { PAGE_STATUSES } from '#/db/enums.ts';
 import { pages } from '#/db/schema/pages.ts';
 import { PageItem } from '#/db/schema/shapes.ts';
 import { reads, writes } from '#/orpc.ts';
+import { inOrder } from '#/sequence.ts';
 import { openWebsite, readingLanguage, workingLanguage, type Website } from '../access.ts';
 import { Id, Ids, Language, LongText, MediaInput, Name, Paging, SlugInput } from '../inputs.ts';
 import { checkParent } from '../parents.ts';
 import { takeLanguage } from '../list-filter.ts';
-import { columnsOf, InLanguage, Removed, Translated } from '../outputs.ts';
+import { removeLocks, requireNotEditedByOther, withEditors } from '../locks/editors.ts';
+import { columnsOf, EditingBy, InLanguage, Removed, Translated } from '../outputs.ts';
 import { type Actor, watchTranslations } from '../activity.ts';
 import { createSlug, freeSlug } from '../slugs.ts';
 import {
   inLanguage,
   inLanguageOne,
-  removeTranslations,
   saveTranslations,
   splitChange,
   TranslationInput,
   translationsOf,
   upsertTranslation,
 } from '../translations/fields.ts';
+import { live } from '../trash/live.ts';
 import { publishPageChanged, publishPageCreated, publishPageDeleted } from './activity.ts';
 
 const columns = columnsOf(pages);
@@ -85,7 +88,12 @@ const list = reads(PERMISSIONS.view)
       filter: FilterParam.optional(),
     }),
   )
-  .output(z.object({ pages: z.array(Page.extend(Translated)), totalCount: z.number() }))
+  .output(
+    z.object({
+      pages: z.array(Page.extend({ ...Translated, ...EditingBy })),
+      totalCount: z.number(),
+    }),
+  )
   .handler(async ({ input, context: { tx, member } }) => {
     const website = await openWebsite(tx, member, input.websiteId);
     const picked = takeLanguage(input.filter);
@@ -94,6 +102,7 @@ const list = reads(PERMISSIONS.view)
 
     const where = and(
       eq(pages.websiteId, website.id),
+      live(pages),
       input.ids ? inArray(pages.id, input.ids) : undefined,
       pattern ? or(ilike(pages.name, pattern), ilike(pages.slug, pattern)) : undefined,
       compileFilter(PAGE_FIELDS, picked.rest, { me: member.userId }),
@@ -109,14 +118,16 @@ const list = reads(PERMISSIONS.view)
 
     const [total] = await tx.select({ value: count() }).from(pages).where(where);
 
-    return {
-      pages: await inLanguage(tx, 'page', rows, language, website.language),
-      totalCount: total?.value ?? 0,
-    };
+    const read = await inLanguage(tx, 'page', rows, language, website.language);
+
+    return { pages: await withEditors(tx, 'page', read), totalCount: total?.value ?? 0 };
   });
 
-const openPage = async (tx: Tx, id: string) => {
-  const [page] = await tx.select(columns).from(pages).where(eq(pages.id, id));
+export const openPage = async (tx: Tx, id: string) => {
+  const [page] = await tx
+    .select(columns)
+    .from(pages)
+    .where(and(eq(pages.id, id), live(pages)));
 
   if (!page) throw new ORPCError('NOT_FOUND', { message: 'No such page' });
 
@@ -195,6 +206,9 @@ const update = writes(PERMISSIONS.manage)
     }) => {
       const existing = await openPage(tx, id);
       const website = await openWebsite(tx, member, existing.websiteId, { lock: true });
+
+      await requireNotEditedByOther(tx, member, 'page', id);
+
       const language = workingLanguage(member, website, asked);
 
       const target = {
@@ -235,17 +249,34 @@ const update = writes(PERMISSIONS.manage)
     },
   );
 
+/**
+ * Moves the pages to the Trash as the member did: they keep their translations there, and the
+ * pages under them move to the top level.
+ */
+export const trashPages = async (tx: Tx, member: PluginMember, found: z.infer<typeof Page>[]) => {
+  const ids = found.map((page) => page.id);
+
+  await tx.update(pages).set({ parentId: null }).where(inArray(pages.parentId, ids));
+  await tx
+    .update(pages)
+    .set({ deletedAt: new Date(), deletedBy: member.userId })
+    .where(inArray(pages.id, ids));
+  await removeLocks(tx, 'page', ids);
+  await inOrder(found, (page) => publishPageDeleted(tx, member, page));
+};
+
 const remove = writes(PERMISSIONS.manage)
-  .route({ summary: 'Deletes a page and its translations' })
+  .route({
+    summary:
+      'Moves a page to the Trash, where it can be restored for 30 days; the pages under it move to the top level',
+  })
   .input(z.object({ id: Id }))
   .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {
     const existing = await openPage(tx, input.id);
 
     await openWebsite(tx, member, existing.websiteId);
-    await removeTranslations(tx, 'page', [input.id]);
-    await tx.delete(pages).where(eq(pages.id, input.id));
-    await publishPageDeleted(tx, member, existing);
+    await trashPages(tx, member, [existing]);
 
     return { id: input.id };
   });

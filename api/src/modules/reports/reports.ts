@@ -1,0 +1,51 @@
+import { ORPCError } from '@orpc/server';
+import { z } from 'zod';
+import { PERMISSIONS } from '#/core.ts';
+import { reads } from '#/orpc.ts';
+import { openWebsite, seesAllAuthors } from '../access.ts';
+import { AuditEntry, auditLogReport } from './audit.ts';
+import { HealthReport, healthReport } from './health.ts';
+import { reportScope } from './scope.ts';
+import { ReportInput, SharedReports, sharedReports } from './shared.ts';
+import { writerProcedure } from './writer-report.ts';
+import { WriterRow, writersReport } from './writers.ts';
+
+export const Reports = SharedReports.extend({
+  writers: z.array(WriterRow),
+  /** Published posts now, whatever the range. */
+  health: HealthReport,
+  /** The range's latest events: who did what to which post, and when. */
+  auditLog: z.array(AuditEntry),
+});
+
+/**
+ * The website's reports over a range, for members who see everyone's posts: output, views,
+ * statuses, the most read posts, each writer's and each category's figures, when posts go live
+ * and the posts missing something.
+ */
+const get = reads(PERMISSIONS.view)
+  .route({
+    summary:
+      "Reports on a website between `from` and `to` (ISO date-times; all time without `from`), with weeks and hours in `timeZone` (IANA, default UTC): posts written and published against the range before, drafts and scheduled posts, views per day, posts per day, week or month, posts by status, the most read posts with their last 14 days, each author's and category's figures, posts published by weekday and hour, the published posts missing a thumbnail, category, excerpt, description, author or translation, posts moved to the Trash, restored and deleted forever, and the latest 20 things members and jobs did to posts. Needs `all_authors`",
+  })
+  .input(ReportInput)
+  .output(Reports)
+  .handler(async ({ input, context: { tx, member } }) => {
+    if (!seesAllAuthors(member)) {
+      throw new ORPCError('FORBIDDEN', { message: 'Reports need the all_authors permission' });
+    }
+
+    const website = await openWebsite(tx, member, input.websiteId);
+    const scope = await reportScope(tx, member, website.id, input);
+
+    const [shared, writers, health, auditLog] = await Promise.all([
+      sharedReports(scope),
+      writersReport(scope),
+      healthReport(scope, website),
+      auditLogReport(scope),
+    ]);
+
+    return { ...shared, writers, health, auditLog };
+  });
+
+export const reportProcedures = { get, writers: { get: writerProcedure } };

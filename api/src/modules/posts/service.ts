@@ -6,6 +6,7 @@ import type { Tx } from '#/db/client.ts';
 import { type AUTHOR_KINDS, POST_STATUSES, REACTIONS, type PostStatus } from '#/db/enums.ts';
 import { categories, posts, tags } from '#/db/schema/posts.ts';
 import type { Website } from '../access.ts';
+import { Attachment } from '#/db/schema/shapes.ts';
 import { Ids, LongText, MediaInput, SlugInput } from '../inputs.ts';
 import { createSlug, freeSlug } from '../slugs.ts';
 import {
@@ -14,6 +15,10 @@ import {
   TranslationInput,
   upsertTranslation,
 } from '../translations/fields.ts';
+import { reviewEnded } from '../reviews/notices.ts';
+import { live } from '../trash/live.ts';
+import { queueWatermark } from '../watermarks/job.ts';
+import { creditTo } from './authors.ts';
 import { queueNotify } from './notify.ts';
 import { postColumns, typeIdOf } from './query.ts';
 import { queueSettle } from './schedule.ts';
@@ -30,9 +35,13 @@ export const PostFields = MediaInput.extend({
   tagIds: Ids.optional(),
   featured: z.boolean().optional(),
   scheduledAt: z.coerce.date().nullable().optional(),
+  /** When a published post went live, for one dated back; not a time to come, which is `scheduledAt`. */
+  publishedAt: z.coerce.date().optional(),
   archiveAt: z.coerce.date().nullable().optional(),
   seoTitle: z.string().max(1000).optional(),
   seoDescription: z.string().max(5000).optional(),
+  seoKeywords: z.array(z.string().trim().min(1).max(100)).max(50).optional(),
+  seoImage: Attachment.nullable().optional(),
   reactions: z.array(z.enum(REACTIONS)).max(REACTIONS.length).optional(),
   /** Send it to the customers who follow the website or its categories when it first goes live. */
   notifySubscribers: z.boolean().optional(),
@@ -57,8 +66,12 @@ export const excerptOf = (html: string) => {
   return text.length > EXCERPT_LENGTH ? `${text.slice(0, EXCERPT_LENGTH)}...` : text;
 };
 
-/** Categories and tags must be the website's own. */
-export const checkTerms = async (tx: Tx, websiteId: string, fields: PostFields) => {
+/** Categories and tags must be the website's own, and out of the Trash. */
+export const checkTerms = async (
+  tx: Tx,
+  websiteId: string,
+  fields: Pick<PostFields, 'categoryIds' | 'tagIds'>,
+) => {
   const check = async (table: typeof categories | typeof tags, ids: string[], label: string) => {
     const unique = [...new Set(ids)];
 
@@ -67,7 +80,7 @@ export const checkTerms = async (tx: Tx, websiteId: string, fields: PostFields) 
     const found = await tx
       .select({ id: table.id })
       .from(table)
-      .where(and(eq(table.websiteId, websiteId), inArray(table.id, unique)));
+      .where(and(eq(table.websiteId, websiteId), inArray(table.id, unique), live(table)));
 
     if (found.length !== unique.length) {
       throw new ORPCError('BAD_REQUEST', { message: `A ${label} is not on this website` });
@@ -80,8 +93,24 @@ export const checkTerms = async (tx: Tx, websiteId: string, fields: PostFields) 
   ]);
 };
 
-const timestampsFor = (status: PostStatus | undefined, publishedAt: Date | null) =>
-  status === 'published' && !publishedAt ? { publishedAt: new Date() } : {};
+/** A clock a minute ahead of the server's still dates a post now. */
+const CLOCK_SKEW_MS = 60_000;
+
+/**
+ * When a published post went live: the time asked, else when it first did, else now. Other
+ * statuses keep theirs; a time to come is a schedule.
+ */
+const publishedAtFor = (status: PostStatus, first: Date | null, asked: Date | undefined) => {
+  if (status !== 'published') return {};
+
+  if (asked && asked.getTime() > Date.now() + CLOCK_SKEW_MS) {
+    throw new ORPCError('BAD_REQUEST', { message: 'To publish later, schedule the post' });
+  }
+
+  if (asked) return { publishedAt: asked };
+
+  return first ? {} : { publishedAt: new Date() };
+};
 
 /**
  * Creates a post on a locked website (`openWebsite(..., { lock: true })`):
@@ -91,7 +120,12 @@ const timestampsFor = (status: PostStatus | undefined, publishedAt: Date | null)
 export const createPost = async (
   tx: Tx,
   website: Website,
-  { translations, type: _code, ...fields }: PostFields & { title: string; status: PostStatus },
+  {
+    translations,
+    type: _code,
+    publishedAt,
+    ...fields
+  }: PostFields & { title: string; status: PostStatus },
   author: Author,
   /** `post`, or a post type's id from `typeIdOf`. */
   typeId = 'post',
@@ -118,7 +152,7 @@ export const createPost = async (
       authorKind: author.kind,
       authorId: author.id,
       featuredAt: fields.featured ? new Date() : null,
-      ...timestampsFor(fields.status, null),
+      ...publishedAtFor(fields.status, null, publishedAt),
     })
     .returning(postColumns);
 
@@ -134,11 +168,15 @@ export const createPost = async (
   await saveTranslations(tx, target, translations ?? [], website.language);
   await queueNotify(tx, website.orgId, post, false);
   await queueSettle(tx, website.orgId, post);
+  await queueWatermark(tx, website.orgId, post);
 
   return post;
 };
 
-type Existing = Pick<typeof posts.$inferSelect, 'id' | 'excerpt' | 'publishedAt' | 'featured'>;
+type Existing = Pick<
+  typeof posts.$inferSelect,
+  'id' | 'status' | 'excerpt' | 'publishedAt' | 'featured'
+>;
 
 /**
  * Changes a post in `language`: in the default language the post itself,
@@ -148,7 +186,16 @@ export const updatePost = async (
   tx: Tx,
   website: Website,
   existing: Existing,
-  { translations, type, ...fields }: PostFields,
+  {
+    translations,
+    type,
+    authorId,
+    publishedAt,
+    ...fields
+  }: PostFields & {
+    /** A member to credit it to, or null for none; the author belongs to the post, not to a language. */
+    authorId?: string | null;
+  },
   language: string,
 ) => {
   await checkTerms(tx, website.id, fields);
@@ -192,7 +239,9 @@ export const updatePost = async (
       ...(slug ? { slug } : {}),
       ...(excerpt === undefined ? {} : { excerpt }),
       ...featured,
-      ...timestampsFor(base.status, existing.publishedAt),
+      ...creditTo(authorId),
+      ...publishedAtFor(base.status ?? existing.status, existing.publishedAt, publishedAt),
+      ...reviewEnded(base.status),
     })
     .where(eq(posts.id, existing.id))
     .returning(postColumns);
@@ -207,6 +256,7 @@ export const updatePost = async (
   );
   await queueNotify(tx, website.orgId, post, existing.publishedAt !== null);
   await queueSettle(tx, website.orgId, post);
+  await queueWatermark(tx, website.orgId, post);
 
   return post;
 };

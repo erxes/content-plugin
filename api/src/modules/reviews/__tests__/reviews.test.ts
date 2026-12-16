@@ -1,0 +1,241 @@
+import type { NotificationInput } from '@erxes/core-contract';
+import type * as Sdk from '@erxes/plugin-sdk';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import type * as CoreModule from '#/core.ts';
+import { PERMISSIONS as P } from '#/core.ts';
+import { sendReviewNotice } from '#/modules/reviews/notices.ts';
+import { inOrder } from '#/sequence.ts';
+import { clientAs, jobsOf, newOrg } from '#/test/clients.ts';
+
+/** Core's team and inbox: who holds which action, and each notification sent. */
+const team = vi.hoisted(() => ({
+  members: [] as { id: string; role: string; permissions: string[] }[],
+  sent: [] as NotificationInput[],
+}));
+
+vi.mock('#/core.ts', async (importOriginal) => {
+  const { portalsStandIn } = await import('#/test/portals.ts');
+
+  return {
+    ...(await importOriginal<typeof CoreModule>()),
+    core: {
+      forOrg: () => ({
+        portals: portalsStandIn,
+        users: {
+          // Owners hold every action, as in core.
+          list: async ({ permission }: { permission: string }) => ({
+            data: team.members
+              .filter((user) => user.role === 'owner' || user.permissions.includes(permission))
+              .map(({ id, role }) => ({ id, role })),
+            pageInfo: { hasNextPage: false, endCursor: null },
+          }),
+        },
+        notifications: {
+          create: async (input: NotificationInput) => {
+            team.sent.push(input);
+
+            return { created: input.userIds.length, skipped: 0 };
+          },
+        },
+      }),
+    },
+  };
+});
+
+vi.mock('@erxes/plugin-sdk', async (importOriginal) =>
+  (await import('#/test/portals.ts')).sdkStandIn(await importOriginal<typeof Sdk>()),
+);
+
+const WRITER = [P.view, P.submit, P.edit, P.allLanguages];
+const EDITOR = [P.view, P.publish, P.edit, P.approve, P.allAuthors, P.allLanguages];
+
+beforeEach(() => {
+  team.sent = [];
+  team.members = [
+    { id: 'writer', role: 'member', permissions: WRITER },
+    { id: 'editor', role: 'member', permissions: EDITOR },
+    // Approves, but works on their own posts only: they could not open the request.
+    { id: 'own-only', role: 'member', permissions: [P.view, P.approve] },
+    { id: 'boss', role: 'owner', permissions: [] },
+  ];
+});
+
+/** Runs the review notices queued since the last run, as core delivers them. */
+const deliver = async (orgId: string, done: { count: number }) => {
+  const jobs = (await jobsOf(orgId)).filter((job) => job.name === 'posts.review-notice');
+
+  await inOrder(jobs.slice(done.count), (job) => sendReviewNotice(orgId, job.payload));
+
+  done.count = jobs.length;
+};
+
+const setup = async () => {
+  const orgId = newOrg();
+  const admin = clientAs(orgId, { userId: 'admin' });
+  const writer = clientAs(orgId, { userId: 'writer', permissions: WRITER });
+  const editor = clientAs(orgId, { userId: 'editor', permissions: EDITOR });
+  const site = await admin.websites.create({ name: 'News' });
+  const draft = await writer.posts.create({ websiteId: site.id, title: 'Flood in the north' });
+
+  return { orgId, admin, writer, editor, site, draft, done: { count: 0 } };
+};
+
+describe('asking for a review', () => {
+  it('puts the draft in the editors’ queue and tells the editors who can publish it', async () => {
+    const { orgId, writer, editor, site, draft, done } = await setup();
+
+    expect(draft.status).toBe('draft');
+
+    const requested = await writer.reviews.request({ id: draft.id });
+    expect(requested).toMatchObject({ reviewRequestedBy: 'writer', reviewNote: '' });
+    expect(requested.reviewRequestedAt).not.toBeNull();
+
+    // Asking again changes nothing.
+    await expect(writer.reviews.request({ id: draft.id })).resolves.toMatchObject({
+      reviewRequestedAt: requested.reviewRequestedAt,
+    });
+
+    const queue = await editor.posts.list({ websiteId: site.id, inReview: true });
+    expect(queue.posts.map((post) => post.id)).toEqual([draft.id]);
+    await expect(editor.reviews.count({ websiteId: site.id })).resolves.toEqual({ count: 1 });
+
+    await deliver(orgId, done);
+
+    expect(team.sent).toHaveLength(1);
+    expect(team.sent[0]).toMatchObject({
+      userIds: ['editor', 'boss'],
+      kind: 'content.post.review_requested',
+      title: 'Review requested: Flood in the north',
+      link: `/content/cms/${site.id}/posts/detail/${draft.id}`,
+      actorUserId: 'writer',
+      data: {
+        text: { title: 'Review requested: {{title}}', values: { title: 'Flood in the north' } },
+      },
+    });
+  });
+
+  it('reaches only the editors assigned to a website that is not open to all', async () => {
+    const { orgId, admin, writer, site, draft, done } = await setup();
+
+    await admin.websites.update({
+      id: site.id,
+      accessPolicy: 'assigned',
+      memberIds: ['writer', 'own-only'],
+    });
+    await writer.reviews.request({ id: draft.id });
+    await deliver(orgId, done);
+
+    expect(team.sent[0]?.userIds).toEqual(['boss']);
+  });
+
+  it('is only for drafts, and a writer can take it back before anyone is told', async () => {
+    const { orgId, writer, editor, site, draft, done } = await setup();
+
+    await writer.reviews.request({ id: draft.id });
+    await expect(writer.reviews.withdraw({ id: draft.id })).resolves.toMatchObject({
+      reviewRequestedAt: null,
+    });
+    await deliver(orgId, done);
+    expect(team.sent).toEqual([]);
+    await expect(editor.reviews.count({ websiteId: site.id })).resolves.toEqual({ count: 0 });
+
+    await editor.posts.update({ id: draft.id, status: 'published' });
+    await expect(writer.reviews.request({ id: draft.id })).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    });
+  });
+
+  it('can be taken back only by its writer or an editor', async () => {
+    const { orgId, writer, draft } = await setup();
+
+    const colleague = clientAs(orgId, {
+      userId: 'colleague',
+      permissions: [...WRITER, P.allAuthors],
+    });
+
+    await writer.reviews.request({ id: draft.id });
+
+    await expect(colleague.reviews.withdraw({ id: draft.id })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+  });
+});
+
+describe('an editor’s decision', () => {
+  it('publishing ends the review and tells the writer', async () => {
+    const { orgId, writer, editor, site, draft, done } = await setup();
+
+    await writer.reviews.request({ id: draft.id });
+    await deliver(orgId, done);
+    team.sent = [];
+
+    const published = await editor.posts.update({ id: draft.id, status: 'published' });
+    expect(published).toMatchObject({ status: 'published', reviewRequestedAt: null });
+    await expect(editor.reviews.count({ websiteId: site.id })).resolves.toEqual({ count: 0 });
+
+    await deliver(orgId, done);
+    expect(team.sent).toEqual([
+      expect.objectContaining({
+        userIds: ['writer'],
+        kind: 'content.post.review_approved',
+        title: 'Approved: Flood in the north',
+        actorUserId: 'editor',
+      }),
+    ]);
+  });
+
+  it('publishing from the list ends the review too', async () => {
+    const { orgId, writer, editor, draft, done } = await setup();
+
+    await writer.reviews.request({ id: draft.id });
+    await editor.posts.setStatus({ ids: [draft.id], status: 'published' });
+    await deliver(orgId, done);
+
+    expect(team.sent.map((notice) => notice.kind)).toContain('content.post.review_approved');
+    await expect(writer.posts.get({ id: draft.id })).resolves.toMatchObject({
+      post: { reviewRequestedAt: null },
+    });
+  });
+
+  it('sending back keeps it a draft with the editor’s note, and tells the writer', async () => {
+    const { orgId, writer, editor, draft, done } = await setup();
+
+    await writer.reviews.request({ id: draft.id });
+
+    await expect(writer.reviews.sendBack({ id: draft.id, note: 'Fine' })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+
+    const returned = await editor.reviews.sendBack({
+      id: draft.id,
+      note: 'Add a quote from the mayor.',
+    });
+
+    expect(returned).toMatchObject({
+      status: 'draft',
+      reviewRequestedAt: null,
+      reviewNote: 'Add a quote from the mayor.',
+    });
+
+    await deliver(orgId, done);
+    expect(team.sent.at(-1)).toMatchObject({
+      userIds: ['writer'],
+      kind: 'content.post.review_returned',
+      title: 'Sent back for changes: Flood in the north',
+      body: 'Add a quote from the mayor.',
+    });
+
+    // Asking again clears the note.
+    await expect(writer.reviews.request({ id: draft.id })).resolves.toMatchObject({
+      reviewNote: '',
+    });
+  });
+
+  it('cannot send back a post that is not waiting', async () => {
+    const { editor, draft } = await setup();
+
+    await expect(editor.reviews.sendBack({ id: draft.id, note: 'No' })).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    });
+  });
+});

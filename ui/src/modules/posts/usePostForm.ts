@@ -50,10 +50,31 @@ const draftIn = (
  * language is its own form; unsaved changes wait in `stash` while another
  * language is shown, and come back when it is picked again.
  */
-export const usePostForm = () => {
+/**
+ * After a post saves: its lists and history load again, and the editor goes back to the list of
+ * its type, or, staying, to a new post's own page. Another language's unsaved changes keep the
+ * editor open, since leaving would lose them.
+ */
+const useAfterSave = (websiteId: string, lists: ReturnType<typeof usePostLists>) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { writesIn } = useAccess();
+
+  return async (type: string, id: string, { isNew, stay, unsaved }: AfterSave) => {
+    void queryClient.invalidateQueries({ queryKey: orpc.revisions.key() });
+    await queryClient.invalidateQueries({ queryKey: orpc.posts.key() });
+
+    if (stay && isNew) {
+      void navigate(websitePath(websiteId, `posts/detail/${id}`), { replace: true });
+    } else if (!stay && Object.keys(unsaved).length === 0) {
+      void navigate(websitePath(websiteId, lists.listOf(type).path));
+    }
+  };
+};
+
+type AfterSave = { isNew: boolean; stay: boolean; unsaved: Record<string, unknown> };
+
+export const usePostForm = () => {
+  const { can, writesIn, userId, loading: accessLoading } = useAccess();
   const { postId } = useParams<{ postId: string }>();
   const { websiteId, website, loading: websiteLoading } = useWebsite();
   const types = useQuery(orpc.postTypes.list.queryOptions({ input: { websiteId } }));
@@ -76,9 +97,13 @@ export const usePostForm = () => {
   const post = loaded.data?.post;
   const typeCode = types.data?.find((type) => type.id === post?.type)?.code ?? 'post';
 
+  // A writer who publishes without approving starts live, as the API does.
+  const startStatus =
+    can('post.publish') && !can('post.approve') ? 'published' : website?.defaultPostStatus;
+
   const saved = post
     ? draftIn(post, typeCode, loaded.data?.translations ?? [], language, defaultLanguage)
-    : { ...emptyDraft(website?.defaultPostStatus), type: lists.startType(search.get('type')) };
+    : { ...emptyDraft(startStatus, userId), type: lists.startType(search.get('type')) };
 
   const create = useMutation(orpc.posts.create.mutationOptions());
   const update = useMutation(orpc.posts.update.mutationOptions());
@@ -93,19 +118,16 @@ export const usePostForm = () => {
     translation: loaded.data?.translations.find((row) => row.language === language),
   });
 
-  const toList = (type: string) => void navigate(websitePath(websiteId, lists.listOf(type).path));
+  const afterSave = useAfterSave(websiteId, lists);
 
-  /**
-   * Saves this language and goes back to the list of the post's type. Another language's unsaved
-   * changes keep the editor open, since leaving would lose them.
-   */
-  const save = async (draft: PostDraft) => {
+  /** Saves this language, then leaves for the list unless it `stay`s (`useAfterSave`). */
+  const save = async (draft: PostDraft, stay = false) => {
     const changes = {
-      ...(isDefault || !post ? fieldsOf(draft) : { language, ...translatedFieldsOf(draft) }),
+      ...(isDefault || !post ? fieldsOf(draft, saved) : { language, ...translatedFieldsOf(draft) }),
       ...custom.dataOf(draft),
     };
 
-    await (post
+    const written = await (post
       ? update.mutateAsync({ id: post.id, ...changes })
       : create.mutateAsync({ websiteId, language, ...changes }));
 
@@ -113,9 +135,9 @@ export const usePostForm = () => {
     const { [language]: _saved, ...unsaved } = post ? stash : {};
 
     setStash(unsaved);
-    await queryClient.invalidateQueries({ queryKey: orpc.posts.key() });
+    await afterSave(draft.type, written.id, { isNew: !post, stay, unsaved });
 
-    if (Object.keys(unsaved).length === 0) toList(draft.type);
+    return written;
   };
 
   return {
@@ -124,7 +146,11 @@ export const usePostForm = () => {
     post,
     /** The form starts from these, so it waits for all of them. */
     loading:
-      websiteLoading || types.isPending || custom.loading || (Boolean(postId) && loaded.isPending),
+      websiteLoading ||
+      accessLoading ||
+      types.isPending ||
+      custom.loading ||
+      (Boolean(postId) && loaded.isPending),
     notFound: Boolean(postId) && loaded.isError,
     /** The saved draft in this language, where the form starts and Discard returns. */
     saved,

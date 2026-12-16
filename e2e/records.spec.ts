@@ -23,7 +23,7 @@ test("a customer's Posts tab in core opens and says when there are none", async 
   await expectAccessible(page);
 });
 
-test('posts are featured, published, duplicated and deleted from the list', async ({
+test('posts are featured, published, duplicated and moved to the trash from the list', async ({
   page,
   content,
 }) => {
@@ -51,15 +51,38 @@ test('posts are featured, published, duplicated and deleted from the list', asyn
   await page.goto(`/content/cms/${website.id}/posts`);
   await expect(page.getByRole('row').filter({ hasText: 'Budget vote' })).toHaveCount(2);
 
-  await rowAction(page, 'Road works', 'Delete');
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
+  // The trash gives posts back, so moving them there asks nothing.
+  await rowAction(page, 'Road works', 'Move to trash');
   await expect(rowOf(page, 'Road works')).toHaveCount(0);
 
   await page.getByRole('checkbox', { name: 'Select all rows' }).check();
-  await page.getByRole('button', { name: 'Delete', exact: true }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.getByRole('button', { name: 'Move to trash', exact: true }).click();
   await expect(page.getByText('No posts yet')).toBeVisible();
   await expectAccessible(page);
+});
+
+test('the trash restores posts and deletes them forever', async ({ page, content }) => {
+  const { website } = await newWebsite(content, 'Trash');
+  const kept = await content.posts.create({ websiteId: website.id, title: 'Kept' });
+  const gone = await content.posts.create({ websiteId: website.id, title: 'Gone' });
+
+  await content.posts.removeMany({ ids: [kept.id, gone.id] });
+  await page.goto(`/content/cms/${website.id}/trash/posts`);
+  await expect(rowOf(page, 'Kept')).toHaveCount(1);
+  await expectAccessible(page);
+
+  await rowAction(page, 'Kept', 'Restore');
+  await expect(rowOf(page, 'Kept')).toHaveCount(0);
+
+  await rowAction(page, 'Gone', 'Delete forever');
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Delete forever', exact: true })
+    .click();
+  await expect(page.getByText('The trash is empty')).toBeVisible();
+
+  await page.goto(`/content/cms/${website.id}/posts`);
+  await expect(rowOf(page, 'Kept')).toHaveCount(1);
 });
 
 test('a search that finds nothing says so, and Clear filters brings every post back', async ({

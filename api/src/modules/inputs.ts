@@ -8,6 +8,9 @@ export const Id = z.string().trim().min(1).max(100);
 
 export const Ids = z.array(Id).max(500);
 
+/** The records one call changes together, all or none. */
+export const BatchIds = z.array(Id).min(1).max(500);
+
 export const Language = z
   .string()
   .trim()

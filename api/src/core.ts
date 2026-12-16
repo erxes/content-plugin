@@ -22,6 +22,22 @@ export const JOBS = {
   notifySubscribers: 'posts.notify-subscribers',
   /** Scheduled posts go live and expired ones are archived (`posts/schedule.ts`). */
   settleSchedule: 'posts.settle-schedule',
+  /** A live post was saved: watermark its new images (`watermarks/job.ts`). */
+  watermark: 'posts.watermark',
+  /** A review was asked for or decided: tell the editors or the writer (`reviews/notices.ts`). */
+  reviewNotice: 'posts.review-notice',
+  /** Posts, pages, categories, tags and menu entries in the Trash for 30 days are deleted forever (`trash/purge.ts`). */
+  purgeTrash: 'posts.purge-trash',
+} as const;
+
+/** What members hear of a post's review, as core's notification kinds (`reviews/notices.ts`). */
+export const REVIEW_NOTICES = {
+  /** A writer asked: the editors who may publish the post hear it. */
+  requested: 'content.post.review_requested',
+  /** An editor published or scheduled it: the writer hears it. */
+  approved: 'content.post.review_approved',
+  /** An editor sent it back with a note: the writer hears it. */
+  returned: 'content.post.review_returned',
 } as const;
 
 /** Core's events content follows: subscriptions and customers' posts move with the customer. */
@@ -51,6 +67,8 @@ export const PERMISSIONS = {
    * authors. Owners only: no role is given it by default.
    */
   import: 'content.post.import',
+  /** Banners, their placements and their report, on websites that have banners on. */
+  banners: 'content.banner.manage',
 } as const;
 
 /** One permission per language a member can be limited to, besides `content.language.all`. */
@@ -125,15 +143,46 @@ export const manifest = {
   // customers:read: core sends customer merges and deletions (`subscriptions/customers.ts`).
   // portals:write: a website joins the portal customers sign in to (`websites/sign-in.ts`).
   // products:read: a products custom field's products, for websites (`/portal/v1/products`).
-  scopes: ['notifications:write', 'customers:read', 'files:read', 'portals:write', 'products:read'],
+  // files:write: a post's watermarked images are stored as files of their own (`watermarks/`).
+  // users:read: the editors a review request goes to (`reviews/notices.ts`).
+  scopes: [
+    'notifications:write',
+    'customers:read',
+    'files:read',
+    'files:write',
+    'portals:write',
+    'products:read',
+    'users:read',
+  ],
+  notificationKinds: [
+    {
+      kind: REVIEW_NOTICES.requested,
+      label: 'Post waiting for review',
+      description: 'A writer asked editors to review and publish a draft.',
+    },
+    {
+      kind: REVIEW_NOTICES.approved,
+      label: 'Post approved',
+      description: 'An editor published or scheduled a post you sent for review.',
+    },
+    {
+      kind: REVIEW_NOTICES.returned,
+      label: 'Post sent back',
+      description: 'An editor sent a post you sent for review back with what to change.',
+    },
+  ],
   jobs: [
     { name: JOBS.notifySubscribers, retry: { attempts: 8, delay: 60, maxDelay: 3600 } },
+    { name: JOBS.watermark, retry: { attempts: 6, delay: 30, maxDelay: 1800 } },
+    { name: JOBS.reviewNotice, retry: { attempts: 6, delay: 30, maxDelay: 1800 } },
     // Queued for each post's time; the cron settles any a lost job left behind.
     {
       name: JOBS.settleSchedule,
       cron: '*/15 * * * *',
       retry: { attempts: 5, delay: 30, maxDelay: 600 },
     },
+    // Once a day: what is in the Trash for 30 days is deleted forever.
+    { name: JOBS.purgeTrash, cron: '0 3 * * *', retry: { attempts: 5, delay: 60, maxDelay: 3600 } },
   ],
   subscriptions: [...CUSTOMER_EVENTS],
   // The websites and categories customers follow, in core's customer filter (`relations.ts`).
@@ -145,7 +194,12 @@ export const manifest = {
     { action: PERMISSIONS.edit, label: 'Edit posts', group: 'Content' },
     { action: PERMISSIONS.approve, label: 'Approve and publish posts', group: 'Content' },
     { action: PERMISSIONS.delete, label: 'Delete posts', group: 'Content' },
-    { action: PERMISSIONS.allAuthors, label: "Work on everyone's posts", group: 'Content' },
+    {
+      action: PERMISSIONS.allAuthors,
+      label: "See and work on everyone's posts",
+      description: 'Without it, a member sees and changes only the posts they wrote.',
+      group: 'Content',
+    },
     {
       action: PERMISSIONS.manage,
       label: 'Manage websites, pages, menus and categories',
@@ -157,11 +211,61 @@ export const manifest = {
       label: 'Import posts and pages from an old site',
       group: 'Content',
     },
+    {
+      action: PERMISSIONS.banners,
+      label: 'Manage banners and see their report',
+      group: 'Content',
+    },
     ...Object.entries(LANGUAGES).map(([code, name]) => ({
       action: languagePermission(code),
       label: `Write in ${name}`,
       group: 'Content',
     })),
+  ],
+  // Ready-made roles for a newsroom, offered when an owner builds a role; no role gets one alone.
+  permissionSets: [
+    {
+      key: 'reporter',
+      label: 'Reporter',
+      description: 'Writes posts and sends them to an editor, who publishes them',
+      permissions: [
+        PERMISSIONS.view,
+        PERMISSIONS.submit,
+        PERMISSIONS.edit,
+        PERMISSIONS.allLanguages,
+      ],
+    },
+    {
+      key: 'journalist',
+      label: 'Journalist',
+      description: 'Writes and publishes posts, or sends them to an editor for review',
+      permissions: [
+        PERMISSIONS.view,
+        PERMISSIONS.publish,
+        PERMISSIONS.edit,
+        PERMISSIONS.allLanguages,
+      ],
+    },
+    {
+      key: 'editor',
+      label: 'Editor',
+      description: "Reviews, publishes, schedules and deletes everyone's posts",
+      permissions: [
+        PERMISSIONS.view,
+        PERMISSIONS.publish,
+        PERMISSIONS.edit,
+        PERMISSIONS.approve,
+        PERMISSIONS.delete,
+        PERMISSIONS.allAuthors,
+        PERMISSIONS.allLanguages,
+      ],
+    },
+    {
+      key: 'ad_manager',
+      label: 'Ad manager',
+      description: 'Runs banners and sends their report to advertisers',
+      permissions: [PERMISSIONS.view, PERMISSIONS.banners],
+    },
   ],
   timelines: [
     { type: TIMELINES.post, label: 'Post', permission: PERMISSIONS.view },

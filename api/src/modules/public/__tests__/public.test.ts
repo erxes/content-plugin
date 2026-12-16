@@ -201,9 +201,10 @@ describe('website API', () => {
       call(read.token, '/posts', { method: 'POST', body: { title: 'No' } }),
     ).resolves.toMatchObject({ status: 403 });
 
+    // With no customer it has no author, so it waits for an editor even when it asks to go live.
     const created = await call(write.token, '/posts', {
       method: 'POST',
-      body: { title: 'From the site' },
+      body: { title: 'From the site', status: 'published' },
     });
 
     expect(created).toMatchObject({

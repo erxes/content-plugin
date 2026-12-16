@@ -63,14 +63,12 @@ export const useMenuActions = (items: MenuItem[]) => {
     can('website.manage')
       ? [
           ...moves(item),
+          // The Trash gives it back with the entries under it for 30 days, so it asks nothing.
           {
-            label: 'Delete',
+            label: 'Move to trash',
             icon: IconTrash,
             destructive: true,
-            onClick: () =>
-              void crud
-                .confirmDelete(item.label, 'Entries under it go too.')
-                .then(() => remove.mutate({ id: item.id })),
+            onClick: () => remove.mutate({ id: item.id }),
           },
         ]
       : [];

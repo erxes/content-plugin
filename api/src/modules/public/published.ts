@@ -1,25 +1,47 @@
 import { and, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { type PgTable, unionAll } from 'drizzle-orm/pg-core';
 import { type Tx, withOrg } from '#/db/client.ts';
+import { banners } from '#/db/schema/banners.ts';
 import { menuItems, pages } from '#/db/schema/pages.ts';
-import { categories, posts } from '#/db/schema/posts.ts';
+import { categories, posts, tags } from '#/db/schema/posts.ts';
 import { translations } from '#/db/schema/translations.ts';
+import { notTrashed } from '../posts/query.ts';
+import { live } from '../trash/live.ts';
 import { websites } from '#/db/schema/websites.ts';
 
 const mentions = (table: PgTable, text: string) => sql`strpos(${table}::text, ${text}) > 0`;
 
 const livePosts = (tx: Tx) =>
-  tx.select({ id: posts.id }).from(posts).where(eq(posts.status, 'published'));
+  tx
+    .select({ id: posts.id })
+    .from(posts)
+    .where(and(eq(posts.status, 'published'), notTrashed));
 
 const publishedPages = (tx: Tx) =>
-  tx.select({ id: pages.id }).from(pages).where(eq(pages.status, 'published'));
+  tx
+    .select({ id: pages.id })
+    .from(pages)
+    .where(and(eq(pages.status, 'published'), live(pages)));
 
 const activeCategories = (tx: Tx) =>
-  tx.select({ id: categories.id }).from(categories).where(eq(categories.status, 'active'));
+  tx
+    .select({ id: categories.id })
+    .from(categories)
+    .where(and(eq(categories.status, 'active'), live(categories)));
 
 const shownTranslation = (tx: Tx): SQL | undefined =>
   or(
-    inArray(translations.objectType, ['menu', 'tag']),
+    and(
+      eq(translations.objectType, 'menu'),
+      inArray(
+        translations.objectId,
+        tx.select({ id: menuItems.id }).from(menuItems).where(live(menuItems)),
+      ),
+    ),
+    and(
+      eq(translations.objectType, 'tag'),
+      inArray(translations.objectId, tx.select({ id: tags.id }).from(tags).where(live(tags))),
+    ),
     and(eq(translations.objectType, 'post'), inArray(translations.objectId, livePosts(tx))),
     and(eq(translations.objectType, 'page'), inArray(translations.objectId, publishedPages(tx))),
     and(
@@ -35,16 +57,23 @@ const isNamed = async (tx: Tx, text: string) => {
     tx
       .select({ id: posts.id })
       .from(posts)
-      .where(and(eq(posts.status, 'published'), mentions(posts, text))),
+      .where(and(eq(posts.status, 'published'), notTrashed, mentions(posts, text))),
     tx
       .select({ id: pages.id })
       .from(pages)
-      .where(and(eq(pages.status, 'published'), mentions(pages, text))),
+      .where(and(eq(pages.status, 'published'), live(pages), mentions(pages, text))),
     tx
       .select({ id: categories.id })
       .from(categories)
-      .where(and(eq(categories.status, 'active'), mentions(categories, text))),
-    tx.select({ id: menuItems.id }).from(menuItems).where(mentions(menuItems, text)),
+      .where(and(eq(categories.status, 'active'), live(categories), mentions(categories, text))),
+    tx
+      .select({ id: menuItems.id })
+      .from(menuItems)
+      .where(and(live(menuItems), mentions(menuItems, text))),
+    tx
+      .select({ id: banners.id })
+      .from(banners)
+      .where(and(eq(banners.status, 'active'), mentions(banners, text))),
     tx
       .select({ id: translations.id })
       .from(translations)
@@ -66,4 +95,27 @@ export const namedInPublished = (orgId: string, texts: string[]) =>
     );
 
     return new Set(found.filter((each) => each.named).map((each) => each.text));
+  });
+
+/** Whether the post in use, in any status, or one of its translations names `text`. */
+export const namedInPost = (orgId: string, postId: string, text: string) =>
+  withOrg(orgId, async (tx) => {
+    const found = await unionAll(
+      tx
+        .select({ id: posts.id })
+        .from(posts)
+        .where(and(eq(posts.id, postId), notTrashed, mentions(posts, text))),
+      tx
+        .select({ id: translations.id })
+        .from(translations)
+        .where(
+          and(
+            eq(translations.objectType, 'post'),
+            eq(translations.objectId, postId),
+            mentions(translations, text),
+          ),
+        ),
+    ).limit(1);
+
+    return found.length > 0;
   });

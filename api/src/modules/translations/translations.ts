@@ -8,13 +8,8 @@ import { TRANSLATABLE, type Translatable } from '#/db/enums.ts';
 import { posts } from '#/db/schema/posts.ts';
 import { translations } from '#/db/schema/translations.ts';
 import { reads, writes } from '#/orpc.ts';
-import {
-  canWriteIn,
-  openWebsite,
-  requireAny,
-  requireAuthorAccess,
-  requireLanguage,
-} from '../access.ts';
+import { canWriteIn, openWebsite, requireAny, requireLanguage } from '../access.ts';
+import { categoryScopes, requirePostAccess } from '../category-access/scope.ts';
 import { Id } from '../inputs.ts';
 import { Removed, Translation } from '../outputs.ts';
 import { translating } from './activity.ts';
@@ -40,11 +35,15 @@ const openObject = async (
 
   if (objectType === 'post') {
     const [post] = await tx
-      .select({ authorId: posts.authorId })
+      .select({ authorId: posts.authorId, categoryIds: posts.categoryIds })
       .from(posts)
       .where(eq(posts.id, objectId));
 
-    requireAuthorAccess(member, { authorId: post?.authorId ?? null });
+    requirePostAccess(member, await categoryScopes(tx, member, [websiteId]), {
+      websiteId,
+      authorId: post?.authorId ?? null,
+      categoryIds: post?.categoryIds ?? [],
+    });
 
     if (change) requireAny(member, PERMISSIONS.edit, PERMISSIONS.approve);
   } else if (change) {
