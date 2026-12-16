@@ -49,6 +49,7 @@ const AddMember = ({
         />
       </div>
       <MultiPick
+        label="Categories"
         className="min-w-0 flex-1"
         items={categories}
         value={categoryIds}
@@ -120,6 +121,7 @@ export const CategoryAccessSection = ({ websiteId }: { websiteId: string }) => {
                 {nameOf.get(row.userId) ?? t('A team member')}
               </span>
               <MultiPick
+                label="Categories"
                 className="min-w-0 flex-1"
                 items={categories}
                 value={row.categoryIds}
