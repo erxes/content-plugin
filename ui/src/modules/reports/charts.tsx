@@ -49,12 +49,14 @@ export const Heatmap = ({
               });
 
               return (
+                // The count is the cell's text for screen readers; a plain span may not carry a label.
                 <span
                   key={`${day}-${hour}`}
                   title={text}
-                  aria-label={text}
                   className={cn('h-4 flex-1 rounded-xs', posts ? shade : 'bg-muted')}
-                />
+                >
+                  <span className="sr-only">{text}</span>
+                </span>
               );
             })}
           </div>
