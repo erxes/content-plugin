@@ -79,3 +79,52 @@ export const move = <T>(list: T[], index: number, delta: -1 | 1) => {
 
   return next;
 };
+
+/** A row of a narrowed tree list: whether it matched, and what sits above it. */
+export interface Narrowed {
+  /** Not a match: shown because it sits under one. */
+  context: boolean;
+  /** The names above a row whose parent isn't shown, top first; empty for a top row. */
+  path: string[];
+}
+
+/**
+ * A filtered tree list in context: the matches, every row under each, flagged as not matching,
+ * and above each match whose parent is left out, the names it sits under. `all` is the whole
+ * list in order; until it loads, the matches alone.
+ */
+export const narrowedTree = <T extends { id: string; parentId: string | null; name: string }>(
+  matches: T[],
+  all: T[],
+): (T & Narrowed)[] => {
+  const matched = new Set(matches.map((row) => row.id));
+  const byId = new Map(all.map((row) => [row.id, row]));
+  const shown = new Set(matched);
+
+  for (const id of matched) for (const below of descendantsOf(all, id)) shown.add(below);
+
+  const pathOf = (row: T) => {
+    const names: string[] = [];
+    const seen = new Set([row.id]);
+    let parent = row.parentId ? byId.get(row.parentId) : undefined;
+
+    while (parent && !seen.has(parent.id)) {
+      seen.add(parent.id);
+      names.unshift(parent.name);
+      parent = parent.parentId ? byId.get(parent.parentId) : undefined;
+    }
+
+    return names;
+  };
+
+  const rows = [
+    ...all.filter((row) => shown.has(row.id)),
+    ...matches.filter((row) => !byId.has(row.id)),
+  ];
+
+  return rows.map((row) => ({
+    ...row,
+    context: !matched.has(row.id),
+    path: row.parentId && shown.has(row.parentId) ? [] : pathOf(row),
+  }));
+};

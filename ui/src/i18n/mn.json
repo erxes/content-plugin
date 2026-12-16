@@ -920,5 +920,6 @@
   "Week of": "Долоо хоног",
   "Weekday": "Гараг",
   "Writers with posts": "Мэдээтэй зохиогчид",
-  "{{count}} older events left out": "Өөр {{count}} хуучин үйлдэл багтаагүй"
+  "{{count}} older events left out": "Өөр {{count}} хуучин үйлдэл багтаагүй",
+  "Under {{path}}": "{{path}} дотор"
 }

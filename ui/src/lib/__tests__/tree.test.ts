@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { descendantsOf, flattenTree, foldTree, move } from '~/lib/tree.ts';
+import { descendantsOf, flattenTree, foldTree, move, narrowedTree } from '~/lib/tree.ts';
 
 const rows = [
   { id: 'b', parentId: 'a' },
@@ -56,5 +56,38 @@ describe('trees', () => {
   it('moves items within bounds', () => {
     expect(move(['a', 'b', 'c'], 0, 1)).toEqual(['b', 'a', 'c']);
     expect(move(['a', 'b'], 0, -1)).toEqual(['a', 'b']);
+  });
+});
+
+describe('narrowedTree', () => {
+  const all = [
+    { id: 'world', parentId: null, name: 'World' },
+    { id: 'asia', parentId: 'world', name: 'Asia' },
+    { id: 'china', parentId: 'asia', name: 'China' },
+    { id: 'europe', parentId: 'world', name: 'Europe' },
+    { id: 'sport', parentId: null, name: 'Sport' },
+  ];
+
+  const find = (id: string) => all.filter((row) => row.id === id);
+
+  it('shows every row under a match, as not matching', () => {
+    expect(
+      narrowedTree(find('world'), all).map(({ id, context, path }) => [id, context, path]),
+    ).toEqual([
+      ['world', false, []],
+      ['asia', true, []],
+      ['china', true, []],
+      ['europe', true, []],
+    ]);
+  });
+
+  it('names what a match sits under when its parent is left out', () => {
+    expect(narrowedTree(find('china'), all)).toEqual([
+      { ...all[2], context: false, path: ['World', 'Asia'] },
+    ]);
+  });
+
+  it('shows the matches alone until the whole list loads', () => {
+    expect(narrowedTree(find('asia'), [])).toEqual([{ ...all[1], context: false, path: [] }]);
   });
 });

@@ -19,7 +19,7 @@ import { humanize } from '~/lib/format.ts';
 import { useT } from '~/i18n/i18n.ts';
 import { CATEGORY_TYPE } from '~/lib/records.ts';
 import { useTerms } from '~/lib/terms.ts';
-import { flattenTree } from '~/lib/tree.ts';
+import { flattenTree, narrowedTree } from '~/lib/tree.ts';
 import { useTreeFold } from '~/components/list/useTreeFold.ts';
 import { useWebsite, websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
@@ -82,7 +82,21 @@ export const CategoriesPage = () => {
     orpc.categories.list.queryOptions({ input: { websiteId, perPage: 1000, search, filter } }),
   );
 
-  const tree = useTreeFold('categories', flattenTree(list.data?.categories ?? []));
+  // A filtered list shows each match's subcategories, and what a subcategory sits under.
+  const narrowed = Boolean(search ?? filter);
+
+  const everything = useQuery({
+    ...orpc.categories.list.queryOptions({ input: { websiteId, perPage: 1000 } }),
+    enabled: narrowed,
+  });
+
+  const matches = list.data?.categories ?? [];
+
+  const tree = useTreeFold(
+    'categories',
+    flattenTree(narrowed ? narrowedTree(matches, everything.data?.categories ?? []) : matches),
+  );
+
   const { columns, rowMenu, categoryActions } = useCategoryColumns(websiteId, tree.fold);
   const add = () => openNew(CATEGORY_TYPE, { websiteId });
 
