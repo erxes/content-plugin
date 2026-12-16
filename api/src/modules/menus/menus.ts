@@ -99,7 +99,7 @@ const create = writes(PERMISSIONS.manage)
   .input(NewMenuItem.extend({ websiteId: Id }))
   .output(MenuItem)
   .handler(async ({ input: { websiteId, ...fields }, context: { tx, member } }) =>
-    createMenuItem(tx, await openWebsite(tx, member, websiteId, { lock: true }), fields),
+    createMenuItem(tx, await openWebsite(tx, member, websiteId, { lock: true }), fields, member),
   );
 
 const update = writes(PERMISSIONS.manage)
@@ -116,6 +116,7 @@ const update = writes(PERMISSIONS.manage)
       existing,
       fields,
       workingLanguage(member, website, language),
+      member,
     );
   });
 
@@ -128,10 +129,9 @@ const remove = writes(PERMISSIONS.manage)
   .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {
     const existing = await openMenuItem(tx, input.id);
+    const website = await openWebsite(tx, member, existing.websiteId);
 
-    await openWebsite(tx, member, existing.websiteId);
-
-    return removeMenuItem(tx, input.id, member.userId);
+    return removeMenuItem(tx, website, existing, member);
   });
 
 export const menuProcedures = { list, get, create, update, remove };

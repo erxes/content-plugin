@@ -57,6 +57,7 @@ describe("a page's timeline", () => {
     expect(events[0]?.link).toBe(`/content/cms/${site.id}/pages/detail/${page.id}`);
     expect(events[1]?.payload).toEqual({
       pageId: page.id,
+      websiteId: site.id,
       name: 'About us',
       field: 'name',
       before: 'About',

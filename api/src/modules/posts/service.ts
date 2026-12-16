@@ -17,6 +17,7 @@ import {
 } from '../translations/fields.ts';
 import { reviewEnded } from '../reviews/notices.ts';
 import { live } from '../trash/live.ts';
+import { FILE_ID } from '../public/file-urls.ts';
 import { queueWatermark } from '../watermarks/job.ts';
 import { creditTo } from './authors.ts';
 import { queueNotify } from './notify.ts';
@@ -36,6 +37,8 @@ export const PostFields = MediaInput.extend({
   featured: z.boolean().optional(),
   /** Off: the website's watermark leaves the thumbnail as it is. */
   thumbnailWatermark: z.boolean().optional(),
+  /** The core files of images in the body or gallery the website's watermark leaves as they are. */
+  watermarkOff: z.array(z.string().regex(FILE_ID)).max(1000).optional(),
   scheduledAt: z.coerce.date().nullable().optional(),
   /** When a published post went live, for one dated back; not a time to come, which is `scheduledAt`. */
   publishedAt: z.coerce.date().optional(),

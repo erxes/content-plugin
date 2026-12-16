@@ -1,7 +1,7 @@
 import { cn } from 'erxes-ui';
 import type { ReactNode } from 'react';
 
-/** A card of the overview, as eCommerce's overview draws them; only the overview uses it. */
+/** A card of a report, as eCommerce's overview draws them. */
 export const DashboardCard = ({
   title,
   actions,

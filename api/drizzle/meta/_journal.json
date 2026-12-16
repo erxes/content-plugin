@@ -169,6 +169,27 @@
       "when": 1797407747271,
       "tag": "0023_newsroom_stages",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797416012943,
+      "tag": "0024_watermark_off",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797417095193,
+      "tag": "0025_team",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797420299784,
+      "tag": "0026_reports_right",
+      "breakpoints": true
     }
   ]
 }

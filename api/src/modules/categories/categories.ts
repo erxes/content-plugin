@@ -14,6 +14,7 @@ import { CATEGORY_STATUSES } from '#/db/enums.ts';
 import { categories } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, readingLanguage, workingLanguage, type Website } from '../access.ts';
+import type { Actor } from '../activity.ts';
 import { allowedCategories } from '../category-access/scope.ts';
 import { Id, Language, Name, Paging, SlugInput } from '../inputs.ts';
 import { checkParent } from '../parents.ts';
@@ -32,6 +33,7 @@ import {
   translationsOf,
   upsertTranslation,
 } from '../translations/fields.ts';
+import { publishStructureChanged } from '../websites/activity.ts';
 
 /** A category's columns; its pinned posts are read through `categoryPins`, never with the row. */
 const { pinnedPostIds: _pinnedPostIds, ...columns } = columnsOf(categories);
@@ -150,6 +152,7 @@ export const createCategory = async (
   tx: Tx,
   website: Website,
   { translations, ...fields }: z.infer<typeof NewCategory>,
+  actor: Actor,
 ) => {
   if (fields.parentId) await checkParent(tx, categories, website.id, fields.parentId);
 
@@ -168,6 +171,9 @@ export const createCategory = async (
     translations ?? [],
     website.language,
   );
+  await publishStructureChanged(tx, actor, website, [
+    { objectType: 'category', objectId: category.id, objectName: category.name, action: 'created' },
+  ]);
 
   return category;
 };
@@ -177,7 +183,7 @@ const create = writes(PERMISSIONS.manage)
   .input(NewCategory.extend({ websiteId: Id }))
   .output(Category)
   .handler(async ({ input: { websiteId, ...fields }, context: { tx, member } }) =>
-    createCategory(tx, await openWebsite(tx, member, websiteId, { lock: true }), fields),
+    createCategory(tx, await openWebsite(tx, member, websiteId, { lock: true }), fields, member),
   );
 
 /** Renaming in the default language renames the slug too, unless a slug is given. */
@@ -230,6 +236,9 @@ const update = writes(PERMISSIONS.manage)
         (translations ?? []).filter((t) => t.language !== language),
         website.language,
       );
+      await publishStructureChanged(tx, member, website, [
+        { objectType: 'category', objectId: id, objectName: category.name, action: 'changed' },
+      ]);
 
       return category;
     },
@@ -241,8 +250,7 @@ const toggleStatus = writes(PERMISSIONS.manage)
   .output(Category)
   .handler(async ({ input, context: { tx, member } }) => {
     const existing = await openCategory(tx, input.id);
-
-    await openWebsite(tx, member, existing.websiteId);
+    const website = await openWebsite(tx, member, existing.websiteId);
 
     const [category] = await tx
       .update(categories)
@@ -251,6 +259,15 @@ const toggleStatus = writes(PERMISSIONS.manage)
       .returning(columns);
 
     if (!category) throw new ORPCError('NOT_FOUND', { message: 'No such category' });
+
+    await publishStructureChanged(tx, member, website, [
+      {
+        objectType: 'category',
+        objectId: category.id,
+        objectName: category.name,
+        action: 'changed',
+      },
+    ]);
 
     return category;
   });

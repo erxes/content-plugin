@@ -140,10 +140,10 @@ export const usePostColumns = (
       {
         id: 'status',
         header: head(IconCircleDashed, 'Status'),
-        size: 150,
+        size: 220,
         cell: ({ row }) => (
           <RecordTableInlineCell>
-            <StageBadge stage={row.original.stage} />
+            <StageBadge stage={row.original.stage} reviewerId={row.original.reviewerId} />
           </RecordTableInlineCell>
         ),
       },

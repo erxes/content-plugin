@@ -35,15 +35,20 @@ const openObject = async (
 
   if (objectType === 'post') {
     const [post] = await tx
-      .select({ authorId: posts.authorId, categoryIds: posts.categoryIds })
+      .select({
+        websiteId: posts.websiteId,
+        authorId: posts.authorId,
+        categoryIds: posts.categoryIds,
+        reviewRequestedAt: posts.reviewRequestedAt,
+        reviewerId: posts.reviewerId,
+        reviewRequestedBy: posts.reviewRequestedBy,
+      })
       .from(posts)
       .where(eq(posts.id, objectId));
 
-    requirePostAccess(member, await categoryScopes(tx, member, [websiteId]), {
-      websiteId,
-      authorId: post?.authorId ?? null,
-      categoryIds: post?.categoryIds ?? [],
-    });
+    if (!post) throw new ORPCError('NOT_FOUND', { message: 'No such post' });
+
+    requirePostAccess(member, await categoryScopes(tx, member, [websiteId]), post);
 
     if (change) requireAny(member, PERMISSIONS.edit, PERMISSIONS.approve);
   } else if (change) {
@@ -95,7 +100,7 @@ const upsert = writes(PERMISSIONS.view)
       });
     }
 
-    return translating(tx, member, objectType, objectId, () =>
+    return translating(tx, member, website, objectType, objectId, () =>
       upsertTranslation(
         tx,
         { orgId: member.orgId, websiteId: website.id, objectType, objectId },

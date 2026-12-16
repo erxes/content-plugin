@@ -6,6 +6,7 @@ import type { Tx } from '#/db/client.ts';
 import { MENU_LINK_TYPES } from '#/db/enums.ts';
 import { menuItems } from '#/db/schema/pages.ts';
 import type { Website } from '../access.ts';
+import type { Actor } from '../activity.ts';
 import { Id, Name } from '../inputs.ts';
 import { columnsOf } from '../outputs.ts';
 import { createSlug } from '../slugs.ts';
@@ -16,6 +17,7 @@ import {
   TranslationInput,
   upsertTranslation,
 } from '../translations/fields.ts';
+import { publishStructureChanged } from '../websites/activity.ts';
 import { Linked, resolveTarget, withLink } from './links.ts';
 
 const columns = columnsOf(menuItems);
@@ -114,6 +116,7 @@ export const createMenuItem = async (
   tx: Tx,
   website: Website,
   fields: z.infer<typeof NewMenuItem>,
+  actor: Actor,
 ) => {
   const [last] = await tx
     .select({ order: max(menuItems.order) })
@@ -140,6 +143,9 @@ export const createMenuItem = async (
     fields.translations ?? [],
     website.language,
   );
+  await publishStructureChanged(tx, actor, website, [
+    { objectType: 'menu', objectId: item.id, objectName: item.label, action: 'created' },
+  ]);
 
   return withLink(tx, website, item);
 };
@@ -151,6 +157,7 @@ export const updateMenuItem = async (
   existing: Awaited<ReturnType<typeof openMenuItem>>,
   { translations, ...fields }: MenuFields,
   language: string,
+  actor: Actor,
 ) => {
   const target = {
     orgId: website.orgId,
@@ -181,15 +188,25 @@ export const updateMenuItem = async (
     (translations ?? []).filter((t) => t.language !== language),
     website.language,
   );
+  await publishStructureChanged(tx, actor, website, [
+    { objectType: 'menu', objectId: item.id, objectName: item.label, action: 'changed' },
+  ]);
 
   return withLink(tx, website, item);
 };
 
 /**
  * Moves the entry and the entries under it to the Trash at one time, which brings them back
- * together. `deletedBy` is the member, or null for the website's server.
+ * together. `actor` is the member, or null for the website's server.
  */
-export const removeMenuItem = async (tx: Tx, id: string, deletedBy: string | null) => {
+export const removeMenuItem = async (
+  tx: Tx,
+  website: Website,
+  existing: Awaited<ReturnType<typeof openMenuItem>>,
+  actor: Actor,
+) => {
+  const { id } = existing;
+
   const { rows } = await tx.execute<{ id: string }>(sql`
     with recursive below as (
       select id from ${menuItems} where id = ${id}
@@ -201,13 +218,16 @@ export const removeMenuItem = async (tx: Tx, id: string, deletedBy: string | nul
 
   await tx
     .update(menuItems)
-    .set({ deletedAt: new Date(), deletedBy })
+    .set({ deletedAt: new Date(), deletedBy: actor?.userId ?? null })
     .where(
       inArray(
         menuItems.id,
         rows.map((row) => row.id),
       ),
     );
+  await publishStructureChanged(tx, actor, website, [
+    { objectType: 'menu', objectId: id, objectName: existing.label, action: 'deleted' },
+  ]);
 
   return { id };
 };

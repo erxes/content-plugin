@@ -6,6 +6,7 @@ import { core } from '#/core.ts';
 import { logger } from '#/logger.ts';
 import { watermarkedCopyOf } from '../watermarks/job.ts';
 import { readPreview } from '../previews/token.ts';
+import { isAuthorPhoto } from './authors.ts';
 import { REUSE_MS, reusedLink, reuseLink } from './file-links.ts';
 import { coreFileMention, FILE_ID } from './file-urls.ts';
 import { namedInPost, namedInPublished } from './published.ts';
@@ -24,7 +25,7 @@ export const filesPaths = {
       operationId: 'publicFile',
       summary: 'A file of published content, with no token',
       description:
-        "Use it in `<img src>`: the `publicUrl` next to each file in these answers. It redirects to the file's short-lived storage link and answers 404 for a file no published post or page, active category, menu, translation or site setting names.",
+        "Use it in `<img src>`: the `publicUrl` next to each file in these answers. It redirects to the file's short-lived storage link and answers 404 for a file no published post or page, active category, menu, translation or site setting names, and that is not the profile photo of a member who wrote a published post.",
       security: [],
       parameters: [
         pathParameter('orgId', 'The organisation, as in `publicUrl`'),
@@ -47,7 +48,8 @@ export const filesPaths = {
 } satisfies OpenAPI.PathsObject;
 
 const isPublic = async (orgId: string, fileId: string) =>
-  (await namedInPublished(orgId, [coreFileMention(fileId)])).size > 0;
+  (await namedInPublished(orgId, [coreFileMention(fileId)])).size > 0 ||
+  isAuthorPhoto(orgId, fileId);
 
 const linkOf = async (orgId: string, fileId: string) => {
   const reused = reusedLink(orgId, fileId);

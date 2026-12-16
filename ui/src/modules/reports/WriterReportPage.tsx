@@ -7,7 +7,7 @@ import { ContentPage } from '~/components/ContentPage.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { useWebsite, websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
-import { PeriodPicker } from '@/overview/PeriodPicker.tsx';
+import { PeriodPicker } from './PeriodPicker.tsx';
 import { SharedCards, useReportPeriod, ViewsSince } from './SharedCards.tsx';
 import { WriterStats } from './SummaryStats.tsx';
 import { TopPostsCard } from './TopPostsCard.tsx';
@@ -33,8 +33,11 @@ export const WriterReportPage = () => {
       icon={IconChartBar}
       crumbs={[
         { label: website?.name ?? 'Website', to: websitePath(websiteId, 'posts') },
-        ...(can('post.all_authors')
-          ? [{ label: 'Reports', to: websitePath(websiteId, 'reports') }]
+        ...(can('reports.view')
+          ? [
+              { label: 'Reports', to: websitePath(websiteId, 'reports') },
+              { label: 'Writers', to: websitePath(websiteId, 'reports/writers') },
+            ]
           : []),
         { label: 'Writer report' },
       ]}

@@ -1,6 +1,7 @@
 import { TextareaField, TextInputField } from '~/components/FormFields.tsx';
 import { RichTextField } from '~/components/RichTextField.tsx';
 import { FormCard } from '~/components/FormPage.tsx';
+import { PostWritingStats } from './PostWritingStats.tsx';
 
 /**
  * The editor's title row: the title over the body's two thirds and, in the default language, the
@@ -36,6 +37,7 @@ export const PostContentCard = () => (
   <FormCard
     title="Content"
     description="Type / for headings, lists, tables, images and files."
+    actions={<PostWritingStats />}
     grow
   >
     <RichTextField name="content" label="Content" hideLabel tall />

@@ -1,12 +1,10 @@
 import { IconChevronRight } from '@tabler/icons-react';
-import { useQuery } from '@tanstack/react-query';
 import { Badge, useFormat } from 'erxes-ui';
 import { Link } from 'react-router-dom';
 import { useT } from '~/i18n/i18n.ts';
 import { languageName } from '~/lib/format.ts';
 import type { Outputs } from '~/lib/types.ts';
 import { websitePath } from '~/lib/website.ts';
-import { orpc } from '~/orpc.ts';
 import { CardEmpty, DashboardCard } from './DashboardCard.tsx';
 
 type Overview = Outputs['overview']['get'];
@@ -119,82 +117,6 @@ export const ComingUp = ({
         </ul>
       ) : (
         <CardEmpty>{t('Nothing is scheduled this week.')}</CardEmpty>
-      )}
-    </DashboardCard>
-  );
-};
-
-/** The period's most read posts, by their views in it. */
-export const MostViewed = ({
-  websiteId,
-  posts,
-}: {
-  websiteId: string;
-  posts: Overview['mostViewed'];
-}) => {
-  const t = useT();
-  const format = useFormat();
-
-  return (
-    <DashboardCard title={t('Most viewed')}>
-      {posts.length ? (
-        <ul className="divide-y">
-          {posts.map((post) => (
-            <Row key={post.id} to={websitePath(websiteId, `posts/detail/${post.id}`)}>
-              <span className="min-w-0 flex-1 truncate">{post.title || t('Untitled')}</span>
-              <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                {t('{{views}} views', { views: format.number(post.views) })}
-              </span>
-            </Row>
-          ))}
-        </ul>
-      ) : (
-        <CardEmpty>{t('No views in this period.')}</CardEmpty>
-      )}
-    </DashboardCard>
-  );
-};
-
-/** The posts that went live last. */
-export const RecentlyPublished = ({ websiteId }: { websiteId: string }) => {
-  const t = useT();
-  const format = useFormat();
-
-  const { data } = useQuery(
-    orpc.posts.list.queryOptions({
-      input: { websiteId, status: 'published', sortField: 'publishedAt', perPage: 5 },
-    }),
-  );
-
-  const posts = data?.posts ?? [];
-
-  return (
-    <DashboardCard
-      title={t('Recently published')}
-      actions={
-        <Link
-          to={filteredList(websiteId, 'posts', { status: 'published' })}
-          className="text-xs font-medium text-primary-text hover:underline"
-        >
-          {t('View all')}
-        </Link>
-      }
-    >
-      {posts.length ? (
-        <ul className="divide-y">
-          {posts.map((post) => (
-            <Row key={post.id} to={websitePath(websiteId, `posts/detail/${post.id}`)}>
-              <span className="min-w-0 flex-1 truncate">{post.title || t('Untitled')}</span>
-              {post.publishedAt && (
-                <span className="shrink-0 text-xs text-muted-foreground">
-                  {format.date(post.publishedAt)}
-                </span>
-              )}
-            </Row>
-          ))}
-        </ul>
-      ) : (
-        <CardEmpty>{t('Nothing is published yet.')}</CardEmpty>
       )}
     </DashboardCard>
   );

@@ -11,7 +11,7 @@ const TONES: Record<Tone, string> = {
   warning: 'bg-warning/10 text-warning-text',
 };
 
-/** One figure of the overview, as eCommerce's: its icon, label, value and a line under it. */
+/** One figure of a report, as eCommerce's: its icon, label, value and a line under it. */
 export const StatCard = ({
   label,
   value,

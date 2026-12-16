@@ -1,5 +1,5 @@
 import { memberQueries } from '@erxes/core-contract/client';
-import { IconArrowBackUp, IconCheck, IconX } from '@tabler/icons-react';
+import { IconArrowBackUp, IconCheck, IconSend, IconX } from '@tabler/icons-react';
 import {
   Button,
   memberName,
@@ -10,11 +10,13 @@ import {
   useMembersById,
 } from 'erxes-ui';
 import { useState } from 'react';
+import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
 import { FormCard } from '~/components/FormPage.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { useAccess } from '~/lib/access.tsx';
 import { ChoiceField } from '~/components/FormFields.tsx';
 import { ANY_EDITOR, type Post } from '~/lib/posts.ts';
+import { StageBadge } from './StageBadge.tsx';
 import { useEditors, useReviewActions } from './useReviews.ts';
 
 /** An editor's way to send a waiting post back: what to change, then Send back. */
@@ -98,20 +100,23 @@ const useWaitingText = (post: Post, requestedAt: Date) => {
     : t('You asked an editor to publish it on {{date}}.', { date });
 };
 
-/** A post waiting for an editor: who asked and when, and what each side can do. */
-const Waiting = ({ post, requestedAt }: { post: Post; requestedAt: Date }) => {
+/**
+ * What each side can do with a waiting post: an editor accepts or sends it back, its writer takes
+ * it back. An owner steps in for an editor who is away: sends it back or takes it back.
+ */
+const WaitingActions = ({ post }: { post: Post }) => {
   const t = useT();
-  const { can } = useAccess();
+  const { can, isOwner } = useAccess();
   const meId = useMeId(memberQueries);
   const { withdraw } = useReviewActions();
-  const description = useWaitingText(post, requestedAt);
 
   const mine = post.reviewRequestedBy === meId;
   const forMe = !post.reviewerId || post.reviewerId === meId;
+  const steppingIn = isOwner && !mine && !forMe;
 
   return (
-    <FormCard title="Waiting for review" description={description}>
-      {can('post.approve') && !mine && forMe && (
+    <>
+      {(can('post.approve') || isOwner) && !mine && (forMe || steppingIn) && (
         <>
           {!post.reviewAcceptedAt && <Accept post={post} />}
           <p className="text-sm text-muted-foreground">
@@ -120,7 +125,7 @@ const Waiting = ({ post, requestedAt }: { post: Post; requestedAt: Date }) => {
           <SendBack post={post} />
         </>
       )}
-      {mine && !post.reviewAcceptedAt && (
+      {((mine && !post.reviewAcceptedAt) || steppingIn) && (
         <Button
           type="button"
           variant="outline"
@@ -132,7 +137,77 @@ const Waiting = ({ post, requestedAt }: { post: Post; requestedAt: Date }) => {
           {t('Take back the request')}
         </Button>
       )}
+    </>
+  );
+};
+
+/** A post waiting for an editor: who asked and when, and what each side can do. */
+const Waiting = ({ post, requestedAt }: { post: Post; requestedAt: Date }) => {
+  const description = useWaitingText(post, requestedAt);
+
+  return (
+    <FormCard title="Waiting for review" description={description}>
+      <WaitingActions post={post} />
     </FormCard>
+  );
+};
+
+/** A writer sends a draft to the editor picked, or to every editor, from quick edit. */
+const SendForReview = ({ post }: { post: Post }) => {
+  const t = useT();
+  const editors = useEditors(post.websiteId);
+  const { request } = useReviewActions();
+  const [reviewerId, setReviewerId] = useState(ANY_EDITOR);
+
+  return (
+    <div className="space-y-2">
+      <ChoiceSelect
+        label="Editor"
+        value={reviewerId}
+        choices={[{ value: ANY_EDITOR, label: 'Any editor' }, ...editors]}
+        onChange={setReviewerId}
+      />
+      <Button
+        type="button"
+        size="sm"
+        disabled={request.isPending}
+        onClick={() =>
+          request.mutate({
+            id: post.id,
+            reviewerId: reviewerId === ANY_EDITOR ? undefined : reviewerId,
+          })
+        }
+      >
+        {request.isPending ? <Spinner size="sm" /> : <IconSend />}
+        {t('Send for review')}
+      </Button>
+    </div>
+  );
+};
+
+/**
+ * A draft's review in quick edit, as the editor's Review card has it: its stage and editor, then
+ * Send for review for a writer, or Accept, Send back and Take back once it waits.
+ */
+export const QuickReview = ({ post }: { post: Post }) => {
+  const { can } = useAccess();
+
+  if (post.status !== 'draft') return null;
+
+  if (post.reviewRequestedAt) {
+    return (
+      <div className="space-y-2">
+        <StageBadge stage={post.stage} reviewerId={post.reviewerId} />
+        <WaitingActions post={post} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      <StageBadge stage={post.stage} />
+      {can('post.approve') ? null : <SendForReview post={post} />}
+    </div>
   );
 };
 

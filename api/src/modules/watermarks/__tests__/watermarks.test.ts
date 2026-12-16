@@ -335,4 +335,52 @@ describe('watermarking a post', () => {
     expect(await servedId(orgId, 'cover')).toBe('cover');
     expect(storage.files.has(coverCopy)).toBe(false);
   });
+
+  it('leaves the body and gallery images the post turns it off for, in every language', async () => {
+    const { orgId, admin, site } = await setup();
+    await admin.websites.update({ id: site.id, watermark: await watermarkOf() });
+
+    const [portrait, scene, kept] = await Promise.all([
+      photo('portrait'),
+      photo('scene'),
+      photo('kept'),
+    ]);
+
+    const post = await admin.posts.create({
+      websiteId: site.id,
+      title: 'Portraits',
+      status: 'published',
+      images: [scene],
+      content: `<img src="${portrait.url}"><img src="${kept.url}">`,
+      translations: [{ language: 'mn', title: 'Хөрөг', content: `<img src="${portrait.url}">` }],
+    });
+
+    await watermarkPost(orgId, post.id);
+
+    const copies = await admin.watermarks.copies({
+      postId: post.id,
+      fileIds: ['portrait', 'scene', 'kept', 'other'],
+    });
+
+    expect(copies.fileIds.toSorted()).toEqual(['kept', 'portrait', 'scene']);
+
+    const portraitCopy = await servedId(orgId, 'portrait');
+
+    await admin.posts.update({ id: post.id, watermarkOff: ['portrait', 'scene'] });
+    await watermarkPost(orgId, post.id);
+
+    expect(await servedId(orgId, 'portrait')).toBe('portrait');
+    expect(await servedId(orgId, 'scene')).toBe('scene');
+    expect(await servedId(orgId, 'kept')).toMatch(/^copy/u);
+    expect(storage.files.has(portraitCopy)).toBe(false);
+    await expect(
+      admin.watermarks.copies({ postId: post.id, fileIds: ['portrait', 'scene', 'kept'] }),
+    ).resolves.toEqual({ fileIds: ['kept'] });
+
+    // Turned back on, the next save makes the copies again.
+    await admin.posts.update({ id: post.id, watermarkOff: [] });
+    await watermarkPost(orgId, post.id);
+
+    expect(await servedId(orgId, 'portrait')).toMatch(/^copy/u);
+  });
 });

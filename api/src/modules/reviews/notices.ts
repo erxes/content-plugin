@@ -9,10 +9,13 @@ import { liveSignal } from '#/db/core-functions.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
 import type { PostStatus } from '#/db/enums.ts';
 import { posts } from '#/db/schema/posts.ts';
+import { roles, teamMembers } from '#/db/schema/team.ts';
 import { websites } from '#/db/schema/websites.ts';
 import { logger } from '#/logger.ts';
 import { inOrder } from '#/sequence.ts';
 import { notTrashed } from '../posts/query.ts';
+import { membersWho } from '../team/rights.ts';
+import { grantsOf } from '../team/roles.ts';
 
 /** Each notice's title, as the manifest's translations key it; `{{title}}` is the post's. */
 const REVIEW_TITLES = {
@@ -104,49 +107,46 @@ export const approveReviews = async (
   if (websiteIds.length) await liveSignal(tx, websiteIds.map(reviewsTopic));
 };
 
-const PAGE = 100;
-
-/** Active members whose role allows `permission`, every page; owners always do. */
-const membersWho = async (
-  orgId: string,
-  permission: string,
-  cursor?: string,
-  found: { id: string; role: string }[] = [],
-): Promise<{ id: string; role: string }[]> => {
-  const page = await core
-    .forOrg(orgId)
-    .users.list({ permission, isActive: true, limit: PAGE, cursor });
-
-  const all = [...found, ...page.data.map((user) => ({ id: user.id, role: user.role }))];
-  const next = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
-
-  return next && all.length < 500 ? membersWho(orgId, permission, next, all) : all;
-};
-
 /**
- * The editors who can open and publish the website's posts: they approve, work on everyone's
- * posts, and may open the website.
+ * The editors who can open and publish the website's posts: owners, and active members whose
+ * content role approves and works on everyone's posts, who may open the website.
  */
 export const editorsOf = async (
   orgId: string,
   website: { accessPolicy: string; memberIds: string[] },
 ) => {
-  const [approvers, allAuthors] = await Promise.all([
-    membersWho(orgId, PERMISSIONS.approve),
-    membersWho(orgId, PERMISSIONS.allAuthors),
+  const team = await withOrg(orgId, (tx) =>
+    tx
+      .select({ userId: teamMembers.userId, key: roles.key, permissions: roles.permissions })
+      .from(teamMembers)
+      .innerJoin(roles, eq(roles.id, teamMembers.roleId)),
+  );
+
+  const approvers = team
+    .filter((member) => {
+      const grants = grantsOf(member);
+
+      return grants.includes(PERMISSIONS.approve) && grants.includes(PERMISSIONS.allAuthors);
+    })
+    .map((member) => member.userId);
+
+  // Owners hold every permission in core, so any one lists them; inactive members are left out.
+  const [owners, active] = await Promise.all([
+    membersWho(orgId, PERMISSIONS.approve).then((users) =>
+      users.filter((user) => user.role === 'owner').map((user) => user.id),
+    ),
+    approvers.length
+      ? core
+          .forOrg(orgId)
+          .users.list({ ids: approvers.join(','), isActive: true, limit: approvers.length })
+          .then((page) => new Set(page.data.map((user) => user.id)))
+      : new Set<string>(),
   ]);
 
-  const seesAll = new Set(allAuthors.map((user) => user.id));
+  const opens = (userId: string) =>
+    website.accessPolicy === 'open' || website.memberIds.includes(userId);
 
-  return approvers
-    .filter((user) => seesAll.has(user.id))
-    .filter(
-      (user) =>
-        website.accessPolicy === 'open' ||
-        user.role === 'owner' ||
-        website.memberIds.includes(user.id),
-    )
-    .map((user) => user.id);
+  return [...new Set([...approvers.filter((id) => active.has(id) && opens(id)), ...owners])];
 };
 
 /** The post, and its website's access, as the job finds them. */

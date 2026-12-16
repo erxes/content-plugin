@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { Id } from '../inputs.ts';
-import { keptSince, seriesOf, viewsByDay } from '../overview/views.ts';
+import { keptSince, seriesOf, utcDay, viewsByDay } from '../overview/views.ts';
 import { CategoryRow, categoriesReport } from './categories.ts';
 import { onWebsite, ReportRange, type ReportScope } from './scope.ts';
 import { Summary, summaryReport } from './summary.ts';
@@ -9,6 +9,7 @@ import {
   activityReport,
   HeatmapCell,
   heatmapReport,
+  startOf,
   StatusRow,
   statusesReport,
 } from './timeline.ts';
@@ -38,9 +39,20 @@ export const SharedReports = z.object({
   categories: z.array(CategoryRow),
 });
 
+/**
+ * Where all time's views chart starts: the first post's day, or the first day views are still
+ * kept when it is older; so a newer website's chart has no empty months before it.
+ */
+const allTimeViewsFrom = async (scope: ReportScope) => {
+  const kept = keptSince(scope.now);
+  const first = utcDay(await startOf(scope));
+
+  return first > kept ? first : kept;
+};
+
 /** The parts a website report and a writer's share, for the scope's posts. */
 export const sharedReports = async (scope: ReportScope): Promise<z.infer<typeof SharedReports>> => {
-  const from = scope.viewsFrom ?? keptSince(scope.now);
+  const from = scope.viewsFrom ?? (await allTimeViewsFrom(scope));
 
   const [summary, days, activity, statuses, topPosts, heatmap, categories] = await Promise.all([
     summaryReport(scope),

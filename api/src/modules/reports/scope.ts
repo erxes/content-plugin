@@ -1,8 +1,9 @@
 import type { PluginMember } from '@erxes/plugin-sdk';
-import { and, eq, gte, lte, type SQL, sql, sum } from 'drizzle-orm';
+import { and, eq, gte, isNotNull, lte, type SQL, sql, sum } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
 import { postViews, posts } from '#/db/schema/posts.ts';
+import { seesAllAuthors, seesReports } from '../access.ts';
 import { categoryScopes, visiblePosts } from '../category-access/scope.ts';
 import { keptSince, utcDay } from '../overview/views.ts';
 import { notTrashed } from '../posts/query.ts';
@@ -44,8 +45,18 @@ export interface ReportScope {
   allowed: Set<string> | null;
   /** The posts the member may see: `visiblePosts`. */
   visible: SQL | undefined;
+  /**
+   * Whether the member sees every post of the website but drafts held for another editor's
+   * review: everyone's posts, in every category.
+   */
+  everyPost: boolean;
   /** One member's posts only, for their own report; null for everyone's. */
   author: string | null;
+  /**
+   * Only posts members wrote: what a writer is measured against leaves out the website's own posts
+   * and an old site's authors.
+   */
+  members: boolean;
 }
 
 const viewsFromOf = (from: Date | null, now: Date) => {
@@ -66,6 +77,8 @@ export const reportScope = async (
   const from = range.from ?? null;
   const to = range.to ?? now;
   const scopes = await categoryScopes(tx, member, [websiteId]);
+  // Reading reports is seeing everyone's figures, as everyone's posts would show them.
+  const everyone = seesReports(member) || seesAllAuthors(member);
 
   return {
     tx,
@@ -75,10 +88,12 @@ export const reportScope = async (
     now,
     timeZone: range.timeZone,
     allowed: scopes.get(websiteId) ?? null,
-    visible: visiblePosts(member, scopes),
+    visible: visiblePosts(member, scopes, { everyone }),
+    everyPost: everyone && !scopes.has(websiteId),
     viewsFrom: viewsFromOf(from, now),
     viewsTo: utcDay(to),
     author: null,
+    members: false,
   };
 };
 
@@ -138,7 +153,8 @@ export const postViewsIn = (scope: ReportScope) => {
 
 /**
  * The website's posts in use the member may see, and only the author's when the report is
- * theirs: posts in the Trash count in no figure.
+ * theirs, or only members' when measuring a writer against them: posts in the Trash count in no
+ * figure.
  */
 export const onWebsite = (scope: ReportScope) =>
   and(
@@ -148,4 +164,5 @@ export const onWebsite = (scope: ReportScope) =>
     scope.author
       ? and(eq(posts.authorKind, 'member'), eq(posts.authorId, scope.author))
       : undefined,
+    scope.members ? and(eq(posts.authorKind, 'member'), isNotNull(posts.authorId)) : undefined,
   );

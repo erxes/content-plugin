@@ -32,6 +32,7 @@ import { recordRevision, textIn } from '../revisions/record.ts';
 import { watchTranslations } from '../activity.ts';
 import { createdEvents, recordPostEvents, savedEvents } from './events.ts';
 import { openPost } from './open.ts';
+import { postUrl } from './path.ts';
 import { findPosts, Post, PostFilter, typeIdOf } from './query.ts';
 import { createPost, PostFields, updatePost } from './service.ts';
 
@@ -145,7 +146,14 @@ const get = reads(PERMISSIONS.view)
     summary: 'Returns one post in a language, with its translations the member may write in',
   })
   .input(z.object({ id: Id, language: Language.optional() }))
-  .output(z.object({ post: Post.extend(Translated), ...InLanguage }))
+  .output(
+    z.object({
+      post: Post.extend(Translated),
+      ...InLanguage,
+      /** Where the website shows the post while it is published; null otherwise. */
+      publicUrl: z.string().nullable(),
+    }),
+  )
   .handler(async ({ input, context: { tx, member } }) => {
     const { post: found, website } = await openPost(tx, member, input.id);
     const language = readingLanguage(member, website, input.language);
@@ -156,6 +164,7 @@ const get = reads(PERMISSIONS.view)
       post,
       language,
       translations: translations.filter((t) => canWriteIn(member, t.language)),
+      publicUrl: found.status === 'published' ? postUrl(website, found) : null,
     };
   });
 
@@ -240,7 +249,7 @@ const update = writes(PERMISSIONS.view)
     // Dating a post is publishing it: a live post's date is an editor's to change.
     if (fields.publishedAt) requireStatusChange(member, 'published', post.status);
     requireAuthorChoice(member, fields.authorId, post.authorId);
-    await requireNotEditedByOther(tx, member, 'post', id);
+    await requireNotEditedByOther(tx, member, 'post', [id]);
 
     const language = workingLanguage(member, website, asked);
 

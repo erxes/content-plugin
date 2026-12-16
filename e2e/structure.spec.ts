@@ -165,7 +165,7 @@ test('a menu entry links to a page by its address and is deleted', async ({ page
 test('a post type is made and deleted', async ({ page, content }) => {
   const { website } = await newWebsite(content, 'Types');
 
-  await page.goto(`/content/cms/${website.id}/custom-types`);
+  await page.goto(`/content/cms/${website.id}/settings/post-types`);
   await openNew(page, 'New post type', 'Create post type');
   await page.getByRole('textbox', { name: 'Code', exact: true }).fill('event');
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Event');
@@ -183,7 +183,7 @@ test('a post type is made and deleted', async ({ page, content }) => {
 test('a field group is made and deleted', async ({ page, content }) => {
   const { website } = await newWebsite(content, 'Fields');
 
-  await page.goto(`/content/cms/${website.id}/custom-fields`);
+  await page.goto(`/content/cms/${website.id}/settings/custom-fields`);
   await openNew(page, 'New group', 'Create group');
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Extra');
   await page.getByRole('textbox', { name: 'Code', exact: true }).fill('extra');

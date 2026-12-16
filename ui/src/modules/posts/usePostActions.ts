@@ -78,6 +78,7 @@ export const usePostActions = (websiteId: string) => {
   const onSuccess = () => queryClient.invalidateQueries({ queryKey: orpc.posts.key() });
   const featured = useMutation(orpc.posts.toggleFeatured.mutationOptions({ onError, onSuccess }));
   const status = useMutation(orpc.posts.setStatus.mutationOptions({ onError, onSuccess }));
+  const terms = useMutation(orpc.posts.changeTerms.mutationOptions({ onError, onSuccess }));
 
   const duplicate = useMutation(
     orpc.posts.duplicate.mutationOptions({
@@ -92,6 +93,8 @@ export const usePostActions = (websiteId: string) => {
   return {
     toggleFeatured: (post: Post) => featured.mutate({ id: post.id }),
     setStatus: (ids: string[], next: Post['status']) => status.mutateAsync({ ids, status: next }),
+    /** Adds categories and tags to the posts and takes others off. */
+    changeTerms: (input: Parameters<typeof terms.mutate>[0]) => terms.mutate(input),
     duplicate: (post: Post) => duplicate.mutate({ id: post.id }),
     trash: (post: Post, after?: () => void) => trash.trash([post.id], after),
     trashMany: async (ids: string[]) => trash.trash(ids),

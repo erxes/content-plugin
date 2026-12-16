@@ -1,20 +1,13 @@
 import {
   IconAd2,
-  IconCategory,
   IconChartBar,
-  IconClipboardCheck,
   IconChevronLeft,
   IconFileText,
-  IconForms,
-  IconLayoutDashboard,
   IconLayoutGrid,
-  IconLayoutList,
   IconMenu2,
   IconNews,
   IconNotes,
   IconSettings,
-  IconTags,
-  IconTrash,
   IconWorld,
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
@@ -26,27 +19,24 @@ import { useT } from '~/i18n/i18n.ts';
 import { useWebsites } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
 import { WebsiteSwitcher, WebsiteSwitcherItem } from './WebsiteSwitcher.tsx';
-import { useReviewCount } from '@/reviews/useReviews.ts';
+import { PostsNav } from '@/posts/PostLists.tsx';
+import { ReportsNav } from '@/reports/ReportsNav.tsx';
 import { settingsByGroup, settingsPath } from '@/settings/sections.ts';
-import { TrashLists } from '@/trash/TrashLists.tsx';
+import { TrashNav } from '@/trash/TrashLists.tsx';
 
 /**
  * A website's content, under `/content/cms/:websiteId/`; each route checks the same permission.
- * Its settings are apart, behind the link at the sidebar's foot (`WebsiteSettingsLink`).
+ * For review, Categories and Tags sit under Posts (`PostsNav`). Its settings, Post types and
+ * Custom fields among them, are apart, behind the link at the sidebar's foot
+ * (`WebsiteSettingsLink`).
  */
 const WEBSITE_NAV = [
-  { name: 'Overview', path: 'overview', action: 'post.view', icon: IconLayoutDashboard },
   { name: 'Posts', path: 'posts', action: 'post.view', icon: IconNews },
-  { name: 'For review', path: 'review', action: 'post.view', icon: IconClipboardCheck },
-  { name: 'Reports', path: 'reports', action: 'post.view', icon: IconChartBar },
   { name: 'Pages', path: 'pages', action: 'post.view', icon: IconFileText },
-  { name: 'Categories', path: 'categories', action: 'post.view', icon: IconCategory },
-  { name: 'Tags', path: 'tags', action: 'post.view', icon: IconTags },
   { name: 'Menus', path: 'menus', action: 'post.view', icon: IconMenu2 },
   // Only while the website has banners on (settings › Banners).
   { name: 'Banners', path: 'banners', action: 'banner.manage', icon: IconAd2 },
-  { name: 'Post types', path: 'custom-types', action: 'website.manage', icon: IconLayoutList },
-  { name: 'Custom fields', path: 'custom-fields', action: 'website.manage', icon: IconForms },
+  { name: 'Reports', path: 'reports', action: 'post.view', icon: IconChartBar },
 ];
 
 type NavItem = (typeof WEBSITE_NAV)[number];
@@ -130,14 +120,11 @@ const WebsiteNav = ({ websiteId }: { websiteId: string }) => {
   const { can, userId } = useAccess();
 
   const items = useWebsiteNav(websiteId).flatMap((item) => {
-    // Everyone's reports for those who see everyone's posts; a writer's own for the others.
-    if (item.path !== 'reports' || can('post.all_authors')) return [item];
+    // Everyone's reports for those given them; a writer's own for the others.
+    if (item.path !== 'reports' || can('reports.view')) return [item];
 
     return userId ? [{ ...item, name: 'My report', path: `reports/writers/${userId}` }] : [];
   });
-
-  const waiting = useReviewCount(websiteId);
-  const inTrash = useMatch('/content/cms/:websiteId/trash/*') !== null;
 
   return (
     <Sidebar.Group>
@@ -145,32 +132,27 @@ const WebsiteNav = ({ websiteId }: { websiteId: string }) => {
         <Sidebar.Menu>
           {items
             .filter((item) => can(item.action))
-            .map(({ path, name, icon }) => (
-              <NavigationMenuLinkItem
-                key={path}
-                to={`/content/cms/${websiteId}/${path}`}
-                icon={icon}
-                name={t(name)}
-                action={
-                  path === 'review' &&
-                  waiting > 0 && <Sidebar.MenuBadge>{waiting}</Sidebar.MenuBadge>
-                }
-              />
-            ))}
+            .map(({ path, name, icon }) =>
+              path === 'posts' ? (
+                <PostsNav key={path} websiteId={websiteId} />
+              ) : path === 'reports' ? (
+                <ReportsNav key={path} websiteId={websiteId} />
+              ) : (
+                <NavigationMenuLinkItem
+                  key={path}
+                  to={`/content/cms/${websiteId}/${path}`}
+                  icon={icon}
+                  name={t(name)}
+                />
+              ),
+            )}
         </Sidebar.Menu>
         {/* The Trash apart at the bottom: what was taken off the site, not part of it. */}
         {can('post.delete') && (
           <>
             <Sidebar.Separator />
             <Sidebar.Menu>
-              <NavigationMenuLinkItem
-                to={`/content/cms/${websiteId}/trash/posts`}
-                icon={IconTrash}
-                name={t('Trash')}
-                // It opens on its posts and stays lit on its other lists.
-                isActive={inTrash || undefined}
-              />
-              {inTrash && <TrashLists websiteId={websiteId} />}
+              <TrashNav websiteId={websiteId} />
             </Sidebar.Menu>
           </>
         )}
@@ -179,13 +161,16 @@ const WebsiteNav = ({ websiteId }: { websiteId: string }) => {
   );
 };
 
-/** At the sidebar's foot, as eCommerce's store settings: the open website's settings. */
+/**
+ * At the sidebar's foot, as eCommerce's store settings: the open website's settings, for a member
+ * who may open one of their pages.
+ */
 export const WebsiteSettingsLink = () => {
   const t = useT();
   const { can } = useAccess();
   const websiteId = useOpenWebsiteId();
 
-  if (!websiteId || !can('website.manage')) return null;
+  if (!websiteId || !settingsByGroup(can).length) return null;
 
   return (
     <AppLayoutFooterLink
@@ -202,6 +187,7 @@ export const WebsiteSettingsLink = () => {
  */
 export const SettingsSidebar = () => {
   const t = useT();
+  const { can } = useAccess();
   const websiteId = useOpenWebsiteId();
   useCloseOnNavigate();
 
@@ -224,7 +210,7 @@ export const SettingsSidebar = () => {
           <WebsiteSwitcherItem websiteId={websiteId} />
         </Sidebar.Menu>
       </Sidebar.Group>
-      {settingsByGroup().map(({ group, sections }) => (
+      {settingsByGroup(can).map(({ group, sections }) => (
         <Sidebar.Group key={group} variant="compact">
           <Sidebar.GroupLabel>{t(group)}</Sidebar.GroupLabel>
           <Sidebar.GroupContent>

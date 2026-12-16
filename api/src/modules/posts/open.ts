@@ -39,8 +39,8 @@ export const openPost = async (
 };
 
 /**
- * Opens each of the posts the member may change, or refuses them all; with their websites. In
- * use, or in the Trash with `trashed`.
+ * Opens each of the posts the member may change, or refuses them all; with their websites and the
+ * member's category limits on them. In use, or in the Trash with `trashed`.
  */
 export const openAll = async (
   tx: Tx,
@@ -50,10 +50,12 @@ export const openAll = async (
 ) => {
   const ids = [...new Set(input)];
 
+  // Locked, so two changes to the same posts at once apply one after the other.
   const found = await tx
     .select(postColumns)
     .from(posts)
-    .where(and(inArray(posts.id, ids), trashed ? inTrash : notTrashed));
+    .where(and(inArray(posts.id, ids), trashed ? inTrash : notTrashed))
+    .for('update');
 
   if (found.length !== ids.length) throw new ORPCError('NOT_FOUND', { message: 'No such post' });
 
@@ -67,5 +69,5 @@ export const openAll = async (
 
   for (const post of found) requirePostAccess(member, scopes, post);
 
-  return { found, ids: found.map((post) => post.id), websites };
+  return { found, ids: found.map((post) => post.id), websites, scopes };
 };

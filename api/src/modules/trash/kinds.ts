@@ -3,11 +3,13 @@ import type { PluginMember } from '@erxes/plugin-sdk';
 import { and, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
+import { inOrder } from '#/sequence.ts';
 import { menuItems, pages } from '#/db/schema/pages.ts';
 import { categories, tags } from '#/db/schema/posts.ts';
 import { openWebsite } from '../access.ts';
 import { removeLocks } from '../locks/editors.ts';
 import { removeTranslations } from '../translations/fields.ts';
+import { publishStructureChanged } from '../websites/activity.ts';
 import { isTrashed } from './live.ts';
 
 /** What the Trash keeps besides posts, which have their own procedures. */
@@ -92,6 +94,43 @@ export const restoreRows = async (tx: Tx, kind: TrashKind, asked: string[]) => {
       and not exists (select 1 from ${table} p where p.id = t.parent_id and p.deleted_at is null)`);
 
   return ids;
+};
+
+/** What a website's structure events call each kind; pages have their own timeline. */
+const STRUCTURE = { category: 'category', tag: 'tag', menuItem: 'menu' } as const;
+
+/**
+ * Tells each website's server what came back from the Trash, so it refreshes its menus and lists.
+ * `ids` are the asked ones: a menu entry's entries under it come back with it, as they went.
+ */
+export const publishRestored = async (
+  tx: Tx,
+  member: PluginMember,
+  kind: keyof typeof STRUCTURE,
+  ids: string[],
+) => {
+  const { table, name } = KINDS[kind];
+
+  const rows = await tx
+    .select({ id: table.id, websiteId: table.websiteId, name })
+    .from(table)
+    .where(inArray(table.id, ids));
+
+  await inOrder(new Set(rows.map((row) => row.websiteId)), async (websiteId) =>
+    publishStructureChanged(
+      tx,
+      member,
+      await openWebsite(tx, member, websiteId),
+      rows
+        .filter((row) => row.websiteId === websiteId)
+        .map((row) => ({
+          objectType: STRUCTURE[kind],
+          objectId: row.id,
+          objectName: row.name,
+          action: 'restored' as const,
+        })),
+    ),
+  );
 };
 
 /**

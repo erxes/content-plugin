@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { valuesOf } from './customFields.ts';
 import { AttachmentSchema } from './files.ts';
 import { MediaSchema, mediaOf, noMedia } from './media.ts';
+import { plainText } from './revisions.ts';
 import type { Inputs, Outputs } from './types.ts';
 
 export type Post = Outputs['posts']['get']['post'];
@@ -48,6 +49,8 @@ const PostDraftFields = z.object({
   /** The editor Send for review goes to; `ANY_EDITOR`: every editor. */
   reviewerId: z.string(),
   thumbnailWatermark: z.boolean(),
+  /** The core files of body and gallery images the website's watermark leaves as they are. */
+  watermarkOff: z.array(z.string()),
   notifySubscribers: z.boolean(),
   scheduledAt: z.string(),
   /** When a published post went live; empty: when it goes live. */
@@ -82,6 +85,7 @@ export const emptyDraft = (status: PostStatus = 'draft', authorId = ''): PostDra
   featured: false,
   reviewerId: ANY_EDITOR,
   thumbnailWatermark: true,
+  watermarkOff: [],
   notifySubscribers: true,
   scheduledAt: '',
   publishedAt: '',
@@ -122,6 +126,7 @@ export const draftOf = (post: Post, typeCode: string): PostDraft => ({
   featured: post.featured,
   reviewerId: post.reviewerId ?? ANY_EDITOR,
   thumbnailWatermark: post.thumbnailWatermark,
+  watermarkOff: post.watermarkOff,
   notifySubscribers: post.notifySubscribers,
   scheduledAt: toLocalInput(post.scheduledAt),
   publishedAt: toLocalInput(post.publishedAt),
@@ -165,6 +170,7 @@ export const fieldsOf = (draft: PostDraft, saved: PostDraft): Fields & { title: 
   tagIds: draft.tagIds,
   featured: draft.featured,
   thumbnailWatermark: draft.thumbnailWatermark,
+  watermarkOff: draft.watermarkOff,
   notifySubscribers: draft.notifySubscribers,
   scheduledAt: draft.status === 'scheduled' ? fromLocalInput(draft.scheduledAt) : null,
   ...(draft.status === 'published' &&
@@ -217,3 +223,13 @@ export const PostDraftSchema = PostDraftFields.superRefine((draft, ctx) => {
     ctx.addIssue({ code: 'custom', path: [path], message });
   }
 });
+
+/** Words a reader gets through in a minute. */
+const WORDS_PER_MINUTE = 200;
+
+/** How many words a post's HTML has, and the whole minutes it takes to read, one at least. */
+export const writingStats = (html: string) => {
+  const words = plainText(html).split(/\s+/u).filter(Boolean).length;
+
+  return { words, minutes: Math.max(1, Math.ceil(words / WORDS_PER_MINUTE)) };
+};

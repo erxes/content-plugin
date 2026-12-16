@@ -11,11 +11,13 @@ import { me } from '#/modules/me.ts';
 import { menuProcedures } from '#/modules/menus/menus.ts';
 import { overviewProcedures } from '#/modules/overview/overview.ts';
 import { pageImportProcedures } from '#/modules/pages/import.ts';
+import { pageBulkProcedures } from '#/modules/pages/bulk.ts';
 import { pageProcedures } from '#/modules/pages/pages.ts';
 import { postTypeProcedures } from '#/modules/post-types/post-types.ts';
 import { postActionProcedures } from '#/modules/posts/actions.ts';
 import { customerPostProcedures } from '#/modules/posts/customers.ts';
 import { postImportProcedures } from '#/modules/posts/import.ts';
+import { postTermProcedures } from '#/modules/posts/terms.ts';
 import { postProcedures } from '#/modules/posts/posts.ts';
 import { postTrashProcedures } from '#/modules/posts/trash.ts';
 import { viewProcedures } from '#/modules/posts/views.ts';
@@ -25,8 +27,10 @@ import { reviewProcedures } from '#/modules/reviews/reviews.ts';
 import { revisionProcedures } from '#/modules/revisions/revisions.ts';
 import { subscriptionProcedures } from '#/modules/subscriptions/subscriptions.ts';
 import { tagProcedures } from '#/modules/tags/tags.ts';
+import { roleProcedures, teamProcedures } from '#/modules/team/team.ts';
 import { translationProcedures } from '#/modules/translations/translations.ts';
 import { trashProcedures } from '#/modules/trash/trash.ts';
+import { watermarkProcedures } from '#/modules/watermarks/copies.ts';
 import { websiteProcedures } from '#/modules/websites/websites.ts';
 
 /** Every procedure, served at `/api/rpc/<group>/<name>`. */
@@ -39,6 +43,7 @@ export const router = {
     ...postProcedures,
     ...postActionProcedures,
     ...postTrashProcedures,
+    ...postTermProcedures,
     ...viewProcedures,
     ...customerPostProcedures,
     ...postImportProcedures,
@@ -51,12 +56,15 @@ export const router = {
   categoryPins: categoryPinProcedures,
   categoryAccess: categoryAccessProcedures,
   tags: tagProcedures,
-  pages: { ...pageProcedures, ...pageImportProcedures },
+  pages: { ...pageProcedures, ...pageBulkProcedures, ...pageImportProcedures },
   menus: menuProcedures,
   postTypes: postTypeProcedures,
   fieldGroups: fieldGroupProcedures,
   translations: translationProcedures,
   trash: trashProcedures,
+  watermarks: watermarkProcedures,
+  team: teamProcedures,
+  roles: roleProcedures,
   subscriptions: subscriptionProcedures,
   banners: bannerProcedures,
   bannerReports: bannerReportProcedures,

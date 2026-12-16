@@ -38,17 +38,7 @@ export const useWebsites = () => {
 };
 
 /** The pages every website has; a post type's own list, a record or a form is the website's. */
-const SECTIONS = [
-  'overview',
-  'posts',
-  'pages',
-  'categories',
-  'tags',
-  'menus',
-  'banners',
-  'custom-types',
-  'custom-fields',
-];
+const SECTIONS = ['posts', 'pages', 'categories', 'tags', 'menus', 'review', 'banners'];
 
 /**
  * The page of a website the address is on, without a record (`tags`, `settings/permissions`),

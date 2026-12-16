@@ -11,7 +11,7 @@ import {
   IconUser,
 } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
-import { Button, type RecordTableColumnDef, RecordTableInlineCell } from 'erxes-ui';
+import { Button, RecordTable, type RecordTableColumnDef, RecordTableInlineCell } from 'erxes-ui';
 import { Link, useNavigate } from 'react-router-dom';
 import { ContentPage } from '~/components/ContentPage.tsx';
 import { CodeCell, DateCell, head, NameCell } from '~/components/list/cells.tsx';
@@ -28,6 +28,7 @@ import { useT } from '~/i18n/i18n.ts';
 import { useCrud } from '~/lib/useCrud.ts';
 import { useWebsite, websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
+import { PagesSelectionBar } from './PagesSelectionBar.tsx';
 import { usePages } from './usePages.ts';
 
 type PageRow = Outputs['pages']['list']['pages'][number];
@@ -86,6 +87,7 @@ const usePageColumns = (): {
   return {
     rowMenu: (page) => ({ name: page.name, actions: actions(page) }),
     columns: [
+      RecordTable.checkboxColumnOf<PageRow>(),
       MORE_COLUMN,
       {
         id: 'name',
@@ -164,7 +166,7 @@ export const PagesPage = () => {
         error={list.error}
         hasNextPage={list.hasNextPage}
         onFetchMore={list.fetchMore}
-        stickyColumns={['more', 'name']}
+        stickyColumns={['checkbox', 'more', 'name']}
         empty={{
           icon: IconFileText,
           title: 'No pages yet',
@@ -175,7 +177,9 @@ export const PagesPage = () => {
             onClick: () => void navigate(websitePath(websiteId, 'pages/detail')),
           },
         }}
-      />
+      >
+        <PagesSelectionBar websiteId={websiteId} pages={list.pages} />
+      </ListTable>
     </ContentPage>
   );
 };

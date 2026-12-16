@@ -1,46 +1,17 @@
-import type { NotificationInput } from '@erxes/core-contract';
 import type * as Sdk from '@erxes/plugin-sdk';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import type * as CoreModule from '#/core.ts';
 import { PERMISSIONS as P } from '#/core.ts';
 import { sendReviewNotice } from '#/modules/reviews/notices.ts';
 import { inOrder } from '#/sequence.ts';
 import { clientAs, jobsOf, newOrg } from '#/test/clients.ts';
+import { seatTeam, type Team } from '#/test/team.ts';
 
 /** Core's team and inbox: who holds which action, and each notification sent. */
-const team = vi.hoisted(() => ({
-  members: [] as { id: string; role: string; permissions: string[] }[],
-  sent: [] as NotificationInput[],
-}));
+const team = vi.hoisted((): Team => ({ members: [], sent: [] }));
 
-vi.mock('#/core.ts', async (importOriginal) => {
-  const { portalsStandIn } = await import('#/test/portals.ts');
-
-  return {
-    ...(await importOriginal<typeof CoreModule>()),
-    core: {
-      forOrg: () => ({
-        portals: portalsStandIn,
-        users: {
-          // Owners hold every action, as in core.
-          list: async ({ permission }: { permission: string }) => ({
-            data: team.members
-              .filter((user) => user.role === 'owner' || user.permissions.includes(permission))
-              .map(({ id, role }) => ({ id, role })),
-            pageInfo: { hasNextPage: false, endCursor: null },
-          }),
-        },
-        notifications: {
-          create: async (input: NotificationInput) => {
-            team.sent.push(input);
-
-            return { created: input.userIds.length, skipped: 0 };
-          },
-        },
-      }),
-    },
-  };
-});
+vi.mock('#/core.ts', async (importOriginal) =>
+  (await import('#/test/team.ts')).coreWithTeam(importOriginal, team),
+);
 
 vi.mock('@erxes/plugin-sdk', async (importOriginal) =>
   (await import('#/test/portals.ts')).sdkStandIn(await importOriginal<typeof Sdk>()),
@@ -75,6 +46,7 @@ const setup = async () => {
   const writer = clientAs(orgId, { userId: 'writer', permissions: WRITER });
   const editor = clientAs(orgId, { userId: 'editor', permissions: EDITOR });
   const site = await admin.websites.create({ name: 'News' });
+  await seatTeam(admin, team);
   const draft = await writer.posts.create({ websiteId: site.id, title: 'Flood in the north' });
 
   return { orgId, admin, writer, editor, site, draft, done: { count: 0 } };
@@ -305,12 +277,13 @@ describe('the newsroom’s stages', () => {
 
 describe('sending to one editor', () => {
   it('lists the website’s editors, and shows the post only in that editor’s queue', async () => {
-    const { orgId, writer, editor, site, draft, done } = await setup();
+    const { orgId, admin, writer, editor, site, draft, done } = await setup();
     team.members.push({ id: 'second', role: 'member', permissions: EDITOR });
+    await seatTeam(admin, team);
     const second = clientAs(orgId, { userId: 'second', permissions: EDITOR });
 
     await expect(writer.reviews.editors({ websiteId: site.id })).resolves.toEqual({
-      userIds: ['editor', 'boss', 'second'],
+      userIds: ['editor', 'second', 'boss'],
     });
     await expect(
       writer.reviews.request({ id: draft.id, reviewerId: 'own-only' }),
@@ -330,11 +303,12 @@ describe('sending to one editor', () => {
     await expect(queue(editor)).resolves.toEqual([]);
     await expect(editor.reviews.count({ websiteId: site.id })).resolves.toEqual({ count: 0 });
 
+    // To the other editors it does not exist.
     await expect(editor.reviews.accept({ id: draft.id })).rejects.toMatchObject({
-      code: 'FORBIDDEN',
+      code: 'NOT_FOUND',
     });
     await expect(editor.reviews.sendBack({ id: draft.id, note: 'No' })).rejects.toMatchObject({
-      code: 'FORBIDDEN',
+      code: 'NOT_FOUND',
     });
     await expect(second.reviews.accept({ id: draft.id })).resolves.toMatchObject({
       stage: 'accepted',

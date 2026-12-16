@@ -104,7 +104,7 @@ const useGroupColumns = (): {
   };
 };
 
-/** `cms/:websiteId/custom-fields`: extra fields posts, pages and categories carry. */
+/** `cms/:websiteId/settings/custom-fields`: extra fields posts, pages and categories carry. */
 export const FieldGroupsPage = () => {
   const t = useT();
   const { can } = useAccess();
@@ -126,6 +126,7 @@ export const FieldGroupsPage = () => {
       icon={IconForms}
       crumbs={[
         { label: website?.name ?? 'Website', to: websitePath(websiteId, 'posts') },
+        { label: 'Settings', to: websitePath(websiteId, 'settings') },
         { label: 'Custom fields' },
       ]}
       filters={

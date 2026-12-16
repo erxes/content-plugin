@@ -52,12 +52,14 @@ describe("a post's timeline", () => {
       link: `/content/post/${post.id}`,
       payload: {
         postId: post.id,
+        websiteId: site.id,
         title: 'Hello world',
         field: 'title',
         before: 'Hello',
         after: 'Hello world',
       },
     });
+    expect(events.every((event) => typeof event.payload.slug === 'string')).toBe(true);
     expect(events[3]?.payload).toMatchObject({ status: 'published', before: 'draft' });
   });
 

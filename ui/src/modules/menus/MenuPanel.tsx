@@ -1,14 +1,24 @@
 import {
   IconExternalLink,
   IconHierarchy,
+  IconIcons,
   IconLetterCase,
   IconLink,
   IconMenu2,
   IconTarget,
   IconWorld,
+  IconX,
 } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Input, Switch, type TRecordDraftProps, type TRecordSlotProps } from 'erxes-ui';
+import {
+  Button,
+  IconPicker,
+  IconsProvider,
+  Input,
+  Switch,
+  type TRecordDraftProps,
+  type TRecordSlotProps,
+} from 'erxes-ui';
 import { useState } from 'react';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
 import { FormRow } from '~/components/FormRow.tsx';
@@ -24,6 +34,7 @@ import {
 import { RecordForm } from '~/components/RecordForm.tsx';
 import { TermPicker } from '~/components/TermPicker.tsx';
 import { Translations } from '~/components/Translations.tsx';
+import { useT } from '~/i18n/i18n.ts';
 import { useAccess } from '~/lib/access.tsx';
 import { descendantsOf, flattenTree } from '~/lib/tree.ts';
 import type { Outputs } from '~/lib/types.ts';
@@ -38,6 +49,7 @@ const NONE = 'none';
 
 const draftOf = (item: MenuItem | undefined, kind: string) => ({
   label: item?.label ?? '',
+  icon: item?.icon ?? '',
   kind: item?.kind ?? kind,
   linkType: item?.linkType ?? ('url' satisfies LinkType),
   target: item?.targetId ?? '',
@@ -62,6 +74,7 @@ const parentChoices = (items: MenuItem[], draft: Draft, self?: MenuItem) => {
 
 const fieldsOf = (draft: Draft) => ({
   label: draft.label,
+  icon: draft.icon,
   kind: draft.kind.trim() || 'main',
   linkType: draft.linkType,
   parentId: draft.parentId === NONE ? null : draft.parentId,
@@ -120,6 +133,43 @@ const MenuLinkFields = ({
   );
 };
 
+/** The Tabler icon the website shows beside the entry, by its name (`IconHome`); none by default. */
+const MenuIconField = ({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (icon: string) => void;
+}) => {
+  const t = useT();
+
+  return (
+    <FormRow id="menu-icon" label="Icon" icon={IconIcons}>
+      {/* The picker lists the icons IconsProvider loads. */}
+      <IconsProvider>
+        <div className="flex items-center gap-1">
+          <IconPicker
+            id="menu-icon"
+            value={value || undefined}
+            onValueChange={(icon) => onChange(icon ?? '')}
+          />
+          {value && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={t('Remove the icon')}
+              onClick={() => onChange('')}
+            >
+              <IconX />
+            </Button>
+          )}
+        </div>
+      </IconsProvider>
+    </FormRow>
+  );
+};
+
 /** The website's entries: the parents an entry can take and the siblings it moves among. */
 const useEntries = (websiteId: string) =>
   useQuery(orpc.menus.list.queryOptions({ input: { websiteId } })).data ?? [];
@@ -175,6 +225,7 @@ const MenuForm = ({
           onChange={(event) => setDraft({ ...draft, label: event.target.value })}
         />
       </FormRow>
+      <MenuIconField value={draft.icon} onChange={(icon) => setDraft({ ...draft, icon })} />
       <FormRow id="menu-kind" label="Menu" icon={IconMenu2} hint="Such as main or footer.">
         <Input
           id="menu-kind"

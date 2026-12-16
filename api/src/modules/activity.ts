@@ -1,4 +1,5 @@
 import type { Tx } from '#/db/client.ts';
+import type { Translatable } from '#/db/enums.ts';
 import type { EventInput } from '#/db/core-functions.ts';
 import { translationsOf } from './translations/fields.ts';
 
@@ -68,7 +69,7 @@ export const named = (name: string) => `"${name.trim() || 'Untitled'}"`;
  * The object's translations as they are now; `changed` after a write gives the languages whose
  * text it changed, so saving the same text again publishes nothing.
  */
-export const watchTranslations = async (tx: Tx, objectType: 'post' | 'page', objectId: string) => {
+export const watchTranslations = async (tx: Tx, objectType: Translatable, objectId: string) => {
   const textOf = async () =>
     new Map(
       (await translationsOf(tx, objectType, objectId)).map((row) => [

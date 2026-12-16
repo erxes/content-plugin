@@ -102,21 +102,26 @@ test('every page reads in Mongolian', async ({ page, content }) => {
   await read('websites');
 
   for (const [path, add] of [
-    ['overview', null],
+    ['reports', null],
+    ['reports/posts', null],
+    ['reports/writers', null],
+    ['reports/health', null],
+    ['reports/audit', null],
     ['posts', 'Шинэ нийтлэл'],
     ['pages', 'Шинэ хуудас'],
     ['categories', 'Шинэ ангилал'],
     ['tags', 'Шинэ шошго'],
     ['menus', 'Шинэ мөр'],
-    ['custom-types', 'Шинэ нийтлэлийн төрөл'],
-    ['custom-fields', 'Шинэ бүлэг'],
     ['settings', null],
     ['settings/details', null],
     ['settings/appearance', null],
     ['settings/languages', null],
     ['settings/posts', null],
+    ['settings/post-types', 'Шинэ нийтлэлийн төрөл'],
+    ['settings/custom-fields', 'Шинэ бүлэг'],
     ['settings/search', null],
-    ['settings/permissions', null],
+    ['settings/members', null],
+    ['settings/roles', null],
     ['settings/api', 'Портал солих'],
   ] as const) {
     await page.goto(`/content/cms/${website.id}/${path}`);

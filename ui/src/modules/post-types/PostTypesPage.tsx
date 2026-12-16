@@ -83,7 +83,7 @@ const usePostTypeColumns = (): {
   };
 };
 
-/** `cms/:websiteId/custom-types`: kinds of posts beyond the plain post, such as events. */
+/** `cms/:websiteId/settings/post-types`: kinds of posts beyond the plain post, such as events. */
 export const PostTypesPage = () => {
   const t = useT();
   const { can } = useAccess();
@@ -105,6 +105,7 @@ export const PostTypesPage = () => {
       icon={IconLayoutList}
       crumbs={[
         { label: website?.name ?? 'Website', to: websitePath(websiteId, 'posts') },
+        { label: 'Settings', to: websitePath(websiteId, 'settings') },
         { label: 'Post types' },
       ]}
       filters={

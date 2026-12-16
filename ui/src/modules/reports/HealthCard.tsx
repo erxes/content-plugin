@@ -2,8 +2,8 @@ import { useFormat } from 'erxes-ui';
 import { Link } from 'react-router-dom';
 import { useT } from '~/i18n/i18n.ts';
 import { websitePath } from '~/lib/website.ts';
-import { CardEmpty, DashboardCard } from '@/overview/DashboardCard.tsx';
-import { filteredList } from '@/overview/OverviewCards.tsx';
+import { CardEmpty, DashboardCard } from './DashboardCard.tsx';
+import { filteredList } from './AttentionCards.tsx';
 import { GAP_LABELS, GAPS, lacks, type Reports } from './reportSheets.ts';
 
 const CHIP = {

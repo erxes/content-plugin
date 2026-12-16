@@ -13,6 +13,7 @@ import type { Tx } from '#/db/client.ts';
 import { posts, tags } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, readingLanguage, workingLanguage, type Website } from '../access.ts';
+import type { Actor } from '../activity.ts';
 import { Id, Ids, Language, Name, Paging, SlugInput } from '../inputs.ts';
 import { columnsOf, InLanguage, Removed, Translated } from '../outputs.ts';
 import { checkParent } from '../parents.ts';
@@ -27,6 +28,7 @@ import {
   upsertTranslation,
 } from '../translations/fields.ts';
 import { live } from '../trash/live.ts';
+import { publishStructureChanged } from '../websites/activity.ts';
 
 const columns = columnsOf(tags);
 
@@ -128,7 +130,7 @@ export const createTag = async (
   tx: Tx,
   website: Website,
   { translations, ...fields }: z.infer<typeof NewTag>,
-  createdBy: string | null,
+  actor: Actor,
 ) => {
   if (fields.parentId) await checkParent(tx, tags, website.id, fields.parentId);
 
@@ -136,7 +138,13 @@ export const createTag = async (
 
   const [tag] = await tx
     .insert(tags)
-    .values({ ...fields, slug, orgId: website.orgId, websiteId: website.id, createdBy })
+    .values({
+      ...fields,
+      slug,
+      orgId: website.orgId,
+      websiteId: website.id,
+      createdBy: actor?.userId ?? null,
+    })
     .returning(columns);
 
   if (!tag) throw new ORPCError('INTERNAL_SERVER_ERROR');
@@ -147,6 +155,9 @@ export const createTag = async (
     translations ?? [],
     website.language,
   );
+  await publishStructureChanged(tx, actor, website, [
+    { objectType: 'tag', objectId: tag.id, objectName: tag.name, action: 'created' },
+  ]);
 
   return tag;
 };
@@ -156,7 +167,7 @@ const create = writes(PERMISSIONS.manage)
   .input(NewTag.extend({ websiteId: Id }))
   .output(Tag)
   .handler(async ({ input: { websiteId, ...fields }, context: { tx, member } }) =>
-    createTag(tx, await openWebsite(tx, member, websiteId, { lock: true }), fields, member.userId),
+    createTag(tx, await openWebsite(tx, member, websiteId, { lock: true }), fields, member),
   );
 
 /** Renaming in the default language renames the slug too, unless a slug is given. */
@@ -209,6 +220,9 @@ const update = writes(PERMISSIONS.manage)
         (translations ?? []).filter((t) => t.language !== language),
         website.language,
       );
+      await publishStructureChanged(tx, member, website, [
+        { objectType: 'tag', objectId: id, objectName: tag.name, action: 'changed' },
+      ]);
 
       return tag;
     },
@@ -224,8 +238,8 @@ const remove = writes(PERMISSIONS.manage)
   .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {
     const existing = await openTag(tx, input.id);
+    const website = await openWebsite(tx, member, existing.websiteId);
 
-    await openWebsite(tx, member, existing.websiteId);
     await tx
       .update(posts)
       .set({ tagIds: sql`array_remove(${posts.tagIds}, ${input.id})` })
@@ -235,6 +249,9 @@ const remove = writes(PERMISSIONS.manage)
       .update(tags)
       .set({ deletedAt: new Date(), deletedBy: member.userId })
       .where(eq(tags.id, input.id));
+    await publishStructureChanged(tx, member, website, [
+      { objectType: 'tag', objectId: input.id, objectName: existing.name, action: 'deleted' },
+    ]);
 
     return { id: input.id };
   });

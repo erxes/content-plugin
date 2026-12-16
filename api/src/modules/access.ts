@@ -71,6 +71,10 @@ export const requireAny = (member: PluginMember, ...actions: string[]) => {
 export const seesAllAuthors = (member: PluginMember) =>
   isOwner(member) || member.can(PERMISSIONS.allAuthors);
 
+/** Whether the member may read the website's reports and every writer's. */
+export const seesReports = (member: PluginMember) =>
+  isOwner(member) || member.can(PERMISSIONS.reports);
+
 /** Whether the member may write content in this language. */
 export const canWriteIn = (member: PluginMember, language: string) =>
   isOwner(member) ||

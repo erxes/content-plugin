@@ -1,4 +1,5 @@
 import { bearerOf, verifyPluginSession } from '@erxes/plugin-sdk';
+import { withContentRights } from '#/modules/team/rights.ts';
 import { pluginOpenApi, pluginRestHandler } from '@erxes/plugin-sdk/openapi';
 import { onError, ORPCError } from '@orpc/server';
 import { RPCHandler } from '@orpc/server/node';
@@ -45,13 +46,21 @@ const portalDoc = pluginOpenApi(websiteRouter, {
   prefix: '/portal/v1',
 }).then((doc) => ({ ...doc, paths: { ...doc.paths, ...filesPaths, ...bannerClickPaths } }));
 
-/** The member behind a request from the plugin UI, or null without a valid session token. */
+/**
+ * The member behind a request from the plugin UI, with what content's own roles let them do, or
+ * null without a valid session token.
+ */
 const memberOf = async (authorization: string | undefined) => {
   const token = bearerOf(authorization);
 
   if (!token) return null;
 
-  return verifyPluginSession(token, { coreUrl: config.coreUrl, plugin: PLUGIN }).catch(() => null);
+  const member = await verifyPluginSession(token, {
+    coreUrl: config.coreUrl,
+    plugin: PLUGIN,
+  }).catch(() => null);
+
+  return member && withContentRights(member);
 };
 
 export const createApp = () => {

@@ -1,4 +1,5 @@
-import { Badge } from 'erxes-ui';
+import { memberQueries } from '@erxes/core-contract/client';
+import { Badge, memberName, useMembersById } from 'erxes-ui';
 import { useT } from '~/i18n/i18n.ts';
 import type { PostStage } from '~/lib/posts.ts';
 
@@ -16,6 +17,12 @@ export const STAGE_TEXT: Record<PostStage, string> = {
   deleted: 'Deleted',
 };
 
+/** The stages that name their editor, once the post has one. */
+const WITH_EDITOR: Partial<Record<PostStage, string>> = {
+  sent: 'Sent to {{name}}',
+  accepted: 'Accepted by {{name}}',
+};
+
 const VARIANTS: Record<PostStage, Variant> = {
   new: 'secondary',
   sent: 'info',
@@ -27,11 +34,28 @@ const VARIANTS: Record<PostStage, Variant> = {
   deleted: 'destructive',
 };
 
-/** Where a post is in the newsroom: its stage, in a list's status column. */
-export const StageBadge = ({ stage }: { stage: PostStage | null }) => {
+/**
+ * Where a post is in the newsroom, in a list's status column: its stage, and the editor it was
+ * sent to or who accepted it.
+ */
+export const StageBadge = ({
+  stage,
+  reviewerId,
+}: {
+  stage: PostStage | null;
+  reviewerId?: string | null;
+}) => {
   const t = useT();
+  const editor = useMembersById([reviewerId ?? null], memberQueries).get(reviewerId ?? '');
 
   if (!stage) return null;
 
-  return <Badge variant={VARIANTS[stage]}>{t(STAGE_TEXT[stage])}</Badge>;
+  const named = WITH_EDITOR[stage];
+  const text = named && editor ? t(named, { name: memberName(editor) }) : t(STAGE_TEXT[stage]);
+
+  return (
+    <Badge variant={VARIANTS[stage]} title={text}>
+      {text}
+    </Badge>
+  );
 };

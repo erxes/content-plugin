@@ -144,6 +144,8 @@ export const usePostForm = () => {
     websiteId,
     website,
     post,
+    /** Where the website shows the post while it is published. */
+    publicUrl: loaded.data?.publicUrl ?? null,
     /** The form starts from these, so it waits for all of them. */
     loading:
       websiteLoading ||
@@ -156,6 +158,8 @@ export const usePostForm = () => {
     saved,
     /** Unsaved changes in this language, left when another language was picked. */
     stashed: stash[language],
+    /** Some language keeps unsaved changes, so leaving the editor loses them. */
+    hasStash: Object.keys(stash).length > 0,
     language,
     languages,
     /** Shows another language, keeping this one's unsaved `changes`. */
