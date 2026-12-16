@@ -22,7 +22,13 @@ import {
   updatedAt,
   websiteId,
 } from '../columns.ts';
-import { AUTHOR_KINDS, CATEGORY_STATUSES, POST_STATUSES, REACTIONS } from '../enums.ts';
+import {
+  AUTHOR_KINDS,
+  CATEGORY_STATUSES,
+  POST_STAGES,
+  POST_STATUSES,
+  REACTIONS,
+} from '../enums.ts';
 import { table } from '../table.ts';
 import type { Attachment, CustomFieldValue, PdfAttachment } from './shapes.ts';
 import { websiteRef } from './website-ref.ts';
@@ -68,6 +74,8 @@ export const posts = table(
     /** The author's name from the system a post was imported from, whose authors are not members. */
     authorName: text(),
     featured: boolean().notNull().default(false),
+    /** Off: the website's watermark leaves the thumbnail as it is. */
+    thumbnailWatermark: boolean().notNull().default(true),
     featuredAt: timestamp({ withTimezone: true }),
     publishedAt: timestamp({ withTimezone: true }),
     /** A scheduled post goes live at this time. */
@@ -82,6 +90,12 @@ export const posts = table(
     reviewRequestedAt: timestamp({ withTimezone: true }),
     /** The team member who asked for the review, told of the editor's decision. */
     reviewRequestedBy: text(),
+    /** The editor the writer sent it to, who alone sees it waiting; null: any editor. */
+    reviewerId: text(),
+    /** When the editor took it on; null until then and once the review ends. */
+    reviewAcceptedAt: timestamp({ withTimezone: true }),
+    /** When it was first sent to an editor; kept after the review ends. */
+    firstSentAt: timestamp({ withTimezone: true }),
     /** What the editor asked to change when sending the draft back; empty otherwise. */
     reviewNote: text().notNull().default(''),
     /** Empty: search engines and shares read the title. */
@@ -102,6 +116,17 @@ export const posts = table(
     ...mediaColumns(),
     /** It keeps its number in the Trash too. */
     ...trashColumns(),
+    /** Worked out by Postgres from the columns above, so it is never written apart from them. */
+    stage: text({ enum: POST_STAGES }).generatedAlwaysAs(
+      sql`case
+        when deleted_at is not null then 'deleted'
+        when status <> 'draft' then status
+        when review_accepted_at is not null then 'accepted'
+        when review_requested_at is not null then 'sent'
+        when published_at is null and first_sent_at is null then 'new'
+        else 'unpublished'
+      end`,
+    ),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

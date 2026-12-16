@@ -8,9 +8,26 @@ export type Post = Outputs['posts']['get']['post'];
 
 type PostStatus = Post['status'];
 
+export type PostStage = NonNullable<Post['stage']>;
+
+/** A draft sent to every editor of the website, not one. */
+export const ANY_EDITOR = 'any';
+
 type Reaction = Post['reactions'][number];
 
 export const POST_STATUSES: PostStatus[] = ['draft', 'published', 'scheduled', 'archived'];
+
+/** Where a post is in the newsroom, in the order it moves through them. */
+export const POST_STAGES: PostStage[] = [
+  'new',
+  'sent',
+  'accepted',
+  'unpublished',
+  'scheduled',
+  'published',
+  'archived',
+  'deleted',
+];
 
 export const REACTIONS: Reaction[] = ['like', 'love', 'haha', 'wow', 'sad', 'angry', 'happy'];
 
@@ -28,6 +45,9 @@ const PostDraftFields = z.object({
   categoryIds: z.array(z.string()),
   tagIds: z.array(z.string()),
   featured: z.boolean(),
+  /** The editor Send for review goes to; `ANY_EDITOR`: every editor. */
+  reviewerId: z.string(),
+  thumbnailWatermark: z.boolean(),
   notifySubscribers: z.boolean(),
   scheduledAt: z.string(),
   /** When a published post went live; empty: when it goes live. */
@@ -60,6 +80,8 @@ export const emptyDraft = (status: PostStatus = 'draft', authorId = ''): PostDra
   categoryIds: [],
   tagIds: [],
   featured: false,
+  reviewerId: ANY_EDITOR,
+  thumbnailWatermark: true,
   notifySubscribers: true,
   scheduledAt: '',
   publishedAt: '',
@@ -98,6 +120,8 @@ export const draftOf = (post: Post, typeCode: string): PostDraft => ({
   categoryIds: post.categoryIds,
   tagIds: post.tagIds,
   featured: post.featured,
+  reviewerId: post.reviewerId ?? ANY_EDITOR,
+  thumbnailWatermark: post.thumbnailWatermark,
   notifySubscribers: post.notifySubscribers,
   scheduledAt: toLocalInput(post.scheduledAt),
   publishedAt: toLocalInput(post.publishedAt),
@@ -140,6 +164,7 @@ export const fieldsOf = (draft: PostDraft, saved: PostDraft): Fields & { title: 
   categoryIds: draft.categoryIds,
   tagIds: draft.tagIds,
   featured: draft.featured,
+  thumbnailWatermark: draft.thumbnailWatermark,
   notifySubscribers: draft.notifySubscribers,
   scheduledAt: draft.status === 'scheduled' ? fromLocalInput(draft.scheduledAt) : null,
   ...(draft.status === 'published' &&

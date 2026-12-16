@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useLiveSignal } from 'erxes-ui';
+import { memberQueries } from '@erxes/core-contract/client';
+import { memberName, useLiveSignal, useMembersById } from 'erxes-ui';
 import { orpc, PLUGIN } from '~/orpc.ts';
 
 /**
@@ -18,7 +19,7 @@ export const useReviewCount = (websiteId: string) => {
   return query.data?.count ?? 0;
 };
 
-/** Asking for a review, taking it back and sending a post back; each refreshes the post. */
+/** Asking for a review, taking it back, taking it on and sending it back; each refreshes the post. */
 export const useReviewActions = () => {
   const queryClient = useQueryClient();
 
@@ -31,6 +32,19 @@ export const useReviewActions = () => {
   return {
     request: useMutation(orpc.reviews.request.mutationOptions({ onSuccess })),
     withdraw: useMutation(orpc.reviews.withdraw.mutationOptions({ onSuccess })),
+    accept: useMutation(orpc.reviews.accept.mutationOptions({ onSuccess })),
     sendBack: useMutation(orpc.reviews.sendBack.mutationOptions({ onSuccess })),
   };
+};
+
+/** The members a writer may send the website's drafts to, by name. */
+export const useEditors = (websiteId: string) => {
+  const ids = useQuery(orpc.reviews.editors.queryOptions({ input: { websiteId } })).data?.userIds;
+  const members = useMembersById(ids ?? [], memberQueries);
+
+  return (ids ?? []).flatMap((id) => {
+    const member = members.get(id);
+
+    return member ? [{ value: id, label: memberName(member) }] : [];
+  });
 };

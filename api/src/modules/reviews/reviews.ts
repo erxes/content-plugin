@@ -1,5 +1,5 @@
 import { ORPCError } from '@orpc/server';
-import { and, count, eq, isNotNull } from 'drizzle-orm';
+import { and, count, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { liveSignal } from '#/db/core-functions.ts';
@@ -12,7 +12,7 @@ import { Id } from '../inputs.ts';
 import { openPost } from '../posts/open.ts';
 import { recordPostEvents } from '../posts/events.ts';
 import { notTrashed, Post, postColumns } from '../posts/query.ts';
-import { queueReviewNotice, reviewsTopic } from './notices.ts';
+import { editorsOf, noReview, queueReviewNotice, reviewsTopic, waitingFor } from './notices.ts';
 
 type Row = typeof posts.$inferSelect;
 
@@ -30,10 +30,22 @@ const setReview = async (tx: Tx, id: string, review: Partial<Row>) => {
   return post;
 };
 
-/** A writer asks the website's editors to publish their draft; asking again changes nothing. */
+/** Refuses an editor other than the one the post was sent to. */
+const requireReviewer = (post: Pick<Row, 'reviewerId'>, userId: string) => {
+  if (post.reviewerId && post.reviewerId !== userId) {
+    throw new ORPCError('FORBIDDEN', { message: 'This post was sent to another editor' });
+  }
+};
+
+/**
+ * A writer asks the website's editors to publish their draft, or only `reviewerId`, one of them;
+ * asking again changes nothing.
+ */
 const request = writes(PERMISSIONS.view)
-  .route({ summary: 'Asks the editors to review and publish a draft; they are notified' })
-  .input(z.object({ id: Id }))
+  .route({
+    summary: 'Asks the editors, or one of them, to review and publish a draft; they are notified',
+  })
+  .input(z.object({ id: Id, reviewerId: Id.optional() }))
   .output(Post)
   .handler(async ({ input, context: { tx, member } }) => {
     requireAny(
@@ -44,7 +56,7 @@ const request = writes(PERMISSIONS.view)
       PERMISSIONS.approve,
     );
 
-    const { post } = await openPost(tx, member, input.id, { lock: true });
+    const { post, website } = await openPost(tx, member, input.id, { lock: true });
 
     if (post.status !== 'draft') {
       throw new ORPCError('BAD_REQUEST', { message: 'Only a draft waits for review' });
@@ -52,9 +64,18 @@ const request = writes(PERMISSIONS.view)
 
     if (post.reviewRequestedAt) return post;
 
+    if (input.reviewerId && !(await editorsOf(member.orgId, website)).includes(input.reviewerId)) {
+      throw new ORPCError('BAD_REQUEST', { message: 'Only an editor of the website reviews it' });
+    }
+
+    const now = new Date();
+
     const requested = await setReview(tx, post.id, {
-      reviewRequestedAt: new Date(),
+      reviewRequestedAt: now,
       reviewRequestedBy: member.userId,
+      reviewerId: input.reviewerId ?? null,
+      reviewAcceptedAt: null,
+      firstSentAt: post.firstSentAt ?? now,
       reviewNote: '',
     });
 
@@ -82,12 +103,12 @@ const withdraw = writes(PERMISSIONS.view)
 
     if (!post.reviewRequestedAt) return post;
 
-    if (post.reviewRequestedBy !== member.userId) requireAny(member, PERMISSIONS.approve);
+    // Once an editor took it on, only an editor takes it back.
+    if (post.reviewRequestedBy !== member.userId || post.reviewAcceptedAt) {
+      requireAny(member, PERMISSIONS.approve);
+    }
 
-    const withdrawn = await setReview(tx, post.id, {
-      reviewRequestedAt: null,
-      reviewRequestedBy: null,
-    });
+    const withdrawn = await setReview(tx, post.id, noReview);
 
     await recordPostEvents(tx, member.orgId, member.userId, [
       { post: withdrawn, kind: 'review_withdrawn' },
@@ -108,11 +129,9 @@ const sendBack = writes(PERMISSIONS.approve)
       throw new ORPCError('BAD_REQUEST', { message: 'This post is not waiting for review' });
     }
 
-    const returned = await setReview(tx, post.id, {
-      reviewRequestedAt: null,
-      reviewRequestedBy: null,
-      reviewNote: input.note,
-    });
+    requireReviewer(post, member.userId);
+
+    const returned = await setReview(tx, post.id, { ...noReview, reviewNote: input.note });
 
     await recordPostEvents(tx, member.orgId, member.userId, [
       { post: returned, kind: 'sent_back', details: { note: input.note } },
@@ -126,6 +145,55 @@ const sendBack = writes(PERMISSIONS.approve)
     });
 
     return returned;
+  });
+
+/**
+ * An editor takes on a waiting post: it becomes theirs alone, and its writer is told. They then
+ * publish it or send it back, as before.
+ */
+const accept = writes(PERMISSIONS.approve)
+  .route({ summary: 'An editor takes on a draft waiting for review; its writer is notified' })
+  .input(z.object({ id: Id }))
+  .output(Post)
+  .handler(async ({ input, context: { tx, member } }) => {
+    const { post } = await openPost(tx, member, input.id, { lock: true });
+
+    if (!post.reviewRequestedAt) {
+      throw new ORPCError('BAD_REQUEST', { message: 'This post is not waiting for review' });
+    }
+
+    requireReviewer(post, member.userId);
+
+    if (post.reviewAcceptedAt) return post;
+
+    const accepted = await setReview(tx, post.id, {
+      reviewerId: member.userId,
+      reviewAcceptedAt: new Date(),
+    });
+
+    await recordPostEvents(tx, member.orgId, member.userId, [
+      { post: accepted, kind: 'review_accepted' },
+    ]);
+    await queueReviewNotice(tx, member.orgId, {
+      postId: post.id,
+      notice: 'accepted',
+      actorUserId: member.userId,
+      requesterId: post.reviewRequestedBy ?? '',
+      requestedAt: post.reviewRequestedAt.toISOString(),
+    });
+
+    return accepted;
+  });
+
+/** The members a writer may send the website's drafts to: its editors. */
+const editors = reads(PERMISSIONS.view)
+  .route({ summary: 'Lists the members who may review and publish the website’s posts' })
+  .input(z.object({ websiteId: Id }))
+  .output(z.object({ userIds: z.array(z.string()) }))
+  .handler(async ({ input, context: { tx, member } }) => {
+    const website = await openWebsite(tx, member, input.websiteId);
+
+    return { userIds: await editorsOf(member.orgId, website) };
   });
 
 /** How many of the website's posts the member sees wait for review: the sidebar's count. */
@@ -142,7 +210,7 @@ const waiting = reads(PERMISSIONS.view)
       .where(
         and(
           eq(posts.websiteId, input.websiteId),
-          isNotNull(posts.reviewRequestedAt),
+          waitingFor(member.userId),
           notTrashed,
           await visibleOn(tx, member, input.websiteId),
         ),
@@ -151,4 +219,4 @@ const waiting = reads(PERMISSIONS.view)
     return { count: row?.count ?? 0 };
   });
 
-export const reviewProcedures = { request, withdraw, sendBack, count: waiting };
+export const reviewProcedures = { request, withdraw, accept, sendBack, editors, count: waiting };

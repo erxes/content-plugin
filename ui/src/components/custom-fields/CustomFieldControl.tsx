@@ -20,7 +20,7 @@ import {
 import { ColorPicker, DatePicker, Input, RadioGroup, Switch, Textarea, toIsoDay } from 'erxes-ui';
 import { CheckList } from '~/components/CheckList.tsx';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
-import { RichText } from '~/components/FormFields.tsx';
+import { RichText } from '~/components/RichTextField.tsx';
 import { FilePicker } from '~/components/media/FileFields.tsx';
 import { ImagePicker } from '~/components/media/ImageFields.tsx';
 import { MultiPick } from '~/components/MultiPick.tsx';

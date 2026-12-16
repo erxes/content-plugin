@@ -12,6 +12,7 @@ import { watermarkedFiles } from '#/db/schema/watermarked-files.ts';
 import { websites } from '#/db/schema/websites.ts';
 import { logger } from '#/logger.ts';
 import { inOrder } from '#/sequence.ts';
+import { forgetLinks } from '../public/file-links.ts';
 import { coreFileIdOf } from '../public/file-urls.ts';
 import { isWatermarkable, watermarkImage } from './compose.ts';
 import { notTrashed } from '../posts/query.ts';
@@ -54,25 +55,48 @@ export const watermarkedCopyOf = async (orgId: string, fileId: string) => {
   return row?.copyId;
 };
 
-const IMG_SRC = /<img\b[^>]*?\ssrc\s*=\s*["']([^"']+)["']/giu;
+const IMG_TAG = /<img\b[^>]*>/giu;
+const SRC = /\ssrc\s*=\s*["']([^"']+)["']/iu;
 
-/** The core files a post shows as images: its thumbnail, its gallery and the images in its text. */
-const imageIdsOf = (
-  post: { thumbnail: Attachment | null; images: Attachment[] },
+/** What the editor writes on an image, or each image of a gallery, whose watermark is off. */
+const NO_WATERMARK = /\sdata-watermark\s*=\s*["']off["']/iu;
+
+const fileIdsOf = (urls: string[]) =>
+  new Set(urls.map(coreFileIdOf).filter((id) => id !== undefined));
+
+/**
+ * The core files a post shows as images, its thumbnail, its gallery and the images in its text,
+ * split into those that take the watermark and those a member turned it off for. A file shown
+ * both ways takes it.
+ */
+const imagesOf = (
+  post: { thumbnail: Attachment | null; thumbnailWatermark: boolean; images: Attachment[] },
   texts: string[],
 ) => {
-  const urls = [
-    ...(post.thumbnail ? [post.thumbnail.url] : []),
-    ...post.images.map((image) => image.url),
-    ...texts.flatMap((html) => [...html.matchAll(IMG_SRC)].map((match) => match[1] ?? '')),
-  ];
+  const tags = texts.flatMap((html) => [...html.matchAll(IMG_TAG)].map((match) => match[0]));
 
-  return [...new Set(urls.map(coreFileIdOf).filter((id) => id !== undefined))];
+  const inText = (on: boolean) =>
+    tags.filter((tag) => NO_WATERMARK.test(tag) !== on).map((tag) => SRC.exec(tag)?.[1] ?? '');
+
+  const wanted = fileIdsOf([
+    ...(post.thumbnail && post.thumbnailWatermark ? [post.thumbnail.url] : []),
+    ...post.images.map((image) => image.url),
+    ...inText(true),
+  ]);
+
+  const off = fileIdsOf([
+    ...(post.thumbnail && !post.thumbnailWatermark ? [post.thumbnail.url] : []),
+    ...inText(false),
+  ]);
+
+  return { wanted: [...wanted], off: [...off].filter((id) => !wanted.has(id)) };
 };
 
 /**
  * The website's watermark and the post's images that still need it; nothing when the post
  * isn't live, the website's watermark is off, or the post went live before it was turned on.
+ * The copies of images a member turned the watermark off for stop being served, and come back
+ * as `dropped` for the job to delete.
  */
 const planOf = (orgId: string, postId: string) =>
   withOrg(orgId, async (tx) => {
@@ -95,7 +119,14 @@ const planOf = (orgId: string, postId: string) =>
       .from(translations)
       .where(and(eq(translations.objectType, 'post'), eq(translations.objectId, postId)));
 
-    const wanted = imageIdsOf(post, [post.content, ...texts.map((text) => text.content)]);
+    const { wanted, off } = imagesOf(post, [post.content, ...texts.map((text) => text.content)]);
+
+    const dropped = off.length
+      ? await tx
+          .delete(watermarkedFiles)
+          .where(inArray(watermarkedFiles.fileId, off))
+          .returning({ fileId: watermarkedFiles.fileId, copyId: watermarkedFiles.copyId })
+      : [];
 
     const done = wanted.length
       ? await tx
@@ -110,6 +141,7 @@ const planOf = (orgId: string, postId: string) =>
       websiteId: post.websiteId,
       watermark: website.watermark,
       fileIds: wanted.filter((id) => !doneIds.has(id)),
+      dropped,
     };
   });
 
@@ -196,12 +228,23 @@ const watermarkFile = async (
 
 /**
  * Core's `posts.watermark` job: draws the website's watermark on each of the live post's images
- * that has none yet, and stores the copy. Safe to run again: done images are skipped.
+ * that has none yet, and stores the copy; the copies of images whose watermark a member turned
+ * off are deleted. Safe to run again: done images are skipped.
  */
 export const watermarkPost = async (orgId: string, postId: string) => {
   const plan = await planOf(orgId, postId);
 
-  if (!plan?.fileIds.length) return;
+  if (!plan) return;
+
+  const files = core.forOrg(orgId).files;
+
+  forgetLinks(
+    orgId,
+    plan.dropped.map((row) => row.fileId),
+  );
+  await inOrder(plan.dropped, (row) => files.remove({ id: row.copyId }));
+
+  if (!plan.fileIds.length) return;
 
   const logo = await logoOf(orgId, plan.watermark);
 

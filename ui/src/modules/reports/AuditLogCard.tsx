@@ -39,6 +39,7 @@ export const POST_EVENTS: Record<PostEventKind, { text: string; icon: Icon; tone
   slug_changed: { text: 'Changed the address of “{{title}}”', icon: IconLink },
   review_requested: { text: 'Sent “{{title}}” for review', icon: IconClipboardCheck },
   review_withdrawn: { text: 'Took back the review of “{{title}}”', icon: IconClipboardX },
+  review_accepted: { text: 'Took on the review of “{{title}}”', icon: IconClipboardCheck },
   sent_back: { text: 'Sent “{{title}}” back for changes', icon: IconMessageReply },
 };
 

@@ -1,6 +1,5 @@
 import { compileFilter, type FilterFields, FilterParam } from '@erxes/plugin-sdk/filter';
 import type { PluginMember } from '@erxes/plugin-sdk';
-import { isNotNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { PostStatus } from '#/db/enums.ts';
@@ -17,7 +16,7 @@ import {
 } from '../access.ts';
 import { allowedCategories, scopedCategories, visibleOn } from '../category-access/scope.ts';
 import { Id, Language } from '../inputs.ts';
-import { takeLanguage } from '../list-filter.ts';
+import { asksOnly, takeLanguage } from '../list-filter.ts';
 import { EditingBy, InLanguage, Translated } from '../outputs.ts';
 import {
   inLanguage,
@@ -28,7 +27,7 @@ import {
 import { publishPostChanged, publishPostCreated } from './activity.ts';
 import { requireAuthorChoice } from './authors.ts';
 import { requireNotEditedByOther, withEditors } from '../locks/editors.ts';
-import { approveReviews } from '../reviews/notices.ts';
+import { approveReviews, waitingFor } from '../reviews/notices.ts';
 import { recordRevision, textIn } from '../revisions/record.ts';
 import { watchTranslations } from '../activity.ts';
 import { createdEvents, recordPostEvents, savedEvents } from './events.ts';
@@ -79,6 +78,7 @@ const POST_FIELDS = {
   'subject.title': { type: 'text', expr: posts.title },
   'subject.slug': { type: 'text', expr: posts.slug },
   'subject.status': { type: 'select', expr: posts.status },
+  'subject.stage': { type: 'select', expr: posts.stage },
   'subject.type': { type: 'select', expr: posts.type },
   'subject.categoryIds': { type: 'select', expr: posts.categoryIds, array: true },
   'subject.tagIds': { type: 'select', expr: posts.tagIds, array: true },
@@ -128,10 +128,10 @@ const list = reads(PERMISSIONS.view)
       { ...rest, language },
       [
         await visibleOn(tx, member, website.id),
-        inReview ? isNotNull(posts.reviewRequestedAt) : undefined,
+        inReview ? waitingFor(member.userId) : undefined,
         compileFilter(POST_FIELDS, picked.rest, { me: member.userId }),
       ],
-      { trashed },
+      { trashed: trashed ?? asksOnly(picked.rest, 'subject.stage', 'deleted') },
     );
 
     const read = await inLanguage(tx, 'post', found.posts, language, website.language);

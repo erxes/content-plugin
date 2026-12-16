@@ -301,4 +301,38 @@ describe('watermarking a post', () => {
       expect.objectContaining({ name: 'posts.watermark' }),
     );
   });
+
+  it('leaves the images a member turned it off for, and drops a copy made before', async () => {
+    const { orgId, admin, site } = await setup();
+    await admin.websites.update({ id: site.id, watermark: await watermarkOf() });
+
+    const [thumbnail, plain, marked] = await Promise.all([
+      photo('cover'),
+      photo('plain'),
+      photo('marked'),
+    ]);
+
+    const post = await admin.posts.create({
+      websiteId: site.id,
+      title: 'Portraits',
+      status: 'published',
+      thumbnail,
+      content: `<img src="${plain.url}" data-watermark="off"><img src="${marked.url}">`,
+    });
+
+    await watermarkPost(orgId, post.id);
+
+    expect(await servedId(orgId, 'plain')).toBe('plain');
+    expect(await servedId(orgId, 'marked')).toMatch(/^copy/u);
+
+    const coverCopy = await servedId(orgId, 'cover');
+
+    expect(coverCopy).toMatch(/^copy/u);
+
+    await admin.posts.update({ id: post.id, thumbnailWatermark: false });
+    await watermarkPost(orgId, post.id);
+
+    expect(await servedId(orgId, 'cover')).toBe('cover');
+    expect(storage.files.has(coverCopy)).toBe(false);
+  });
 });

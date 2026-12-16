@@ -120,7 +120,8 @@ export const EditorColumns = ({
 }) => (
   <div className="flex flex-col gap-4">
     {title}
-    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+    {/* The columns are as tall as the longer one, so the body's card can fill its side. */}
+    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3 lg:items-stretch">
       <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">{children}</div>
       <aside className="min-w-0">
         <SettingsTabs tabs={tabs} />
@@ -134,6 +135,7 @@ export const FormCard = ({
   title,
   description,
   actions,
+  grow = false,
   children,
 }: {
   /** English source text, as `description`. */
@@ -141,12 +143,19 @@ export const FormCard = ({
   description?: string;
   /** Beside the title: an action that takes effect at once, such as Create key. */
   actions?: ReactNode;
+  /** On a wide screen it takes the column's spare height, as an editor's body does. */
+  grow?: boolean;
   children?: ReactNode;
 }) => {
   const t = useT();
 
   return (
-    <section className="min-w-0 space-y-4 rounded-lg border bg-background p-4 sm:p-5">
+    <section
+      className={cn(
+        'flex min-w-0 flex-col gap-4 rounded-lg border bg-background p-4 sm:p-5',
+        grow && 'lg:flex-1',
+      )}
+    >
       {/* On a phone the actions go under the title, so the description keeps the card's width. */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">

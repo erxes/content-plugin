@@ -5,9 +5,27 @@ export const POST_STATUSES = ['draft', 'published', 'scheduled', 'archived'] as 
 export type PostStatus = (typeof POST_STATUSES)[number];
 
 /**
+ * Where a post is in the newsroom, as `content_posts.stage` works it out: a draft its writer has
+ * not sent yet (`new`), sent to an editor, accepted by one, any other draft (`unpublished`: sent
+ * back, its review taken back, or taken down), then its status, and `deleted` in the Trash.
+ */
+export const POST_STAGES = [
+  'new',
+  'sent',
+  'accepted',
+  'unpublished',
+  'scheduled',
+  'published',
+  'archived',
+  'deleted',
+] as const;
+
+export type PostStage = (typeof POST_STAGES)[number];
+
+/**
  * What happened to a post, as `content_post_events` keeps it: written, its status moved (back to
  * draft is `unpublished`), moved to the Trash and back, deleted forever, its address changed, or
- * its review asked for, taken back or sent back by an editor.
+ * its review asked for, taken back, accepted or sent back by an editor.
  */
 export const POST_EVENT_KINDS = [
   'created',
@@ -21,6 +39,7 @@ export const POST_EVENT_KINDS = [
   'slug_changed',
   'review_requested',
   'review_withdrawn',
+  'review_accepted',
   'sent_back',
 ] as const;
 

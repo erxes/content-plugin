@@ -2,7 +2,7 @@ import { useConfirm } from 'erxes-ui';
 import { useRef } from 'react';
 import { useT } from '~/i18n/i18n.ts';
 import { customProblems, groupFields } from '~/lib/customFields.ts';
-import { type PostDraft, PostDraftSchema } from '~/lib/posts.ts';
+import { ANY_EDITOR, type PostDraft, PostDraftSchema } from '~/lib/posts.ts';
 import { useSaveForm } from '~/lib/useSaveForm.ts';
 import { useReviewActions } from '@/reviews/useReviews.ts';
 import type { PostForm } from './usePostForm.ts';
@@ -45,7 +45,12 @@ export const usePostSave = (form: PostForm) => {
 
       const written = await form.save(review || stay ? { ...draft, status: 'draft' } : draft, stay);
 
-      if (review) await request.mutateAsync({ id: written.id });
+      if (review) {
+        await request.mutateAsync({
+          id: written.id,
+          reviewerId: draft.reviewerId === ANY_EDITOR ? undefined : draft.reviewerId,
+        });
+      }
 
       return written;
     },
