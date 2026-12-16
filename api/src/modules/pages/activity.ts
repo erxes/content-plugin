@@ -26,7 +26,7 @@ const aboutPage = (actor: Actor, page: PageRef, event: RecordEvent) =>
   about(
     actor,
     { type: TIMELINES.page, id: page.id, link: pageLink(page) },
-    { pageId: page.id, name: page.name },
+    { pageId: page.id, websiteId: page.websiteId, name: page.name },
     event,
   );
 

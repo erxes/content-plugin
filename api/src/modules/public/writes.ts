@@ -32,7 +32,7 @@ const addCategory = siteWrites
   .route({ method: 'POST', path: '/categories', summary: 'Add a category (write key)' })
   .input(NewCategory)
   .output(Category)
-  .handler(({ input, context: { tx, website } }) => createCategory(tx, website, input));
+  .handler(({ input, context: { tx, website } }) => createCategory(tx, website, input, null));
 
 const addTag = siteWrites
   .route({ method: 'POST', path: '/tags', summary: 'Add a tag (write key)' })
@@ -50,7 +50,7 @@ const addMenuItem = siteWrites
   .route({ method: 'POST', path: '/menus', summary: 'Add a menu entry (write key)' })
   .input(NewMenuItem)
   .output(MenuItem)
-  .handler(({ input, context: { tx, website } }) => createMenuItem(tx, website, input));
+  .handler(({ input, context: { tx, website } }) => createMenuItem(tx, website, input, null));
 
 /** The entry, if it is this website's. */
 const ownMenuItem = async (tx: Tx, websiteId: string, id: string) => {
@@ -74,6 +74,7 @@ const changeMenuItem = siteWrites
       await ownMenuItem(tx, website.id, id),
       fields,
       siteLanguage(website, language),
+      null,
     ),
   );
 
@@ -86,9 +87,7 @@ const removeMenu = siteWrites
   .input(z.object({ id: z.string().min(1).max(100) }))
   .output(Removed)
   .handler(async ({ input, context: { tx, website } }) => {
-    await ownMenuItem(tx, website.id, input.id);
-
-    return removeMenuItem(tx, input.id, null);
+    return removeMenuItem(tx, website, await ownMenuItem(tx, website.id, input.id), null);
   });
 
 const addPostType = siteWrites
@@ -130,7 +129,7 @@ const translate = siteWrites
         });
       }
 
-      return translating(tx, null, objectType, objectId, () =>
+      return translating(tx, null, website, objectType, objectId, () =>
         upsertTranslation(
           tx,
           { orgId: website.orgId, websiteId: website.id, objectType, objectId },

@@ -102,3 +102,46 @@ export const publishWebsiteChanged = (
       }),
     ),
   ]);
+
+/** The website's structure: entries with no timeline of their own, as a timeline names them. */
+const STRUCTURE = { category: 'category', tag: 'tag', menu: 'menu entry' } as const;
+
+const STRUCTURE_ACTIONS = {
+  created: 'Added',
+  changed: 'Changed',
+  deleted: 'Deleted',
+  restored: 'Restored',
+  translated: 'Translated',
+} as const;
+
+export interface StructureChange {
+  objectType: keyof typeof STRUCTURE;
+  objectId: string;
+  /** The entry's name, or a menu entry's label. */
+  objectName: string;
+  action: keyof typeof STRUCTURE_ACTIONS;
+  /** The language a translation was saved in. */
+  language?: string;
+}
+
+/**
+ * A category, tag or menu entry was added, changed, deleted, restored or translated. They have no
+ * timeline, so it goes on the website's: a website's server that follows events by webhook then
+ * refreshes its menus and lists.
+ */
+export const publishStructureChanged = (
+  tx: Tx,
+  actor: Actor,
+  website: WebsiteRef,
+  changes: StructureChange[],
+) =>
+  publishEvents(
+    tx,
+    changes.map(({ language, ...change }) =>
+      aboutWebsite(actor, website, {
+        type: EVENTS.websiteStructureChanged,
+        summary: `${STRUCTURE_ACTIONS[change.action]} the ${STRUCTURE[change.objectType]} ${named(change.objectName)}${language ? ` into ${language}` : ''}`,
+        payload: { ...change, ...(language ? { language } : {}) },
+      }),
+    ),
+  );

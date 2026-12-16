@@ -27,7 +27,7 @@ import { queueSettle } from './schedule.ts';
 
 const Ids = z.object({ ids: BatchIds });
 
-type Gone = Pick<Post, 'id' | 'websiteId' | 'title' | 'authorKind' | 'authorId'>;
+type Gone = Pick<Post, 'id' | 'websiteId' | 'slug' | 'title' | 'authorKind' | 'authorId'>;
 
 /** The review queues of the posts' websites count them again, or no longer. */
 const signalReviews = (tx: Tx, moved: { websiteId: string }[]) =>
