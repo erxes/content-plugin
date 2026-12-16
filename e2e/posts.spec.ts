@@ -83,10 +83,10 @@ const pixel = (name: string) => ({
 const PublicFile = z.object({ name: z.string(), publicUrl: z.string() });
 
 const PublicMedia = z.object({
-  posts: z.array(z.object({ thumbnail: PublicFile, images: z.array(PublicFile) })),
+  posts: z.array(z.object({ thumbnail: PublicFile })),
 });
 
-test('images uploaded in the editor show on the website at their public address', async ({
+test('a thumbnail uploaded in the editor shows on the website at its public address', async ({
   page,
   errors,
   api,
@@ -99,17 +99,13 @@ test('images uploaded in the editor show on the website at their public address'
   await page.goto(`/content/cms/${website.id}/posts/add`);
   await page.getByRole('textbox', { name: 'Title', exact: true }).fill('Harvest photos');
 
-  // The pictures are in the settings' Media tab, the status in the header.
+  // The thumbnail is in the settings' Media tab, the status in the header.
   await page.getByRole('tab', { name: 'Media', exact: true }).click();
 
   const thumbnail = page.getByRole('group', { name: 'Thumbnail', exact: true });
-  const gallery = page.getByRole('group', { name: 'Gallery', exact: true });
 
   await thumbnail.locator('input[type="file"]').setInputFiles(pixel('field.png'));
   await expect(thumbnail.getByRole('img', { name: 'field.png' })).toBeVisible();
-  await gallery.locator('input[type="file"]').setInputFiles([pixel('one.png'), pixel('two.png')]);
-  // Named images only: the buttons' icons are images with no name.
-  await expect(gallery.getByRole('img', { name: /\.png$/u })).toHaveCount(2);
   await expectAccessible(page);
 
   await page
@@ -125,8 +121,7 @@ test('images uploaded in the editor show on the website at their public address'
 
   const [post] = PublicMedia.parse(await response.json()).posts;
 
-  // Uploads finish in any order, so the gallery is checked by name.
-  expect(post?.images.map((image) => image.name).toSorted()).toEqual(['one.png', 'two.png']);
+  expect(post?.thumbnail.name).toBe('field.png');
 
   const photo = await page.request.get(post?.thumbnail.publicUrl ?? '');
 

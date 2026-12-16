@@ -1,4 +1,5 @@
-import { RichTextField, TextareaField, TextInputField } from '~/components/FormFields.tsx';
+import { TextareaField, TextInputField } from '~/components/FormFields.tsx';
+import { RichTextField } from '~/components/RichTextField.tsx';
 import { FormCard } from '~/components/FormPage.tsx';
 
 /**
@@ -32,7 +33,11 @@ export const PostSummaryCard = () => (
 
 /** The language's body, across the card's full width. */
 export const PostContentCard = () => (
-  <FormCard title="Content" description="Type / for headings, lists, tables, images and files.">
+  <FormCard
+    title="Content"
+    description="Type / for headings, lists, tables, images and files."
+    grow
+  >
     <RichTextField name="content" label="Content" hideLabel tall />
   </FormCard>
 );

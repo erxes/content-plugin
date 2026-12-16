@@ -1,7 +1,6 @@
 import {
   cn,
   DatePicker,
-  Editor,
   Form,
   Input,
   Select,
@@ -16,7 +15,7 @@ import type { Choice } from './ChoiceSelect.tsx';
 import { MultiPick, type PickItem } from './MultiPick.tsx';
 import { useT } from '~/i18n/i18n.ts';
 
-interface FieldProps {
+export interface FieldProps {
   /** The form value's path, such as `storeName` or `connection.url`. */
   name: string;
   /** English source text, as `hint`. */
@@ -26,6 +25,8 @@ interface FieldProps {
   hideLabel?: boolean;
   /** Marks the field as one the form can't be saved without. */
   required?: boolean;
+  /** Takes its card's spare height, as an editor's body does. */
+  grow?: boolean;
 }
 
 /** A field's label above its control, the hint and then the error under it. */
@@ -35,6 +36,7 @@ export const FormField = ({
   hint,
   hideLabel = false,
   required = false,
+  grow = false,
   render,
 }: FieldProps & {
   render: (field: { value: unknown; onChange: (value: unknown) => void }) => ReactNode;
@@ -47,7 +49,7 @@ export const FormField = ({
       control={control}
       name={name}
       render={({ field }) => (
-        <Form.Item>
+        <Form.Item className={cn(grow && 'flex flex-1 flex-col')}>
           <Form.Label className={cn(hideLabel && 'sr-only')} required={required}>
             {t(label)}
           </Form.Label>
@@ -118,54 +120,6 @@ export const TextareaField = ({
     )}
   />
 );
-
-/**
- * Rich text kept as HTML, in core's block editor: "/" offers headings, lists,
- * tables, images and files, and images upload to core as they are added.
- */
-export const RichText = ({
-  value,
-  onChange,
-  label,
-  className,
-}: {
-  value: string;
-  onChange: (html: string) => void;
-  /** Already translated: what screen readers call the editor. */
-  label: string;
-  className?: string;
-}) => (
-  // BlockNote's sheet reverts the size of every unsized icon in the editor, and its rule is
-  // unlayered, so it beats erxes-ui's `size-4` on the slash menu's icons (24px, not 16px, in
-  // core too). An important utility wins over it from inside the layer. The menu's rows, `h-7`
-  // in a capped list, were held at that height only by those icons.
-  <div className="[&_.erxes-suggestion-menu_button]:shrink-0 [&_.erxes-suggestion-menu_svg]:size-4!">
-    <Editor initialContent={value} onChange={onChange} isHTML label={label} className={className} />
-  </div>
-);
-
-/**
- * A body in the rich text editor, as tall as its content and at least 24rem. A `tall` one, an
- * editor's body, is at least 40rem on a wide screen, so it isn't a short box beside the long
- * settings column.
- */
-export const RichTextField = ({ tall = false, ...props }: FieldProps & { tall?: boolean }) => {
-  const t = useT();
-
-  return (
-    <FormField
-      {...props}
-      render={(field) => (
-        <RichText
-          value={typeof field.value === 'string' ? field.value : ''}
-          onChange={field.onChange}
-          label={t(props.label)}
-          className={cn('h-auto min-h-96', tall && 'lg:min-h-160')}
-        />
-      )}
-    />
-  );
-};
 
 const dayOf = (value: string) => value.slice(0, 10);
 
