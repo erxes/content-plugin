@@ -190,6 +190,13 @@
       "when": 1797420299784,
       "tag": "0026_reports_right",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797431357514,
+      "tag": "0027_search_indexes",
+      "breakpoints": true
     }
   ]
 }

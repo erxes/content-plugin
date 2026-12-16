@@ -78,9 +78,17 @@ const list = siteReads
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
 
-    const found = await findPosts(tx, { ...input, websiteId: website.id, language }, [published], {
-      pinned: await pinsOf(tx, website, input.categoryIds),
-    });
+    // The default language is the post itself: no translation to search.
+    const searchLanguage = language === website.language ? undefined : language;
+
+    const found = await findPosts(
+      tx,
+      { ...input, websiteId: website.id, language: searchLanguage },
+      [published],
+      {
+        pinned: await pinsOf(tx, website, input.categoryIds),
+      },
+    );
 
     const translated = await inLanguage(tx, 'post', found.posts, language, website.language);
 
