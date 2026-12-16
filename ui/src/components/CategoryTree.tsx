@@ -1,13 +1,19 @@
-import { IconChevronDown, IconChevronRight, IconSearch } from '@tabler/icons-react';
+import {
+  IconArrowsMaximize,
+  IconArrowsMinimize,
+  IconChevronDown,
+  IconChevronRight,
+  IconPlus,
+  IconSearch,
+} from '@tabler/icons-react';
 import { Button, Checkbox, InputGroup } from 'erxes-ui';
 import { useState } from 'react';
 import { FormField } from '~/components/FormFields.tsx';
 import { useT } from '~/i18n/i18n.ts';
+import { useAccess } from '~/lib/access.tsx';
 import { categoryTree, type TreeCategory, type TreeNode } from '~/lib/categoryTree.ts';
 import { useTerms } from '~/lib/terms.ts';
-
-/** Past this many categories the tree gets a search box. */
-const SEARCH_FROM = 8;
+import { CategoryCreate } from './CategoryCreate.tsx';
 
 interface BranchProps {
   nodes: TreeNode[];
@@ -50,6 +56,11 @@ const Branch = ({ nodes, value, onToggle, folded, onFold }: BranchProps) => {
               onCheckedChange={(checked) => onToggle(node.id, checked)}
             />
             <span className="truncate">{node.name}</span>
+            {node.postCount !== undefined && (
+              <span className="ml-auto text-xs text-muted-foreground tabular-nums">
+                {node.postCount}
+              </span>
+            )}
           </label>
         </div>
         {node.children.length > 0 && open && (
@@ -86,30 +97,70 @@ const Search = ({ value, onChange }: { value: string; onChange: (value: string) 
   );
 };
 
-/**
- * Categories as a tree of checkboxes, each parent foldable, in a box that scrolls past a dozen
- * lines. Picked ids the list doesn't have, such as categories outside a limited member's own,
- * stay picked unseen.
- */
-const CategoryTree = ({
-  categories,
-  value,
-  onChange,
+/** Search, then the buttons that grow the list and add a category. */
+const TreeBar = ({
+  search,
+  onSearch,
+  tall,
+  onTall,
+  onNew,
 }: {
-  categories: TreeCategory[];
-  value: string[];
-  onChange: (value: string[]) => void;
+  search: string;
+  onSearch: (value: string) => void;
+  tall: boolean;
+  onTall: () => void;
+  onNew?: () => void;
 }) => {
   const t = useT();
-  const [search, setSearch] = useState('');
-  const [folded, setFolded] = useState(() => new Set<string>());
-  const shown = new Set(categories.map((category) => category.id));
-  const picked = value.filter((id) => shown.has(id)).length;
-  const nodes = categoryTree(categories, search);
 
-  if (!categories.length) {
-    return <p className="text-sm text-muted-foreground">{t('No categories yet.')}</p>;
-  }
+  return (
+    <div className="flex items-center gap-1">
+      <div className="min-w-0 flex-1">
+        <Search value={search} onChange={onSearch} />
+      </div>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-label={t(tall ? 'Show less' : 'Show all')}
+        aria-pressed={tall}
+        onClick={onTall}
+      >
+        {tall ? <IconArrowsMinimize /> : <IconArrowsMaximize />}
+      </Button>
+      {onNew && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={t('New category')}
+          onClick={onNew}
+        >
+          <IconPlus />
+        </Button>
+      )}
+    </div>
+  );
+};
+
+/** How many are picked, and Clear. */
+const Picked = ({ picked, onClear }: { picked: number; onClear: () => void }) => {
+  const t = useT();
+
+  return (
+    <div className="flex items-center justify-between text-xs text-muted-foreground">
+      <span>{t('{{picked}} picked', { picked })}</span>
+      {picked > 0 && (
+        <Button type="button" variant="ghost" size="sm" onClick={onClear}>
+          {t('Clear')}
+        </Button>
+      )}
+    </div>
+  );
+};
+
+const useFolds = () => {
+  const [folded, setFolded] = useState(() => new Set<string>());
 
   const fold = (id: string) =>
     setFolded((before) => {
@@ -120,10 +171,57 @@ const CategoryTree = ({
       return next;
     });
 
+  return { folded, fold };
+};
+
+/**
+ * Categories as a tree of checkboxes with their post counts, each parent foldable, under a
+ * search box. The list scrolls past a dozen lines, or grows to show them all; a member who
+ * manages the website adds a category here, and it comes back picked. Picked ids the list
+ * doesn't have, such as categories outside a limited member's own, stay picked unseen.
+ */
+export const CategoryTree = ({
+  websiteId,
+  categories,
+  value,
+  onChange,
+}: {
+  websiteId: string;
+  categories: TreeCategory[];
+  value: string[];
+  onChange: (value: string[]) => void;
+}) => {
+  const t = useT();
+  const { can } = useAccess();
+  const [search, setSearch] = useState('');
+  const [tall, setTall] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const { folded, fold } = useFolds();
+  const shown = new Set(categories.map((category) => category.id));
+  const nodes = categoryTree(categories, search);
+
   return (
     <div className="flex flex-col gap-2">
-      {categories.length > SEARCH_FROM && <Search value={search} onChange={setSearch} />}
-      <ul className="max-h-80 overflow-y-auto rounded-md border p-1">
+      <TreeBar
+        search={search}
+        onSearch={setSearch}
+        tall={tall}
+        onTall={() => setTall(!tall)}
+        onNew={can('website.manage') && !adding ? () => setAdding(true) : undefined}
+      />
+      {adding && (
+        <CategoryCreate
+          websiteId={websiteId}
+          categories={categories}
+          initialName={search.trim()}
+          onCreated={(id) => {
+            setSearch('');
+            onChange([...value, id]);
+          }}
+          onClose={() => setAdding(false)}
+        />
+      )}
+      <ul className={`overflow-y-auto rounded-md border p-1 ${tall ? '' : 'max-h-80'}`}>
         <Branch
           nodes={nodes}
           value={value}
@@ -134,22 +232,15 @@ const CategoryTree = ({
           onFold={fold}
         />
         {!nodes.length && (
-          <li className="p-2 text-sm text-muted-foreground">{t('Nothing found')}</li>
+          <li className="p-2 text-sm text-muted-foreground">
+            {t(categories.length ? 'Nothing found' : 'No categories yet.')}
+          </li>
         )}
       </ul>
-      <div className="flex items-center justify-between text-xs text-muted-foreground">
-        <span>{t('{{picked}} picked', { picked })}</span>
-        {picked > 0 && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => onChange(value.filter((id) => !shown.has(id)))}
-          >
-            {t('Clear')}
-          </Button>
-        )}
-      </div>
+      <Picked
+        picked={value.filter((id) => shown.has(id)).length}
+        onClear={() => onChange(value.filter((id) => !shown.has(id)))}
+      />
     </div>
   );
 };
@@ -168,6 +259,7 @@ export const CategoryTreeField = ({ name, websiteId }: { name: string; websiteId
       hideLabel
       render={(field) => (
         <CategoryTree
+          websiteId={websiteId}
           categories={categories}
           value={idsOf(field.value)}
           onChange={field.onChange}

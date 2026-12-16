@@ -175,51 +175,65 @@ const timeOf = (value: string) => value.slice(11, 16);
  * A day and a time as one `yyyy-MM-ddTHH:mm` value: core's calendar for the day and its time
  * field beside it. A day picked first starts at 09:00; the time waits until there is a day.
  */
+export const DateTimeInput = ({
+  value,
+  onChange,
+  placeholder,
+  inForm = false,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  /** English source text, shown while there is no date. */
+  placeholder?: string;
+  /** In a form field, whose label names the day. */
+  inForm?: boolean;
+}) => {
+  const t = useT();
+
+  const day = (
+    <DatePicker
+      value={dayOf(value) || undefined}
+      placeholder={placeholder && t(placeholder)}
+      clearable
+      onChange={(date) =>
+        onChange(date instanceof Date ? `${toIsoDay(date)}T${timeOf(value) || '09:00'}` : '')
+      }
+    />
+  );
+
+  return (
+    <div className="flex gap-2">
+      <div className="min-w-0 flex-1">{inForm ? <Form.Control>{day}</Form.Control> : day}</div>
+      <TimeField
+        aria-label={t('Time')}
+        className="w-28"
+        value={timeOf(value)}
+        disabled={!value}
+        onChange={(event) => onChange(`${dayOf(value)}T${event.target.value || '00:00'}`)}
+      />
+    </div>
+  );
+};
+
+/** `DateTimeInput` as a form field. */
 export const DateTimeField = ({
   placeholder,
   ...props
 }: FieldProps & {
   /** English source text, shown while there is no date. */ placeholder?: string;
-}) => {
-  const t = useT();
-
-  return (
-    <FormField
-      {...props}
-      render={(field) => {
-        const value = typeof field.value === 'string' ? field.value : '';
-
-        return (
-          <div className="flex gap-2">
-            <div className="min-w-0 flex-1">
-              <Form.Control>
-                <DatePicker
-                  value={dayOf(value) || undefined}
-                  placeholder={placeholder && t(placeholder)}
-                  clearable
-                  onChange={(date) =>
-                    field.onChange(
-                      date instanceof Date ? `${toIsoDay(date)}T${timeOf(value) || '09:00'}` : '',
-                    )
-                  }
-                />
-              </Form.Control>
-            </div>
-            <TimeField
-              aria-label={t('Time')}
-              className="w-28"
-              value={timeOf(value)}
-              disabled={!value}
-              onChange={(event) =>
-                field.onChange(`${dayOf(value)}T${event.target.value || '00:00'}`)
-              }
-            />
-          </div>
-        );
-      }}
-    />
-  );
-};
+}) => (
+  <FormField
+    {...props}
+    render={(field) => (
+      <DateTimeInput
+        inForm
+        value={typeof field.value === 'string' ? field.value : ''}
+        onChange={field.onChange}
+        placeholder={placeholder}
+      />
+    )}
+  />
+);
 
 /** One of a fixed set of values. */
 export const ChoiceField = ({ choices, ...props }: FieldProps & { choices: Choice<string>[] }) => {

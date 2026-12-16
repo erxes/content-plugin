@@ -4,6 +4,7 @@ import {
   IconCalendarCheck,
   IconCircleDashed,
   IconCopy,
+  IconEdit,
   IconLayoutList,
   IconLetterCase,
   IconSend,
@@ -12,7 +13,13 @@ import {
   IconTrash,
   IconUser,
 } from '@tabler/icons-react';
-import { Button, RecordTable, type RecordTableColumnDef, RecordTableInlineCell } from 'erxes-ui';
+import {
+  Button,
+  RecordTable,
+  type RecordTableColumnDef,
+  RecordTableInlineCell,
+  useOpenRecord,
+} from 'erxes-ui';
 import { Link } from 'react-router-dom';
 import { DateCell, head } from '~/components/list/cells.tsx';
 import { EditingBy } from '~/components/locks/EditingBy.tsx';
@@ -21,6 +28,7 @@ import { type Menu, MORE_COLUMN, type RowAction } from '~/components/list/RowMen
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { useT } from '~/i18n/i18n.ts';
+import { POST_TYPE } from '~/lib/records.ts';
 import type { Outputs } from '~/lib/types.ts';
 import { websitePath } from '~/lib/website.ts';
 import { ReviewBadge } from '@/reviews/ReviewBadge.tsx';
@@ -30,9 +38,15 @@ export type PostRow = Outputs['posts']['list']['posts'][number];
 
 const useRowActions = (actions: ReturnType<typeof usePostActions>) => {
   const { can } = useAccess();
+  const { open } = useOpenRecord();
 
   return (post: PostRow): RowAction[] => {
     const rows: (RowAction | false)[] = [
+      {
+        label: 'Quick edit',
+        icon: IconEdit,
+        onClick: () => open({ contentType: POST_TYPE, contentId: post.id }),
+      },
       can('post.edit') && {
         label: post.featured ? 'Unfeature' : 'Feature',
         icon: IconStar,

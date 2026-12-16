@@ -803,5 +803,12 @@
   "Preview page": "Урьдчилан харах хуудас",
   "The site's page that shows drafts, such as https://news.mn/api/preview. Preview opens it with the post's token and address.": "Сайтын ноорог харуулах хуудас, жишээ нь https://news.mn/api/preview. «Урьдчилан харах» үүнийг нийтлэлийн токен ба хаягтай нээнэ.",
   "Save and preview": "Хадгалаад харах",
-  "Update the post to see these changes on the website.": "Эдгээр өөрчлөлтийг вэбсайт дээр харахын тулд мэдээгээ шинэчилнэ үү."
+  "Update the post to see these changes on the website.": "Эдгээр өөрчлөлтийг вэбсайт дээр харахын тулд мэдээгээ шинэчилнэ үү.",
+  "Quick edit": "Хурдан засах",
+  "Category name": "Ангиллын нэр",
+  "Show less": "Багасгах",
+  "Show all": "Бүгдийг харах",
+  "Scheduled for": "Товлосон хугацаа",
+  "Pick a time": "Цаг сонгох",
+  "When it goes live": "Нийтлэгдэх хугацаа"
 }

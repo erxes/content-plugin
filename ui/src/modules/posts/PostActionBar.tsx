@@ -23,7 +23,7 @@ const STATUS_TEXT: Record<Status, { choice: string; save: string }> = {
  * post already there, since the list archives), live or draft for a writer who publishes a post
  * not yet live, and none for others, who see the post's status.
  */
-const useStatusChoices = (post?: Post): Status[] => {
+export const useStatusChoices = (post?: Post): Status[] => {
   const { can } = useAccess();
 
   if (can('post.approve')) {

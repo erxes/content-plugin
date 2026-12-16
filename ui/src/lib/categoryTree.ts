@@ -3,12 +3,15 @@ export interface TreeCategory {
   id: string;
   name: string;
   parentId: string | null;
+  /** How many posts are in it, where the list counts them. */
+  postCount?: number;
 }
 
 /** A category with the categories below it. */
 export interface TreeNode {
   id: string;
   name: string;
+  postCount?: number;
   children: TreeNode[];
 }
 
@@ -34,7 +37,9 @@ export const categoryTree = (categories: TreeCategory[], search = ''): TreeNode[
       const children = build(category.id);
       const matches = !term || category.name.toLocaleLowerCase().includes(term);
 
-      return matches || children.length ? [{ id: category.id, name: category.name, children }] : [];
+      return matches || children.length
+        ? [{ id: category.id, name: category.name, postCount: category.postCount, children }]
+        : [];
     });
 
   return build(null);
