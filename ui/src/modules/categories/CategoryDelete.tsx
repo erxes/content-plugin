@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { AlertDialog, RadioGroup } from 'erxes-ui';
+import { AlertDialog, Button, RadioGroup } from 'erxes-ui';
 import { useRef, useState } from 'react';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
 import { useT } from '~/i18n/i18n.ts';
@@ -138,7 +138,7 @@ const CategoryDeleteDialog = ({
   const target = postsTo && !going.has(postsTo) ? postsTo : null;
 
   return (
-    <AlertDialog open onOpenChange={(open) => !open && onDone(false)}>
+    <AlertDialog open onOpenChange={(open) => !open && !remove.isPending && onDone(false)}>
       <AlertDialog.Content>
         <AlertDialog.Header>
           <AlertDialog.Title>
@@ -154,17 +154,14 @@ const CategoryDeleteDialog = ({
         {hasChildren && <ChildrenChoice value={children} onChange={setChildren} />}
         <AlertDialog.Footer>
           <AlertDialog.Cancel>{t('Cancel')}</AlertDialog.Cancel>
-          <AlertDialog.Action
+          {/* Not the dialog's own Action, which closes on click: this closes once they are gone. */}
+          <Button
             variant="destructive"
             disabled={remove.isPending || (postsTo !== null && target === null)}
-            onClick={(event) => {
-              // It closes once the categories are gone, not on the click.
-              event.preventDefault();
-              remove.mutate({ ids, postsTo: target, children });
-            }}
+            onClick={() => remove.mutate({ ids, postsTo: target, children })}
           >
             {t('Move to trash')}
-          </AlertDialog.Action>
+          </Button>
         </AlertDialog.Footer>
       </AlertDialog.Content>
     </AlertDialog>
