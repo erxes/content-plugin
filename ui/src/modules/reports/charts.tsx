@@ -31,8 +31,9 @@ export const Heatmap = ({
     format.date(new Date(MONDAY.getTime() + (day - 1) * 86_400_000), 'EEE');
 
   return (
-    <figure className="flex flex-col gap-1 overflow-x-auto p-4">
-      <div className="flex min-w-120 flex-col gap-0.5">
+    // The cells narrow to fit: a region that scrolls sideways would need keyboard focus.
+    <figure className="flex flex-col gap-1 p-4">
+      <div className="flex flex-col gap-0.5">
         {WEEKDAYS.map((day) => (
           <div key={day} className="flex gap-0.5">
             <span className="w-10 shrink-0 text-xs leading-4 text-muted-foreground">
