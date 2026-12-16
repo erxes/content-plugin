@@ -13,6 +13,7 @@ import { openWebsite } from '../access.ts';
 import { BatchIds, Id } from '../inputs.ts';
 import { Removed } from '../outputs.ts';
 import { live } from '../trash/live.ts';
+import { publishStructureChanged } from '../websites/activity.ts';
 
 /** What happens to the posts and the categories under a category moved to the Trash. */
 const Choices = z.object({
@@ -84,7 +85,7 @@ const trashCategories = async (
   const website = await openAll(tx, member, asked);
 
   const tree = await tx
-    .select({ id: categories.id, parentId: categories.parentId })
+    .select({ id: categories.id, parentId: categories.parentId, name: categories.name })
     .from(categories)
     .where(and(eq(categories.websiteId, website.id), live(categories)));
 
@@ -137,6 +138,19 @@ const trashCategories = async (
     .update(categories)
     .set({ deletedAt: new Date(), deletedBy: member.userId })
     .where(inArray(categories.id, goneIds));
+  await publishStructureChanged(
+    tx,
+    member,
+    website,
+    tree
+      .filter((category) => gone.has(category.id))
+      .map((category) => ({
+        objectType: 'category' as const,
+        objectId: category.id,
+        objectName: category.name,
+        action: 'deleted' as const,
+      })),
+  );
 
   return goneIds.length;
 };

@@ -101,6 +101,7 @@ export const EVENTS = {
   websiteChanged: 'content.website.changed',
   websiteLanguageAdded: 'content.website.language_added',
   websiteLanguageRemoved: 'content.website.language_removed',
+  websiteStructureChanged: 'content.website.structure_changed',
 } as const;
 
 /**
@@ -321,6 +322,12 @@ export const manifest = {
       icon: 'IconMessage',
       color: RED,
     },
+    {
+      type: EVENTS.websiteStructureChanged,
+      label: 'Categories, tags or menus changed',
+      icon: 'IconHierarchy',
+      color: GREY,
+    },
   ],
   events: [
     { type: EVENTS.postCreated, label: 'Post created', subject: 'customer' },
@@ -344,6 +351,7 @@ export const manifest = {
     { type: EVENTS.websiteChanged, label: 'Website setting changed' },
     { type: EVENTS.websiteLanguageAdded, label: 'Website language added' },
     { type: EVENTS.websiteLanguageRemoved, label: 'Website language removed' },
+    { type: EVENTS.websiteStructureChanged, label: 'Website category, tag or menu changed' },
   ],
   assistant: { skills: ASSISTANT_SKILLS },
 } satisfies PluginManifest;

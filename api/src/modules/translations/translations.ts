@@ -95,7 +95,7 @@ const upsert = writes(PERMISSIONS.view)
       });
     }
 
-    return translating(tx, member, objectType, objectId, () =>
+    return translating(tx, member, website, objectType, objectId, () =>
       upsertTranslation(
         tx,
         { orgId: member.orgId, websiteId: website.id, objectType, objectId },

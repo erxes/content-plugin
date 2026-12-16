@@ -9,7 +9,15 @@ import { openWebsite } from '../access.ts';
 import { visibleOn } from '../category-access/scope.ts';
 import { BatchIds, Id, Paging } from '../inputs.ts';
 import { inTrash } from '../posts/query.ts';
-import { destroyRows, KINDS, listed, openTrashed, restoreRows, TrashKind } from './kinds.ts';
+import {
+  destroyRows,
+  KINDS,
+  listed,
+  openTrashed,
+  publishRestored,
+  restoreRows,
+  TrashKind,
+} from './kinds.ts';
 import { isTrashed } from './live.ts';
 
 // The Trash of pages, categories, tags and menu entries. Posts have theirs in `posts`
@@ -120,9 +128,14 @@ const restore = writes(PERMISSIONS.manage)
   })
   .input(Batch)
   .output(z.object({ ids: z.array(z.string()) }))
-  .handler(async ({ input, context: { tx, member } }) => ({
-    ids: await restoreRows(tx, input.kind, await openTrashed(tx, member, input.kind, input.ids)),
-  }));
+  .handler(async ({ input: { kind, ids }, context: { tx, member } }) => {
+    const asked = await openTrashed(tx, member, kind, ids);
+    const restored = await restoreRows(tx, kind, asked);
+
+    if (kind !== 'page') await publishRestored(tx, member, kind, asked);
+
+    return { ids: restored };
+  });
 
 const purge = writes(PERMISSIONS.manage)
   .route({

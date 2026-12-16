@@ -52,4 +52,5 @@ export const MONGOLIAN = {
   'Settings changed': 'Тохиргоо өөрчилсөн',
   'Language added': 'Хэл нэмсэн',
   'Language removed': 'Хэл хассан',
+  'Categories, tags or menus changed': 'Ангилал, шошго, цэс өөрчилсөн',
 };
