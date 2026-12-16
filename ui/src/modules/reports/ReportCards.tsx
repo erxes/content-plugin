@@ -23,12 +23,13 @@ export const ReportTable = ({ columns, children }: { columns: string[]; children
   </Table>
 );
 
+/** A figure's cell: the number right aligned, clear of the cell's edges as the heading is. */
 export const Figure = ({ value }: { value: number }) => {
   const format = useFormat();
 
   return (
     <Table.Cell className="text-right">
-      <span className="tabular-nums">{format.number(value)}</span>
+      <span className="block px-2 tabular-nums">{format.number(value)}</span>
     </Table.Cell>
   );
 };
@@ -46,7 +47,9 @@ export const CategoriesCard = ({ categories }: { categories: Reports['categories
               <Table.Cell>
                 <span
                   className={
-                    category.name ? 'block truncate' : 'block truncate text-muted-foreground'
+                    category.name
+                      ? 'block truncate px-2'
+                      : 'block truncate px-2 text-muted-foreground'
                   }
                 >
                   {category.name ?? t('No category')}

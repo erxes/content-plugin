@@ -1,21 +1,38 @@
 import { IconChartBar } from '@tabler/icons-react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Spinner } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { ContentPage } from '~/components/ContentPage.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { useWebsite, websitePath } from '~/lib/website.ts';
-import { orpc } from '~/orpc.ts';
+import { client, orpc } from '~/orpc.ts';
 import { ComingUp, NeedsAttention } from './AttentionCards.tsx';
 import { AuditLogCard } from './AuditLogCard.tsx';
 import { ExportButton } from './ExportButton.tsx';
 import { HealthCard } from './HealthCard.tsx';
 import { PeriodPicker } from './PeriodPicker.tsx';
-import type { Reports } from './reportSheets.ts';
+import type { AuditEntry, Reports } from './reportSheets.ts';
 import { ActivityCards, TimingCards, useReportPeriod, ViewsSince } from './SharedCards.tsx';
 import { SummaryStats } from './SummaryStats.tsx';
 import { TopPostsCard } from './TopPostsCard.tsx';
+import {
+  auditWorkbook,
+  healthWorkbook,
+  overviewWorkbook,
+  postsWorkbook,
+  type Workbook,
+  writersWorkbook,
+} from './workbooks.ts';
 import { WritersCard } from './WritersCard.tsx';
+
+/** An exported report's file name: the website, the page and the period. */
+const useFileName = (name = 'Overview') => {
+  const t = useT();
+  const { website } = useWebsite();
+  const { period } = useReportPeriod();
+
+  return [website?.name ?? 'website', t('Reports'), t(name), period.period].join(' ');
+};
 
 /**
  * One of the website's report pages, under Reports in the sidebar: its crumbs, its own actions
@@ -60,14 +77,17 @@ const ReportPage = ({
  */
 const WebsiteReport = ({
   name,
+  workbook,
   children,
 }: {
   name?: string;
+  /** What the page exports: what it shows, as sheets. */
+  workbook: (data: Reports, websiteId: string) => Workbook | Promise<Workbook>;
   children: (data: Reports, websiteId: string) => ReactNode;
 }) => {
-  const t = useT();
-  const { websiteId, website } = useWebsite();
-  const { period, input } = useReportPeriod();
+  const { websiteId } = useWebsite();
+  const { input } = useReportPeriod();
+  const fileName = useFileName(name);
 
   const { data } = useQuery(orpc.reports.get.queryOptions({ input: { websiteId, ...input } }));
 
@@ -75,12 +95,7 @@ const WebsiteReport = ({
     <ReportPage
       name={name}
       actions={
-        data && (
-          <ExportButton
-            data={data}
-            fileName={`${website?.name ?? 'website'} ${t('Reports')} ${period.period}`}
-          />
-        )
+        data && <ExportButton fileName={fileName} workbook={() => workbook(data, websiteId)} />
       }
     >
       {data ? (
@@ -96,6 +111,9 @@ const WebsiteReport = ({
     </ReportPage>
   );
 };
+
+/** The most events an export of the audit log holds; a busy year has more. */
+const AUDIT_EXPORT_LIMIT = 10_000;
 
 /** What goes live or leaves this week, and what waits on someone, whatever the period. */
 const WaitingCards = ({ websiteId }: { websiteId: string }) => {
@@ -118,21 +136,35 @@ const WaitingCards = ({ websiteId }: { websiteId: string }) => {
  * the period against the one before: its figures, posts written and going live, views, statuses,
  * and what comes up or waits.
  */
-export const ReportsPage = () => (
-  <WebsiteReport>
-    {(data, websiteId) => (
-      <>
-        <SummaryStats websiteId={websiteId} data={data} />
-        <ActivityCards websiteId={websiteId} data={data} />
-        <WaitingCards websiteId={websiteId} />
-      </>
-    )}
-  </WebsiteReport>
-);
+export const ReportsPage = () => {
+  const queryClient = useQueryClient();
+  const { period } = useReportPeriod();
+
+  return (
+    <WebsiteReport
+      workbook={async (data, websiteId) =>
+        overviewWorkbook(
+          data,
+          await queryClient.query(
+            orpc.overview.get.queryOptions({ input: { websiteId, ...period.range } }),
+          ),
+        )
+      }
+    >
+      {(data, websiteId) => (
+        <>
+          <SummaryStats websiteId={websiteId} data={data} />
+          <ActivityCards websiteId={websiteId} data={data} />
+          <WaitingCards websiteId={websiteId} />
+        </>
+      )}
+    </WebsiteReport>
+  );
+};
 
 /** `reports/posts`: the most read posts, when posts go live, and each category's posts and views. */
 export const ReportPostsPage = () => (
-  <WebsiteReport name="Posts">
+  <WebsiteReport name="Posts" workbook={postsWorkbook}>
     {(data, websiteId) => (
       <>
         <TopPostsCard websiteId={websiteId} posts={data.topPosts} />
@@ -144,14 +176,14 @@ export const ReportPostsPage = () => (
 
 /** `reports/writers`: each writer's figures; a writer opens their own report. */
 export const ReportWritersPage = () => (
-  <WebsiteReport name="Writers">
+  <WebsiteReport name="Writers" workbook={writersWorkbook}>
     {(data, websiteId) => <WritersCard websiteId={websiteId} writers={data.writers} />}
   </WebsiteReport>
 );
 
 /** `reports/health`: the published posts missing something, and the drafts left untouched. */
 export const ReportHealthPage = () => (
-  <WebsiteReport name="Content health">
+  <WebsiteReport name="Content health" workbook={healthWorkbook}>
     {(data, websiteId) => (
       <HealthCard
         websiteId={websiteId}
@@ -166,9 +198,31 @@ export const ReportHealthPage = () => (
 export const ReportAuditPage = () => {
   const { websiteId } = useWebsite();
   const { input } = useReportPeriod();
+  const fileName = useFileName('Audit log');
+
+  /** Every event of the period, a page of 200 at a time, up to `AUDIT_EXPORT_LIMIT`. */
+  const everyEvent = async () => {
+    const entries: AuditEntry[] = [];
+    let totalCount = 0;
+
+    for (let page = 1; entries.length < AUDIT_EXPORT_LIMIT; page += 1) {
+      // Each page waits on the one before, to know when the log ends.
+      const result = await client.reports.audit.list({ websiteId, ...input, page, perPage: 200 });
+
+      entries.push(...result.items);
+      totalCount = result.totalCount;
+
+      if (!result.items.length || entries.length >= totalCount) break;
+    }
+
+    return auditWorkbook(entries, { more: totalCount - entries.length });
+  };
 
   return (
-    <ReportPage name="Audit log">
+    <ReportPage
+      name="Audit log"
+      actions={<ExportButton fileName={fileName} workbook={everyEvent} />}
+    >
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
         <AuditLogCard websiteId={websiteId} range={input} />
       </div>

@@ -1,16 +1,19 @@
 import { IconChartBar } from '@tabler/icons-react';
 import { memberQueries } from '@erxes/core-contract/client';
 import { useQuery } from '@tanstack/react-query';
-import { MemberLink, Spinner } from 'erxes-ui';
+import { MemberLink, memberName, Spinner, useMembersById } from 'erxes-ui';
 import { useParams } from 'react-router-dom';
 import { ContentPage } from '~/components/ContentPage.tsx';
+import { useT } from '~/i18n/i18n.ts';
 import { useAccess } from '~/lib/access.tsx';
 import { useWebsite, websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
+import { ExportButton } from './ExportButton.tsx';
 import { PeriodPicker } from './PeriodPicker.tsx';
 import { SharedCards, useReportPeriod, ViewsSince } from './SharedCards.tsx';
 import { WriterStats } from './SummaryStats.tsx';
 import { TopPostsCard } from './TopPostsCard.tsx';
+import { writerWorkbook } from './workbooks.ts';
 import { HistoryCard, OpenDraftsCard, QualityCard } from './WriterCards.tsx';
 
 /**
@@ -23,6 +26,8 @@ export const WriterReportPage = () => {
   const { websiteId, website } = useWebsite();
   const { can } = useAccess();
   const { period, input } = useReportPeriod();
+  const t = useT();
+  const member = useMembersById([authorId], memberQueries).get(authorId);
 
   const { data } = useQuery(
     orpc.reports.writers.get.queryOptions({ input: { websiteId, authorId, ...input } }),
@@ -41,7 +46,22 @@ export const WriterReportPage = () => {
           : []),
         { label: 'Writer report' },
       ]}
-      actions={<PeriodPicker state={period} />}
+      actions={
+        <>
+          {data && (
+            <ExportButton
+              fileName={[
+                website?.name ?? 'website',
+                t('Writer report'),
+                member ? memberName(member) : authorId,
+                period.period,
+              ].join(' ')}
+              workbook={() => writerWorkbook(data)}
+            />
+          )}
+          <PeriodPicker state={period} />
+        </>
+      }
     >
       {data ? (
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">

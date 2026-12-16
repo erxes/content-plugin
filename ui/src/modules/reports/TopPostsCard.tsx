@@ -38,24 +38,30 @@ export const TopPostsCard = ({
               {posts.map((post, index) => (
                 <Table.Row key={post.id}>
                   <Table.Cell>
-                    <span className="text-muted-foreground tabular-nums">{index + 1}</span>
+                    <span className="block px-2 text-muted-foreground tabular-nums">
+                      {index + 1}
+                    </span>
                   </Table.Cell>
                   <Table.Cell className="max-w-0">
                     <Link
                       to={websitePath(websiteId, `posts/detail/${post.id}`)}
-                      className="block truncate hover:underline"
+                      className="block truncate px-2 hover:underline"
                     >
                       {post.title || t('Untitled')}
                     </Link>
                   </Table.Cell>
                   {showAuthor && (
                     <Table.Cell>
-                      <PostAuthor post={post} />
+                      <div className="flex px-2">
+                        <PostAuthor post={post} />
+                      </div>
                     </Table.Cell>
                   )}
                   <Figure value={post.views} />
                   <Table.Cell>
-                    <Sparkline values={post.trend} />
+                    <div className="px-2">
+                      <Sparkline values={post.trend} />
+                    </div>
                   </Table.Cell>
                 </Table.Row>
               ))}

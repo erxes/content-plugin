@@ -15,14 +15,42 @@ import {
 import { CodeCell, FigureCell, head, NameCell } from '~/components/list/cells.tsx';
 import { type Menu, MORE_COLUMN, type RowAction } from '~/components/list/RowMenu.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
+import { useT } from '~/i18n/i18n.ts';
 import { CATEGORY_TYPE } from '~/lib/records.ts';
 import type { Outputs } from '~/lib/types.ts';
 import { useCategoryActions } from './CategoryPanel.tsx';
-import type { TreePlace } from '~/lib/tree.ts';
+import type { Narrowed, TreePlace } from '~/lib/tree.ts';
 import type { TreeFold } from '~/components/list/useTreeFold.ts';
 
 /** A category with its place in the tree. */
-type CategoryRow = Outputs['categories']['list']['categories'][number] & TreePlace;
+type CategoryRow = Outputs['categories']['list']['categories'][number] &
+  TreePlace &
+  Partial<Narrowed>;
+
+/**
+ * A category's name; in a filtered list, what it sits under before it, and a subcategory shown
+ * only because its parent matched, muted.
+ */
+const CategoryName = ({ category }: { category: CategoryRow }) => {
+  const t = useT();
+  const path = category.path ?? [];
+
+  return (
+    <span className="flex min-w-0 items-center gap-1">
+      {path.length > 0 && (
+        <span
+          className="shrink truncate text-muted-foreground"
+          title={t('Under {{path}}', { path: path.join(' › ') })}
+        >
+          {path.join(' › ')} ›
+        </span>
+      )}
+      <span className={category.context ? 'truncate text-muted-foreground' : 'truncate'}>
+        {category.name}
+      </span>
+    </span>
+  );
+};
 
 /** The category tree as a table: each name sits indented under its parent. */
 export const useCategoryColumns = (
@@ -57,7 +85,7 @@ export const useCategoryColumns = (
         size: 320,
         cell: ({ row }) => (
           <NameCell tree={row.original} fold={fold} onClick={openOf(row.original)}>
-            <span className="truncate">{row.original.name}</span>
+            <CategoryName category={row.original} />
           </NameCell>
         ),
       },
