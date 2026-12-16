@@ -233,6 +233,13 @@ describe('posts', () => {
     await expect(
       admin.posts.list({ websiteId: site.id, language: 'mn', search: 'нартай' }),
     ).resolves.toMatchObject({ totalCount: 1 });
+    // The default language searches the post's own text, not its translations.
+    await expect(
+      admin.posts.list({ websiteId: site.id, language: 'en', search: 'sunny' }),
+    ).resolves.toMatchObject({ totalCount: 1 });
+    await expect(
+      admin.posts.list({ websiteId: site.id, language: 'en', search: 'нартай' }),
+    ).resolves.toMatchObject({ totalCount: 0 });
     await expect(admin.posts.list({ websiteId: site.id, language: 'de' })).rejects.toMatchObject({
       status: 400,
     });

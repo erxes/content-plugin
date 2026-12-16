@@ -48,3 +48,6 @@ BEGIN
     RAISE EXCEPTION 'core_live_signal: invalid plugin or topic';
   END IF;
 END $$;
+-- Tests only: core installs pg_trgm, which search's indexes on posts use (plugins may not
+-- create extensions).
+CREATE EXTENSION IF NOT EXISTS pg_trgm;

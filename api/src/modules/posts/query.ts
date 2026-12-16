@@ -73,7 +73,11 @@ export const typeIdOf = async (tx: Tx, websiteId: string, code: string) => {
   return type.id;
 };
 
-/** Matches the base text, and the text in `language` when the website keeps it as a translation. */
+/**
+ * Matches the base text, and the text in `language` when the website keeps it as a translation.
+ * Callers pass `language` only for another language than the website's default: the default is
+ * the post itself, and the translations' subquery would stop the search using its indexes.
+ */
 const searchCondition = (search: string, language?: string) => {
   const pattern = `%${escapeLike(search)}%`;
 

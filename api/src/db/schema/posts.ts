@@ -149,6 +149,14 @@ export const posts = table(
       .where(sql`${t.authorKind} = 'customer'`),
     index('content_posts_categories_idx').using('gin', t.categoryIds),
     index('content_posts_tags_idx').using('gin', t.tagIds),
+    /**
+     * Search (`posts/query.ts`) matches `ilike '%word%'` on these four; with all of them indexed
+     * the planner ORs the indexes instead of reading every post. `pg_trgm` is core's.
+     */
+    index('content_posts_title_trgm_idx').using('gin', t.title.op('gin_trgm_ops')),
+    index('content_posts_slug_trgm_idx').using('gin', t.slug.op('gin_trgm_ops')),
+    index('content_posts_excerpt_trgm_idx').using('gin', t.excerpt.op('gin_trgm_ops')),
+    index('content_posts_content_trgm_idx').using('gin', t.content.op('gin_trgm_ops')),
     index('content_posts_due_idx')
       .on(t.orgId, t.websiteId)
       .where(sql`${t.status} = 'scheduled' or ${t.archiveAt} is not null`),

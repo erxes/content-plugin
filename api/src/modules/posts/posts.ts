@@ -126,7 +126,8 @@ const list = reads(PERMISSIONS.view)
 
     const found = await findPosts(
       tx,
-      { ...rest, language },
+      // The default language is the post itself: no translation to search.
+      { ...rest, language: language === website.language ? undefined : language },
       [
         await visibleOn(tx, member, website.id),
         inReview ? waitingFor(member.userId) : undefined,

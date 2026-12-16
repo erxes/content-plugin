@@ -104,6 +104,40 @@ describe('website API', () => {
     await expect(call(token, '/posts?language=de')).resolves.toMatchObject({ status: 400 });
   });
 
+  it('searches the title, excerpt and text, and translations only in their language', async () => {
+    const { admin, site, token } = await setup();
+
+    const naadam = await admin.posts.create({
+      websiteId: site.id,
+      title: 'Naadam opens',
+      content: '<p>Улаанбаатар хотод наадам нээгдлээ</p>',
+      status: 'published',
+      translations: [{ language: 'mn', title: 'Их баяр эхэллээ' }],
+    });
+
+    await admin.posts.create({
+      websiteId: site.id,
+      title: 'Weather',
+      excerpt: 'Цаг агаар дулаарна',
+      status: 'published',
+    });
+
+    const search = (query: string, language = '') =>
+      call(
+        token,
+        `/posts?search=${encodeURIComponent(query)}${language && `&language=${language}`}`,
+      );
+
+    await expect(search('наадам')).resolves.toMatchObject({
+      body: { totalCount: 1, posts: [{ id: naadam.id }] },
+    });
+    await expect(search('ДУЛААРНА')).resolves.toMatchObject({ body: { totalCount: 1 } });
+    await expect(search('opens')).resolves.toMatchObject({ body: { totalCount: 1 } });
+    // A translation's words find the post in its language, not in the default one.
+    await expect(search('эхэллээ', 'mn')).resolves.toMatchObject({ body: { totalCount: 1 } });
+    await expect(search('эхэллээ')).resolves.toMatchObject({ body: { totalCount: 0 } });
+  });
+
   it('finds a post by slug, number or id', async () => {
     const { admin, site, token } = await setup();
 
