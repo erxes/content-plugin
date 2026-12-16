@@ -6,6 +6,7 @@ import { core } from '#/core.ts';
 import { logger } from '#/logger.ts';
 import { watermarkedCopyOf } from '../watermarks/job.ts';
 import { readPreview } from '../previews/token.ts';
+import { REUSE_MS, reusedLink, reuseLink } from './file-links.ts';
 import { coreFileMention, FILE_ID } from './file-urls.ts';
 import { namedInPost, namedInPublished } from './published.ts';
 
@@ -13,9 +14,6 @@ const Params = z.object({
   orgId: z.string().min(1).max(100),
   fileId: z.string().regex(FILE_ID),
 });
-
-const REUSE_MS = 60_000;
-const links = new Map<string, { url: string; until: number }>();
 
 const pathParameter = (name: string, description: string) =>
   ({ name, in: 'path', required: true, description, schema: { type: 'string' } }) as const;
@@ -52,12 +50,9 @@ const isPublic = async (orgId: string, fileId: string) =>
   (await namedInPublished(orgId, [coreFileMention(fileId)])).size > 0;
 
 const linkOf = async (orgId: string, fileId: string) => {
-  const key = `${orgId}/${fileId}`;
-  const cached = links.get(key);
+  const reused = reusedLink(orgId, fileId);
 
-  if (cached && cached.until > Date.now()) return cached.url;
-
-  links.delete(key);
+  if (reused) return reused;
 
   if (!(await isPublic(orgId, fileId))) return null;
 
@@ -67,7 +62,7 @@ const linkOf = async (orgId: string, fileId: string) => {
 
   if (!file.downloadUrl) return null;
 
-  links.set(key, { url: file.downloadUrl, until: Date.now() + REUSE_MS });
+  reuseLink(orgId, fileId, file.downloadUrl);
 
   return file.downloadUrl;
 };

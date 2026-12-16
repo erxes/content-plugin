@@ -2,12 +2,8 @@ import { IconFileText } from '@tabler/icons-react';
 import { Spinner } from 'erxes-ui';
 import { ActivityCard } from '~/components/ActivityCard.tsx';
 import { CustomFieldCards } from '~/components/custom-fields/CustomFieldCards.tsx';
-import {
-  ChoiceField,
-  RichTextField,
-  TextareaField,
-  TextInputField,
-} from '~/components/FormFields.tsx';
+import { ChoiceField, TextareaField, TextInputField } from '~/components/FormFields.tsx';
+import { RichTextField } from '~/components/RichTextField.tsx';
 import {
   EditorColumns,
   type EditorTab,
@@ -17,7 +13,7 @@ import {
 } from '~/components/FormPage.tsx';
 import { EditLockDialog } from '~/components/locks/EditLockDialog.tsx';
 import { ImageUrlField } from '~/components/media/ImageFields.tsx';
-import { FilesCard, MediaCard } from '~/components/media/MediaCards.tsx';
+import { FilesCard } from '~/components/media/MediaCards.tsx';
 import { EmptyState } from '~/components/States.tsx';
 import { TermPickField } from '~/components/TermPicker.tsx';
 import { Translations } from '~/components/Translations.tsx';
@@ -71,7 +67,6 @@ const pageTabs = (form: Loaded): EditorTab[] => [
         <FormCard title="Cover image" description="Shown at the top of the page.">
           <ImageUrlField name="coverImage" label="Cover image" hideLabel />
         </FormCard>
-        <MediaCard />
         <FilesCard />
       </>
     ),
@@ -113,6 +108,7 @@ const PageEditor = ({ form }: { form: Loaded }) => {
         <FormCard
           title="Content"
           description="Type / for headings, lists, tables, images and files."
+          grow
         >
           <RichTextField name="content" label="Content" hideLabel tall />
         </FormCard>

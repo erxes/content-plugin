@@ -155,6 +155,13 @@
       "when": 1797402175640,
       "tag": "0021_trash",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797406712440,
+      "tag": "0022_thumbnail_watermark",
+      "breakpoints": true
     }
   ]
 }

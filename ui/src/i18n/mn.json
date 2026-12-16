@@ -833,5 +833,7 @@
   "Moved the post to the trash": "Нийтлэлийг хогийн сав руу зөөлөө",
   "Deleted the post forever": "Нийтлэлийг бүр мөсөн устгалаа",
   "Restored the post": "Нийтлэлийг сэргээлээ",
-  "Restored “{{name}}”": "“{{name}}”-ийг сэргээлээ"
+  "Restored “{{name}}”": "“{{name}}”-ийг сэргээлээ",
+  "Files readers download, and a video that goes with it.": "Уншигчдын татах файлууд, хамт явах видео.",
+  "The website's watermark goes on it once the post is published.": "Нийтлэл нийтлэгдэхэд сайтын усан тэмдэг үүн дээр тавигдана."
 }

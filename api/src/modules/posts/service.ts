@@ -34,6 +34,8 @@ export const PostFields = MediaInput.extend({
   categoryIds: Ids.optional(),
   tagIds: Ids.optional(),
   featured: z.boolean().optional(),
+  /** Off: the website's watermark leaves the thumbnail as it is. */
+  thumbnailWatermark: z.boolean().optional(),
   scheduledAt: z.coerce.date().nullable().optional(),
   /** When a published post went live, for one dated back; not a time to come, which is `scheduledAt`. */
   publishedAt: z.coerce.date().optional(),

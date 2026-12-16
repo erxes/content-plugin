@@ -28,6 +28,7 @@ const PostDraftFields = z.object({
   categoryIds: z.array(z.string()),
   tagIds: z.array(z.string()),
   featured: z.boolean(),
+  thumbnailWatermark: z.boolean(),
   notifySubscribers: z.boolean(),
   scheduledAt: z.string(),
   /** When a published post went live; empty: when it goes live. */
@@ -60,6 +61,7 @@ export const emptyDraft = (status: PostStatus = 'draft', authorId = ''): PostDra
   categoryIds: [],
   tagIds: [],
   featured: false,
+  thumbnailWatermark: true,
   notifySubscribers: true,
   scheduledAt: '',
   publishedAt: '',
@@ -98,6 +100,7 @@ export const draftOf = (post: Post, typeCode: string): PostDraft => ({
   categoryIds: post.categoryIds,
   tagIds: post.tagIds,
   featured: post.featured,
+  thumbnailWatermark: post.thumbnailWatermark,
   notifySubscribers: post.notifySubscribers,
   scheduledAt: toLocalInput(post.scheduledAt),
   publishedAt: toLocalInput(post.publishedAt),
@@ -140,6 +143,7 @@ export const fieldsOf = (draft: PostDraft, saved: PostDraft): Fields & { title: 
   categoryIds: draft.categoryIds,
   tagIds: draft.tagIds,
   featured: draft.featured,
+  thumbnailWatermark: draft.thumbnailWatermark,
   notifySubscribers: draft.notifySubscribers,
   scheduledAt: draft.status === 'scheduled' ? fromLocalInput(draft.scheduledAt) : null,
   ...(draft.status === 'published' &&

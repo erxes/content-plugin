@@ -14,7 +14,7 @@ import {
 } from '~/components/FormPage.tsx';
 import { LanguageSelect } from '~/components/LanguageSelect.tsx';
 import { EditLockDialog } from '~/components/locks/EditLockDialog.tsx';
-import { FilesCard, MediaCard } from '~/components/media/MediaCards.tsx';
+import { FilesCard } from '~/components/media/MediaCards.tsx';
 import { EmptyState } from '~/components/States.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { useT } from '~/i18n/i18n.ts';
@@ -123,7 +123,6 @@ const postTabs = (
           content: (
             <>
               <PostThumbnailPanel />
-              <MediaCard />
               <FilesCard />
             </>
           ),

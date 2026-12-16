@@ -68,6 +68,8 @@ export const posts = table(
     /** The author's name from the system a post was imported from, whose authors are not members. */
     authorName: text(),
     featured: boolean().notNull().default(false),
+    /** Off: the website's watermark leaves the thumbnail as it is. */
+    thumbnailWatermark: boolean().notNull().default(true),
     featuredAt: timestamp({ withTimezone: true }),
     publishedAt: timestamp({ withTimezone: true }),
     /** A scheduled post goes live at this time. */
