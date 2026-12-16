@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { draftProblems, emptyDraft, fieldsOf, PostDraftSchema, toLocalInput } from '~/lib/posts.ts';
+import {
+  draftProblems,
+  emptyDraft,
+  fieldsOf,
+  PostDraftSchema,
+  toLocalInput,
+  writingStats,
+} from '~/lib/posts.ts';
 
 describe('post drafts', () => {
   it('leaves an empty slug and excerpt for the API to derive', () => {
@@ -87,5 +94,16 @@ describe('post drafts', () => {
     expect(PostDraftSchema.safeParse({ ...emptyDraft(), title: 'A', status: 'gone' }).success).toBe(
       false,
     );
+  });
+});
+
+describe('writingStats', () => {
+  it('counts the words a reader sees and the minutes to read them, one at least', () => {
+    expect(writingStats('')).toEqual({ words: 0, minutes: 1 });
+    expect(writingStats('<h2>Улаанбаатар</h2><p>Rain &amp; wind,<br>then sun.</p>')).toEqual({
+      words: 6,
+      minutes: 1,
+    });
+    expect(writingStats(`<p>${'word '.repeat(401)}</p>`)).toEqual({ words: 401, minutes: 3 });
   });
 });

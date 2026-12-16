@@ -19,6 +19,7 @@ import { websitePath } from '~/lib/website.ts';
 import { ReviewCard } from '@/reviews/ReviewCard.tsx';
 import { HistoryCard } from '@/revisions/HistoryCard.tsx';
 import { useRestore } from '@/revisions/useRestore.ts';
+import { PostPublicUrlButton } from './PostPublicUrlButton.tsx';
 import { PostPublishPanel } from './PostPublishPanel.tsx';
 import { PostSeoPanel, PostThumbnailPanel } from './PostSeoPanel.tsx';
 import { PostTermsPanel } from './PostTermsPanel.tsx';
@@ -101,13 +102,16 @@ const PostEditor = ({ form, crumbs }: { form: PostForm; crumbs: Crumbs }) => {
       crumbs={crumbs}
       wide
       actions={
-        <LanguageSelect
-          languages={form.languages}
-          value={form.language}
-          onChange={(next) =>
-            form.setLanguage(next, values.formState.isDirty ? values.getValues() : undefined)
-          }
-        />
+        <>
+          <PostPublicUrlButton url={form.publicUrl} />
+          <LanguageSelect
+            languages={form.languages}
+            value={form.language}
+            onChange={(next) =>
+              form.setLanguage(next, values.formState.isDirty ? values.getValues() : undefined)
+            }
+          />
+        </>
       }
     >
       <PageForm form={values} onSubmit={saving.onSubmit} saving={saving.saving}>

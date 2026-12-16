@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { valuesOf } from './customFields.ts';
 import { MediaSchema, mediaOf, noMedia } from './media.ts';
+import { plainText } from './revisions.ts';
 import type { Inputs, Outputs } from './types.ts';
 
 export type Post = Outputs['posts']['get']['post'];
@@ -155,3 +156,13 @@ export const PostDraftSchema = PostDraftFields.superRefine((draft, ctx) => {
     ctx.addIssue({ code: 'custom', path: [path], message });
   }
 });
+
+/** Words a reader gets through in a minute. */
+const WORDS_PER_MINUTE = 200;
+
+/** How many words a post's HTML has, and the whole minutes it takes to read, one at least. */
+export const writingStats = (html: string) => {
+  const words = plainText(html).split(/\s+/u).filter(Boolean).length;
+
+  return { words, minutes: Math.max(1, Math.ceil(words / WORDS_PER_MINUTE)) };
+};

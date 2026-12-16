@@ -39,6 +39,7 @@ import { requireNotEditedByOther, withEditors } from '../locks/editors.ts';
 import { approveReviews } from '../reviews/notices.ts';
 import { recordRevision, textIn } from '../revisions/record.ts';
 import { watchTranslations } from '../activity.ts';
+import { postUrl } from './path.ts';
 import { findPosts, Post, PostFilter, postColumns, typeIdOf } from './query.ts';
 import { createPost, PostFields, updatePost } from './service.ts';
 
@@ -156,7 +157,14 @@ const get = reads(PERMISSIONS.view)
     summary: 'Returns one post in a language, with its translations the member may write in',
   })
   .input(z.object({ id: Id, language: Language.optional() }))
-  .output(z.object({ post: Post.extend(Translated), ...InLanguage }))
+  .output(
+    z.object({
+      post: Post.extend(Translated),
+      ...InLanguage,
+      /** Where the website shows the post while it is published; null otherwise. */
+      publicUrl: z.string().nullable(),
+    }),
+  )
   .handler(async ({ input, context: { tx, member } }) => {
     const { post: found, website } = await openPost(tx, member, input.id);
     const language = readingLanguage(member, website, input.language);
@@ -167,6 +175,7 @@ const get = reads(PERMISSIONS.view)
       post,
       language,
       translations: translations.filter((t) => canWriteIn(member, t.language)),
+      publicUrl: found.status === 'published' ? postUrl(website, found) : null,
     };
   });
 
@@ -252,7 +261,7 @@ const update = writes(PERMISSIONS.view)
       authorId: fields.authorId ?? post.authorId,
       authorName: fields.authorId ? null : post.authorName,
     });
-    await requireNotEditedByOther(tx, member, 'post', id);
+    await requireNotEditedByOther(tx, member, 'post', [id]);
 
     const language = workingLanguage(member, website, asked);
 

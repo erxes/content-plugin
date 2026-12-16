@@ -1,7 +1,16 @@
-import { IconArchive, IconNews, IconPlus, IconSend, IconTrash } from '@tabler/icons-react';
+import {
+  IconArchive,
+  IconCategory,
+  IconNews,
+  IconPlus,
+  IconSend,
+  IconTags,
+  IconTrash,
+} from '@tabler/icons-react';
 import { Button } from 'erxes-ui';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { ContentPage } from '~/components/ContentPage.tsx';
+import { BulkTermPicker, sharedIds, termChange } from '~/components/list/BulkTermPicker.tsx';
 import { ListBar } from '~/components/list/ListBar.tsx';
 import { ListTable, useSelectedRows } from '~/components/list/ListTable.tsx';
 import { type BulkAction, SelectionBar } from '~/components/list/SelectionBar.tsx';
@@ -16,14 +25,18 @@ import { useListType } from './usePostLists.ts';
 import { usePosts } from './usePosts.ts';
 
 const PostsSelectionBar = ({
+  websiteId,
   posts,
   actions,
 }: {
+  websiteId: string;
   posts: PostRow[];
   actions: ReturnType<typeof usePostActions>;
 }) => {
   const { can } = useAccess();
-  const ids = useSelectedRows(posts).map((post) => post.id);
+  const rows = useSelectedRows(posts);
+  const ids = rows.map((post) => post.id);
+  const canEdit = can('post.edit') || can('post.approve');
 
   const bulk: (BulkAction | false)[] = [
     can('post.approve') && {
@@ -44,7 +57,40 @@ const PostsSelectionBar = ({
     },
   ];
 
-  return <SelectionBar ids={ids} actions={bulk.filter((action) => action !== false)} />;
+  return (
+    <SelectionBar ids={ids} actions={bulk.filter((action) => action !== false)}>
+      {canEdit && (
+        <>
+          <BulkTermPicker
+            websiteId={websiteId}
+            kind="category"
+            icon={IconCategory}
+            label="Categories"
+            value={sharedIds(rows.map((post) => post.categoryIds))}
+            multiple
+            onChange={(next, before) => {
+              const { add, remove } = termChange(before, next);
+
+              actions.changeTerms({ ids, addCategoryIds: add, removeCategoryIds: remove });
+            }}
+          />
+          <BulkTermPicker
+            websiteId={websiteId}
+            kind="tag"
+            icon={IconTags}
+            label="Tags"
+            value={sharedIds(rows.map((post) => post.tagIds))}
+            multiple
+            onChange={(next, before) => {
+              const { add, remove } = termChange(before, next);
+
+              actions.changeTerms({ ids, addTagIds: add, removeTagIds: remove });
+            }}
+          />
+        </>
+      )}
+    </SelectionBar>
+  );
 };
 
 /** The list's name and what it shows when empty: the review queue, a post type's or all posts. */
@@ -151,7 +197,7 @@ export const PostsPage = ({ review = false }: { review?: boolean }) => {
           },
         }}
       >
-        <PostsSelectionBar posts={list.posts} actions={actions} />
+        <PostsSelectionBar websiteId={websiteId} posts={list.posts} actions={actions} />
       </ListTable>
     </ContentPage>
   );
