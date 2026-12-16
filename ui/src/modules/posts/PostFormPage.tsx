@@ -29,7 +29,7 @@ import { PostActionBar } from './PostActionBar.tsx';
 import { PostPreview } from './PostPreview.tsx';
 import { PostPublishPanel } from './PostPublishPanel.tsx';
 import { PostSeoPanel, PostThumbnailPanel } from './PostSeoPanel.tsx';
-import { PostTermsPanel } from './PostTermsPanel.tsx';
+import { PostCategoriesCard, PostTermsPanel } from './PostTermsPanel.tsx';
 import { PostContentCard, PostSummaryCard, PostTitleCard } from './PostTextFields.tsx';
 import { usePostActions } from './usePostActions.ts';
 import { type PostForm, usePostForm } from './usePostForm.ts';
@@ -82,7 +82,7 @@ const PostCustomFields = ({ form }: { form: PostForm }) => {
 };
 
 /**
- * The Post tab: its review, publishing, summary and terms, then deleting it. Status and terms
+ * The Post tab: its review, publishing, categories, summary and terms, then deleting it. Status and terms
  * belong to the post, so they change in the default language only.
  */
 const PostSettings = ({ form, restored }: { form: PostForm; restored: number }) => {
@@ -93,6 +93,7 @@ const PostSettings = ({ form, restored }: { form: PostForm; restored: number }) 
     <>
       {form.isDefault && post && <ReviewCard post={post} />}
       {form.isDefault && <PostPublishPanel post={post} />}
+      {form.isDefault && <PostCategoriesCard websiteId={form.websiteId} />}
       <PostSummaryCard key={restored} />
       {form.isDefault ? (
         <PostTermsPanel websiteId={form.websiteId} />

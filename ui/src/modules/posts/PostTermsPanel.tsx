@@ -7,13 +7,13 @@ import type { PostDraft } from '~/lib/posts.ts';
 import { useTerms } from '~/lib/terms.ts';
 
 /** The post's categories, as a tree of checkboxes in a card of its own. */
-const CategoriesCard = ({ websiteId }: { websiteId: string }) => (
+export const PostCategoriesCard = ({ websiteId }: { websiteId: string }) => (
   <FormCard title="Categories" description="The sections of the site the post is listed in.">
     <CategoryTreeField name="categoryIds" websiteId={websiteId} />
   </FormCard>
 );
 
-/** The post's categories, then its type and tags. */
+/** The post's type and tags. */
 export const PostTermsPanel = ({ websiteId }: { websiteId: string }) => {
   const { types } = useTerms(websiteId);
   const current = useWatch<PostDraft, 'type'>({ name: 'type' });
@@ -27,18 +27,15 @@ export const PostTermsPanel = ({ websiteId }: { websiteId: string }) => {
   ];
 
   return (
-    <>
-      <CategoriesCard websiteId={websiteId} />
-      <FormCard title="Organise" description="Where the post is listed on the site.">
-        {typeChoices.length > 1 && <ChoiceField name="type" label="Type" choices={typeChoices} />}
-        <TermPickField
-          name="tagIds"
-          label="Tags"
-          websiteId={websiteId}
-          kind="tag"
-          placeholder="Pick tags"
-        />
-      </FormCard>
-    </>
+    <FormCard title="Organise" description="Where the post is listed on the site.">
+      {typeChoices.length > 1 && <ChoiceField name="type" label="Type" choices={typeChoices} />}
+      <TermPickField
+        name="tagIds"
+        label="Tags"
+        websiteId={websiteId}
+        kind="tag"
+        placeholder="Pick tags"
+      />
+    </FormCard>
   );
 };

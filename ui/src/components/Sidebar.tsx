@@ -19,7 +19,7 @@ import {
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { AppLayoutFooterLink, NavigationMenuLinkItem, Sidebar } from 'erxes-ui';
-import { Fragment, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, useLocation, useMatch } from 'react-router-dom';
 import { useAccess } from '~/lib/access.tsx';
 import { useT } from '~/i18n/i18n.ts';
@@ -38,7 +38,6 @@ const WEBSITE_NAV = [
   { name: 'Overview', path: 'overview', action: 'post.view', icon: IconLayoutDashboard },
   { name: 'Posts', path: 'posts', action: 'post.view', icon: IconNews },
   { name: 'For review', path: 'review', action: 'post.view', icon: IconClipboardCheck },
-  { name: 'Trash', path: 'trash/posts', action: 'post.delete', icon: IconTrash },
   { name: 'Reports', path: 'reports', action: 'post.view', icon: IconChartBar },
   { name: 'Pages', path: 'pages', action: 'post.view', icon: IconFileText },
   { name: 'Categories', path: 'categories', action: 'post.view', icon: IconCategory },
@@ -147,22 +146,34 @@ const WebsiteNav = ({ websiteId }: { websiteId: string }) => {
           {items
             .filter((item) => can(item.action))
             .map(({ path, name, icon }) => (
-              <Fragment key={path}>
-                <NavigationMenuLinkItem
-                  to={`/content/cms/${websiteId}/${path}`}
-                  icon={icon}
-                  name={t(name)}
-                  // Trash opens on its posts and stays lit on its other lists.
-                  isActive={path === 'trash/posts' && inTrash ? true : undefined}
-                  action={
-                    path === 'review' &&
-                    waiting > 0 && <Sidebar.MenuBadge>{waiting}</Sidebar.MenuBadge>
-                  }
-                />
-                {path === 'trash/posts' && inTrash && <TrashLists websiteId={websiteId} />}
-              </Fragment>
+              <NavigationMenuLinkItem
+                key={path}
+                to={`/content/cms/${websiteId}/${path}`}
+                icon={icon}
+                name={t(name)}
+                action={
+                  path === 'review' &&
+                  waiting > 0 && <Sidebar.MenuBadge>{waiting}</Sidebar.MenuBadge>
+                }
+              />
             ))}
         </Sidebar.Menu>
+        {/* The Trash apart at the bottom: what was taken off the site, not part of it. */}
+        {can('post.delete') && (
+          <>
+            <Sidebar.Separator />
+            <Sidebar.Menu>
+              <NavigationMenuLinkItem
+                to={`/content/cms/${websiteId}/trash/posts`}
+                icon={IconTrash}
+                name={t('Trash')}
+                // It opens on its posts and stays lit on its other lists.
+                isActive={inTrash || undefined}
+              />
+              {inTrash && <TrashLists websiteId={websiteId} />}
+            </Sidebar.Menu>
+          </>
+        )}
       </Sidebar.GroupContent>
     </Sidebar.Group>
   );
