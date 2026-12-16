@@ -829,5 +829,8 @@
   "The full address of the site's page that shows drafts. Preview opens it with the post's token and address.": "Сайтын ноорог харуулах хуудасны бүтэн хаяг. «Урьдчилан харах» үүнийг нийтлэлийн токен ба хаягтай нээнэ.",
   "Manage banners and see their report": "Баннер удирдаж, тайланг нь харна",
   "Ad manager": "Зар сурталчилгааны менежер",
-  "Runs banners and sends their report to advertisers": "Баннер ажиллуулж, тайланг нь сурталчлагчдад илгээнэ"
+  "Runs banners and sends their report to advertisers": "Баннер ажиллуулж, тайланг нь сурталчлагчдад илгээнэ",
+  "Moved the post to the trash": "Нийтлэлийг хогийн сав руу зөөлөө",
+  "Deleted the post forever": "Нийтлэлийг бүр мөсөн устгалаа",
+  "Restored the post": "Нийтлэлийг сэргээлээ"
 }

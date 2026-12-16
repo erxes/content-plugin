@@ -71,14 +71,15 @@ const ReaderView = ({
             ? 'Update the post to see these changes on the website.'
             : 'A plain reading view. Set a preview page in the website details to see it in the site’s design.',
         )}
-        className="max-w-4xl"
+        // A column no taller than the window: the frame shrinks so Close stays on screen.
+        className="flex max-h-dvh max-w-4xl flex-col"
       >
         <iframe
           title={t('Preview')}
           // Same origin, so its images load with the member's session; no scripts at all.
           sandbox="allow-same-origin"
           srcDoc={articleOf({ title: title || t('Untitled'), excerpt, thumbnail, content })}
-          className="h-160 w-full rounded-md border"
+          className="h-160 min-h-0 w-full rounded-md border"
         />
         <Dialog.Footer>
           <Button type="button" variant="ghost" onClick={onClose}>
