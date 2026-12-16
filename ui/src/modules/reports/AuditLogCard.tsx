@@ -58,7 +58,7 @@ const Entry = ({ entry }: { entry: AuditEntry }) => {
   return (
     <li className="flex items-center gap-3 px-4 py-2.5 text-sm">
       <EventIcon kind={entry.kind} />
-      <span className="w-40 shrink-0 truncate">
+      <span className="w-24 shrink-0 truncate sm:w-40">
         {entry.userId ? (
           <MemberLink memberId={entry.userId} members={memberQueries} />
         ) : (

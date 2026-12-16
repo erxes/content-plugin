@@ -60,10 +60,16 @@ const useTrashActions = (kind: TrashKind) => {
   const purge = useMutation(orpc.trash.purge.mutationOptions({ onError, onSuccess }));
 
   return {
-    restore: async (ids: string[]) => {
+    /** `name` names the one being restored, from its row. */
+    restore: async (ids: string[], name?: string) => {
       const { ids: restored } = await restore.mutateAsync({ kind, ids });
 
-      toast({ title: t('Restored {{total}}', { total: restored.length }) });
+      toast({
+        title:
+          name && restored.length === 1
+            ? t('Restored “{{name}}”', { name })
+            : t('Restored {{total}}', { total: restored.length }),
+      });
     },
     /** `name` names the one being deleted, from its row. */
     purge: async (ids: string[], name?: string) => {
@@ -89,7 +95,11 @@ const useColumns = (actions: Actions) => ({
   rowMenu: (row: TrashRow): Menu => ({
     name: row.name,
     actions: [
-      { label: 'Restore', icon: IconArrowBackUp, onClick: () => void actions.restore([row.id]) },
+      {
+        label: 'Restore',
+        icon: IconArrowBackUp,
+        onClick: () => void actions.restore([row.id], row.name),
+      },
       {
         label: 'Delete forever',
         icon: IconTrashX,
@@ -132,7 +142,7 @@ const TrashSelectionBar = ({ rows, actions }: { rows: TrashRow[]; actions: Actio
   const ids = useSelectedRows(rows).map((row) => row.id);
 
   const bulk: BulkAction[] = [
-    { label: 'Restore', icon: IconArrowBackUp, run: actions.restore },
+    { label: 'Restore', icon: IconArrowBackUp, run: (selected) => actions.restore(selected) },
     {
       label: 'Delete forever',
       icon: IconTrashX,

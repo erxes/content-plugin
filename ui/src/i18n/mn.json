@@ -832,5 +832,6 @@
   "Runs banners and sends their report to advertisers": "Баннер ажиллуулж, тайланг нь сурталчлагчдад илгээнэ",
   "Moved the post to the trash": "Нийтлэлийг хогийн сав руу зөөлөө",
   "Deleted the post forever": "Нийтлэлийг бүр мөсөн устгалаа",
-  "Restored the post": "Нийтлэлийг сэргээлээ"
+  "Restored the post": "Нийтлэлийг сэргээлээ",
+  "Restored “{{name}}”": "“{{name}}”-ийг сэргээлээ"
 }
