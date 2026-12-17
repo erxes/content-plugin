@@ -134,9 +134,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Build the image
+        # --pull and --no-cache: the runners share one Docker host, whose cached apt-get upgrade
+        # layer would keep a fixed Debian advisory in the image and fail the scan below.
         run: |
           pnpm image:context
-          docker build --build-arg VERSION=${{ github.sha }} -t "$CONTENT_IMAGE" .
+          docker build --pull --no-cache --build-arg VERSION=${{ github.sha }} -t "$CONTENT_IMAGE" .
       - name: No HIGH or CRITICAL vulnerabilities that have a fix
         run: |
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$TRIVY_CACHE":/root/.cache/trivy \
