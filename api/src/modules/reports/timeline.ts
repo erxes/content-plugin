@@ -53,19 +53,30 @@ export const activityReport = async (
   const start = await startOf(scope);
   const bucket = bucketFor(Math.round((scope.to.getTime() - start.getTime()) / DAY) + 1);
 
-  const bar = (column: typeof posts.createdAt | typeof posts.publishedAt) =>
-    sql`date_trunc(${bucket}, ${local(column, scope)}) = bars.at`;
+  const barOf = (column: typeof posts.createdAt | typeof posts.publishedAt) =>
+    sql`date_trunc(${bucket}, ${local(column, scope)})`;
 
+  // Each column is counted once and grouped by its bar: a count per bar read the website's
+  // posts twice for every day of the range.
   const { rows } = await scope.tx.execute<{ from: string; created: number; published: number }>(
-    sql`select to_char(bars.at, 'YYYY-MM-DD') as "from",
-      (select count(*) from ${posts} where ${onWebsite(scope)} and ${posts.createdAt} >= ${start}
-        and ${posts.createdAt} <= ${scope.to} and ${bar(posts.createdAt)})::int as created,
-      (select count(*) from ${posts} where ${onWebsite(scope)} and ${isPublishedIn(scope)}
-        and ${bar(posts.publishedAt)})::int as published
+    sql`with created as (
+        select ${barOf(posts.createdAt)} as at, count(*) as n from ${posts}
+        where ${onWebsite(scope)} and ${posts.createdAt} >= ${start} and ${posts.createdAt} <= ${scope.to}
+        group by 1
+      ), published as (
+        select ${barOf(posts.publishedAt)} as at, count(*) as n from ${posts}
+        where ${onWebsite(scope)} and ${isPublishedIn(scope)}
+        group by 1
+      )
+    select to_char(bars.at, 'YYYY-MM-DD') as "from",
+      coalesce(created.n, 0)::int as created,
+      coalesce(published.n, 0)::int as published
     from generate_series(
       date_trunc(${bucket}, ${start}::timestamptz at time zone ${scope.timeZone}),
       date_trunc(${bucket}, ${scope.to}::timestamptz at time zone ${scope.timeZone}),
       ${`1 ${bucket}`}::interval) as bars(at)
+    left join created on created.at = bars.at
+    left join published on published.at = bars.at
     order by bars.at`,
   );
 

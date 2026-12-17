@@ -95,6 +95,41 @@ describe('reports', () => {
     expect(before.categories.every((row) => row.published === 0 && row.views === 0)).toBe(true);
   });
 
+  it('counts a post in each of its categories once, and leaves out posts outside the range', async () => {
+    const { orgId, owner, site } = await setup();
+    const politics = await owner.categories.create({ websiteId: site.id, name: 'Politics' });
+    const economy = await owner.categories.create({ websiteId: site.id, name: 'Economy' });
+
+    const both = await owner.posts.create({
+      websiteId: site.id,
+      title: 'Both',
+      status: 'published',
+      categoryIds: [politics.id, economy.id, politics.id],
+    });
+
+    await owner.posts.create({
+      websiteId: site.id,
+      title: 'Unread draft',
+      status: 'draft',
+      categoryIds: [economy.id],
+    });
+
+    await withOrg(orgId, async (tx) => {
+      for (const id of [both.id, both.id]) await countView(tx, { id, orgId });
+    });
+
+    const week = await owner.reports.get({
+      websiteId: site.id,
+      from: new Date(Date.now() - 7 * DAY),
+    });
+
+    // Tied rows come in no set order.
+    expect(week.categories.toSorted((a, b) => (a.name ?? '').localeCompare(b.name ?? ''))).toEqual([
+      { id: economy.id, name: 'Economy', published: 1, views: 2 },
+      { id: politics.id, name: 'Politics', published: 1, views: 2 },
+    ]);
+  });
+
   it('lists the published posts missing something, newest first', async () => {
     const { owner, site } = await setup();
     const news = await owner.categories.create({ websiteId: site.id, name: 'News' });
