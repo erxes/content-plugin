@@ -11,7 +11,8 @@ import { Id, Ids, Language, Paging } from '../inputs.ts';
 import { columnsOf } from '../outputs.ts';
 import { live, isTrashed } from '../trash/live.ts';
 
-const columns = columnsOf(posts);
+// The search column is Postgres's own working: never read back or sent out.
+const { searchVector: _searchVector, ...columns } = columnsOf(posts);
 
 /** The posts in use, out of the Trash. */
 export const notTrashed = live(posts);
@@ -20,7 +21,7 @@ export const notTrashed = live(posts);
 export const inTrash = isTrashed(posts);
 
 export const postColumns = columns;
-export const Post = createSelectSchema(posts).omit({ orgId: true });
+export const Post = createSelectSchema(posts).omit({ orgId: true, searchVector: true });
 
 export type Post = z.infer<typeof Post>;
 
@@ -73,20 +74,47 @@ export const typeIdOf = async (tx: Tx, websiteId: string, code: string) => {
   return type.id;
 };
 
+/** Scripts written without spaces between words: Postgres can't split them into words. */
+const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+
+/** At most this many words of a search count; the rest are ignored. */
+const MAX_WORDS = 10;
+
 /**
- * Matches the base text, and the text in `language` when the website keeps it as a translation.
- * Callers pass `language` only for another language than the website's default: the default is
- * the post itself, and the translations' subquery would stop the search using its indexes.
+ * A search as a word query: every word, or the start of one, must appear (`монгол` finds
+ * `Монголын`). Only letters and digits reach the query, so its syntax can't be injected. Empty
+ * when the search has no letters or digits.
+ */
+export const wordQuery = (search: string) =>
+  (search.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])
+    .slice(0, MAX_WORDS)
+    .map((word) => `${word}:*`)
+    .join(' & ');
+
+/**
+ * Matches the post's words (title, slug, excerpt and content) through its search index, and the
+ * text in `language` when the website keeps it as a translation. Chinese and Japanese searches
+ * match anywhere in the text instead, since their words aren't spaced. Callers pass `language`
+ * only for another language than the website's default: the default is the post itself.
  */
 const searchCondition = (search: string, language?: string) => {
   const pattern = `%${escapeLike(search)}%`;
 
-  const inBase = or(
-    ilike(posts.title, pattern),
-    ilike(posts.slug, pattern),
-    ilike(posts.content, pattern),
-    ilike(posts.excerpt, pattern),
-  );
+  let inBase: SQL | undefined;
+
+  if (UNSPACED.test(search)) {
+    inBase = or(
+      ilike(posts.title, pattern),
+      ilike(posts.slug, pattern),
+      ilike(posts.content, pattern),
+      ilike(posts.excerpt, pattern),
+    );
+  } else {
+    const words = wordQuery(search);
+
+    // Nothing to look for, such as a search of only punctuation: no post matches.
+    inBase = words ? sql`${posts.searchVector} @@ to_tsquery('simple', ${words})` : sql`false`;
+  }
 
   if (!language) return inBase;
 

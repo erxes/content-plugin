@@ -1,0 +1,2 @@
+ALTER TABLE "content_posts" ADD COLUMN "search_vector" "tsvector" GENERATED ALWAYS AS (to_tsvector('simple'::regconfig, coalesce(title, '') || ' ' || coalesce(slug, '') || ' ' || coalesce(excerpt, '') || ' ' || left(regexp_replace(coalesce(content, ''), '<[^>]*>', ' ', 'g'), 500000))) STORED;--> statement-breakpoint
+CREATE INDEX "content_posts_search_idx" ON "content_posts" USING gin ("search_vector");

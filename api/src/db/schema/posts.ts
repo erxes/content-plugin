@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   boolean,
   check,
+  customType,
   date,
   foreignKey,
   index,
@@ -53,6 +54,9 @@ export const POST_SLUG_INDEX = 'content_posts_website_slug_key';
  * `post` or a `content_post_types` code). Title, content, excerpt and custom
  * fields are in the website's default language; translations hold the rest.
  */
+/** Postgres's `tsvector`, for the generated search column. */
+const tsvector = customType<{ data: string }>({ dataType: () => 'tsvector' });
+
 export const posts = table(
   'posts',
   {
@@ -119,6 +123,14 @@ export const posts = table(
     /** It keeps its number in the Trash too. */
     ...trashColumns(),
     /** Worked out by Postgres from the columns above, so it is never written apart from them. */
+    /**
+     * The post's words for search (`posts/query.ts`): title, slug, excerpt and the content without
+     * its tags, as Postgres's `simple` dictionary splits them. Worked out by Postgres on every
+     * write; never sent out.
+     */
+    searchVector: tsvector().generatedAlwaysAs(
+      sql`to_tsvector('simple'::regconfig, coalesce(title, '') || ' ' || coalesce(slug, '') || ' ' || coalesce(excerpt, '') || ' ' || left(regexp_replace(coalesce(content, ''), '<[^>]*>', ' ', 'g'), 500000))`,
+    ),
     stage: text({ enum: POST_STAGES }).generatedAlwaysAs(
       sql`case
         when deleted_at is not null then 'deleted'
@@ -149,9 +161,12 @@ export const posts = table(
       .where(sql`${t.authorKind} = 'customer'`),
     index('content_posts_categories_idx').using('gin', t.categoryIds),
     index('content_posts_tags_idx').using('gin', t.tagIds),
+    /** Word search (`posts/query.ts`); core marks `@@` LEAKPROOF, so it serves under RLS. */
+    index('content_posts_search_idx').using('gin', t.searchVector),
     /**
-     * Search (`posts/query.ts`) matches `ilike '%word%'` on these four; with all of them indexed
-     * the planner ORs the indexes instead of reading every post. `pg_trgm` is core's.
+     * Searches in Chinese and Japanese, which have no spaces between words, match
+     * `ilike '%word%'` on these four; with all of them indexed the planner ORs the indexes
+     * instead of reading every post. `pg_trgm` is core's.
      */
     index('content_posts_title_trgm_idx').using('gin', t.title.op('gin_trgm_ops')),
     index('content_posts_slug_trgm_idx').using('gin', t.slug.op('gin_trgm_ops')),
