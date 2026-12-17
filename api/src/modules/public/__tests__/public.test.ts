@@ -138,6 +138,63 @@ describe('website API', () => {
     await expect(search('эхэллээ')).resolves.toMatchObject({ body: { totalCount: 0 } });
   });
 
+  it('searches by words and their starts, not inside words or tags, and Chinese anywhere', async () => {
+    const { admin, site, token } = await setup();
+
+    const mongolia = await admin.posts.create({
+      websiteId: site.id,
+      title: 'Монголын эдийн засаг',
+      content: '<p><strong>Өсөлт</strong> үргэлжилнэ</p>',
+      status: 'published',
+    });
+
+    const chinese = await admin.posts.create({
+      websiteId: site.id,
+      title: '新闻',
+      content: '<p>中华人民共和国主席</p>',
+      status: 'published',
+    });
+
+    const search = async (query: string) => {
+      const { status, body } = await call(token, `/posts?search=${encodeURIComponent(query)}`);
+
+      expect(status).toBe(200);
+
+      return z
+        .object({ posts: z.array(z.object({ id: z.string() })) })
+        .parse(body)
+        .posts.map((post) => post.id);
+    };
+
+    // A word's start finds it, in any case; several words must all appear.
+    await expect(search('монгол')).resolves.toEqual([mongolia.id]);
+    await expect(search('ӨСӨЛТ үргэлж')).resolves.toEqual([mongolia.id]);
+    await expect(search('монгол улс')).resolves.toEqual([]);
+    // Not the middle of a word, nor the post's HTML.
+    await expect(search('нгол')).resolves.toEqual([]);
+    await expect(search('strong')).resolves.toEqual([]);
+    // Chinese has no spaces between words: it matches anywhere in the text.
+    await expect(search('人民')).resolves.toEqual([chinese.id]);
+    // Only punctuation, or tsquery syntax, finds nothing and never fails.
+    await expect(search('!!!')).resolves.toEqual([]);
+    await expect(search("a' & | :* (")).resolves.toEqual([]);
+  });
+
+  it('never sends the search column out', async () => {
+    const { admin, site, token } = await setup();
+
+    await admin.posts.create({ websiteId: site.id, title: 'Plain', status: 'published' });
+
+    const { body } = await call(token, '/posts');
+
+    const [post] = z
+      .object({ posts: z.array(z.record(z.string(), z.unknown())) })
+      .parse(body).posts;
+
+    expect(post).toBeDefined();
+    expect(Object.keys(post ?? {})).not.toContain('searchVector');
+  });
+
   it('finds a post by slug, number or id', async () => {
     const { admin, site, token } = await setup();
 

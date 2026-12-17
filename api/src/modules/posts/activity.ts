@@ -17,7 +17,7 @@ import {
 // deletion show on the customer's timeline too. Every event names the post's website and slug,
 // so a website's server that follows them by webhook refreshes its own pages only.
 
-type PostRow = Omit<typeof posts.$inferSelect, 'orgId'>;
+type PostRow = Omit<typeof posts.$inferSelect, 'orgId' | 'searchVector'>;
 
 type PostRef = Pick<PostRow, 'id' | 'websiteId' | 'slug' | 'title' | 'authorKind' | 'authorId'>;
 
