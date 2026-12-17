@@ -9,9 +9,20 @@ const englishIn = (page: Page) =>
     // core's table's own (a core gap, in English).
     const DATA = 'code, pre, input, textarea, [contenteditable], time, [id^="DndLiveRegion"]';
 
-    // Names of standards, and of keys as the keyboard prints them (a sortable list's screen
-    // reader instructions say "Space" and "Escape"), stay as they are in Mongolian.
-    const KEPT = new Set(['API', 'URL', 'SEO', 'HTML', 'JSON', 'ID', 'Space', 'Escape', 'Enter']);
+    // Names of standards and products, and of keys as the keyboard prints them (a sortable list's
+    // screen reader instructions say "Space" and "Escape"), stay as they are in Mongolian.
+    const KEPT = new Set([
+      'API',
+      'URL',
+      'SEO',
+      'HTML',
+      'JSON',
+      'ID',
+      'Excel',
+      'Space',
+      'Escape',
+      'Enter',
+    ]);
 
     // Core's shell and table controls, named in English by core (a core gap).
     const CORE = new Set([
@@ -80,9 +91,12 @@ test('every page reads in Mongolian', async ({ page, content }) => {
     localStorage.setItem('erxes:ui:language', JSON.stringify('mn'));
   });
 
-  // The owner shows as each record's author, and other specs' websites in the sidebar: data.
-  // Those specs run alongside and add websites, so their names are read again on each page.
-  const data = new Set(wordsOf([...records.map((r) => r.slug), OWNER.firstName, OWNER.lastName]));
+  // The owner shows as each record's author and on Members by name and email, and other specs'
+  // websites in the sidebar: data. Those specs run alongside and add websites, so their names
+  // are read again on each page.
+  const data = new Set(
+    wordsOf([...records.map((r) => r.slug), OWNER.firstName, OWNER.lastName, OWNER.email]),
+  );
 
   const found: Record<string, string[]> = {};
 

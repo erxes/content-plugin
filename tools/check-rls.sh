@@ -16,8 +16,10 @@ psql "$server" -qX -v ON_ERROR_STOP=1 -c 'DO $$ BEGIN CREATE ROLE erxes_core_rea
 psql "$server" -qX -v ON_ERROR_STOP=1 -c "CREATE DATABASE $name"
 trap 'psql "$server" -qX -c "DROP DATABASE IF EXISTS $name WITH (FORCE)"' EXIT
 
-# Core's tenant functions, which the migrations call.
+# Core's tenant functions, which the migrations call, and pg_trgm, which core installs and the
+# search indexes on posts use.
 psql "$url" -qX -v ON_ERROR_STOP=1 -f api/src/test/core-functions.sql
+psql "$url" -qX -v ON_ERROR_STOP=1 -c 'CREATE EXTENSION IF NOT EXISTS pg_trgm'
 # Only DATA_URL matters to a migration; the others satisfy config.ts.
 DATA_URL="$url" CORE_URL=http://127.0.0.1:9 PLUGIN_SECRET=rls-check-only-secret-xxxxxxxxxxxx \
   LOG_LEVEL=silent pnpm --silent db:migrate > /dev/null

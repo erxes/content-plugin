@@ -209,10 +209,10 @@ test('the switcher opens the same page of another website, and /content returns 
   const website = await websiteOf(content);
   const { website: other } = await newWebsite(content, 'Switch');
 
-  await page.goto(`/content/cms/${website.id}/settings/permissions`);
+  await page.goto(`/content/cms/${website.id}/settings/members`);
   await page.getByRole('button', { name: /Switch website/u }).click();
   await page.getByRole('menuitem', { name: other.name }).click();
-  await expect(page).toHaveURL(`/content/cms/${other.id}/settings/permissions`);
+  await expect(page).toHaveURL(`/content/cms/${other.id}/settings/members`);
   await expectAccessible(page);
 
   // A link that names no website opens the one used last.
