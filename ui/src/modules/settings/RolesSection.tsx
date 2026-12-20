@@ -124,45 +124,31 @@ const RoleList = ({ roles }: { roles: Role[] }) => {
   const openRole = (role: Role) => () => open({ contentType: ROLE_TYPE, contentId: role.id });
 
   return (
-    <div className="rounded-md border">
-      <Table>
-        <Table.Header>
-          <Table.Row>
-            <Table.Head>{t('Role')}</Table.Head>
-            <Table.Head className="w-28 text-right">{t('Members')}</Table.Head>
-            <Table.Head className="w-12" />
-          </Table.Row>
-        </Table.Header>
-        <Table.Body>
-          {roles.map((role) => (
-            <Table.Row key={role.id}>
-              <Table.Cell className="h-auto whitespace-normal">
-                <button
-                  type="button"
-                  className="block text-left font-medium hover:underline"
-                  onClick={openRole(role)}
-                >
-                  {roleName(role)}
-                </button>
-                <span className="block text-xs text-muted-foreground">
-                  {role.key ? t(role.description) : role.description}
-                </span>
-              </Table.Cell>
-              <Table.Cell className="text-right">{role.members}</Table.Cell>
-              <Table.Cell>
-                <MoreMenu
-                  ghost
-                  actions={[
-                    { label: 'Open', icon: IconPencil, onClick: openRole(role) },
-                    ...menu(role),
-                  ]}
-                />
-              </Table.Cell>
-            </Table.Row>
-          ))}
-        </Table.Body>
-      </Table>
-    </div>
+    <ul className="divide-y rounded-md border">
+      {roles.map((role) => (
+        <li key={role.id} className="flex items-center gap-3 p-3">
+          <div className="min-w-0 flex-1">
+            <button
+              type="button"
+              className="block text-left text-sm font-medium break-words hover:underline"
+              onClick={openRole(role)}
+            >
+              {roleName(role)}
+            </button>
+            <span className="block text-xs text-muted-foreground">
+              {role.key ? t(role.description) : role.description}
+            </span>
+          </div>
+          <span className="shrink-0 text-xs text-muted-foreground">
+            {t('Members: {{total}}', { total: role.members })}
+          </span>
+          <MoreMenu
+            ghost
+            actions={[{ label: 'Open', icon: IconPencil, onClick: openRole(role) }, ...menu(role)]}
+          />
+        </li>
+      ))}
+    </ul>
   );
 };
 

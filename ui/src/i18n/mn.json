@@ -886,9 +886,6 @@
   "Other": "Бусад",
   "What they can do": "Юу хийж чадах",
   "Give its members another role first": "Эхлээд гишүүдэд нь өөр үүрэг өгнө үү",
-  "New role name": "Шинэ үүргийн нэр",
-  "Copy of": "Хуулбарлах",
-  "Add role": "Үүрэг нэмэх",
   "No content role": "Контентын үүрэггүй",
   "Can do everything, in every language.": "Бүх хэл дээр бүгдийг хийж чадна.",
   "Each member's role and the languages they write in, on every website. A member without a content role can't open content. Roles says what each role may do.": "Гишүүн бүрийн үүрэг ба бичих хэлүүд, бүх сайт дээр. Контентын үүрэггүй гишүүн контентыг нээж чадахгүй. Үүрэг бүр юу хийж болохыг Үүргүүд хуудас заана.",
@@ -931,11 +928,10 @@
   "A new post starts with it; {date} is today. Empty: none.": "Шинэ мэдээ үүгээр эхэлнэ; {date} нь өнөөдөр. Хоосон бол байхгүй.",
   "New role": "Шинэ үүрэг",
   "Create role": "Үүрэг үүсгэх",
-  "Starts as a copy of": "Хуулбарлах үүрэг",
-  "Change what it may do on the Roles page.": "Юу хийж болохыг Үүргүүд хуудаснаас өөрчилнө.",
   "A ready-made role keeps its name.": "Бэлэн үүргийн нэр өөрчлөгдөхгүй.",
   "This role no longer exists": "Энэ үүрэг устсан байна",
   "The roles members are given on the Members page.": "Гишүүд хуудсанд гишүүдэд өгөх үүргүүд.",
   "What each role may do": "Үүрэг бүр юу хийж болох",
-  "On every website. A change applies at once to everyone with the role. Admin always holds everything, and owners can do everything.": "Бүх вэбсайтад. Өөрчлөлт тухайн үүрэгтэй бүх хүнд шууд хамаарна. Админ бүх эрхтэй, эзэмшигч бүгдийг хийж чадна."
+  "On every website. A change applies at once to everyone with the role. Admin always holds everything, and owners can do everything.": "Бүх вэбсайтад. Өөрчлөлт тухайн үүрэгтэй бүх хүнд шууд хамаарна. Админ бүх эрхтэй, эзэмшигч бүгдийг хийж чадна.",
+  "It starts with nothing: tick what it may do on the Roles page.": "Эхэндээ ямар ч эрхгүй: юу хийж болохыг Үүргүүд хуудсанд тэмдэглэнэ."
 }

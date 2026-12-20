@@ -1,8 +1,6 @@
-import { IconAlignLeft, IconCopy, IconLetterCase, IconTrash } from '@tabler/icons-react';
+import { IconAlignLeft, IconLetterCase, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Input, Textarea, useToast, type TRecordDraftProps, type TRecordSlotProps } from 'erxes-ui';
-import { useState } from 'react';
-import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
 import { FormRow } from '~/components/FormRow.tsx';
 import { MoreMenu, type RowAction } from '~/components/list/RowMenu.tsx';
 import { DetailForm, Loaded, PanelTitle, useResetKey } from '~/components/Panel.tsx';
@@ -13,7 +11,7 @@ import { textOf } from '~/lib/format.ts';
 import { ROLE_TYPE } from '~/lib/records.ts';
 import { savingOf, useCrud, useRemoveOptions } from '~/lib/useCrud.ts';
 import { orpc } from '~/orpc.ts';
-import { grantable, type Role, useRoleActions, useRoleName, useRoles } from './team.ts';
+import { grantable, type Role, useRoleActions, useRoleName } from './team.ts';
 
 /** The role the panel shows, from the roles list its slots share. */
 const useRole = (id: string) =>
@@ -30,6 +28,13 @@ const useRole = (id: string) =>
     }),
   );
 
+/** Under the name: a ready-made role keeps it, and a new role starts with no actions. */
+const nameHint = (role: Role | undefined) => {
+  if (!role) return 'It starts with nothing: tick what it may do on the Roles page.';
+
+  return role.key ? 'A ready-made role keeps its name.' : undefined;
+};
+
 /** Its name and what it is for. A ready-made role keeps both. */
 const RoleFields = ({ role }: { role: Role | undefined }) => {
   const t = useT();
@@ -38,13 +43,7 @@ const RoleFields = ({ role }: { role: Role | undefined }) => {
 
   return (
     <>
-      <FormRow
-        id="role-name"
-        label="Name"
-        icon={IconLetterCase}
-        required
-        hint={readyMade ? 'A ready-made role keeps its name.' : undefined}
-      >
+      <FormRow id="role-name" label="Name" icon={IconLetterCase} required hint={nameHint(role)}>
         <Input
           id="role-name"
           name="name"
@@ -79,21 +78,17 @@ const useSaved = (onSaved?: (id: string) => void) => {
   };
 };
 
-/** A new role in core's side panel: its name, starting as a copy of another role's actions. */
+/** A new role in core's side panel. It starts with nothing; the Roles page says what it may do. */
 export const RoleNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
-  const { roles } = useRoles();
-  const roleName = useRoleName();
   const { create } = useRoleActions();
   const saved = useSaved(onCreated);
-  const [copyOf, setCopyOf] = useState('');
-  const source = roles.find((role) => role.id === copyOf) ?? roles[0];
 
   const save = (form: FormData) =>
     create.mutate(
       {
         name: textOf(form.get('name')),
         description: textOf(form.get('description')),
-        permissions: grantable(source?.permissions ?? []),
+        permissions: [],
       },
       saved,
     );
@@ -101,18 +96,6 @@ export const RoleNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
   return (
     <RecordForm busy={savingOf(create)} saveLabel="Create role" onSubmit={save} onCancel={onCancel}>
       <RoleFields role={undefined} />
-      <FormRow
-        label="Starts as a copy of"
-        icon={IconCopy}
-        hint="Change what it may do on the Roles page."
-      >
-        <ChoiceSelect
-          label="Starts as a copy of"
-          value={source?.id ?? ''}
-          choices={roles.map((role) => ({ value: role.id, label: roleName(role) }))}
-          onChange={setCopyOf}
-        />
-      </FormRow>
     </RecordForm>
   );
 };
