@@ -156,10 +156,11 @@ export const actionsOf = (place: {
 /**
  * The member as content's own roles have them: owners as they are, anyone else with what their
  * content role and languages grant, nothing without one. While the team can't be made, core's
- * rights stand in.
+ * rights stand in. An owner's request makes the team too, so the ready-made roles never exist
+ * before core's roles are brought over.
  */
 export const withContentRights = async (member: PluginMember): Promise<PluginMember> => {
-  if (isOwner(member) || !(await makeTeam(member.orgId))) return member;
+  if (!(await makeTeam(member.orgId)) || isOwner(member)) return member;
 
   const place = await placeOf(member.orgId, member.userId);
   const granted = new Set(place ? actionsOf(place) : []);
