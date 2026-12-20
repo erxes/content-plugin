@@ -17,12 +17,10 @@ export const usePageParam = (listKey: string) => {
     PAGE_PARAM,
     parseAsInteger.withOptions({ history: 'replace' }),
   );
+
   const page = asked !== null && asked > 1 ? asked : 1;
 
-  const setPage = useCallback(
-    (next: number) => void setAsked(next > 1 ? next : null),
-    [setAsked],
-  );
+  const setPage = useCallback((next: number) => void setAsked(next > 1 ? next : null), [setAsked]);
 
   const shownFor = useRef(listKey);
 
