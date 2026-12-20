@@ -23,6 +23,8 @@ export const MONGOLIAN = {
   'Post archived': 'Нийтлэл архивласан',
   'Post translated': 'Нийтлэл орчуулсан',
   'Post copied': 'Нийтлэл хуулбарласан',
+  'Post moved to the Trash': 'Нийтлэлийг хогийн сав руу зөөсөн',
+  'Post restored': 'Нийтлэлийг сэргээсэн',
   'Post deleted': 'Нийтлэл устгасан',
   'Sent to subscribers': 'Дагагчдад илгээсэн',
   'Post waiting for review': 'Хянуулахаар хүлээж буй нийтлэл',

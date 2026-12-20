@@ -15,7 +15,7 @@ import { reviewsTopic } from '../reviews/notices.ts';
 import { removeTranslations } from '../translations/fields.ts';
 import { overdue } from '../trash/live.ts';
 import { queueWatermark } from '../watermarks/job.ts';
-import { publishPostsDeleted } from './activity.ts';
+import { publishPostsDeleted, publishPostsTrashed } from './activity.ts';
 import { eventsFor, recordPostEvents } from './events.ts';
 import { queueNotify } from './notify.ts';
 import { openAll } from './open.ts';
@@ -48,6 +48,7 @@ const trash = async (tx: Tx, member: PluginMember, ids: string[]) => {
 
   await removeLocks(tx, 'post', found);
   await recordPostEvents(tx, member.orgId, member.userId, eventsFor('trashed', moved));
+  await publishPostsTrashed(tx, member, moved);
   await signalReviews(tx, moved);
 
   return moved.length;
@@ -108,6 +109,7 @@ const restore = writes(PERMISSIONS.delete)
     });
 
     await recordPostEvents(tx, member.orgId, member.userId, eventsFor('restored', restored));
+    await publishPostsTrashed(tx, member, restored, true);
     await signalReviews(tx, restored);
 
     return { ids };
