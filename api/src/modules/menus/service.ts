@@ -4,7 +4,7 @@ import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
 import { MENU_LINK_TYPES } from '#/db/enums.ts';
-import { menuItems } from '#/db/schema/pages.ts';
+import { menuItems, menus } from '#/db/schema/pages.ts';
 import type { Website } from '../access.ts';
 import type { Actor } from '../activity.ts';
 import { Id, Name } from '../inputs.ts';
@@ -18,23 +18,25 @@ import {
   upsertTranslation,
 } from '../translations/fields.ts';
 import { publishStructureChanged } from '../websites/activity.ts';
-import { Linked, resolveTarget, withLink } from './links.ts';
+import { Linked, resolveTargets, withLink } from './links.ts';
 
-const columns = columnsOf(menuItems);
+// `retiredTargetId` is a retired column: no answer carries it.
+const { retiredTargetId: _retired, ...columns } = columnsOf(menuItems);
 
 export const menuColumns = columns;
 
-/** An entry with `linked`, the target it links to (`withLinks`). */
+/** An entry with `linked`, the targets it links to that still exist (`withLinks`). */
 export const MenuItem = createSelectSchema(menuItems)
-  .omit({ orgId: true })
-  .extend({ linked: Linked.nullable() });
+  .omit({ orgId: true, retiredTargetId: true })
+  .extend({ linked: z.array(Linked) });
 
 export const MenuFields = z.object({
   label: Name.optional(),
+  /** The menu's `code`. */
   kind: z.string().trim().min(1).max(100).optional(),
   linkType: z.enum(MENU_LINK_TYPES).optional(),
-  /** The page, post, category or tag: its id, slug or address. */
-  target: z.string().trim().max(500).nullable().optional(),
+  /** The page, post or tag, or one or more categories: each by id, slug or address. */
+  targets: z.array(z.string().trim().min(1).max(500)).max(50).optional(),
   url: z.string().trim().max(2000).optional(),
   icon: z.string().trim().max(200).optional(),
   parentId: Id.nullable().optional(),
@@ -57,10 +59,12 @@ export const NewMenuItem = MenuFields.extend({
 const linkColumns = async (
   tx: Tx,
   website: Website,
-  { target, translations: _translations, ...fields }: MenuFields,
+  { targets, translations: _translations, ...fields }: MenuFields,
   current?: { linkType: (typeof MENU_LINK_TYPES)[number]; label: string },
 ) => {
   const linkType = fields.linkType ?? current?.linkType ?? 'url';
+
+  if (fields.kind) await openMenu(tx, website, fields.kind);
 
   if (fields.parentId) {
     const [parent] = await tx
@@ -85,19 +89,33 @@ const linkColumns = async (
     const url =
       fields.url === undefined && current ? undefined : fields.url || `/${createSlug(label)}`;
 
-    return { ...fields, linkType, targetId: null, ...(url === undefined ? {} : { url }) };
+    return { ...fields, linkType, targetIds: [], ...(url === undefined ? {} : { url }) };
   }
 
-  if (target === undefined && current?.linkType === linkType) return { ...fields, linkType };
-
-  if (!target) throw new ORPCError('BAD_REQUEST', { message: `Choose the ${linkType} to link to` });
+  if (targets === undefined && current?.linkType === linkType) return { ...fields, linkType };
 
   return {
     ...fields,
     linkType,
-    targetId: await resolveTarget(tx, website.id, linkType, target),
+    targetIds: await resolveTargets(tx, website.id, linkType, targets ?? []),
     url: '',
   };
+};
+
+/** The website's menu with this code, or BAD_REQUEST: an entry goes in a menu made first. */
+const openMenu = async (tx: Tx, website: Website, code: string) => {
+  const [menu] = await tx
+    .select({ id: menus.id })
+    .from(menus)
+    .where(and(eq(menus.websiteId, website.id), eq(menus.code, code)));
+
+  if (!menu) {
+    throw new ORPCError('BAD_REQUEST', {
+      message: `No menu ${code} on this website: make it in Menus first`,
+    });
+  }
+
+  return menu;
 };
 
 export const openMenuItem = async (tx: Tx, id: string) => {

@@ -36,14 +36,14 @@ describe('the Trash of pages, categories, tags and menu entries', () => {
       kind: 'main',
       label: 'About us',
       linkType: 'page',
-      target: page.id,
+      targets: [page.id],
     });
 
     await admin.pages.remove({ id: page.id });
 
     // The entry stays, but no longer links to the trashed page.
     await expect(call(publicStructure.menuList, {}, portal)).resolves.toMatchObject([
-      { id: entry.id, url: '', linked: null },
+      { id: entry.id, url: '', linked: [] },
     ]);
 
     await admin.categories.remove({ id: category.id });
@@ -107,7 +107,7 @@ describe('the Trash of pages, categories, tags and menu entries', () => {
       { id: tag.id },
     ]);
     await expect(call(publicStructure.menuList, {}, portal)).resolves.toMatchObject([
-      { id: entry.id, url: '/about', linked: { id: page.id } },
+      { id: entry.id, url: '/about', linked: [{ id: page.id }] },
     ]);
     await expect(admin.trash.count({ websiteId })).resolves.toMatchObject({
       page: 0,

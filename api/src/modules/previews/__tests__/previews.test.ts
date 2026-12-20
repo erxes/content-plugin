@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { z } from 'zod';
 import { PERMISSIONS as P } from '#/core.ts';
 import type * as CoreModule from '#/core.ts';
-import { signPreview } from '#/modules/previews/token.ts';
+import { signEditor, signPreview } from '#/modules/previews/token.ts';
 import { createApp } from '#/server.ts';
 import { clientAs, newOrg, portalTokenOf } from '#/test/clients.ts';
 
@@ -103,8 +103,21 @@ const setup = async () => {
     return new URL(url ?? '');
   };
 
-  return { orgId, admin, site, draft, previewOf, linkOf };
+  /** What the website's server learns from an editor token. */
+  const editorOf = (token: string) =>
+    fetch(`${base}/portal/v1/editor?token=${encodeURIComponent(token)}`, {
+      headers: { 'x-portal-token': portal },
+    });
+
+  return { orgId, admin, site, draft, previewOf, linkOf, editorOf };
 };
+
+const Editor = z.object({
+  websiteId: z.string(),
+  memberId: z.string(),
+  editsAll: z.boolean(),
+  expiresAt: z.string(),
+});
 
 /** Where a file address sends a browser: its status. */
 const statusOf = async (url: string) => {
@@ -166,5 +179,61 @@ describe('post previews', () => {
     await expect(writer.previews.get({ id: draft.id })).rejects.toThrow(
       'You can only work on your own posts',
     );
+  });
+});
+
+describe('Edit links on the website', () => {
+  it('tell the site who opened it from erxes, for 30 days, and whether they edit every post', async () => {
+    const { orgId, admin, site, draft, linkOf, editorOf } = await setup();
+    const token = (await linkOf()).searchParams.get('editor') ?? '';
+    const response = await editorOf(token);
+
+    expect(response.status).toBe(200);
+
+    const editor = Editor.parse(await response.json());
+
+    expect(editor).toMatchObject({ websiteId: site.id, memberId: 'admin', editsAll: true });
+    expect(new Date(editor.expiresAt).getTime() - Date.now()).toBeGreaterThan(29 * 86_400_000);
+
+    // A writer edits only their own posts, so the site shows Edit only on those.
+    const writer = clientAs(orgId, {
+      userId: 'writer',
+      permissions: [P.view, P.submit, P.edit, P.allLanguages],
+    });
+
+    const own = await writer.posts.create({ websiteId: site.id, title: 'Mine' });
+    const writerLink = new URL((await writer.previews.get({ id: own.id })).url ?? '');
+
+    expect(
+      Editor.parse(await (await editorOf(writerLink.searchParams.get('editor') ?? '')).json()),
+    ).toMatchObject({ memberId: 'writer', editsAll: false });
+
+    // Open on the website goes through the preview page only for a published post.
+    expect(await admin.previews.open({ id: draft.id })).toEqual({ url: null });
+    await admin.posts.update({ id: draft.id, status: 'published' });
+
+    const opened = new URL((await admin.previews.open({ id: draft.id })).url ?? '');
+
+    expect(opened.origin + opened.pathname).toBe('https://news.test/api/preview');
+    expect(opened.searchParams.get('path')).toBe(`/posts/${draft.id}`);
+    expect(opened.searchParams.has('token')).toBe(false);
+    expect((await editorOf(opened.searchParams.get('editor') ?? '')).status).toBe(200);
+  });
+
+  it("answer only this website's own, unexpired editor tokens", async () => {
+    const { orgId, site, linkOf, editorOf } = await setup();
+    const link = await linkOf();
+    const other = await setup();
+
+    expect((await other.editorOf(link.searchParams.get('editor') ?? '')).status).toBe(404);
+    // A preview token is no editor token.
+    expect((await editorOf(link.searchParams.get('token') ?? '')).status).toBe(404);
+
+    const expired = signEditor(
+      { orgId, websiteId: site.id, memberId: 'admin', editsAll: true },
+      Date.now() - 31 * 86_400_000,
+    );
+
+    expect((await editorOf(expired)).status).toBe(404);
   });
 });

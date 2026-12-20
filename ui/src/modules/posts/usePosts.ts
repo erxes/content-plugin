@@ -1,5 +1,11 @@
 import { useListFilterParams, useLiveSignal } from 'erxes-ui';
-import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import { usePageParam } from '~/components/list/ListPager.tsx';
 import { nextPage } from '~/components/list/ListTable.tsx';
 import { useListEditors } from '~/components/locks/useEditLock.ts';
 import { orpc, PLUGIN } from '~/orpc.ts';
@@ -23,46 +29,56 @@ interface PostList {
   type?: string;
   inReview?: boolean;
   trashed?: boolean;
+  /** How the list loads: more as the table scrolls, or a page at a time (the website's setting). */
+  paging?: 'scroll' | 'pages';
 }
 
 /**
- * The website's posts under the list bar (its conditions and search), newest first, a page at
- * a time as the table scrolls; only those of `type` (a post type's code) when given, only the
- * drafts waiting for review with `inReview`, and the posts in the Trash with `trashed`.
+ * The website's posts under the list bar (its conditions and search), newest first; only those of
+ * `type` (a post type's code) when given, only the drafts waiting for review with `inReview`, and
+ * the posts in the Trash with `trashed`. They load a page at a time as the table scrolls, or, with
+ * `paging: 'pages'`, one page at a time, its number in the address (`pager`).
  */
-export const usePosts = (websiteId: string, { type, inReview, trashed }: PostList = {}) => {
+export const usePosts = (
+  websiteId: string,
+  { type, inReview, trashed, paging = 'scroll' }: PostList = {},
+) => {
   const { filter, search } = useListFilterParams();
+  const paged = paging === 'pages';
+  const { page, setPage } = usePageParam(JSON.stringify([filter, search]));
+  const input = { websiteId, type, inReview, trashed, perPage: PER_PAGE, search, filter };
 
-  const query = useInfiniteQuery(
-    orpc.posts.list.infiniteOptions({
-      input: (page: number) => ({
-        websiteId,
-        type,
-        inReview,
-        trashed,
-        page,
-        perPage: PER_PAGE,
-        search,
-        filter,
-      }),
+  const scrolled = useInfiniteQuery({
+    ...orpc.posts.list.infiniteOptions({
+      input: (at: number) => ({ ...input, page: at }),
       initialPageParam: 1,
       getNextPageParam: nextPage(PER_PAGE),
     }),
-  );
+    enabled: !paged,
+  });
 
-  const posts = query.data?.pages.flatMap((page) => page.posts) ?? [];
-  const [first] = query.data?.pages ?? [];
+  const onePage = useQuery({
+    ...orpc.posts.list.queryOptions({ input: { ...input, page } }),
+    enabled: paged,
+    // The page shown stays until the next one comes, so the table doesn't flash empty.
+    placeholderData: keepPreviousData,
+  });
 
-  useListEditors('post', websiteId, posts, query.refetch);
+  const loaded = paged ? [onePage.data] : (scrolled.data?.pages ?? []);
+  const posts = loaded.flatMap((result) => result?.posts ?? []);
+  const [first] = loaded;
+
+  useListEditors('post', websiteId, posts, paged ? onePage.refetch : scrolled.refetch);
   usePostsSettled(websiteId);
 
   return {
     posts,
     language: first?.language,
     total: first?.totalCount,
-    loading: query.isPending,
-    error: query.error,
-    hasNextPage: query.hasNextPage,
-    fetchMore: () => void query.fetchNextPage(),
+    loading: paged ? onePage.isPending : scrolled.isPending,
+    error: paged ? onePage.error : scrolled.error,
+    hasNextPage: !paged && scrolled.hasNextPage,
+    fetchMore: () => void scrolled.fetchNextPage(),
+    pager: paged ? { page, perPage: PER_PAGE, onPage: setPage } : undefined,
   };
 };

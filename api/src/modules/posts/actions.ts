@@ -41,7 +41,10 @@ const setStatus = writes(PERMISSIONS.view)
         status: input.status,
         ...reviewEnded(input.status),
         ...(input.status === 'published'
-          ? { publishedAt: sql`coalesce(${posts.publishedAt}, now())` }
+          ? // A post going live from a draft or a schedule takes now; a live or archived one keeps its date.
+            {
+              publishedAt: sql`case when ${posts.status} in ('draft', 'scheduled') then now() else coalesce(${posts.publishedAt}, now()) end`,
+            }
           : {}),
       })
       .where(inArray(posts.id, ids))

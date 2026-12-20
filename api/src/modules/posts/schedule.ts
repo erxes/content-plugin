@@ -80,7 +80,8 @@ const goLive = async (tx: Tx, orgId: string) => {
     .update(posts)
     .set({
       status: 'published',
-      publishedAt: sql`coalesce(${posts.publishedAt}, ${posts.scheduledAt})`,
+      // Live at its time, even one live before and pulled back; a late run still dates it then.
+      publishedAt: posts.scheduledAt,
     })
     .where(
       inArray(

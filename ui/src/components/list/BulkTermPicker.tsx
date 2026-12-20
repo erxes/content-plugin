@@ -1,7 +1,7 @@
 import type { Icon } from '@tabler/icons-react';
-import { Button, EntityPicker, Popover, Separator } from 'erxes-ui';
+import { Button, Popover, Separator } from 'erxes-ui';
 import { useState } from 'react';
-import { type TermKind, useTermOptions } from '~/components/TermPicker.tsx';
+import { TermList, type TermKind, useTermOptions } from '~/components/TermPicker.tsx';
 import { useT } from '~/i18n/i18n.ts';
 
 /** What changed between two picks, for a bulk add and remove. */
@@ -27,7 +27,7 @@ export const BulkTermPicker = ({
   value = [],
   multiple,
   noneLabel,
-  exclude = [],
+  exclude,
   onChange,
 }: {
   websiteId: string;
@@ -49,7 +49,7 @@ export const BulkTermPicker = ({
   // Quick picks build on each other until the saved rows come back with them.
   const [picked, setPicked] = useState(value);
   const [saved, setSaved] = useState(value);
-  const { options, loading, error } = useTermOptions(websiteId, kind, search, picked);
+  const terms = useTermOptions(websiteId, kind, search, picked);
 
   if (saved.join() !== value.join()) {
     setSaved(value);
@@ -71,9 +71,8 @@ export const BulkTermPicker = ({
           sideOffset={10}
           aria-label={t(label)}
         >
-          <EntityPicker
-            items={options.filter((option) => !exclude.includes(option.value))}
-            itemKey={(option) => ({ id: option.value, label: option.label })}
+          <TermList
+            terms={terms}
             value={picked}
             onValueChange={(ids) => {
               onChange(ids, picked);
@@ -82,11 +81,9 @@ export const BulkTermPicker = ({
               else setOpen(false);
             }}
             multiple={multiple}
-            loading={loading}
-            error={error}
-            onSearchChange={kind === 'category' ? undefined : setSearch}
-            searchPlaceholder={t('Search')}
-            noneLabel={noneLabel && t(noneLabel)}
+            onSearchChange={setSearch}
+            noneLabel={noneLabel}
+            exclude={exclude}
           />
         </Popover.Content>
       </Popover>

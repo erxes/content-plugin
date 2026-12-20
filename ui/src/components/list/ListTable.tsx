@@ -1,6 +1,7 @@
 import type { Icon } from '@tabler/icons-react';
 import { Button, Empty, ListFilterEmpty, RecordTable, type RecordTableColumnDef } from 'erxes-ui';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
+import { ListPager } from './ListPager.tsx';
 import { type Menu, RowMenuContext } from './RowMenu.tsx';
 import { useT } from '~/i18n/i18n.ts';
 
@@ -57,8 +58,8 @@ const EmptyList = ({ empty }: { empty: ListEmpty }) => {
 };
 
 /**
- * A list as core's record table: rows load as the table scrolls, `empty` shows
- * when there are none, and `children` (a selection bar) sit over it.
+ * A list as core's record table: rows load as the table scrolls, or a page at a time with `pager`
+ * under it; `empty` shows when there are none, and `children` (a selection bar) sit over it.
  */
 export const ListTable = <T extends { id: string }>({
   tableId,
@@ -71,6 +72,7 @@ export const ListTable = <T extends { id: string }>({
   stickyColumns,
   empty,
   rowMenu,
+  pager,
   children,
 }: {
   /** Where the table keeps its column layout. */
@@ -85,6 +87,8 @@ export const ListTable = <T extends { id: string }>({
   empty: ListEmpty;
   /** Each row's menu, for the columns' `MORE_COLUMN`. */
   rowMenu?: (row: T) => Menu;
+  /** The page shown, for a list loaded a page at a time. */
+  pager?: ComponentProps<typeof ListPager>;
   children?: ReactNode;
 }) => {
   if (error) return <p className="m-3 text-sm text-destructive">{error.message}</p>;
@@ -116,6 +120,7 @@ export const ListTable = <T extends { id: string }>({
         {!loading && !rows.length && <EmptyList empty={empty} />}
         {children}
       </RecordTable.Provider>
+      {pager && <ListPager {...pager} />}
     </RowMenuContext>
   );
 };

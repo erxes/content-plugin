@@ -136,7 +136,7 @@ const TrashSelectionBar = ({ posts, actions }: { posts: PostRow[]; actions: Acti
 export const TrashPage = () => {
   const { websiteId, website } = useWebsite();
   const fields = [...usePostFields(websiteId, website), ...TRASH_FIELDS];
-  const list = usePosts(websiteId, { trashed: true });
+  const list = usePosts(websiteId, { trashed: true, paging: website?.postListPaging });
   const actions = usePostActions(websiteId);
   const { columns, rowMenu } = useTrashColumns(actions);
 
@@ -159,6 +159,7 @@ export const TrashPage = () => {
         error={list.error}
         hasNextPage={list.hasNextPage}
         onFetchMore={list.fetchMore}
+        pager={list.pager && { ...list.pager, total: list.total ?? 0 }}
         stickyColumns={['checkbox', 'more', 'title']}
         empty={{
           icon: IconTrash,

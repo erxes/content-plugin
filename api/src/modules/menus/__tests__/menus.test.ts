@@ -9,6 +9,8 @@ const setup = async () => {
   const admin = clientAs(orgId);
   const site = await admin.websites.create({ name: 'Blog', languages: ['en', 'mn'] });
 
+  await admin.menuLists.create({ websiteId: site.id, name: 'Footer', code: 'footer' });
+
   return { orgId, admin, site };
 };
 
@@ -24,7 +26,7 @@ describe('menus', () => {
       kind: 'main',
       label: 'About',
       linkType: 'page',
-      target: page.id,
+      targets: [page.id],
       order: 1,
     });
     await admin.menus.create({
@@ -32,7 +34,7 @@ describe('menus', () => {
       kind: 'main',
       label: 'Hello',
       linkType: 'post',
-      target: 'hello-world',
+      targets: ['hello-world'],
       order: 2,
     });
     await admin.menus.create({
@@ -40,7 +42,7 @@ describe('menus', () => {
       kind: 'main',
       label: 'News',
       linkType: 'category',
-      target: '/category/news',
+      targets: ['/category/news'],
       order: 3,
     });
     await admin.menus.create({
@@ -57,14 +59,14 @@ describe('menus', () => {
       `/posts/${post.id}`,
       '/category/news',
     ]);
-    expect(main[2]?.linked).toMatchObject({ id: category.id });
+    expect(main[2]?.linked).toMatchObject([{ id: category.id }]);
     await expect(
       admin.menus.create({
         websiteId: site.id,
         kind: 'main',
         label: 'X',
         linkType: 'page',
-        target: 'missing',
+        targets: ['missing'],
       }),
     ).rejects.toMatchObject({ status: 400 });
   });
@@ -78,12 +80,12 @@ describe('menus', () => {
       kind: 'main',
       label: 'Gone',
       linkType: 'page',
-      target: page.id,
+      targets: [page.id],
     });
     await admin.pages.remove({ id: page.id });
 
     await expect(admin.menus.list({ websiteId: site.id })).resolves.toMatchObject([
-      { url: '', linked: null },
+      { url: '', linked: [] },
     ]);
   });
 
@@ -112,5 +114,40 @@ describe('menus', () => {
     await admin.trash.purge({ kind: 'menuItem', ids: [parent.id] });
 
     await expect(left()).resolves.toEqual([]);
+  });
+
+  it("links to several categories at the website's category address", async () => {
+    const { admin, site } = await setup();
+    const sport = await admin.categories.create({ websiteId: site.id, name: 'Sport' });
+    const arts = await admin.categories.create({ websiteId: site.id, name: 'Arts' });
+
+    const entry = await admin.menus.create({
+      websiteId: site.id,
+      kind: 'main',
+      label: 'Sport and arts',
+      linkType: 'category',
+      targets: [sport.id, 'arts'],
+    });
+
+    // The first category, in the default address; a query parameter repeats for each.
+    expect(entry).toMatchObject({ url: '/category/sport', targetIds: [sport.id, arts.id] });
+
+    await admin.websites.update({ id: site.id, categoryUrl: '/news?categoryId={id}&lang=en' });
+
+    await expect(admin.menus.list({ websiteId: site.id })).resolves.toMatchObject([
+      {
+        url: `/news?categoryId=${sport.id}&categoryId=${arts.id}&lang=en`,
+        linked: [{ title: 'Sport' }, { title: 'Arts' }],
+      },
+    ]);
+    await expect(
+      admin.menus.create({
+        websiteId: site.id,
+        kind: 'main',
+        label: 'Two pages',
+        linkType: 'page',
+        targets: ['a', 'b'],
+      }),
+    ).rejects.toMatchObject({ status: 400 });
   });
 });

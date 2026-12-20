@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { type UseFormReturn, useFormState, useWatch } from 'react-hook-form';
 import { useT } from '~/i18n/i18n.ts';
 import { useErrorToast } from '~/lib/errors.ts';
+import { openTab } from '~/lib/openTab.ts';
 import type { Post, PostDraft } from '~/lib/posts.ts';
 import { useWebsite } from '~/lib/website.ts';
 import { client } from '~/orpc.ts';
@@ -118,23 +119,12 @@ export const PostPreview = ({
   const saved = post !== undefined && !isDirty;
   const savesFirst = hasPage && !saved && (!post || post.status === 'draft');
 
-  const openOnSite = async () => {
-    // Opened now, while the click allows it, and pointed at the link once it comes.
-    const tab = window.open('', '_blank');
-
-    if (tab) tab.opener = null;
-
-    try {
+  const openOnSite = () =>
+    openTab(async () => {
       const id = saved ? post.id : await onSaveDraft();
-      const url = id ? (await client.previews.get({ id, language })).url : null;
 
-      if (url && tab) tab.location.href = url;
-      else tab?.close();
-    } catch (error) {
-      tab?.close();
-      onError(error);
-    }
-  };
+      return id ? (await client.previews.get({ id, language })).url : null;
+    }).catch(onError);
 
   const open = () => {
     if (hasPage && (saved || savesFirst)) void openOnSite();

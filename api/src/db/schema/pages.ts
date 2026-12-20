@@ -61,10 +61,34 @@ export const pages = table(
   ],
 );
 
+export const MENU_CODE_INDEX = 'content_menus_website_code_key';
+
 /**
- * A menu entry. `kind` names the menu (`main`, `footer`…). A link to a page,
- * post, category or tag keeps its id; its address is worked out when read,
- * so renaming the target never breaks the menu.
+ * A website's menu, such as its main or footer menu. Websites ask for a menu's entries by its
+ * `code`; members see its `name`.
+ */
+export const menus = table(
+  'menus',
+  {
+    id: id(),
+    orgId: orgId(),
+    websiteId: websiteId(),
+    name: text().notNull(),
+    code: text().notNull(),
+    order: integer().notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    websiteRef('content_menus_website_fkey', t),
+    uniqueIndex(MENU_CODE_INDEX).on(t.orgId, t.websiteId, t.code),
+  ],
+);
+
+/**
+ * A menu entry. `kind` is its menu's `code`: renaming the code moves its entries with it, and
+ * deleting the menu deletes them. A link to a page, post, tag or categories keeps their ids; its
+ * address is worked out when read, so renaming a target never breaks the menu.
  */
 export const menuItems = table(
   'menu_items',
@@ -76,8 +100,10 @@ export const menuItems = table(
     kind: text().notNull(),
     label: text().notNull(),
     linkType: text({ enum: MENU_LINK_TYPES }).notNull().default('url'),
-    /** The linked page, post, category or tag. */
-    targetId: text(),
+    /** The linked page, post or tag, or one or more categories, in order. */
+    targetIds: text().array().notNull().default(emptyTextArray),
+    /** Retired: `targetIds` replaced it. Nothing reads or writes it. */
+    retiredTargetId: text('target_id'),
     url: text().notNull().default(''),
     icon: text().notNull().default(''),
     order: integer().notNull(),
@@ -90,6 +116,13 @@ export const menuItems = table(
   (t) => [
     websiteRef('content_menu_items_website_fkey', t),
     trashIndex('content_menu_items_trash_idx', t),
+    foreignKey({
+      name: 'content_menu_items_menu_fkey',
+      columns: [t.orgId, t.websiteId, t.kind],
+      foreignColumns: [menus.orgId, menus.websiteId, menus.code],
+    })
+      .onUpdate('cascade')
+      .onDelete('cascade'),
     foreignKey({
       name: 'content_menu_items_parent_fkey',
       columns: [t.parentId],

@@ -14,7 +14,7 @@ type LinkTarget = Exclude<MenuLinkType, 'url'>;
 
 const LINK_TARGETS: LinkTarget[] = ['page', 'post', 'category', 'tag'];
 
-/** The page, post, category or tag an entry links to; the entry's `linkType` says which. */
+/** A page, post, category or tag an entry links to; the entry's `linkType` says which. */
 export const Linked = z.object({ id: z.string(), title: z.string(), slug: z.string() });
 
 type Target = z.infer<typeof Linked> & { number?: number };
@@ -45,56 +45,96 @@ const find = async (tx: Tx, linkType: LinkTarget, websiteId: string, keys: strin
 };
 
 /**
- * The id of the page, post, category or tag a menu entry links to. It can be
- * named by id, slug, or an address such as `/category/news`.
+ * The ids of what a menu entry links to, in order: one page, post or tag, or one or more
+ * categories. Each can be named by id, slug, or an address such as `/category/news`.
  */
-export const resolveTarget = async (
+export const resolveTargets = async (
   tx: Tx,
   websiteId: string,
   linkType: LinkTarget,
-  value: string,
+  values: string[],
 ) => {
-  const key = value
-    .trim()
-    .replaceAll(/^\/+|\/+$/gu, '')
-    .replace(new RegExp(`^${linkType}/`, 'u'), '');
+  if (!values.length) {
+    throw new ORPCError('BAD_REQUEST', { message: `Choose the ${linkType} to link to` });
+  }
 
-  const [found] = await find(tx, linkType, websiteId, [key]);
+  if (linkType !== 'category' && values.length > 1) {
+    throw new ORPCError('BAD_REQUEST', { message: `An entry links to one ${linkType}` });
+  }
 
-  if (!found)
-    throw new ORPCError('BAD_REQUEST', { message: `No such ${linkType} on this website` });
+  const keys = values.map((value) =>
+    value
+      .trim()
+      .replaceAll(/^\/+|\/+$/gu, '')
+      .replace(new RegExp(`^${linkType}/`, 'u'), ''),
+  );
 
-  return found.id;
+  const found = await find(tx, linkType, websiteId, keys);
+
+  return keys.map((key) => {
+    const target = found.find((row) => row.id === key || row.slug === key);
+
+    if (!target) {
+      throw new ORPCError('BAD_REQUEST', { message: `No such ${linkType} on this website` });
+    }
+
+    return target.id;
+  });
 };
 
-const addressOf = (website: Website, linkType: LinkTarget, target: Target) => {
+/** The pattern with one target's `{id}` and `{slug}` filled in. */
+const fill = (pattern: string, target: Target) =>
+  pattern
+    .replaceAll('{id}', encodeURIComponent(target.id))
+    .replaceAll('{slug}', encodeURIComponent(target.slug));
+
+/**
+ * Categories' address from the website's `categoryUrl`: a query parameter holding `{id}` or
+ * `{slug}` repeats for each category; the rest of the address takes the first.
+ */
+const categoryAddress = (pattern: string, [first, ...rest]: [Target, ...Target[]]) => {
+  const [path = '', query] = pattern.split(/\?(.*)/su);
+
+  const params = query
+    ?.split('&')
+    .flatMap((param) =>
+      /\{(?:id|slug)\}/u.test(param)
+        ? [first, ...rest].map((target) => fill(param, target))
+        : [param],
+    );
+
+  return `${fill(path, first)}${params ? `?${params.join('&')}` : ''}`;
+};
+
+const addressOf = (
+  website: Website,
+  linkType: LinkTarget,
+  [first, ...rest]: [Target, ...Target[]],
+) => {
   switch (linkType) {
     case 'page':
-      return `/${target.slug}`;
+      return `/${first.slug}`;
     case 'post':
-      return postPath(website, target);
+      return postPath(website, first);
     case 'category':
-      return `/category/${target.slug}`;
+      return categoryAddress(website.categoryUrl, [first, ...rest]);
     case 'tag':
-      return `/tag/${target.slug}`;
+      return `/tag/${first.slug}`;
   }
 };
 
-type MenuItem = Omit<typeof menuItems.$inferSelect, 'orgId'>;
+type MenuItem = Omit<typeof menuItems.$inferSelect, 'orgId' | 'retiredTargetId'>;
 
 /**
- * Each entry with its address worked out from what it links to, and
- * `linked` (id, title, slug) for the UI. A link whose target was deleted or is in the Trash has
- * no address and `linked: null`.
+ * Each entry with its address worked out from what it links to, and `linked` (id, title, slug of
+ * each target) for the UI. Targets deleted or in the Trash drop out; with none left, the entry has
+ * no address.
  */
 const targetsOf = async (tx: Tx, website: Website, items: MenuItem[]) => {
   // One query per kind of target, whatever the number of entries.
   const found = await Promise.all(
     LINK_TARGETS.map(async (linkType) => {
-      const ids = items
-        .filter((item) => item.linkType === linkType && item.targetId)
-        .map((item) => item.targetId ?? '');
-
+      const ids = items.flatMap((item) => (item.linkType === linkType ? item.targetIds : []));
       const rows = ids.length ? await find(tx, linkType, website.id, ids) : [];
 
       return [linkType, new Map(rows.map((row) => [row.id, row]))] as const;
@@ -104,17 +144,18 @@ const targetsOf = async (tx: Tx, website: Website, items: MenuItem[]) => {
   const byType = new Map<LinkTarget, Map<string, Target>>(found);
 
   return <T extends MenuItem>(item: T) => {
-    if (item.linkType === 'url') return { ...item, linked: null };
+    if (item.linkType === 'url') return { ...item, linked: [] };
 
-    const target = item.targetId ? byType.get(item.linkType)?.get(item.targetId) : undefined;
+    const known = byType.get(item.linkType);
+    const [first, ...rest] = item.targetIds.flatMap((id) => known?.get(id) ?? []);
 
-    return target
-      ? {
-          ...item,
-          url: addressOf(website, item.linkType, target),
-          linked: { id: target.id, title: target.title, slug: target.slug },
-        }
-      : { ...item, url: '', linked: null };
+    if (!first) return { ...item, url: '', linked: [] };
+
+    return {
+      ...item,
+      url: addressOf(website, item.linkType, [first, ...rest]),
+      linked: [first, ...rest].map(({ id, title, slug }) => ({ id, title, slug })),
+    };
   };
 };
 

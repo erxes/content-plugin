@@ -8,6 +8,7 @@ import { categoryAccessProcedures } from '#/modules/category-access/category-acc
 import { fieldGroupProcedures } from '#/modules/field-groups/field-groups.ts';
 import { lockProcedures } from '#/modules/locks/locks.ts';
 import { me } from '#/modules/me.ts';
+import { menuListProcedures } from '#/modules/menus/lists.ts';
 import { menuProcedures } from '#/modules/menus/menus.ts';
 import { overviewProcedures } from '#/modules/overview/overview.ts';
 import { pageImportProcedures } from '#/modules/pages/import.ts';
@@ -58,6 +59,7 @@ export const router = {
   tags: tagProcedures,
   pages: { ...pageProcedures, ...pageBulkProcedures, ...pageImportProcedures },
   menus: menuProcedures,
+  menuLists: menuListProcedures,
   postTypes: postTypeProcedures,
   fieldGroups: fieldGroupProcedures,
   translations: translationProcedures,

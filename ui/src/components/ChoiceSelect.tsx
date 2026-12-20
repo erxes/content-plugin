@@ -20,7 +20,7 @@ type Props<T extends string> = {
  * The trigger's own name, which only a select outside a form row needs: inside one, core names
  * the trigger by the row's label and then its value, so its own would say the label twice.
  */
-const useOwnName = (label: string) => {
+export const useOwnName = (label: string) => {
   const t = useT();
 
   return use(RecordTableInlineCell.LabelledBy) ? undefined : t(label);

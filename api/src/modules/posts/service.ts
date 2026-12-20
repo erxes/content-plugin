@@ -101,11 +101,19 @@ export const checkTerms = async (
 /** A clock a minute ahead of the server's still dates a post now. */
 const CLOCK_SKEW_MS = 60_000;
 
+/** Statuses a post leaves to go live: it takes the time it goes live, not when it was first live. */
+const GOES_LIVE_FROM = new Set<PostStatus>(['draft', 'scheduled']);
+
 /**
- * When a published post went live: the time asked, else when it first did, else now. Other
- * statuses keep theirs; a time to come is a schedule.
+ * When a published post went live: the time asked, else now when it goes live from a draft or a
+ * schedule, else when it first did. A live post that is edited, or an archived one brought back,
+ * keeps its date. Other statuses keep theirs; a time to come is a schedule.
  */
-const publishedAtFor = (status: PostStatus, first: Date | null, asked: Date | undefined) => {
+const publishedAtFor = (
+  status: PostStatus,
+  before: Pick<Existing, 'status' | 'publishedAt'> | null,
+  asked: Date | undefined,
+) => {
   if (status !== 'published') return {};
 
   if (asked && asked.getTime() > Date.now() + CLOCK_SKEW_MS) {
@@ -114,7 +122,9 @@ const publishedAtFor = (status: PostStatus, first: Date | null, asked: Date | un
 
   if (asked) return { publishedAt: asked };
 
-  return first ? {} : { publishedAt: new Date() };
+  return before?.publishedAt && !GOES_LIVE_FROM.has(before.status)
+    ? {}
+    : { publishedAt: new Date() };
 };
 
 /**
@@ -245,7 +255,7 @@ export const updatePost = async (
       ...(excerpt === undefined ? {} : { excerpt }),
       ...featured,
       ...creditTo(authorId),
-      ...publishedAtFor(base.status ?? existing.status, existing.publishedAt, publishedAt),
+      ...publishedAtFor(base.status ?? existing.status, existing, publishedAt),
       ...reviewEnded(base.status),
     })
     .where(eq(posts.id, existing.id))

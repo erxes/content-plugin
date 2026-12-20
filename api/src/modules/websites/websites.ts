@@ -9,8 +9,15 @@ import { and, asc, eq, ilike, or } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
-import { ACCESS_POLICIES, PORTAL_ACCESS, POST_STATUSES, POST_URL_FIELDS } from '#/db/enums.ts';
+import {
+  ACCESS_POLICIES,
+  PORTAL_ACCESS,
+  POST_LIST_PAGING,
+  POST_STATUSES,
+  POST_URL_FIELDS,
+} from '#/db/enums.ts';
 import { Attachment, Watermark } from '#/db/schema/shapes.ts';
+import { menus } from '#/db/schema/pages.ts';
 import { websites } from '#/db/schema/websites.ts';
 import { withOrg } from '#/db/client.ts';
 import { logger } from '#/logger.ts';
@@ -50,6 +57,14 @@ const withWatermarkSince = <T extends { watermark?: Watermark | null }>(
 };
 
 /** `posts`, `/posts/`, ` blog ` → `/posts`, `/blog`. */
+/** A category's address on the website, with `{id}` or `{slug}` for the category's. */
+const CategoryUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .regex(/^\//u, 'Start it with /')
+  .refine((url) => /\{(?:id|slug)\}/u.test(url), 'Put {id} or {slug} where the category goes');
+
 const PostUrlPrefix = z
   .string()
   .trim()
@@ -76,10 +91,14 @@ const WebsiteFields = z.object({
   customScripts: z.array(z.string().max(100_000)).max(50),
   defaultPostStatus: z.enum(POST_STATUSES),
   allowComments: z.boolean(),
+  postListPaging: z.enum(POST_LIST_PAGING),
+  /** The line a new post starts with; `{date}` is today. */
+  postDateline: z.string().trim().max(500),
   language: Language,
   languages: z.array(Language).max(50),
   postUrlField: z.enum(POST_URL_FIELDS),
   postUrlPrefix: PostUrlPrefix,
+  categoryUrl: CategoryUrl,
   accessPolicy: z.enum(ACCESS_POLICIES),
   memberIds: z.array(Id).max(1000),
   /** Whether the portal's server may also add content through the website API. */
@@ -177,6 +196,14 @@ const create = callsCore(PERMISSIONS.manage)
 
       if (!created) throw new ORPCError('INTERNAL_SERVER_ERROR');
 
+      // Most websites have a main menu: it is there to fill.
+      await tx.insert(menus).values({
+        orgId: member.orgId,
+        websiteId: created.id,
+        name: 'Main',
+        code: 'main',
+        order: 1,
+      });
       await publishWebsiteCreated(tx, member, created);
 
       return created;

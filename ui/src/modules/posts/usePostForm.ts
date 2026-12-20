@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { datelineHtml } from '~/lib/dateline.ts';
 import { useAccess } from '~/lib/access.tsx';
 import { languageValues } from '~/lib/customFields.ts';
 import {
@@ -11,7 +12,7 @@ import {
   type PostDraft,
   translatedFieldsOf,
 } from '~/lib/posts.ts';
-import type { Outputs } from '~/lib/types.ts';
+import type { Outputs, Website } from '~/lib/types.ts';
 import { useWebsite, websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
 import { usePostCustomFields } from './usePostCustomFields.ts';
@@ -71,10 +72,28 @@ const useAfterSave = (websiteId: string, lists: ReturnType<typeof usePostLists>)
   };
 };
 
+/**
+ * A new post's draft: live from the start for a writer who publishes without approving, as the API
+ * does, else the website's default status; the list's type; and the website's dateline, today in
+ * the language written.
+ */
+const useNewDraft = (website: Website | undefined, language: string, startType: string) => {
+  const { can, userId } = useAccess();
+
+  const status =
+    can('post.publish') && !can('post.approve') ? 'published' : website?.defaultPostStatus;
+
+  return {
+    ...emptyDraft(status, userId),
+    type: startType,
+    content: datelineHtml(website?.postDateline ?? '', language),
+  };
+};
+
 type AfterSave = { isNew: boolean; stay: boolean; unsaved: Record<string, unknown> };
 
 export const usePostForm = () => {
-  const { can, writesIn, userId, loading: accessLoading } = useAccess();
+  const { writesIn, loading: accessLoading } = useAccess();
   const { postId } = useParams<{ postId: string }>();
   const { websiteId, website, loading: websiteLoading } = useWebsite();
   const types = useQuery(orpc.postTypes.list.queryOptions({ input: { websiteId } }));
@@ -97,13 +116,11 @@ export const usePostForm = () => {
   const post = loaded.data?.post;
   const typeCode = types.data?.find((type) => type.id === post?.type)?.code ?? 'post';
 
-  // A writer who publishes without approving starts live, as the API does.
-  const startStatus =
-    can('post.publish') && !can('post.approve') ? 'published' : website?.defaultPostStatus;
+  const newDraft = useNewDraft(website, language, lists.startType(search.get('type')));
 
   const saved = post
     ? draftIn(post, typeCode, loaded.data?.translations ?? [], language, defaultLanguage)
-    : { ...emptyDraft(startStatus, userId), type: lists.startType(search.get('type')) };
+    : newDraft;
 
   const create = useMutation(orpc.posts.create.mutationOptions());
   const update = useMutation(orpc.posts.update.mutationOptions());

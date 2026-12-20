@@ -7,6 +7,7 @@ import {
   IconMenu2,
   IconNews,
   IconPin,
+  IconShieldLock,
   IconTags,
   IconWorld,
 } from '@tabler/icons-react';
@@ -16,8 +17,10 @@ import { getI18n } from 'react-i18next';
 import {
   CATEGORY_TYPE,
   FIELD_GROUP_TYPE,
+  MENU_LIST_TYPE,
   MENU_TYPE,
   PLACEMENT_TYPE,
+  ROLE_TYPE,
   POST_KIND_TYPE,
   POST_TIMELINE,
   POST_TYPE,
@@ -63,10 +66,12 @@ const postPanel = () => import('@/posts/PostPanel.tsx');
 const tagPanel = () => import('@/tags/TagPanel.tsx');
 const categoryPanel = () => import('@/categories/CategoryPanel.tsx');
 const menuPanel = () => import('@/menus/MenuPanel.tsx');
+const menuListPanel = () => import('@/menus/MenuListPanel.tsx');
 const postTypePanel = () => import('@/post-types/PostTypePanel.tsx');
 const fieldGroupPanel = () => import('@/field-groups/FieldGroupPanel.tsx');
 const websitePanel = () => import('@/websites/WebsitePanel.tsx');
 const placementPanel = () => import('@/banners/PlacementPanel.tsx');
+const rolePanel = () => import('@/settings/RolePanel.tsx');
 const postsTab = () => import('@/customers/PostsTab.tsx');
 
 /** A record's text in the website's other languages, after its Detail tab. */
@@ -141,6 +146,16 @@ export const CONFIG: IUIConfig = {
       New: later<Draft, 'MenuNew'>(menuPanel, 'MenuNew'),
     },
     {
+      contentType: MENU_LIST_TYPE,
+      title: 'Menu',
+      icon: IconMenu2,
+      detailPath: recordPath('menu-list'),
+      Title: later<Slot, 'MenuListTitle'>(menuListPanel, 'MenuListTitle'),
+      Actions: later<Slot, 'MenuListActions'>(menuListPanel, 'MenuListActions'),
+      Detail: later<Slot, 'MenuListDetail'>(menuListPanel, 'MenuListDetail'),
+      New: later<Draft, 'MenuListNew'>(menuListPanel, 'MenuListNew'),
+    },
+    {
       contentType: POST_KIND_TYPE,
       title: 'Post type',
       icon: IconLayoutList,
@@ -180,6 +195,16 @@ export const CONFIG: IUIConfig = {
       Actions: later<Slot, 'PlacementActions'>(placementPanel, 'PlacementActions'),
       Detail: later<Slot, 'PlacementDetail'>(placementPanel, 'PlacementDetail'),
       New: later<Draft, 'PlacementNew'>(placementPanel, 'PlacementNew'),
+    },
+    {
+      contentType: ROLE_TYPE,
+      title: 'Role',
+      icon: IconShieldLock,
+      detailPath: recordPath('role'),
+      Title: later<Slot, 'RoleTitle'>(rolePanel, 'RoleTitle'),
+      Actions: later<Slot, 'RoleActions'>(rolePanel, 'RoleActions'),
+      Detail: later<Slot, 'RoleDetail'>(rolePanel, 'RoleDetail'),
+      New: later<Draft, 'RoleNew'>(rolePanel, 'RoleNew'),
     },
   ],
   relationTabs: [

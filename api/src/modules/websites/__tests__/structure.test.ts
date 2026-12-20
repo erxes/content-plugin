@@ -27,7 +27,7 @@ describe("a website's structure on its timeline", () => {
 
     await admin.tags.remove({ id: tag.id });
 
-    const item = await admin.menus.create({ websiteId: site.id, label: 'Home', kind: 'header' });
+    const item = await admin.menus.create({ websiteId: site.id, label: 'Home', kind: 'main' });
 
     await admin.menus.update({ id: item.id, label: 'Front page' });
     await admin.menus.remove({ id: item.id });

@@ -40,7 +40,8 @@ import { descendantsOf, flattenTree } from '~/lib/tree.ts';
 import type { Outputs } from '~/lib/types.ts';
 import { savingOf, useCrud } from '~/lib/useCrud.ts';
 import { orpc } from '~/orpc.ts';
-import { LINK_TYPES, type LinkType } from './linkTypes.ts';
+import { LINK_TYPES, linkLabel, type LinkType } from './linkTypes.ts';
+import { useMenuLists } from './MenuListPanel.tsx';
 import { useMenuActions } from './useMenuActions.ts';
 
 export type MenuItem = Outputs['menus']['list'][number];
@@ -52,7 +53,7 @@ const draftOf = (item: MenuItem | undefined, kind: string) => ({
   icon: item?.icon ?? '',
   kind: item?.kind ?? kind,
   linkType: item?.linkType ?? ('url' satisfies LinkType),
-  target: item?.targetId ?? '',
+  targets: item?.targetIds ?? [],
   url: item?.linkType === 'url' ? item.url : '',
   parentId: item?.parentId ?? NONE,
   openInNewTab: item?.openInNewTab ?? false,
@@ -75,11 +76,11 @@ const parentChoices = (items: MenuItem[], draft: Draft, self?: MenuItem) => {
 const fieldsOf = (draft: Draft) => ({
   label: draft.label,
   icon: draft.icon,
-  kind: draft.kind.trim() || 'main',
+  kind: draft.kind,
   linkType: draft.linkType,
   parentId: draft.parentId === NONE ? null : draft.parentId,
   openInNewTab: draft.openInNewTab,
-  ...(draft.linkType === 'url' ? { url: draft.url } : { target: draft.target || null }),
+  ...(draft.linkType === 'url' ? { url: draft.url } : { targets: draft.targets }),
 });
 
 /** Where the entry goes: an address, or a page, post, category or tag. */
@@ -101,7 +102,7 @@ const MenuLinkFields = ({
           label="Links to"
           value={draft.linkType}
           choices={LINK_TYPES}
-          onChange={(linkType) => setDraft({ ...draft, linkType, target: '' })}
+          onChange={(linkType) => setDraft({ ...draft, linkType, targets: [] })}
         />
       </FormRow>
       {current === 'url' ? (
@@ -118,14 +119,24 @@ const MenuLinkFields = ({
           />
         </FormRow>
       ) : (
-        <FormRow id="menu-target" label="Target" icon={IconTarget}>
+        <FormRow
+          id="menu-target"
+          label="Target"
+          icon={IconTarget}
+          hint={
+            current === 'category'
+              ? "One or more; the address follows Settings › Posts' category address."
+              : undefined
+          }
+        >
           <TermPicker
             id="menu-target"
             websiteId={websiteId}
             kind={current}
-            value={draft.target ? [draft.target] : []}
-            onChange={([target = '']) => setDraft({ ...draft, target })}
-            placeholder={LINK_TYPES.find((type) => type.value === current)?.label ?? 'Target'}
+            multiple={current === 'category'}
+            value={draft.targets}
+            onChange={(targets) => setDraft({ ...draft, targets })}
+            placeholder={current === 'category' ? 'Categories' : linkLabel(current)}
           />
         </FormRow>
       )}
@@ -197,6 +208,7 @@ const MenuForm = ({
 }) => {
   const { can } = useAccess();
   const items = useEntries(websiteId);
+  const menus = useMenuLists(websiteId).data ?? [];
   const crud = useCrud(orpc.menus.key());
   const [draft, setDraft] = useState(() => draftOf(item, kind));
 
@@ -226,11 +238,12 @@ const MenuForm = ({
         />
       </FormRow>
       <MenuIconField value={draft.icon} onChange={(icon) => setDraft({ ...draft, icon })} />
-      <FormRow id="menu-kind" label="Menu" icon={IconMenu2} hint="Such as main or footer.">
-        <Input
-          id="menu-kind"
+      <FormRow label="Menu" icon={IconMenu2} required>
+        <ChoiceSelect
+          label="Menu"
           value={draft.kind}
-          onChange={(event) => setDraft({ ...draft, kind: event.target.value, parentId: NONE })}
+          choices={menus.map(({ code, name }) => ({ value: code, label: name }))}
+          onChange={(code) => setDraft({ ...draft, kind: code, parentId: NONE })}
         />
       </FormRow>
       <MenuLinkFields websiteId={websiteId} draft={draft} setDraft={setDraft} />
@@ -254,7 +267,7 @@ const MenuForm = ({
   );
 };
 
-/** A new entry in core's side panel, in the menu its list passed (`kind`), else `main`. */
+/** A new entry in core's side panel, in the menu its list passed (`kind`). */
 export const MenuNew = (props: TRecordDraftProps) => {
   const websiteId = draftWebsiteId(props);
   const { kind } = props.defaults;
@@ -264,7 +277,7 @@ export const MenuNew = (props: TRecordDraftProps) => {
   return (
     <MenuForm
       websiteId={websiteId}
-      kind={typeof kind === 'string' ? kind : 'main'}
+      kind={typeof kind === 'string' ? kind : ''}
       onSaved={props.onCreated}
       onCancel={props.onCancel}
     />

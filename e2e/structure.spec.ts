@@ -51,7 +51,7 @@ test('categories are made, nested, deactivated and deleted in their panel and li
   await openNew(page, 'New category', 'Create category');
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('World');
   // The row's label names the picker once, then the value.
-  await expect(page.getByRole('combobox', { name: /^Parent/u })).toHaveAccessibleName(
+  await expect(page.getByRole('button', { name: /^Parent/u })).toHaveAccessibleName(
     'Parent No parent',
   );
   await expectAccessible(page);
@@ -60,7 +60,7 @@ test('categories are made, nested, deactivated and deleted in their panel and li
 
   await openNew(page, 'New category', 'Create category');
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Asia');
-  await page.getByRole('combobox', { name: /^Parent/u }).click();
+  await page.getByRole('button', { name: /^Parent/u }).click();
   await page.getByRole('option', { name: 'World', exact: true }).click();
   await page.getByRole('button', { name: 'Create category' }).click();
   await expect(rowOf(page, 'Asia')).toBeVisible();
@@ -138,26 +138,55 @@ test('a row menu stays open while the list refreshes under it', async ({ page, c
   await expect(page.getByRole('option', { name: 'Move to trash', exact: true })).toBeVisible();
 });
 
-test('a menu entry links to a page by its address and is deleted', async ({ page, content }) => {
+test('a menu is made, and its entries link to a page or several categories', async ({
+  page,
+  content,
+}) => {
   const { website } = await newWebsite(content, 'Menus');
 
   await content.pages.create({ websiteId: website.id, name: 'About', status: 'published' });
+  await content.categories.create({ websiteId: website.id, name: 'Sport' });
+  await content.categories.create({ websiteId: website.id, name: 'Arts' });
   await page.goto(`/content/cms/${website.id}/menus`);
+
+  // A new website has its Main menu; Footer is made from the sidebar and listed there.
+  await openNew(page, 'New menu', 'Create menu');
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Footer');
+  await page.getByRole('button', { name: 'Create menu' }).click();
+  await expect(page.getByRole('textbox', { name: 'Code', exact: true })).toHaveValue('footer');
+  await page.keyboard.press('Escape');
+  await page.getByRole('link', { name: 'Footer', exact: true }).click();
+
   await openNew(page, 'New entry', 'Create entry');
+  await expect(page.getByRole('combobox', { name: /^Menu/u })).toHaveAccessibleName('Menu Footer');
   await page.getByRole('textbox', { name: 'Label', exact: true }).fill('About us');
-  await expect(page.getByRole('combobox', { name: /^Links to/u })).toHaveAccessibleName(
-    'Links to Address',
-  );
   await page.getByRole('combobox', { name: /^Links to/u }).click();
   await page.getByRole('option', { name: 'Page', exact: true }).click();
   await page.getByRole('button', { name: /^Target/u }).click();
   await page.getByRole('option', { name: 'About', exact: true }).click();
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Create entry' }).click();
-  await expect(rowOf(page, 'About us')).toContainText('/about');
+  await expect(rowOf(page, 'About us')).toContainText('Page · About');
   await page.keyboard.press('Escape');
 
-  // The Trash gives it back, so moving it there asks nothing.
+  await openNew(page, 'New entry', 'Create entry');
+  await page.getByRole('textbox', { name: 'Label', exact: true }).fill('Topics');
+  await page.getByRole('combobox', { name: /^Links to/u }).click();
+  await page.getByRole('option', { name: 'Category', exact: true }).click();
+  await page.getByRole('button', { name: /^Target/u }).click();
+  await page.getByRole('option', { name: 'Sport', exact: true }).click();
+  await page.getByRole('option', { name: 'Arts', exact: true }).click();
+  await page.getByRole('button', { name: /^Target/u }).click();
+  await page.getByRole('button', { name: 'Create entry' }).click();
+  await expect(rowOf(page, 'Topics')).toContainText('Categories · Sport, Arts');
+  await page.keyboard.press('Escape');
+
+  // Each menu lists its own entries.
+  await page.getByRole('link', { name: 'Main', exact: true }).click();
+  await expect(rowOf(page, 'About us')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Footer', exact: true }).click();
+
+  // The Trash gives an entry back, so moving it there asks nothing.
   await rowAction(page, 'About us', 'Move to trash');
   await expect(rowOf(page, 'About us')).toHaveCount(0);
 });

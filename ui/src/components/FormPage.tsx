@@ -24,7 +24,7 @@ export const FormPage = ({
 }: {
   icon: NonNullable<Crumb['icon']>;
   crumbs: Crumb[];
-  /** In the header: what the page shows rather than does, such as the language edited. */
+  /** In the header: the page's one primary action, or what it shows, such as the language edited. */
   actions?: ReactNode;
   width?: keyof typeof WIDTHS;
   children: ReactNode;

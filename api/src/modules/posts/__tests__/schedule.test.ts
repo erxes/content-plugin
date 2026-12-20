@@ -96,6 +96,25 @@ describe('the schedule job', () => {
     });
   });
 
+  it('dates a post live before and scheduled again at its new time', async () => {
+    const { orgId, admin, site } = await setup();
+    const past = new Date(Date.now() - MINUTE);
+
+    const post = await admin.posts.create({
+      websiteId: site.id,
+      title: 'Again',
+      status: 'published',
+      publishedAt: new Date('2026-01-02T03:04:00.000Z'),
+    });
+
+    await admin.posts.update({ id: post.id, status: 'scheduled', scheduledAt: past });
+    await settleSchedule(orgId);
+
+    await expect(admin.posts.get({ id: post.id })).resolves.toMatchObject({
+      post: { status: 'published', publishedAt: past },
+    });
+  });
+
   it("is queued for each post's next change, again when the time moves", async () => {
     const { orgId, admin, site } = await setup();
     const at = new Date(Date.now() + 60 * MINUTE);

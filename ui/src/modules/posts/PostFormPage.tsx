@@ -172,7 +172,7 @@ const PostEditor = ({ form, crumbs }: { form: PostForm; crumbs: Crumbs }) => {
             language={form.language}
             onSaveDraft={saving.saveDraft}
           />
-          <PostPublicUrlButton url={form.publicUrl} />
+          <PostPublicUrlButton url={form.publicUrl} postId={form.post?.id} />
           <LanguageSelect
             languages={form.languages}
             value={form.language}

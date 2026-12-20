@@ -9,10 +9,12 @@ export const POST_TYPE = `${PLUGIN}:post`;
 export const TAG_TYPE = `${PLUGIN}:tag`;
 export const CATEGORY_TYPE = `${PLUGIN}:category`;
 export const MENU_TYPE = `${PLUGIN}:menu`;
+export const MENU_LIST_TYPE = `${PLUGIN}:menu-list`;
 export const POST_KIND_TYPE = `${PLUGIN}:post-type`;
 export const FIELD_GROUP_TYPE = `${PLUGIN}:field-group`;
 export const WEBSITE_TYPE = `${PLUGIN}:website`;
 export const PLACEMENT_TYPE = `${PLUGIN}:banner-placement`;
+export const ROLE_TYPE = `${PLUGIN}:role`;
 
 /**
  * The records' timelines in core: the manifest's `timelines` types, for the Activity tab
@@ -27,10 +29,12 @@ export const RECORD_KINDS = {
   tag: TAG_TYPE,
   category: CATEGORY_TYPE,
   menu: MENU_TYPE,
+  'menu-list': MENU_LIST_TYPE,
   'post-type': POST_KIND_TYPE,
   'field-group': FIELD_GROUP_TYPE,
   website: WEBSITE_TYPE,
   'banner-placement': PLACEMENT_TYPE,
+  role: ROLE_TYPE,
 } as const;
 
 export type RecordKind = keyof typeof RECORD_KINDS;

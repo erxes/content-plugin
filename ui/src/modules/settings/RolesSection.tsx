@@ -1,9 +1,12 @@
-import { IconPlus, IconTrash } from '@tabler/icons-react';
-import { Button, Checkbox, Input, Skeleton, Table } from 'erxes-ui';
-import { Fragment, useState } from 'react';
-import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
+import { IconPencil, IconPlus } from '@tabler/icons-react';
+import { Button, Checkbox, Skeleton, Table, useOpenRecord } from 'erxes-ui';
+import { Fragment } from 'react';
 import { FormCard } from '~/components/FormPage.tsx';
+import { MoreMenu } from '~/components/list/RowMenu.tsx';
 import { useT } from '~/i18n/i18n.ts';
+import { useAccess } from '~/lib/access.tsx';
+import { ROLE_TYPE } from '~/lib/records.ts';
+import { useRoleMenu } from './RolePanel.tsx';
 import {
   actionGroups,
   ADMIN,
@@ -14,11 +17,10 @@ import {
   useRoles,
 } from './team.ts';
 
-/** A role's column head: its name, how many have it, and Remove for one an admin added. */
+/** A role's column head: its name and how many have it. */
 const RoleHead = ({ role }: { role: Role }) => {
   const t = useT();
   const roleName = useRoleName();
-  const { remove } = useRoleActions();
 
   return (
     <Table.Head className="w-32 text-center align-top">
@@ -28,20 +30,6 @@ const RoleHead = ({ role }: { role: Role }) => {
       <span className="block text-xs font-normal text-muted-foreground">
         {t('Members: {{total}}', { total: role.members })}
       </span>
-      {role.key === null && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="mx-auto"
-          aria-label={t('Remove {{name}}', { name: role.name })}
-          title={role.members ? t('Give its members another role first') : t('Remove')}
-          disabled={role.members > 0 || remove.isPending}
-          onClick={() => remove.mutate({ id: role.id })}
-        >
-          <IconTrash />
-        </Button>
-      )}
     </Table.Head>
   );
 };
@@ -112,68 +100,77 @@ const RoleTable = ({ roles, actions }: { roles: Role[]; actions: string[] }) => 
   );
 };
 
-/** A new role on the right: its name, starting as a copy of another role's actions. */
-const NewRole = ({ roles }: { roles: Role[] }) => {
+/** Opens a new role in core's side panel; the page's one primary action. */
+export const NewRoleButton = () => {
+  const t = useT();
+  const { can } = useAccess();
+  const { openNew } = useOpenRecord();
+
+  return can('team.manage') ? (
+    <Button onClick={() => openNew(ROLE_TYPE, {})}>
+      <IconPlus />
+      {t('New role')}
+    </Button>
+  ) : null;
+};
+
+/** Each role with what it is for and how many have it; a name opens it to rename or delete. */
+const RoleList = ({ roles }: { roles: Role[] }) => {
   const t = useT();
   const roleName = useRoleName();
-  const { create } = useRoleActions();
-  const [name, setName] = useState('');
-  const [copyOf, setCopyOf] = useState(roles[0]?.id ?? '');
+  const { open } = useOpenRecord();
+  const menu = useRoleMenu();
 
-  const add = () =>
-    create.mutate(
-      {
-        name: name.trim(),
-        permissions: grantable(roles.find((role) => role.id === copyOf)?.permissions ?? []),
-      },
-      { onSuccess: () => setName('') },
-    );
+  const openRole = (role: Role) => () => open({ contentType: ROLE_TYPE, contentId: role.id });
 
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-dashed p-3 sm:flex-row sm:items-center">
-      <Input
-        aria-label={t('New role name')}
-        placeholder={t('New role name')}
-        className="sm:w-56"
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-      />
-      <div className="sm:w-60">
-        <ChoiceSelect
-          label="Copy of"
-          value={copyOf}
-          choices={roles.map((role) => ({ value: role.id, label: roleName(role) }))}
-          onChange={setCopyOf}
-        />
-      </div>
-      <Button type="button" disabled={!name.trim() || create.isPending} onClick={add}>
-        <IconPlus />
-        {t('Add role')}
-      </Button>
-    </div>
+    <ul className="divide-y rounded-md border">
+      {roles.map((role) => (
+        <li key={role.id} className="flex items-center gap-3 p-3">
+          <div className="min-w-0 flex-1">
+            <button
+              type="button"
+              className="block text-left text-sm font-medium break-words hover:underline"
+              onClick={openRole(role)}
+            >
+              {roleName(role)}
+            </button>
+            <span className="block text-xs text-muted-foreground">
+              {role.key ? t(role.description) : role.description}
+            </span>
+          </div>
+          <span className="shrink-0 text-xs text-muted-foreground">
+            {t('Members: {{total}}', { total: role.members })}
+          </span>
+          <MoreMenu
+            ghost
+            actions={[{ label: 'Open', icon: IconPencil, onClick: openRole(role) }, ...menu(role)]}
+          />
+        </li>
+      ))}
+    </ul>
   );
 };
 
 /**
- * What each content role may do, on every website, changed for everyone in it at once. Admin
- * always holds everything; owners can do everything without a role.
+ * The content roles: a list to open, rename and delete them, then what each may do on every
+ * website, changed for everyone in it at once. Admin always holds everything; owners can do
+ * everything without a role.
  */
 export const RolesSection = () => {
   const { loading, roles, actions } = useRoles();
 
   return (
-    <FormCard
-      title="Roles"
-      description="What each role may do in content, on every website. A change applies at once to everyone with the role. Admin always holds everything, and owners can do everything."
-    >
-      {loading ? (
-        <Skeleton className="h-64" />
-      ) : (
-        <>
-          <RoleTable roles={roles} actions={actions} />
-          <NewRole roles={roles} />
-        </>
-      )}
-    </FormCard>
+    <>
+      <FormCard title="Roles" description="The roles members are given on the Members page.">
+        {loading ? <Skeleton className="h-40" /> : <RoleList roles={roles} />}
+      </FormCard>
+      <FormCard
+        title="What each role may do"
+        description="On every website. A change applies at once to everyone with the role. Admin always holds everything, and owners can do everything."
+      >
+        {loading ? <Skeleton className="h-64" /> : <RoleTable roles={roles} actions={actions} />}
+      </FormCard>
+    </>
   );
 };

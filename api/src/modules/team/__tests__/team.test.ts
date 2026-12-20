@@ -191,4 +191,21 @@ describe("a member's rights", () => {
       true,
     );
   });
+
+  it("brings core's roles over even when an owner opens the team first", async () => {
+    const orgId = newOrg();
+
+    team.members = [
+      { id: 'boss', role: 'owner', permissions: [] },
+      { id: 'ed', role: 'member', permissions: [P.view, P.edit, P.approve, P.allAuthors] },
+    ];
+
+    // The owner's first request, then the Roles page, before any member's request.
+    await withContentRights(memberOf(orgId, 'boss', { role: 'owner' }));
+    await clientAs(orgId).roles.list({});
+
+    const editor = await withContentRights(memberOf(orgId, 'ed', { permissions: [P.view] }));
+
+    expect(editor.can(P.approve)).toBe(true);
+  });
 });
