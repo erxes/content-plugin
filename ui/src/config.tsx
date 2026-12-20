@@ -17,6 +17,7 @@ import { getI18n } from 'react-i18next';
 import {
   CATEGORY_TYPE,
   FIELD_GROUP_TYPE,
+  MENU_LIST_TYPE,
   MENU_TYPE,
   PLACEMENT_TYPE,
   ROLE_TYPE,
@@ -65,6 +66,7 @@ const postPanel = () => import('@/posts/PostPanel.tsx');
 const tagPanel = () => import('@/tags/TagPanel.tsx');
 const categoryPanel = () => import('@/categories/CategoryPanel.tsx');
 const menuPanel = () => import('@/menus/MenuPanel.tsx');
+const menuListPanel = () => import('@/menus/MenuListPanel.tsx');
 const postTypePanel = () => import('@/post-types/PostTypePanel.tsx');
 const fieldGroupPanel = () => import('@/field-groups/FieldGroupPanel.tsx');
 const websitePanel = () => import('@/websites/WebsitePanel.tsx');
@@ -142,6 +144,16 @@ export const CONFIG: IUIConfig = {
       Detail: later<Slot, 'MenuDetail'>(menuPanel, 'MenuDetail'),
       tabs: translationsTab(later<Slot, 'MenuTranslations'>(menuPanel, 'MenuTranslations')),
       New: later<Draft, 'MenuNew'>(menuPanel, 'MenuNew'),
+    },
+    {
+      contentType: MENU_LIST_TYPE,
+      title: 'Menu',
+      icon: IconMenu2,
+      detailPath: recordPath('menu-list'),
+      Title: later<Slot, 'MenuListTitle'>(menuListPanel, 'MenuListTitle'),
+      Actions: later<Slot, 'MenuListActions'>(menuListPanel, 'MenuListActions'),
+      Detail: later<Slot, 'MenuListDetail'>(menuListPanel, 'MenuListDetail'),
+      New: later<Draft, 'MenuListNew'>(menuListPanel, 'MenuListNew'),
     },
     {
       contentType: POST_KIND_TYPE,

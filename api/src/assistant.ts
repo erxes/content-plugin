@@ -35,9 +35,9 @@ export const ASSISTANT_SKILLS = [
   {
     name: 'site-menu',
     description: "Build or change a website's navigation menu from its pages, posts and categories",
-    instructions: `1. \`content:menus.list\` for the website: entries carry a \`kind\` (the menu they belong to, such as \`main\` or \`footer\`), a \`parentId\` and an \`order\`. Use the kind the website already has; ask when there are several.
-2. Find what each entry opens: \`content:pages.list\`, \`content:posts.list\` or \`content:categories.list\` with \`search\`.
-3. \`content:menus.create\` with \`websiteId\`, \`kind\`, \`label\`, \`linkType\` (\`page\`, \`post\`, \`category\`, \`tag\` or \`url\`) and \`target\` (its id or slug), or \`url\` for a web address. A sub-entry sets \`parentId\`.
+    instructions: `1. \`content:menuLists.list\` for the website's menus, such as Main or Footer: an entry's \`kind\` is its menu's \`code\`. Use a menu the website has; ask when there are several. Make one with \`content:menuLists.create\` only when the member asks.
+2. \`content:menus.list\` with \`kind\` for the menu's entries: each has a \`parentId\` and an \`order\`. Find what an entry opens: \`content:pages.list\`, \`content:posts.list\` or \`content:categories.list\` with \`search\`.
+3. \`content:menus.create\` with \`websiteId\`, \`kind\`, \`label\`, \`linkType\` (\`page\`, \`post\`, \`category\`, \`tag\` or \`url\`) and \`targets\` (ids or slugs: one page, post or tag, or one or more categories), or \`url\` for a web address. A sub-entry sets \`parentId\`.
 4. Reorder or move with \`content:menus.update\` (\`order\`, \`parentId\`). \`content:menus.remove\` deletes the entries under it too: say so before you remove one.`,
   },
 ] satisfies Skill[];

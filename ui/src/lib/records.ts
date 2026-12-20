@@ -9,6 +9,7 @@ export const POST_TYPE = `${PLUGIN}:post`;
 export const TAG_TYPE = `${PLUGIN}:tag`;
 export const CATEGORY_TYPE = `${PLUGIN}:category`;
 export const MENU_TYPE = `${PLUGIN}:menu`;
+export const MENU_LIST_TYPE = `${PLUGIN}:menu-list`;
 export const POST_KIND_TYPE = `${PLUGIN}:post-type`;
 export const FIELD_GROUP_TYPE = `${PLUGIN}:field-group`;
 export const WEBSITE_TYPE = `${PLUGIN}:website`;
@@ -28,6 +29,7 @@ export const RECORD_KINDS = {
   tag: TAG_TYPE,
   category: CATEGORY_TYPE,
   menu: MENU_TYPE,
+  'menu-list': MENU_LIST_TYPE,
   'post-type': POST_KIND_TYPE,
   'field-group': FIELD_GROUP_TYPE,
   website: WEBSITE_TYPE,

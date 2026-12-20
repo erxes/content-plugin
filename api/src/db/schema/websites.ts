@@ -57,6 +57,12 @@ export const websites = table(
       .default(sql`'{en}'::text[]`),
     postUrlField: text({ enum: POST_URL_FIELDS }).notNull().default('id'),
     postUrlPrefix: text().notNull().default('/posts'),
+    /**
+     * A category's address on the website: `{id}` or `{slug}` is the category's. A menu entry
+     * linking to several categories repeats a query parameter that holds one, as
+     * `/news?categoryId={id}` gives `/news?categoryId=a&categoryId=b`.
+     */
+    categoryUrl: text().notNull().default('/category/{slug}'),
     accessPolicy: text({ enum: ACCESS_POLICIES }).notNull().default('open'),
     /** Who may open the website when `accessPolicy` is `assigned`. */
     memberIds: text().array().notNull().default(emptyTextArray),

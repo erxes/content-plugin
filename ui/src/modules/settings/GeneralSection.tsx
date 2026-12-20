@@ -100,6 +100,12 @@ export const PostsSection = () => (
         placeholder="City, {date} /Agency/."
         hint="A new post starts with it; {date} is today. Empty: none."
       />
+      <TextInputField
+        name="categoryUrl"
+        label="Category address"
+        placeholder="/category/{slug}"
+        hint="Where menus link a category: {id} or {slug} is its. A menu entry with several categories repeats ?categoryId={id}."
+      />
     </FormGrid>
     <SwitchField name="allowComments" label="Allow comments" hint="Readers can comment on posts." />
   </FormCard>

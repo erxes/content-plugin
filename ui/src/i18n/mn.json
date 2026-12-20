@@ -933,5 +933,18 @@
   "The roles members are given on the Members page.": "Гишүүд хуудсанд гишүүдэд өгөх үүргүүд.",
   "What each role may do": "Үүрэг бүр юу хийж болох",
   "On every website. A change applies at once to everyone with the role. Admin always holds everything, and owners can do everything.": "Бүх вэбсайтад. Өөрчлөлт тухайн үүрэгтэй бүх хүнд шууд хамаарна. Админ бүх эрхтэй, эзэмшигч бүгдийг хийж чадна.",
-  "It starts with nothing: tick what it may do on the Roles page.": "Эхэндээ ямар ч эрхгүй: юу хийж болохыг Үүргүүд хуудсанд тэмдэглэнэ."
+  "It starts with nothing: tick what it may do on the Roles page.": "Эхэндээ ямар ч эрхгүй: юу хийж болохыг Үүргүүд хуудсанд тэмдэглэнэ.",
+  "New menu": "Шинэ цэс",
+  "Edit menu": "Цэс засах",
+  "Create menu": "Цэс үүсгэх",
+  "All entries": "Бүх мөр",
+  "No entries yet": "Мөр алга",
+  "Its entries are deleted with it, for good.": "Түүний мөрүүд хамт бүрмөсөн устна.",
+  "Websites ask for its entries by it: change it on the website too.": "Вэбсайт цэсний мөрүүдийг энэ кодоор авдаг: вэбсайт дээр ч мөн сольно уу.",
+  "Websites ask for its entries by it, as /menus?kind=main. Empty: it follows the name.": "Вэбсайт цэсний мөрүүдийг энэ кодоор авдаг, жишээ нь /menus?kind=main. Хоосон бол нэрээс үүснэ.",
+  "One or more; the address follows Settings › Posts' category address.": "Нэг ба түүнээс олон; хаяг нь Тохиргоо › Нийтлэл дэх ангиллын хаягийг дагана.",
+  "Category address": "Ангиллын хаяг",
+  "Where menus link a category: {id} or {slug} is its. A menu entry with several categories repeats ?categoryId={id}.": "Цэс ангилал руу холбох хаяг: {id} эсвэл {slug} нь ангиллынх. Олон ангилалтай цэсний мөр ?categoryId={id}-г давтана.",
+  "Start it with /": "/-ээр эхэлнэ үү",
+  "Put {id} or {slug} where the category goes": "Ангилал орох газарт {id} эсвэл {slug} бичнэ үү"
 }

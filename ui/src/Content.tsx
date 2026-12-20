@@ -101,6 +101,7 @@ const WEBSITE_ROUTES: { path: string; Component: ComponentType; action: string }
   { path: 'categories', Component: CategoriesPage, action: 'post.view' },
   { path: 'tags', Component: TagsPage, action: 'post.view' },
   { path: 'menus', Component: MenusPage, action: 'post.view' },
+  { path: 'menus/:menuId', Component: MenusPage, action: 'post.view' },
   { path: 'banners', Component: BannersPage, action: 'banner.manage' },
   { path: 'banners/report', Component: BannerReportPage, action: 'banner.manage' },
   { path: 'banners/detail', Component: BannerFormPage, action: 'banner.manage' },

@@ -96,7 +96,7 @@ describe('the Trash', () => {
       label: 'Vote',
       kind: 'main',
       linkType: 'post',
-      target: live.id,
+      targets: [live.id],
     });
 
     await admin.posts.removeMany({ ids: [live.id, draft.id] });
@@ -104,7 +104,7 @@ describe('the Trash', () => {
     await expect(admin.reviews.count({ websiteId: site.id })).resolves.toEqual({ count: 0 });
     await expect(admin.categoryPins.get({ id: category.id })).resolves.toEqual([]);
     await expect(admin.menus.get({ id: menu.id })).resolves.toMatchObject({
-      item: { linked: null },
+      item: { linked: [] },
     });
     await expect(
       admin.categoryPins.set({ id: category.id, postIds: [live.id] }),

@@ -160,6 +160,7 @@ describe("the lists' filter bar", () => {
 
     await admin.categories.toggleStatus({ id: local.id });
     await admin.menus.create({ websiteId: site.id, label: 'Home', kind: 'main' });
+    await admin.menuLists.create({ websiteId: site.id, name: 'Footer' });
     await admin.menus.create({ websiteId: site.id, label: 'Privacy', kind: 'footer' });
     await admin.postTypes.create({
       websiteId: site.id,

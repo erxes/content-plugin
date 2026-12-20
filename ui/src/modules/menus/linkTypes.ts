@@ -10,3 +10,7 @@ export const LINK_TYPES: { value: LinkType; label: string }[] = [
   { value: 'category', label: 'Category' },
   { value: 'tag', label: 'Tag' },
 ];
+
+/** A link type's name, as `LINK_TYPES` gives it. */
+export const linkLabel = (linkType: LinkType) =>
+  LINK_TYPES.find((type) => type.value === linkType)?.label ?? linkType;

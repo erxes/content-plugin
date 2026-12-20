@@ -71,6 +71,12 @@ export const WebsiteSettings = z
     postDateline: z.string().trim().max(500, 'Too long'),
     postUrlField: z.enum(POST_URL_FIELDS),
     postUrlPrefix: z.string().trim().max(200, 'Too long'),
+    categoryUrl: z
+      .string()
+      .trim()
+      .max(500, 'Too long')
+      .regex(/^\//u, 'Start it with /')
+      .regex(/\{(?:id|slug)\}/u, 'Put {id} or {slug} where the category goes'),
     language: z.string().min(1, 'Pick a language'),
     languages: z.array(z.string()).max(50, 'Too many languages'),
     accessPolicy: z.enum(ACCESS_POLICIES),
@@ -137,6 +143,7 @@ export const settingsOf = (website: Website): WebsiteSettingsValues => ({
   postDateline: website.postDateline,
   postUrlField: website.postUrlField,
   postUrlPrefix: website.postUrlPrefix,
+  categoryUrl: website.categoryUrl,
   language: website.language,
   languages: website.languages,
   accessPolicy: website.accessPolicy,

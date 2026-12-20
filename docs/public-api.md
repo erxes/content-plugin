@@ -79,6 +79,10 @@ Each post has its `type` code, `categories` and `tags` (`id`, `name`, `slug`), `
 
 Scheduled posts appear at their time, and posts with an archive time leave when it passes: core runs the plugin's schedule job then, usually within seconds. Reads never change a post, so answers can be cached.
 
+## Menus
+
+A website's menus (Main, Footer…) are made in erxes, each with a `code`: `GET /menus?kind=<code>` gives its entries. An entry links to an address (`linkType` `url`), or to records: `targetIds` holds one page, post or tag, or one or more categories, and `linked` gives each one's `id`, `title` and `slug`. Its `url` is worked out when read, so renaming a target never breaks it: categories follow the website's category address in Settings › Posts, `/category/{slug}` by default. A query parameter there repeats for each category: `/news?categoryId={id}` gives `/news?categoryId=a&categoryId=b`. An entry whose targets were all deleted has an empty `url`. `POST` and `PATCH /menus` take `targets`, each an id, slug or address, and `kind` must name a menu the website has.
+
 ## Custom fields
 
 A value has the shape of its field's `type`: text for most, a number, `true`, a list of options, a file, and two more:

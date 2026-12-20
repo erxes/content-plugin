@@ -53,6 +53,7 @@ const FIELDS: readonly TrackedField<keyof WebsiteRow>[] = [
   { key: 'language', label: 'default language' },
   { key: 'postUrlField', label: 'post address field' },
   { key: 'postUrlPrefix', label: 'post address prefix' },
+  { key: 'categoryUrl', label: 'category addresses' },
   { key: 'accessPolicy', label: 'access' },
   { key: 'memberIds', label: 'members' },
   { key: 'portalId', label: 'portal' },
@@ -106,7 +107,12 @@ export const publishWebsiteChanged = (
   ]);
 
 /** The website's structure: entries with no timeline of their own, as a timeline names them. */
-const STRUCTURE = { category: 'category', tag: 'tag', menu: 'menu entry' } as const;
+const STRUCTURE = {
+  category: 'category',
+  tag: 'tag',
+  menu: 'menu entry',
+  menuList: 'menu',
+} as const;
 
 const STRUCTURE_ACTIONS = {
   created: 'Added',

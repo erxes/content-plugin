@@ -19,6 +19,7 @@ import { useT } from '~/i18n/i18n.ts';
 import { useWebsites } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
 import { WebsiteSwitcher, WebsiteSwitcherItem } from './WebsiteSwitcher.tsx';
+import { MenusNav } from '@/menus/MenusNav.tsx';
 import { PostsNav } from '@/posts/PostLists.tsx';
 import { ReportsNav } from '@/reports/ReportsNav.tsx';
 import { settingsByGroup, settingsPath } from '@/settings/sections.ts';
@@ -135,6 +136,8 @@ const WebsiteNav = ({ websiteId }: { websiteId: string }) => {
             .map(({ path, name, icon }) =>
               path === 'posts' ? (
                 <PostsNav key={path} websiteId={websiteId} />
+              ) : path === 'menus' ? (
+                <MenusNav key={path} websiteId={websiteId} />
               ) : path === 'reports' ? (
                 <ReportsNav key={path} websiteId={websiteId} />
               ) : (
