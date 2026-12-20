@@ -14,7 +14,7 @@ export type PostStage = NonNullable<Post['stage']>;
 /** A draft sent to every editor of the website, not one. */
 export const ANY_EDITOR = 'any';
 
-type Reaction = Post['reactions'][number];
+type Reaction = NonNullable<Post['reactions']>[number];
 
 export const POST_STATUSES: PostStatus[] = ['draft', 'published', 'scheduled', 'archived'];
 
@@ -30,7 +30,15 @@ export const POST_STAGES: PostStage[] = [
   'deleted',
 ];
 
-export const REACTIONS: Reaction[] = ['like', 'love', 'haha', 'wow', 'sad', 'angry', 'happy'];
+export const REACTIONS = [
+  'like',
+  'love',
+  'haha',
+  'wow',
+  'sad',
+  'angry',
+  'happy',
+] as const satisfies readonly Reaction[];
 
 const oneOf = <T extends string>(values: readonly T[]) =>
   z.custom<T>((value) => values.some((item) => item === value));
@@ -61,6 +69,8 @@ const PostDraftFields = z.object({
   /** The keywords as typed, separated by commas. */
   seoKeywords: z.string(),
   seoImage: AttachmentSchema.nullable(),
+  /** Off: the post takes the website's reactions, and `reactions` is not sent. */
+  ownReactions: z.boolean(),
   reactions: z.array(oneOf(REACTIONS)),
   /** The member it is credited to; empty for a customer's post or one with no author. */
   authorId: z.string(),
@@ -94,6 +104,7 @@ export const emptyDraft = (status: PostStatus = 'draft', authorId = ''): PostDra
   seoDescription: '',
   seoKeywords: '',
   seoImage: null,
+  ownReactions: false,
   reactions: [],
   custom: {},
   ...noMedia,
@@ -137,7 +148,8 @@ export const draftOf = (post: Post, typeCode: string): PostDraft => ({
   seoDescription: post.seoDescription,
   seoKeywords: post.seoKeywords.join(', '),
   seoImage: post.seoImage,
-  reactions: post.reactions,
+  ownReactions: post.reactions !== null,
+  reactions: post.reactions ?? [],
   authorId: post.authorKind === 'member' ? (post.authorId ?? '') : '',
   custom: valuesOf(post.customFieldsData),
   ...mediaOf(post),
@@ -183,7 +195,7 @@ export const fieldsOf = (draft: PostDraft, saved: PostDraft): Fields & { title: 
   seoDescription: draft.seoDescription,
   seoKeywords: keywordsOf(draft.seoKeywords),
   seoImage: draft.seoImage,
-  reactions: draft.reactions,
+  reactions: draft.ownReactions ? draft.reactions : null,
   ...(draft.authorId !== saved.authorId && { authorId: draft.authorId || null }),
   ...mediaOf(draft),
 });

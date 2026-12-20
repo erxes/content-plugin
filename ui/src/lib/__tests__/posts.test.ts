@@ -90,6 +90,14 @@ describe('post drafts', () => {
     expect(fieldsOf({ ...moved, status: 'draft' }, saved)).not.toHaveProperty('publishedAt');
   });
 
+  it("sends the post's own reactions, or null for the website's", () => {
+    const draft = { ...emptyDraft(), title: 'Liked', reactions: ['like' as const] };
+
+    expect(fieldsOf(draft, draft).reactions).toBeNull();
+    expect(fieldsOf({ ...draft, ownReactions: true }, draft).reactions).toEqual(['like']);
+    expect(fieldsOf({ ...draft, ownReactions: true, reactions: [] }, draft).reactions).toEqual([]);
+  });
+
   it('round-trips local dates', () => {
     expect(toLocalInput(new Date('2030-01-02T03:04'))).toBe('2030-01-02T03:04');
     expect(toLocalInput(null)).toBe('');

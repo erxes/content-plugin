@@ -12,7 +12,6 @@ import {
 import type { ReactNode } from 'react';
 import { useFormContext } from 'react-hook-form';
 import type { Choice } from './ChoiceSelect.tsx';
-import { MultiPick, type PickItem } from './MultiPick.tsx';
 import { useT } from '~/i18n/i18n.ts';
 
 export interface FieldProps {
@@ -222,39 +221,6 @@ export const ChoiceField = ({ choices, ...props }: FieldProps & { choices: Choic
     />
   );
 };
-
-/** Several values from a list; `shown` changes what is shown, such as the default language always picked. */
-export const PickField = ({
-  items,
-  placeholder,
-  shown,
-  ...props
-}: FieldProps & {
-  items: PickItem[];
-  /** English source text. */
-  placeholder: string;
-  shown?: (value: string[]) => string[];
-}) => (
-  <FormField
-    {...props}
-    render={(field) => {
-      const value = Array.isArray(field.value)
-        ? field.value.filter((item): item is string => typeof item === 'string')
-        : [];
-
-      return (
-        <Form.Control>
-          <MultiPick
-            items={items}
-            value={shown ? shown(value) : value}
-            onChange={field.onChange}
-            placeholder={placeholder}
-          />
-        </Form.Control>
-      );
-    }}
-  />
-);
 
 /** An on/off setting: the switch, its label and the hint beside it. */
 export const SwitchField = ({ name, label, hint, required = false }: FieldProps) => {

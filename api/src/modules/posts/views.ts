@@ -6,7 +6,7 @@ import type { Tx } from '#/db/client.ts';
 import type { Reaction } from '#/db/enums.ts';
 import { postViews, posts } from '#/db/schema/posts.ts';
 import { reads } from '#/orpc.ts';
-import { openWebsite, readingLanguage } from '../access.ts';
+import { openWebsite, readingLanguage, type Website } from '../access.ts';
 import { visibleOn } from '../category-access/scope.ts';
 import { Id, Language } from '../inputs.ts';
 import { Translated } from '../outputs.ts';
@@ -46,20 +46,24 @@ export const countView = async (tx: Tx, post: { id: string; orgId: string }) => 
     );
 };
 
+/** The reactions a post takes: its own, or the website's when it sets none. */
+export const reactionsOf = (
+  post: Pick<Post, 'reactions'>,
+  website: Pick<Website, 'postReactions'>,
+) => post.reactions ?? website.postReactions;
+
 /**
- * Adds or takes back one reaction. Only the reactions the post turned on are
+ * Adds or takes back one reaction. Only the reactions the post takes are
  * accepted, and a count never goes below zero. One statement, so concurrent
  * reactions all count.
  */
-export const react = async (tx: Tx, postId: string, reaction: Reaction, add: boolean) => {
-  const [post] = await tx
-    .select({ reactions: posts.reactions })
-    .from(posts)
-    .where(eq(posts.id, postId));
-
-  if (!post) throw new ORPCError('NOT_FOUND', { message: 'No such post' });
-
-  if (!post.reactions.includes(reaction)) {
+export const react = async (
+  tx: Tx,
+  post: Pick<Post, 'id' | 'reactions'>,
+  website: Pick<Website, 'postReactions'>,
+  { reaction, add }: { reaction: Reaction; add: boolean },
+) => {
+  if (!reactionsOf(post, website).includes(reaction)) {
     throw new ORPCError('BAD_REQUEST', { message: 'This post does not take that reaction' });
   }
 
@@ -72,7 +76,7 @@ export const react = async (tx: Tx, postId: string, reaction: Reaction, add: boo
     .set({
       reactionCounts: sql`jsonb_strip_nulls(${posts.reactionCounts} || jsonb_build_object(${reaction}::text, nullif(${next}, 0)))`,
     })
-    .where(eq(posts.id, postId))
+    .where(eq(posts.id, post.id))
     .returning({ id: posts.id, reactionCounts: posts.reactionCounts });
 
   if (!updated) throw new ORPCError('NOT_FOUND', { message: 'No such post' });

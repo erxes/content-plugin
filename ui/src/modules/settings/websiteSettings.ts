@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { AttachmentSchema } from '~/lib/files.ts';
+import { REACTIONS } from '~/lib/posts.ts';
 import type { Website } from '~/lib/types.ts';
 
 const POST_STATUSES = [
@@ -61,7 +62,11 @@ export const WebsiteSettings = z
     publicUrl: z.string().trim().max(2000, 'Too long'),
     previewUrl: z.string().trim().max(2000, 'Too long'),
     metaTitle: z.string().max(500, 'Too long'),
+    shortTitle: z.string().trim().max(100, 'Too long'),
     metaDescription: z.string().max(5000, 'Too long'),
+    metaKeywords: z
+      .array(z.string().trim().min(1).max(200, 'Too long'))
+      .max(100, 'Too many keywords'),
     metaImage: AttachmentSchema.nullable(),
     siteLogo: AttachmentSchema.nullable(),
     favicon: AttachmentSchema.nullable(),
@@ -69,6 +74,7 @@ export const WebsiteSettings = z
     allowComments: z.boolean(),
     postListPaging: z.enum(POST_LIST_PAGING),
     postDateline: z.string().trim().max(500, 'Too long'),
+    postReactions: z.array(z.enum(REACTIONS)),
     postUrlField: z.enum(POST_URL_FIELDS),
     postUrlPrefix: z.string().trim().max(200, 'Too long'),
     categoryUrl: z
@@ -133,7 +139,9 @@ export const settingsOf = (website: Website): WebsiteSettingsValues => ({
   publicUrl: website.publicUrl,
   previewUrl: website.previewUrl,
   metaTitle: website.metaTitle,
+  shortTitle: website.shortTitle,
   metaDescription: website.metaDescription,
+  metaKeywords: website.metaKeywords,
   metaImage: website.metaImage,
   siteLogo: website.siteLogo,
   favicon: website.favicon,
@@ -141,6 +149,7 @@ export const settingsOf = (website: Website): WebsiteSettingsValues => ({
   allowComments: website.allowComments,
   postListPaging: website.postListPaging,
   postDateline: website.postDateline,
+  postReactions: website.postReactions,
   postUrlField: website.postUrlField,
   postUrlPrefix: website.postUrlPrefix,
   categoryUrl: website.categoryUrl,

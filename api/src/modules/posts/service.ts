@@ -47,7 +47,8 @@ export const PostFields = MediaInput.extend({
   seoDescription: z.string().max(5000).optional(),
   seoKeywords: z.array(z.string().trim().min(1).max(100)).max(50).optional(),
   seoImage: Attachment.nullable().optional(),
-  reactions: z.array(z.enum(REACTIONS)).max(REACTIONS.length).optional(),
+  /** Null: the website's `postReactions`; empty: none. */
+  reactions: z.array(z.enum(REACTIONS)).max(REACTIONS.length).nullable().optional(),
   /** Send it to the customers who follow the website or its categories when it first goes live. */
   notifySubscribers: z.boolean().optional(),
   /** Other languages to save with the post. */

@@ -73,9 +73,13 @@ The site keeps the answer in the browser until `expiresAt`. On a post whose `aut
 own setting for its erxes, never from the link it was opened with, so no link can point
 the button elsewhere. erxes still decides what the member may open.
 
+## The site as returned
+
+`GET /site` gives the website's `name`, `shortTitle` (a short name, for a browser tab or an app's name), its search engine text `metaTitle`, `metaDescription` and `metaKeywords` (a list of keywords), its `metaImage`, `siteLogo` and `favicon`, its `language` and `languages`, and how post addresses are made: `publicUrl`, `postUrlField` and `postUrlPrefix`. Members edit them in the website's Settings.
+
 ## Posts as returned
 
-Each post has its `type` code, `categories` and `tags` (`id`, `name`, `slug`), `authorKind` (`member`, `customer` or `website`) and `authorId` (null for the website), `authorName` (a member's post: the name on their profile; an imported post: the old site's byline) and `authorAvatarUrl` (the member's profile photo, which opens with no token; null when they have none), and `customFieldsMap`: `{ groupCode: { fieldCode: value } }` for the field groups that show on it. `seoTitle` and `seoDescription` fall back to the title and excerpt.
+Each post has its `type` code, `categories` and `tags` (`id`, `name`, `slug`), `authorKind` (`member`, `customer` or `website`) and `authorId` (null for the website), `authorName` (a member's post: the name on their profile; an imported post: the old site's byline) and `authorAvatarUrl` (the member's profile photo, which opens with no token; null when they have none), and `customFieldsMap`: `{ groupCode: { fieldCode: value } }` for the field groups that show on it. `seoTitle` and `seoDescription` fall back to the title and excerpt. `reactions` lists what `POST /posts/{id}/reactions` takes for the post: its own, or the website's Settings › Posts › Reactions on posts when it sets none; an empty list means none, so hide the buttons.
 
 Scheduled posts appear at their time, and posts with an archive time leave when it passes: core runs the plugin's schedule job then, usually within seconds. Reads never change a post, so answers can be cached.
 

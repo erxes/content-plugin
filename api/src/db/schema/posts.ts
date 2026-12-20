@@ -113,8 +113,16 @@ export const posts = table(
     /** The picture a share shows; null: the thumbnail. */
     seoImage: jsonb().$type<Attachment>(),
     viewCount: integer().notNull().default(0),
-    /** The reactions visitors may leave; none turns reactions off. */
-    reactions: text({ enum: REACTIONS }).array().notNull().default(emptyTextArray),
+    /**
+     * The reactions visitors may leave: null takes the website's `postReactions`, an empty list
+     * turns them off. A new column, so turning it on did not rewrite every imported post.
+     */
+    reactions: text('own_reactions', { enum: REACTIONS }).array(),
+    /** Retired: `reactions` (`own_reactions`) replaced it. Nothing reads or writes it. */
+    retiredReactions: text('reactions', { enum: REACTIONS })
+      .array()
+      .notNull()
+      .default(emptyTextArray),
     reactionCounts: jsonb()
       .$type<Partial<Record<(typeof REACTIONS)[number], number>>>()
       .notNull()

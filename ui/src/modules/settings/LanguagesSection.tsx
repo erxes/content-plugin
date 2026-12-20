@@ -1,5 +1,6 @@
 import { useWatch } from 'react-hook-form';
-import { ChoiceField, PickField } from '~/components/FormFields.tsx';
+import { ChoiceField } from '~/components/FormFields.tsx';
+import { PickField } from '~/components/ListFields.tsx';
 import { FormGrid, FormCard } from '~/components/FormPage.tsx';
 import { LANGUAGE_NAMES, languageName } from '~/lib/format.ts';
 import { useT } from '~/i18n/i18n.ts';

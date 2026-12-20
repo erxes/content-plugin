@@ -18,7 +18,7 @@ import {
 // status, so a website's server that follows them by webhook refreshes its own pages only, and
 // only for a post that is or was live (a status event's `before` is the status it left).
 
-type PostRow = Omit<typeof posts.$inferSelect, 'orgId' | 'searchVector'>;
+type PostRow = Omit<typeof posts.$inferSelect, 'orgId' | 'searchVector' | 'retiredReactions'>;
 
 type PostRef = Pick<
   PostRow,

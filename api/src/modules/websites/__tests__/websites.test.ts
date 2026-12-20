@@ -35,6 +35,30 @@ describe('websites', () => {
     await expect(client.websites.list()).resolves.toEqual([]);
   });
 
+  it('keeps the short title and the SEO keywords', async () => {
+    const client = clientAs(newOrg());
+    const site = await client.websites.create({ name: 'News' });
+
+    expect(site).toMatchObject({ shortTitle: '', metaKeywords: [] });
+
+    await client.websites.update({
+      id: site.id,
+      shortTitle: '  News  ',
+      metaKeywords: [' news ', 'Mongolia'],
+    });
+
+    await expect(client.websites.get({ id: site.id })).resolves.toMatchObject({
+      shortTitle: 'News',
+      metaKeywords: ['news', 'Mongolia'],
+    });
+    await expect(
+      client.websites.update({ id: site.id, shortTitle: 'x'.repeat(101) }),
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(client.websites.update({ id: site.id, metaKeywords: [''] })).rejects.toMatchObject(
+      { status: 400 },
+    );
+  });
+
   it("never shows another organisation's website", async () => {
     const site = await clientAs(newOrg()).websites.create({ name: 'Ours' });
     const other = clientAs(newOrg());
@@ -73,9 +97,17 @@ describe('websites', () => {
   });
 
   it('needs website.manage to change websites', async () => {
-    const viewer = clientAs(newOrg(), { permissions: [PERMISSIONS.view] });
+    const orgId = newOrg();
+    const site = await clientAs(orgId).websites.create({ name: 'Blog' });
+    const viewer = clientAs(orgId, { permissions: [PERMISSIONS.view] });
 
     await expect(viewer.websites.create({ name: 'Nope' })).rejects.toMatchObject({ status: 403 });
+    await expect(
+      viewer.websites.update({ id: site.id, postReactions: ['like'] }),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(clientAs(orgId).websites.get({ id: site.id })).resolves.toMatchObject({
+      postReactions: [],
+    });
   });
 
   it('moves the content when the default language changes', async () => {

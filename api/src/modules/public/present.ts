@@ -1,6 +1,7 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
+import { REACTIONS } from '#/db/enums.ts';
 import { fieldGroups } from '#/db/schema/pages.ts';
 import { categories, postTypes, tags } from '#/db/schema/posts.ts';
 import type { CustomFieldValue } from '#/db/schema/shapes.ts';
@@ -9,6 +10,7 @@ import { Category } from '../categories/categories.ts';
 import type { FieldGroup } from '../field-groups/field-groups.ts';
 import { fieldGroupColumns } from '../field-groups/field-groups.ts';
 import { Post } from '../posts/query.ts';
+import { reactionsOf } from '../posts/views.ts';
 import { Tag } from '../tags/tags.ts';
 import { live } from '../trash/live.ts';
 import { memberBylines } from './authors.ts';
@@ -28,7 +30,10 @@ const FILE_FIELDS = new Set(['file', 'image']);
 /** `{ groupCode: { fieldCode: value } }`, from `customFieldsMap`. */
 export const CustomFieldsMap = z.record(z.string(), z.record(z.string(), z.unknown()));
 
-/** A post as websites see it (`presentPosts`): its editorial review stays in the team. */
+/**
+ * A post as websites see it (`presentPosts`): its editorial review stays in the team, and
+ * `reactions` are the ones it takes, the website's when it sets none.
+ */
 export const PublicPost = Post.omit({
   reviewRequestedAt: true,
   reviewRequestedBy: true,
@@ -36,6 +41,7 @@ export const PublicPost = Post.omit({
   deletedAt: true,
   deletedBy: true,
 }).extend({
+  reactions: z.array(z.enum(REACTIONS)),
   categories: z.array(Category.pick({ id: true, name: true, slug: true })),
   tags: z.array(Tag.pick({ id: true, name: true, slug: true, colorCode: true })),
   customFieldsMap: CustomFieldsMap,
@@ -104,9 +110,10 @@ export const websiteFieldGroups = (tx: Tx, websiteId: string) =>
  */
 export const presentPosts = async <T extends Post>(
   tx: Tx,
-  { id: websiteId, orgId }: Pick<Website, 'id' | 'orgId'>,
+  website: Pick<Website, 'id' | 'orgId' | 'postReactions'>,
   rows: T[],
 ) => {
+  const { id: websiteId, orgId } = website;
   const categoryIds = [...new Set(rows.flatMap((row) => row.categoryIds))];
   const tagIds = [...new Set(rows.flatMap((row) => row.tagIds))];
 
@@ -149,6 +156,7 @@ export const presentPosts = async <T extends Post>(
       type: typeById.get(post.type)?.code ?? 'post',
       seoTitle: post.seoTitle || post.title,
       seoDescription: post.seoDescription || post.excerpt,
+      reactions: reactionsOf(post, website),
       seoImage: withPublicFile(orgId, post.seoImage ?? post.thumbnail),
       categories: post.categoryIds.flatMap((id) => categoryById.get(id) ?? []),
       tags: post.tagIds.flatMap((id) => tagById.get(id) ?? []),

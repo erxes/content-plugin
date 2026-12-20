@@ -191,7 +191,7 @@ const reaction = siteReads
 
     if (!post) throw new ORPCError('NOT_FOUND', { message: 'No such post' });
 
-    return react(tx, post.id, input.reaction, input.action === 'add');
+    return react(tx, post, website, { reaction: input.reaction, add: input.action === 'add' });
   });
 
 /**

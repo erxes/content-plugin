@@ -7,6 +7,7 @@ import {
   POST_LIST_PAGING,
   POST_STATUSES,
   POST_URL_FIELDS,
+  REACTIONS,
 } from '../enums.ts';
 import { table } from '../table.ts';
 import type { Attachment, Watermark } from './shapes.ts';
@@ -28,6 +29,8 @@ export const websites = table(
     /** The site's page that shows drafts to members (`?token=…&path=…`); empty: no site preview. */
     previewUrl: text().notNull().default(''),
     metaTitle: text().notNull().default(''),
+    /** A short name for the site, for a browser tab or an installed app's name. */
+    shortTitle: text().notNull().default(''),
     metaDescription: text().notNull().default(''),
     metaKeywords: text().array().notNull().default(emptyTextArray),
     metaImage: jsonb().$type<Attachment>(),
@@ -49,6 +52,8 @@ export const websites = table(
      * such as `Улаанбаатар, {date} /МОНЦАМЭ/.`; empty: none.
      */
     postDateline: text().notNull().default(''),
+    /** The reactions visitors may leave on a post that sets none of its own; empty: none. */
+    postReactions: text({ enum: REACTIONS }).array().notNull().default(emptyTextArray),
     language: text().notNull().default('en'),
     /** Every language the website offers, the default included. */
     languages: text()

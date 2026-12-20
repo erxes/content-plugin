@@ -1,0 +1,1 @@
+ALTER TABLE "content_websites" ADD COLUMN "short_title" text DEFAULT '' NOT NULL;

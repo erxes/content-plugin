@@ -15,6 +15,7 @@ import {
   POST_LIST_PAGING,
   POST_STATUSES,
   POST_URL_FIELDS,
+  REACTIONS,
 } from '#/db/enums.ts';
 import { Attachment, Watermark } from '#/db/schema/shapes.ts';
 import { menus } from '#/db/schema/pages.ts';
@@ -79,6 +80,8 @@ const WebsiteFields = z.object({
   publicUrl: z.string().trim().max(2000),
   previewUrl: z.string().trim().max(2000),
   metaTitle: z.string().max(500),
+  /** A short name for the site, for a browser tab or an installed app's name. */
+  shortTitle: z.string().trim().max(100),
   metaDescription: z.string().max(5000),
   metaKeywords: z.array(z.string().trim().min(1).max(200)).max(100),
   metaImage: Attachment.nullable(),
@@ -94,6 +97,8 @@ const WebsiteFields = z.object({
   postListPaging: z.enum(POST_LIST_PAGING),
   /** The line a new post starts with; `{date}` is today. */
   postDateline: z.string().trim().max(500),
+  /** The reactions visitors may leave on a post that sets none of its own. */
+  postReactions: z.array(z.enum(REACTIONS)).max(REACTIONS.length),
   language: Language,
   languages: z.array(Language).max(50),
   postUrlField: z.enum(POST_URL_FIELDS),

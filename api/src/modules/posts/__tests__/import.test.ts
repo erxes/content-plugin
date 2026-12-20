@@ -44,6 +44,8 @@ describe('posts.import', () => {
       status: 'published',
       viewCount: 42,
       reactionCounts: { like: 3 },
+      // It takes the website's reactions.
+      reactions: null,
       authorKind: 'member',
       authorId: null,
       authorName: 'Bat',
