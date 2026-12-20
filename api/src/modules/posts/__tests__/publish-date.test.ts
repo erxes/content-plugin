@@ -56,4 +56,43 @@ describe('publish dates', () => {
 
     expect(kept.publishedAt).toBeNull();
   });
+
+  it('dates a post that goes live again from a draft or a schedule at that time', async () => {
+    const { orgId, site } = await setup();
+    const owner = clientAs(orgId, { userId: 'owner', role: 'owner' });
+    const first = new Date('2026-01-02T03:04:00.000Z');
+
+    const post = await owner.posts.create({
+      websiteId: site.id,
+      title: 'Back again',
+      status: 'published',
+      publishedAt: first,
+    });
+
+    // Edited while live, and brought back from the archive, it keeps the day it went live.
+    await expect(owner.posts.update({ id: post.id, title: 'Edited' })).resolves.toMatchObject({
+      publishedAt: first,
+    });
+    await owner.posts.update({ id: post.id, status: 'archived' });
+    await expect(owner.posts.update({ id: post.id, status: 'published' })).resolves.toMatchObject({
+      publishedAt: first,
+    });
+
+    // Pulled back to a draft and published again, it is dated when it went live again.
+    await owner.posts.update({ id: post.id, status: 'draft' });
+
+    const start = Date.now();
+    const again = await owner.posts.update({ id: post.id, status: 'published' });
+
+    expect(again.publishedAt?.getTime()).toBeGreaterThanOrEqual(start);
+
+    // The list's publish does the same: dated back first, then pulled back and published.
+    await owner.posts.update({ id: post.id, publishedAt: first });
+    await owner.posts.update({ id: post.id, status: 'draft' });
+    await owner.posts.setStatus({ ids: [post.id], status: 'published' });
+
+    const { post: listed } = await owner.posts.get({ id: post.id });
+
+    expect(listed.publishedAt?.getTime()).toBeGreaterThan(first.getTime());
+  });
 });

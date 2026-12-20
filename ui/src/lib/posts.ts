@@ -129,7 +129,9 @@ export const draftOf = (post: Post, typeCode: string): PostDraft => ({
   watermarkOff: post.watermarkOff,
   notifySubscribers: post.notifySubscribers,
   scheduledAt: toLocalInput(post.scheduledAt),
-  publishedAt: toLocalInput(post.publishedAt),
+  // A draft or a scheduled post goes live at its time, so it offers no old publish date.
+  publishedAt:
+    post.status === 'draft' || post.status === 'scheduled' ? '' : toLocalInput(post.publishedAt),
   archiveAt: toLocalInput(post.archiveAt),
   seoTitle: post.seoTitle,
   seoDescription: post.seoDescription,
