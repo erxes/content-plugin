@@ -13,6 +13,7 @@ export const POST_KIND_TYPE = `${PLUGIN}:post-type`;
 export const FIELD_GROUP_TYPE = `${PLUGIN}:field-group`;
 export const WEBSITE_TYPE = `${PLUGIN}:website`;
 export const PLACEMENT_TYPE = `${PLUGIN}:banner-placement`;
+export const ROLE_TYPE = `${PLUGIN}:role`;
 
 /**
  * The records' timelines in core: the manifest's `timelines` types, for the Activity tab
@@ -31,6 +32,7 @@ export const RECORD_KINDS = {
   'field-group': FIELD_GROUP_TYPE,
   website: WEBSITE_TYPE,
   'banner-placement': PLACEMENT_TYPE,
+  role: ROLE_TYPE,
 } as const;
 
 export type RecordKind = keyof typeof RECORD_KINDS;

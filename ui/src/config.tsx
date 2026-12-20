@@ -7,6 +7,7 @@ import {
   IconMenu2,
   IconNews,
   IconPin,
+  IconShieldLock,
   IconTags,
   IconWorld,
 } from '@tabler/icons-react';
@@ -18,6 +19,7 @@ import {
   FIELD_GROUP_TYPE,
   MENU_TYPE,
   PLACEMENT_TYPE,
+  ROLE_TYPE,
   POST_KIND_TYPE,
   POST_TIMELINE,
   POST_TYPE,
@@ -67,6 +69,7 @@ const postTypePanel = () => import('@/post-types/PostTypePanel.tsx');
 const fieldGroupPanel = () => import('@/field-groups/FieldGroupPanel.tsx');
 const websitePanel = () => import('@/websites/WebsitePanel.tsx');
 const placementPanel = () => import('@/banners/PlacementPanel.tsx');
+const rolePanel = () => import('@/settings/RolePanel.tsx');
 const postsTab = () => import('@/customers/PostsTab.tsx');
 
 /** A record's text in the website's other languages, after its Detail tab. */
@@ -180,6 +183,16 @@ export const CONFIG: IUIConfig = {
       Actions: later<Slot, 'PlacementActions'>(placementPanel, 'PlacementActions'),
       Detail: later<Slot, 'PlacementDetail'>(placementPanel, 'PlacementDetail'),
       New: later<Draft, 'PlacementNew'>(placementPanel, 'PlacementNew'),
+    },
+    {
+      contentType: ROLE_TYPE,
+      title: 'Role',
+      icon: IconShieldLock,
+      detailPath: recordPath('role'),
+      Title: later<Slot, 'RoleTitle'>(rolePanel, 'RoleTitle'),
+      Actions: later<Slot, 'RoleActions'>(rolePanel, 'RoleActions'),
+      Detail: later<Slot, 'RoleDetail'>(rolePanel, 'RoleDetail'),
+      New: later<Draft, 'RoleNew'>(rolePanel, 'RoleNew'),
     },
   ],
   relationTabs: [

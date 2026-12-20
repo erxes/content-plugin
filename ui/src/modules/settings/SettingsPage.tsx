@@ -22,7 +22,7 @@ import {
 } from './GeneralSection.tsx';
 import { LanguagesSection } from './LanguagesSection.tsx';
 import { MembersSection } from './MembersSection.tsx';
-import { RolesSection } from './RolesSection.tsx';
+import { NewRoleButton, RolesSection } from './RolesSection.tsx';
 import { WatermarkSection } from './WatermarkSection.tsx';
 import { WebsiteApiSection } from './WebsiteApiSection.tsx';
 import { settingsOf, WebsiteSettings } from './websiteSettings.ts';
@@ -106,10 +106,13 @@ const DeleteWebsiteSection = ({ website }: { website: Website }) => {
 const SettingsFrame = ({
   name,
   width,
+  actions,
   children,
 }: {
   /** English source text, as the settings sidebar names the page. */
   name: string;
+  /** The page's one primary action, such as New role. */
+  actions?: ReactNode;
   /** `wide` for a page whose table needs the room, as Roles' column per role. */
   width?: 'wide';
   children: (website: Website) => ReactNode;
@@ -124,6 +127,7 @@ const SettingsFrame = ({
     <Page
       icon={IconSettings}
       width={width}
+      actions={actions}
       crumbs={[
         site,
         { label: 'Settings', to: websitePath(website.id, 'settings') },
@@ -214,7 +218,7 @@ export const MembersSettingsPage = () => (
 
 /** `settings/roles`: what each content role may do, on every website; each change saves at once. */
 export const RolesSettingsPage = () => (
-  <SettingsFrame name="Roles" width="wide">
+  <SettingsFrame name="Roles" width="wide" actions={<NewRoleButton />}>
     {() => <RolesSection />}
   </SettingsFrame>
 );
