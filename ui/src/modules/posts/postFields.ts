@@ -18,6 +18,7 @@ import { STAGE_TEXT } from '@/reviews/StageBadge.tsx';
 import { useTerms } from '~/lib/terms.ts';
 import type { Website } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
+import { categoryOptions } from '~/lib/categoryTree.ts';
 
 /**
  * What the bar narrows posts by, the API applying each (`posts.list`): title, status, stage, type,
@@ -61,7 +62,7 @@ export const usePostFields = (websiteId: string, website: Website | undefined): 
       label: 'Category',
       type: 'select',
       icon: IconCategory,
-      options: categories.map((item) => ({ value: item.id, label: item.name })),
+      options: categoryOptions(categories),
     },
     {
       path: 'subject.tagIds',

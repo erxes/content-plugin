@@ -51,7 +51,7 @@ test('categories are made, nested, deactivated and deleted in their panel and li
   await openNew(page, 'New category', 'Create category');
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('World');
   // The row's label names the picker once, then the value.
-  await expect(page.getByRole('combobox', { name: /^Parent/u })).toHaveAccessibleName(
+  await expect(page.getByRole('button', { name: /^Parent/u })).toHaveAccessibleName(
     'Parent No parent',
   );
   await expectAccessible(page);
@@ -60,7 +60,7 @@ test('categories are made, nested, deactivated and deleted in their panel and li
 
   await openNew(page, 'New category', 'Create category');
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Asia');
-  await page.getByRole('combobox', { name: /^Parent/u }).click();
+  await page.getByRole('button', { name: /^Parent/u }).click();
   await page.getByRole('option', { name: 'World', exact: true }).click();
   await page.getByRole('button', { name: 'Create category' }).click();
   await expect(rowOf(page, 'Asia')).toBeVisible();

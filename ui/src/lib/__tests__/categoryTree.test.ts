@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { categoryTree, type TreeNode } from '~/lib/categoryTree.ts';
+import { categoryOptions, categoryTree, type TreeNode, treeRows } from '~/lib/categoryTree.ts';
 
 const CATEGORIES = [
   { id: 'news', name: 'News', parentId: null },
@@ -33,5 +33,36 @@ describe('categoryTree', () => {
     expect(lines(categoryTree(CATEGORIES.filter((category) => category.id !== 'regions')))).toEqual(
       ['News', 'Darkhan', 'Orkhon', 'Sports'],
     );
+  });
+});
+
+describe('treeRows', () => {
+  it('lists each category after its parent, one level deeper', () => {
+    expect(treeRows(CATEGORIES).map((row) => `${row.depth} ${row.name}`)).toEqual([
+      '0 News',
+      '0 Regions',
+      '1 Darkhan',
+      '1 Orkhon',
+      '0 Sports',
+    ]);
+  });
+
+  it('keeps a match under the parents that lead to it', () => {
+    expect(treeRows(CATEGORIES, 'ORKH').map((row) => `${row.depth} ${row.name}`)).toEqual([
+      '0 Regions',
+      '1 Orkhon',
+    ]);
+  });
+});
+
+describe('categoryOptions', () => {
+  it('names each category after the ones above it, in tree order', () => {
+    expect(categoryOptions(CATEGORIES)).toEqual([
+      { value: 'news', label: 'News' },
+      { value: 'regions', label: 'Regions' },
+      { value: 'darkhan', label: 'Regions › Darkhan' },
+      { value: 'orkhon', label: 'Regions › Orkhon' },
+      { value: 'sports', label: 'Sports' },
+    ]);
   });
 });

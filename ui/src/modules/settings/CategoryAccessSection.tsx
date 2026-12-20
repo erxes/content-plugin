@@ -5,7 +5,8 @@ import { Button, memberName, Skeleton } from 'erxes-ui';
 import { useState } from 'react';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
 import { FormCard } from '~/components/FormPage.tsx';
-import { MultiPick, type PickItem } from '~/components/MultiPick.tsx';
+import type { PickItem } from '~/components/MultiPick.tsx';
+import { TermPicker } from '~/components/TermPicker.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { useErrorToast } from '~/lib/errors.ts';
 import { orpc } from '~/orpc.ts';
@@ -23,15 +24,7 @@ const useSetAccess = () => {
 };
 
 /** A member to limit, and their first categories. */
-const AddMember = ({
-  websiteId,
-  members,
-  categories,
-}: {
-  websiteId: string;
-  members: PickItem[];
-  categories: PickItem[];
-}) => {
+const AddMember = ({ websiteId, members }: { websiteId: string; members: PickItem[] }) => {
   const t = useT();
   const [userId, setUserId] = useState('');
   const [categoryIds, setCategoryIds] = useState<string[]>([]);
@@ -48,14 +41,17 @@ const AddMember = ({
           placeholder="Pick a member"
         />
       </div>
-      <MultiPick
-        label="Categories"
-        className="min-w-0 flex-1"
-        items={categories}
-        value={categoryIds}
-        onChange={setCategoryIds}
-        placeholder="Pick their categories"
-      />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <TermPicker
+          label="Categories"
+          websiteId={websiteId}
+          kind="category"
+          multiple
+          value={categoryIds}
+          onChange={setCategoryIds}
+          placeholder="Pick their categories"
+        />
+      </div>
       <Button
         type="button"
         disabled={!userId || !categoryIds.length || save.isPending}
@@ -86,14 +82,8 @@ export const CategoryAccessSection = ({ websiteId }: { websiteId: string }) => {
   const save = useSetAccess();
   const team = useQuery(memberQueries.team);
   const assigned = useQuery(orpc.categoryAccess.list.queryOptions({ input: { websiteId } }));
-  const list = useQuery(orpc.categories.list.queryOptions({ input: { websiteId, perPage: 1000 } }));
 
   const nameOf = new Map((team.data?.data ?? []).map((member) => [member.id, memberName(member)]));
-
-  const categories = (list.data?.categories ?? []).map((category) => ({
-    value: category.id,
-    label: category.name,
-  }));
 
   const rows = assigned.data ?? [];
   const limited = new Set(rows.map((row) => row.userId));
@@ -120,18 +110,21 @@ export const CategoryAccessSection = ({ websiteId }: { websiteId: string }) => {
               <span className="truncate text-sm font-medium sm:w-56 sm:shrink-0">
                 {nameOf.get(row.userId) ?? t('A team member')}
               </span>
-              <MultiPick
-                label="Categories"
-                className="min-w-0 flex-1"
-                items={categories}
-                value={row.categoryIds}
-                onChange={(categoryIds) => {
-                  // Taking out the last category would lift the limit: that is the button's job.
-                  if (categoryIds.length)
-                    save.mutate({ websiteId, userId: row.userId, categoryIds });
-                }}
-                placeholder="No categories: only their own posts"
-              />
+              <div className="flex min-w-0 flex-1 flex-col">
+                <TermPicker
+                  label="Categories"
+                  websiteId={websiteId}
+                  kind="category"
+                  multiple
+                  value={row.categoryIds}
+                  onChange={(categoryIds) => {
+                    // Taking out the last category would lift the limit: that is the button's job.
+                    if (categoryIds.length)
+                      save.mutate({ websiteId, userId: row.userId, categoryIds });
+                  }}
+                  placeholder="No categories: only their own posts"
+                />
+              </div>
               <Button
                 type="button"
                 variant="ghost"
@@ -152,7 +145,7 @@ export const CategoryAccessSection = ({ websiteId }: { websiteId: string }) => {
           )}
         </ul>
       )}
-      <AddMember websiteId={websiteId} members={members} categories={categories} />
+      <AddMember websiteId={websiteId} members={members} />
     </FormCard>
   );
 };

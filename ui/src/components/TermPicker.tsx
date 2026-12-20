@@ -5,6 +5,7 @@ import { useT } from '~/i18n/i18n.ts';
 import { orpc } from '~/orpc.ts';
 import { FormField } from './FormFields.tsx';
 import type { PickItem } from './MultiPick.tsx';
+import { TreeList } from './TreePicker.tsx';
 
 /** What a picker finds on the website. */
 export type TermKind = 'page' | 'post' | 'category' | 'tag';
@@ -102,16 +103,66 @@ export const useTermOptions = (
     if (!options.some((known) => known.value === option.value)) options.push(option);
   }
 
-  return { options, loading: query.isPending, error: query.error };
+  return {
+    options,
+    /** Categories whole, to show as a tree; undefined for the other kinds. */
+    categories: kind === 'category' ? (categories.data?.categories ?? []) : undefined,
+    loading: query.isPending,
+    error: query.error,
+  };
+};
+
+/**
+ * A term picker's list: categories as a searchable tree, the other kinds searched on the server.
+ * `exclude` hides ids, such as the record itself.
+ */
+export const TermList = ({
+  terms,
+  value,
+  onValueChange,
+  multiple,
+  onSearchChange,
+  noneLabel,
+  exclude,
+}: {
+  terms: ReturnType<typeof useTermOptions>;
+  value: string[];
+  onValueChange: (ids: string[]) => void;
+  multiple?: boolean;
+  onSearchChange: (search: string) => void;
+  /** English source text: a first row that picks none. */
+  noneLabel?: string;
+  exclude?: string[];
+}) => {
+  const t = useT();
+  const { options, categories, loading, error } = terms;
+  const pick = { value, onValueChange, multiple, loading, error };
+
+  if (categories) {
+    return <TreeList items={categories} noneLabel={noneLabel} exclude={exclude} {...pick} />;
+  }
+
+  return (
+    <EntityPicker
+      items={options.filter((option) => !exclude?.includes(option.value))}
+      itemKey={(option) => ({ id: option.value, label: option.label })}
+      onSearchChange={onSearchChange}
+      searchPlaceholder={t('Search')}
+      noneLabel={noneLabel && t(noneLabel)}
+      {...pick}
+    />
+  );
 };
 
 /**
  * Picks one or several of the website's pages, posts, categories or tags in a popover that
- * searches as you type, so a website with thousands works the same. `noneLabel` adds a row that
- * picks nothing; `exclude` hides ids, such as the record itself.
+ * searches as you type, so a website with thousands works the same; categories show as a tree.
+ * `noneLabel` adds a row that picks nothing; `exclude` hides ids, such as the record itself. A
+ * picker outside a labelled form row gives `label`, its name for screen readers.
  */
 export const TermPicker = ({
   id,
+  label,
   websiteId,
   kind,
   value,
@@ -119,9 +170,11 @@ export const TermPicker = ({
   multiple,
   placeholder,
   noneLabel,
-  exclude = [],
+  exclude,
 }: {
   id?: string;
+  /** English source text. */
+  label?: string;
   websiteId: string;
   kind: TermKind;
   value: string[];
@@ -136,12 +189,13 @@ export const TermPicker = ({
   const t = useT();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const { options, loading, error } = useTermOptions(websiteId, kind, search, value);
-  const labels = value.map((item) => options.find((option) => option.value === item)?.label);
+  const terms = useTermOptions(websiteId, kind, search, value);
+  const labels = value.map((item) => terms.options.find((option) => option.value === item)?.label);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <Combobox.Trigger id={id} variant="bordered" className="min-w-0 justify-start">
+        {label && <span className="sr-only">{t(label)}: </span>}
         <Combobox.Value
           value={labels.every(Boolean) ? labels.join(', ') : undefined}
           loading={value.length > 0 && !labels.every(Boolean)}
@@ -149,9 +203,8 @@ export const TermPicker = ({
         />
       </Combobox.Trigger>
       <Combobox.Content className="w-(--anchor-width) min-w-64" aria-label={t(placeholder)}>
-        <EntityPicker
-          items={options.filter((option) => !exclude.includes(option.value))}
-          itemKey={(option) => ({ id: option.value, label: option.label })}
+        <TermList
+          terms={terms}
           value={value}
           onValueChange={(ids) => {
             onChange(ids);
@@ -159,11 +212,9 @@ export const TermPicker = ({
             if (!multiple) setOpen(false);
           }}
           multiple={multiple}
-          loading={loading}
-          error={error}
-          onSearchChange={kind === 'category' ? undefined : setSearch}
-          searchPlaceholder={t('Search')}
-          noneLabel={noneLabel && t(noneLabel)}
+          onSearchChange={setSearch}
+          noneLabel={noneLabel}
+          exclude={exclude}
         />
       </Combobox.Content>
     </Popover>

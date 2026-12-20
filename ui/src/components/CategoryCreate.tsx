@@ -5,8 +5,7 @@ import { useT } from '~/i18n/i18n.ts';
 import type { TreeCategory } from '~/lib/categoryTree.ts';
 import { useCrud } from '~/lib/useCrud.ts';
 import { orpc } from '~/orpc.ts';
-import { ChoiceSelect } from './ChoiceSelect.tsx';
-import { NONE, parentChoices } from './ParentRow.tsx';
+import { TreeSelect } from './TreePicker.tsx';
 
 /**
  * A new category made where categories are picked: its name and parent, created at once and
@@ -27,7 +26,7 @@ export const CategoryCreate = ({
 }) => {
   const t = useT();
   const [name, setName] = useState(initialName);
-  const [parentId, setParentId] = useState(NONE);
+  const [parentId, setParentId] = useState<string | null>(null);
   const crud = useCrud(orpc.categories.key());
   const nameInput = useRef<HTMLInputElement>(null);
 
@@ -46,7 +45,7 @@ export const CategoryCreate = ({
   const submit = () => {
     if (!name.trim() || create.isPending) return;
 
-    create.mutate({ websiteId, name: name.trim(), parentId: parentId === NONE ? null : parentId });
+    create.mutate({ websiteId, name: name.trim(), parentId });
   };
 
   // Enter and Escape act here, not on the form around it.
@@ -74,11 +73,12 @@ export const CategoryCreate = ({
         onChange={(event) => setName(event.target.value)}
         onKeyDown={onKeyDown}
       />
-      <ChoiceSelect
+      <TreeSelect
         label="Parent"
+        items={categories}
         value={parentId}
-        choices={parentChoices(categories)}
         onChange={setParentId}
+        noneLabel="No parent"
       />
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={onClose}>

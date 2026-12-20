@@ -44,3 +44,39 @@ export const categoryTree = (categories: TreeCategory[], search = ''): TreeNode[
 
   return build(null);
 };
+
+/** A category in a tree picker's list: how deep it sits. */
+export interface TreeRow {
+  id: string;
+  name: string;
+  depth: number;
+}
+
+/**
+ * The categories in tree order, each with its depth, for a picker's list. With `search`, the
+ * matches and the parents that lead to them.
+ */
+export const treeRows = (categories: TreeCategory[], search = ''): TreeRow[] => {
+  const walk = (nodes: TreeNode[], depth: number): TreeRow[] =>
+    nodes.flatMap((node) => [
+      { id: node.id, name: node.name, depth },
+      ...walk(node.children, depth + 1),
+    ]);
+
+  return walk(categoryTree(categories, search), 0);
+};
+
+/**
+ * The categories in tree order, each named after the ones above it ("Regions › Darkhan"): a list
+ * filter's options, whose chips show only the label.
+ */
+export const categoryOptions = (categories: TreeCategory[]) => {
+  const walk = (nodes: TreeNode[], above: string): { value: string; label: string }[] =>
+    nodes.flatMap((node) => {
+      const label = above ? `${above} › ${node.name}` : node.name;
+
+      return [{ value: node.id, label }, ...walk(node.children, label)];
+    });
+
+  return walk(categoryTree(categories), '');
+};

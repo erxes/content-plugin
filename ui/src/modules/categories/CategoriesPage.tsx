@@ -24,6 +24,7 @@ import { useTreeFold } from '~/components/list/useTreeFold.ts';
 import { useWebsite, websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
 import { useCategoryColumns } from './categoryColumns.tsx';
+import { categoryOptions } from '~/lib/categoryTree.ts';
 
 const STATUSES = ['active', 'inactive'];
 
@@ -46,7 +47,7 @@ const useFields = (websiteId: string): ListField[] => {
       label: 'Parent',
       type: 'select',
       icon: IconHierarchy,
-      options: categories.map((item) => ({ value: item.id, label: item.name })),
+      options: categoryOptions(categories),
     },
     { path: 'subject.createdAt', label: 'Created', type: 'date', icon: IconCalendar },
   ];
