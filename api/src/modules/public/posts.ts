@@ -60,7 +60,7 @@ const pinsOf = async (tx: Tx, website: Website, categoryIds: string[] | undefine
 const list = siteReads
   .route({ method: 'GET', path: '/posts', summary: 'Published posts' })
   .input(
-    PostFilter.omit({ websiteId: true, status: true, authorId: true }).extend({
+    PostFilter.omit({ websiteId: true, status: true }).extend({
       page: z.coerce.number().int().min(1).default(1),
       perPage: z.coerce.number().int().min(1).max(100).default(20),
       featured: Flag.optional(),

@@ -15,26 +15,26 @@ Errors are `{ "code", "status", "message" }`. Limits are per visitor of each web
 
 Add `?language=mn` to any read to get the content in another of the website's languages. A field with no translation keeps the default language's text, and each post says whether it was `translated`.
 
-| Group     | Route                                                                           | Purpose                                                             |
-| --------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| Site      | `GET /site`                                                                     | Name, SEO, languages, post address settings                         |
-| Posts     | `GET /posts?page=&perPage=&search=&type=&categoryIds=…`                         | Published posts; `categoryIds` and `tagIds` take `a,b`              |
-| Posts     | `GET /posts/{key}?by=id\|slug\|number`                                          | One post; `by` defaults to the website's post address field         |
-| Posts     | `GET /posts/most-viewed?days=7&limit=10`                                        | Most viewed in the last days                                        |
-| Posts     | `POST /posts/{id}/views`                                                        | Count one visit (call once per page view)                           |
-| Posts     | `POST /posts/{id}/reactions`                                                    | `{ "reaction": "like", "action": "add" \| "remove" }`               |
-| Structure | `GET /categories`, `GET /categories/{id or slug}`                               | Active categories; `parentId` builds the tree                       |
-| Structure | `GET /tags`, `GET /pages`, `GET /pages/{id or slug}`                            | Tags and published pages; a tag's `parentId` builds its tree        |
-| Structure | `GET /menus?kind=main`                                                          | Menu entries in order, each with its `url`; `parentId` for submenus |
-| Structure | `GET /post-types`, `GET /field-groups?postType=`                                | Post types and custom field definitions                             |
-| Structure | `GET /products?ids=a,b`                                                         | Products a `products` custom field picked; see Custom fields below  |
-| Banners   | `GET /banners?placement=&category=&language=&device=`                           | A placement's banners showing now; see Banners below                |
-| Banners   | `POST /banners/views`                                                           | `{ "ids": [...] }`: count the banners a page showed                 |
-| Customer  | `GET`, `PUT` and `DELETE /subscriptions`                                        | What the signed-in customer follows; see Customers below            |
-| Write     | `POST /posts`                                                                   | Add a post; with a customer token it is theirs                      |
-| Write     | `POST /categories`, `/tags`, `/pages`, `/post-types`, `/field-groups`, `/menus` | Add structure; a page is a draft unless `status` is `published`     |
-| Write     | `PATCH` and `DELETE /menus/{id}`                                                | Change a menu entry, or move it to the Trash                        |
-| Write     | `PUT /translations`                                                             | `{ objectType, objectId, language, title, content, excerpt }`       |
+| Group     | Route                                                                           | Purpose                                                                               |
+| --------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Site      | `GET /site`                                                                     | Name, SEO, languages, post address settings                                           |
+| Posts     | `GET /posts?page=&perPage=&search=&type=&categoryIds=…&authorId=`               | Published posts; `categoryIds` and `tagIds` take `a,b`; `authorId` gives one author's |
+| Posts     | `GET /posts/{key}?by=id\|slug\|number`                                          | One post; `by` defaults to the website's post address field                           |
+| Posts     | `GET /posts/most-viewed?days=7&limit=10`                                        | Most viewed in the last days                                                          |
+| Posts     | `POST /posts/{id}/views`                                                        | Count one visit (call once per page view)                                             |
+| Posts     | `POST /posts/{id}/reactions`                                                    | `{ "reaction": "like", "action": "add" \| "remove" }`                                 |
+| Structure | `GET /categories`, `GET /categories/{id or slug}`                               | Active categories; `parentId` builds the tree                                         |
+| Structure | `GET /tags`, `GET /pages`, `GET /pages/{id or slug}`                            | Tags and published pages; a tag's `parentId` builds its tree                          |
+| Structure | `GET /menus?kind=main`                                                          | Menu entries in order, each with its `url`; `parentId` for submenus                   |
+| Structure | `GET /post-types`, `GET /field-groups?postType=`                                | Post types and custom field definitions                                               |
+| Structure | `GET /products?ids=a,b`                                                         | Products a `products` custom field picked; see Custom fields below                    |
+| Banners   | `GET /banners?placement=&category=&language=&device=`                           | A placement's banners showing now; see Banners below                                  |
+| Banners   | `POST /banners/views`                                                           | `{ "ids": [...] }`: count the banners a page showed                                   |
+| Customer  | `GET`, `PUT` and `DELETE /subscriptions`                                        | What the signed-in customer follows; see Customers below                              |
+| Write     | `POST /posts`                                                                   | Add a post; with a customer token it is theirs                                        |
+| Write     | `POST /categories`, `/tags`, `/pages`, `/post-types`, `/field-groups`, `/menus` | Add structure; a page is a draft unless `status` is `published`                       |
+| Write     | `PATCH` and `DELETE /menus/{id}`                                                | Change a menu entry, or move it to the Trash                                          |
+| Write     | `PUT /translations`                                                             | `{ objectType, objectId, language, title, content, excerpt }`                         |
 
 A list of one category (`categoryIds=` with a single id) starts with the posts editors pinned to
 that category, in their order; the rest follow by `sortField`. Lists of several categories, or of
