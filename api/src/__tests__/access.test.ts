@@ -30,6 +30,7 @@ const READS = new Set([
   'portals',
   'editors',
   'copies',
+  'open',
 ]);
 
 const memberOf = (permissions: string[], canChange = true): PluginMember => ({

@@ -56,6 +56,23 @@ file addresses carry the token, so a draft's files load too. A token opens only 
 website and lasts 15 minutes; after that the call answers 404. Don't cache a preview, and keep the
 page out of search engines (`noindex`).
 
+## Edit links
+
+A member who opens the website from erxes sees an **Edit** link on the posts they may change, as a
+signed-in WordPress author does. **Preview** and **Open on the website** in the post editor go
+through the preview page, and add an `editor` token to its address. Open on the website gives no
+`token`: the page goes on to `path`, the post's address.
+
+The page's server calls `GET /editor?token=…` with the portal token. The answer is the `websiteId`,
+the `memberId`, `editsAll` (the member edits every writer's posts; otherwise only their own) and
+`expiresAt`, 30 days on. Another website's token, an expired one or a preview token answers 404.
+
+The site keeps the answer in the browser until `expiresAt`. On a post whose `authorId` is the
+`memberId`, or on every post with `editsAll`, it shows a link to
+`<erxes address>/content/cms/{websiteId}/posts/detail/{post id}`. Build that address from the site's
+own setting for its erxes, never from the link it was opened with, so no link can point
+the button elsewhere. erxes still decides what the member may open.
+
 ## Posts as returned
 
 Each post has its `type` code, `categories` and `tags` (`id`, `name`, `slug`), `authorKind` (`member`, `customer` or `website`) and `authorId` (null for the website), `authorName` (a member's post: the name on their profile; an imported post: the old site's byline) and `authorAvatarUrl` (the member's profile photo, which opens with no token; null when they have none), and `customFieldsMap`: `{ groupCode: { fieldCode: value } }` for the field groups that show on it. `seoTitle` and `seoDescription` fall back to the title and excerpt.

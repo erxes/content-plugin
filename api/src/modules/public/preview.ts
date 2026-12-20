@@ -5,7 +5,7 @@ import { config } from '#/config.ts';
 import { posts } from '#/db/schema/posts.ts';
 import { Translated } from '../outputs.ts';
 import { notTrashed, postColumns } from '../posts/query.ts';
-import { readPreview } from '../previews/token.ts';
+import { readEditor, readPreview } from '../previews/token.ts';
 import { inLanguageOne } from '../translations/fields.ts';
 import { PublicPost, presentPosts } from './present.ts';
 import { siteReads } from './site.ts';
@@ -69,4 +69,35 @@ const preview = siteReads
     );
   });
 
-export const publicPreview = { preview };
+/**
+ * Who opened the website from erxes: the `editor` token that Preview and Open on the website add to
+ * the preview page's address. The site keeps the answer until `expiresAt` and shows an Edit link on
+ * the member's own posts, or on every post when `editsAll`; erxes still decides what they open.
+ */
+const editor = siteReads
+  .route({ method: 'GET', path: '/editor', summary: 'The member an editor link names' })
+  .input(z.object({ token: z.string().min(1).max(2000) }))
+  .output(
+    z.object({
+      websiteId: z.string(),
+      memberId: z.string(),
+      editsAll: z.boolean(),
+      expiresAt: z.date(),
+    }),
+  )
+  .handler(({ input, context: { website } }) => {
+    const opened = readEditor(input.token);
+
+    if (opened?.orgId !== website.orgId || opened.websiteId !== website.id) {
+      throw new ORPCError('NOT_FOUND', { message: 'This editor link has expired' });
+    }
+
+    return {
+      websiteId: opened.websiteId,
+      memberId: opened.memberId,
+      editsAll: opened.editsAll,
+      expiresAt: new Date(opened.exp * 1000),
+    };
+  });
+
+export const publicPreview = { preview, editor };
