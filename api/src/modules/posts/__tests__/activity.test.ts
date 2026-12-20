@@ -61,6 +61,19 @@ describe("a post's timeline", () => {
     });
     expect(events.every((event) => typeof event.payload.slug === 'string')).toBe(true);
     expect(events[3]?.payload).toMatchObject({ status: 'published', before: 'draft' });
+    // Each event names the post's status then, so a website refreshes only for a live post.
+    expect(events.map((event) => event.payload.status)).toEqual([
+      'draft',
+      'draft',
+      'draft',
+      'published',
+      'published',
+      'published',
+      'archived',
+      'draft',
+      'draft',
+      'draft',
+    ]);
   });
 
   it("puts a customer's post on the customer's timeline too", async () => {

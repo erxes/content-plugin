@@ -41,6 +41,7 @@ const publishTranslated = async (
         websiteId: posts.websiteId,
         slug: posts.slug,
         title: posts.title,
+        status: posts.status,
         authorKind: posts.authorKind,
         authorId: posts.authorId,
       })
