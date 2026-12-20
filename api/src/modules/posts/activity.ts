@@ -14,12 +14,16 @@ import {
 
 // What happens to a post, published in the transaction that changes it, on the post's timeline
 // (`content.post`). A post a customer wrote names them, so its creation, status changes and
-// deletion show on the customer's timeline too. Every event names the post's website and slug,
-// so a website's server that follows them by webhook refreshes its own pages only.
+// deletion show on the customer's timeline too. Every event names the post's website, slug and
+// status, so a website's server that follows them by webhook refreshes its own pages only, and
+// only for a post that is or was live (a status event's `before` is the status it left).
 
 type PostRow = Omit<typeof posts.$inferSelect, 'orgId' | 'searchVector'>;
 
-type PostRef = Pick<PostRow, 'id' | 'websiteId' | 'slug' | 'title' | 'authorKind' | 'authorId'>;
+type PostRef = Pick<
+  PostRow,
+  'id' | 'websiteId' | 'slug' | 'title' | 'status' | 'authorKind' | 'authorId'
+>;
 
 /** The post's own page in erxes. */
 const postLink = (id: string) => `/content/post/${encodeURIComponent(id)}`;
@@ -33,7 +37,13 @@ const aboutPost = (actor: Actor, post: PostRef, event: RecordEvent) =>
   about(
     actor,
     { type: TIMELINES.post, id: post.id, link: postLink(post.id) },
-    { postId: post.id, websiteId: post.websiteId, slug: post.slug, title: post.title },
+    {
+      postId: post.id,
+      websiteId: post.websiteId,
+      slug: post.slug,
+      title: post.title,
+      status: post.status,
+    },
     event,
   );
 
