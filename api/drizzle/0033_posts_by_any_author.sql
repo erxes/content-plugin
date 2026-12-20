@@ -1,0 +1,2 @@
+DROP INDEX "content_posts_author_idx";--> statement-breakpoint
+CREATE INDEX "content_posts_author_idx" ON "content_posts" USING btree ("org_id","author_id","created_at" DESC NULLS LAST,"id" DESC NULLS LAST);

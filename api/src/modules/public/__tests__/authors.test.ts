@@ -117,6 +117,38 @@ describe('post authors on websites', () => {
     expect(photo.headers.get('location')).toBe('https://bucket.test/photoAnu');
   });
 
+  it("lists one author's published posts, page by page", async () => {
+    const { orgId, writer, site, token } = await siteBy('writer-oyun');
+    const other = clientAs(orgId, { userId: 'writer-other' });
+
+    for (const title of ['First', 'Second', 'Third']) {
+      await writer.posts.create({ websiteId: site.id, title, status: 'published' });
+    }
+
+    await writer.posts.create({ websiteId: site.id, title: 'Draft', status: 'draft' });
+    await other.posts.create({ websiteId: site.id, title: 'Not theirs', status: 'published' });
+
+    const Page = z.object({
+      totalCount: z.number(),
+      posts: z.array(z.object({ title: z.string(), authorId: z.string().nullable() })),
+    });
+
+    const page = async (query: string) => Page.parse(await read(token, `/posts?${query}`));
+
+    expect(await page('authorId=writer-oyun&perPage=2')).toEqual({
+      totalCount: 3,
+      posts: [
+        { title: 'Third', authorId: 'writer-oyun' },
+        { title: 'Second', authorId: 'writer-oyun' },
+      ],
+    });
+    expect(await page('authorId=writer-oyun&perPage=2&page=2')).toEqual({
+      totalCount: 3,
+      posts: [{ title: 'First', authorId: 'writer-oyun' }],
+    });
+    expect(await page('authorId=nobody')).toEqual({ totalCount: 0, posts: [] });
+  });
+
   it('keeps a photo private while its member has no published post', async () => {
     team.members.set('writer-dorj', {
       fullName: 'Dorj',
