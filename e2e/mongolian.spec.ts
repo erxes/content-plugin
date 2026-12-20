@@ -16,6 +16,7 @@ const englishIn = (page: Page) =>
       'URL',
       'SEO',
       'HTML',
+      'PDF',
       'JSON',
       'ID',
       'Excel',
@@ -39,8 +40,9 @@ const englishIn = (page: Page) =>
     const words = new Set<string>();
 
     const scan = (text: string | null) => {
-      // A word after a slash is an address, such as /posts in a hint.
-      for (const [word] of (text ?? '').matchAll(/(?<![/\w])[A-Za-z]{3,}/gu)) {
+      // A word after a slash is an address, such as /posts in a hint; one in braces is a
+      // placeholder, such as {date}, and one after ? or & a query parameter: they stay as typed.
+      for (const [word] of (text ?? '').matchAll(/(?<![/\w{?&])[A-Za-z]{3,}/gu)) {
         if (!KEPT.has(word)) words.add(word);
       }
     };
@@ -81,6 +83,8 @@ test('every page reads in Mongolian', async ({ page, content }) => {
     await content.categories.create({ websiteId: website.id, name: 'Дэлхий' }),
     await content.tags.create({ websiteId: website.id, name: 'Спорт' }),
     { slug: 'main' },
+    // Since 0030 a menu in use is named after its code, as Main.
+    { slug: 'Main' },
   ];
 
   // An entry with no address gets one from its label.

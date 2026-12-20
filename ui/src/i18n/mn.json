@@ -930,6 +930,7 @@
   "Page by page": "Хуудсаар",
   "Page by page shows page buttons under the list.": "Хуудсаар бол жагсаалтын доор хуудасны товч гарна.",
   "Dateline": "Огнооны мөр",
+  "City, {date} /Agency/.": "Хот, {date} /Агентлаг/.",
   "A new post starts with it; {date} is today. Empty: none.": "Шинэ мэдээ үүгээр эхэлнэ; {date} нь өнөөдөр. Хоосон бол байхгүй.",
   "Delete post": "Нийтлэл устгах",
   "Delete {{total}} posts?": "{{total}} нийтлэл устгах уу?",

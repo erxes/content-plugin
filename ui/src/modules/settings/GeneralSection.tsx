@@ -126,7 +126,7 @@ export const PostsSection = () => {
         <TextInputField
           name="postDateline"
           label="Dateline"
-          placeholder="City, {date} /Agency/."
+          placeholder={t('City, {date} /Agency/.')}
           hint="A new post starts with it; {date} is today. Empty: none."
         />
         <TextInputField

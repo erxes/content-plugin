@@ -1,7 +1,7 @@
 import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
 import { Button } from 'erxes-ui';
 import { Fragment, useCallback, useEffect, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { parseAsInteger, useQueryState } from 'nuqs';
 import { useT } from '~/i18n/i18n.ts';
 
 const PAGE_PARAM = 'page';
@@ -11,25 +11,16 @@ const PAGE_PARAM = 'page';
  * A change of `listKey` (the filter and search) starts the list again at page 1.
  */
 export const usePageParam = (listKey: string) => {
-  const [params, setParams] = useSearchParams();
-  const asked = Number(params.get(PAGE_PARAM));
-  const page = Number.isInteger(asked) && asked > 1 ? asked : 1;
-
-  const setPage = useCallback(
-    (next: number) =>
-      setParams(
-        (current) => {
-          const after = new URLSearchParams(current);
-
-          if (next > 1) after.set(PAGE_PARAM, String(next));
-          else after.delete(PAGE_PARAM);
-
-          return after;
-        },
-        { replace: true },
-      ),
-    [setParams],
+  // Through nuqs, as the list bar's filter and search are: their updates and this one go out in one
+  // queue, so starting again at page 1 never writes back a search that was just cleared.
+  const [asked, setAsked] = useQueryState(
+    PAGE_PARAM,
+    parseAsInteger.withOptions({ history: 'replace' }),
   );
+
+  const page = asked !== null && asked > 1 ? asked : 1;
+
+  const setPage = useCallback((next: number) => void setAsked(next > 1 ? next : null), [setAsked]);
 
   const shownFor = useRef(listKey);
 
@@ -38,8 +29,9 @@ export const usePageParam = (listKey: string) => {
     if (shownFor.current === listKey) return;
 
     shownFor.current = listKey;
-    setPage(1);
-  }, [listKey, setPage]);
+
+    if (asked !== null) setPage(1);
+  }, [listKey, asked, setPage]);
 
   return { page, setPage };
 };
