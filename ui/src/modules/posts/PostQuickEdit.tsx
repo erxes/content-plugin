@@ -31,6 +31,7 @@ import { useCrud } from '~/lib/useCrud.ts';
 import { orpc } from '~/orpc.ts';
 import { QuickReview } from '@/reviews/ReviewCard.tsx';
 import { useStatusChoices } from './PostActionBar.tsx';
+import { useShowSavedPost } from './useShowSavedPost.ts';
 
 /** What quick edit changes besides the title and slug, which the form's inputs hold. */
 interface Quick {
@@ -194,7 +195,21 @@ const ListingRows = ({ post, quick, change }: { post: Post; quick: Quick; change
 export const PostQuickEdit = ({ post, onCancel }: { post: Post; onCancel: () => void }) => {
   const { can } = useAccess();
   const crud = useCrud(orpc.posts.key());
-  const update = useMutation(orpc.posts.update.mutationOptions(crud.saveOptions()));
+  const showSaved = useShowSavedPost(post.websiteId);
+  const saveOptions = crud.saveOptions();
+
+  const update = useMutation(
+    orpc.posts.update.mutationOptions({
+      ...saveOptions,
+      // The open list shows the change at once, before its pages load again.
+      onSuccess: (saved) => {
+        showSaved(saved);
+
+        return saveOptions.onSuccess(saved);
+      },
+    }),
+  );
+
   const [before] = useState(() => quickOf(post));
   const [quick, setQuick] = useState(before);
   const change: Change = (patch) => setQuick((current) => ({ ...current, ...patch }));
