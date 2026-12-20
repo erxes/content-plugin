@@ -28,6 +28,24 @@ export interface FieldProps {
   grow?: boolean;
 }
 
+/** A `{date}` or `{slug}` token with the address around it, such as `?categoryId={id}`. */
+const TOKENS = /\S*\{\w+\}[\w/?=&{}]*/gu;
+
+/** A translated hint, its tokens as code: members type them as they are, in any language. */
+const HintText = ({ text }: { text: string }) => {
+  const parts: ReactNode[] = [];
+  let from = 0;
+
+  for (const token of text.matchAll(TOKENS)) {
+    parts.push(text.slice(from, token.index), <code key={token.index}>{token[0]}</code>);
+    from = token.index + token[0].length;
+  }
+
+  parts.push(text.slice(from));
+
+  return parts;
+};
+
 /** A field's label above its control, the hint and then the error under it. */
 export const FormField = ({
   name,
@@ -53,7 +71,11 @@ export const FormField = ({
             {t(label)}
           </Form.Label>
           {render(field)}
-          {hint && <Form.Description>{t(hint)}</Form.Description>}
+          {hint && (
+            <Form.Description>
+              <HintText text={t(hint)} />
+            </Form.Description>
+          )}
           <Form.Message />
         </Form.Item>
       )}
