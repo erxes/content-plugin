@@ -88,9 +88,11 @@ test('a PDF added in the post editor shows on the website page by page', async (
   await expect(pdf.getByRole('link', { name: 'menu.pdf' })).toBeVisible();
   await expectAccessible(page);
 
-  await page.getByRole('combobox', { name: 'Status', exact: true }).click();
-  await page.getByRole('option', { name: 'Published' }).click();
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page
+    .getByRole('group', { name: 'Status', exact: true })
+    .getByRole('button', { name: 'Published' })
+    .click();
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/content/cms/${website.id}/posts$`));
 
   const [post] = await publicPosts(page.request, pluginURL, token);
@@ -115,7 +117,7 @@ test('a PDF added in the post editor shows on the website page by page', async (
   await expect(pdf.getByText('Pages on the website: 3')).toBeVisible();
   await pdf.locator('input[type="file"]').setInputFiles(pdfFile('prices.pdf', 2));
   await expect(pdf.getByText('Pages on the website: 2')).toBeVisible();
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Update', exact: true }).click();
   await expect
     .poll(async () =>
       pageNames((await publicPosts(page.request, pluginURL, token))[0]?.pdfAttachment ?? null),
@@ -126,7 +128,7 @@ test('a PDF added in the post editor shows on the website page by page', async (
   await page.getByRole('tab', { name: 'Media', exact: true }).click();
   await pdf.getByRole('button', { name: 'Remove prices.pdf' }).click();
   await expect(pdf.getByRole('button', { name: /Upload a PDF/u })).toBeVisible();
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Update', exact: true }).click();
   await expect
     .poll(async () => (await publicPosts(page.request, pluginURL, token))[0]?.pdfAttachment)
     .toBeNull();
