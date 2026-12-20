@@ -77,6 +77,8 @@ test('a PDF added in the post editor shows on the website page by page', async (
 
   await page.goto(`/content/cms/${website.id}/posts/add`);
   await page.getByRole('textbox', { name: 'Title', exact: true }).fill('Lunch menu');
+  // The Files card, and its PDF, are in the settings' Media tab.
+  await page.getByRole('tab', { name: 'Media', exact: true }).click();
 
   const pdf = page.getByRole('group', { name: 'PDF', exact: true });
 
@@ -109,6 +111,7 @@ test('a PDF added in the post editor shows on the website page by page', async (
 
   // Reopened, the post still has it; a new PDF replaces it, and Remove takes it off.
   await page.goto(`/content/cms/${website.id}/posts/detail/${post?.id ?? ''}`);
+  await page.getByRole('tab', { name: 'Media', exact: true }).click();
   await expect(pdf.getByText('Pages on the website: 3')).toBeVisible();
   await pdf.locator('input[type="file"]').setInputFiles(pdfFile('prices.pdf', 2));
   await expect(pdf.getByText('Pages on the website: 2')).toBeVisible();
@@ -120,6 +123,7 @@ test('a PDF added in the post editor shows on the website page by page', async (
     .toEqual(['prices-page-001.webp', 'prices-page-002.webp']);
 
   await page.goto(`/content/cms/${website.id}/posts/detail/${post?.id ?? ''}`);
+  await page.getByRole('tab', { name: 'Media', exact: true }).click();
   await pdf.getByRole('button', { name: 'Remove prices.pdf' }).click();
   await expect(pdf.getByRole('button', { name: /Upload a PDF/u })).toBeVisible();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -134,6 +138,7 @@ test('a PDF added in the page editor stays with the page', async ({ page, errors
 
   await page.goto(`/content/cms/${website.id}/pages/detail`);
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Brochure');
+  await page.getByRole('tab', { name: 'Media', exact: true }).click();
 
   const pdf = page.getByRole('group', { name: 'PDF', exact: true });
 
@@ -143,6 +148,7 @@ test('a PDF added in the page editor stays with the page', async ({ page, errors
   await expect(page).toHaveURL(new RegExp(`/content/cms/${website.id}/pages/detail/.+`));
 
   await page.reload();
+  await page.getByRole('tab', { name: 'Media', exact: true }).click();
   await expect(pdf.getByText('Pages on the website: 2')).toBeVisible();
   await expect(pdf.getByRole('img', { name: /^Page \d$/u })).toHaveCount(2);
   await expectAccessible(page);
