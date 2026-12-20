@@ -15,6 +15,11 @@ const POST_URL_FIELDS = [
   'number',
 ] as const satisfies readonly Website['postUrlField'][];
 
+const POST_LIST_PAGING = [
+  'scroll',
+  'pages',
+] as const satisfies readonly Website['postListPaging'][];
+
 const ACCESS_POLICIES = ['open', 'assigned'] as const satisfies readonly Website['accessPolicy'][];
 
 type Watermark = NonNullable<Website['watermark']>;
@@ -62,6 +67,8 @@ export const WebsiteSettings = z
     favicon: AttachmentSchema.nullable(),
     defaultPostStatus: z.enum(POST_STATUSES),
     allowComments: z.boolean(),
+    postListPaging: z.enum(POST_LIST_PAGING),
+    postDateline: z.string().trim().max(500, 'Too long'),
     postUrlField: z.enum(POST_URL_FIELDS),
     postUrlPrefix: z.string().trim().max(200, 'Too long'),
     language: z.string().min(1, 'Pick a language'),
@@ -126,6 +133,8 @@ export const settingsOf = (website: Website): WebsiteSettingsValues => ({
   favicon: website.favicon,
   defaultPostStatus: website.defaultPostStatus,
   allowComments: website.allowComments,
+  postListPaging: website.postListPaging,
+  postDateline: website.postDateline,
   postUrlField: website.postUrlField,
   postUrlPrefix: website.postUrlPrefix,
   language: website.language,

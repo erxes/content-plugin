@@ -2,6 +2,9 @@
 
 export const POST_STATUSES = ['draft', 'published', 'scheduled', 'archived'] as const;
 
+/** How the post list loads: more as the member scrolls, or a page at a time with page buttons. */
+export const POST_LIST_PAGING = ['scroll', 'pages'] as const;
+
 export type PostStatus = (typeof POST_STATUSES)[number];
 
 /**

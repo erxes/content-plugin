@@ -111,6 +111,16 @@ const listTextOf = (review: boolean, type: { label: string; pluralLabel: string 
   };
 };
 
+/** The list's add button: a new post, or one of the list's own type, which it starts as. */
+const newPostLink = (
+  t: ReturnType<typeof useT>,
+  websiteId: string,
+  listType: ReturnType<typeof useListType>,
+) => ({
+  newLabel: listType.type ? t('New {{name}}', { name: listType.type.label }) : t('New post'),
+  addPath: websitePath(websiteId, `posts/add${listType.code ? `?type=${listType.code}` : ''}`),
+});
+
 /**
  * `cms/:websiteId/posts`: the website's posts under the filter bar. `types/:typeCode` is one
  * post type's own list: its posts only, named by the type, and new posts start as that type.
@@ -123,7 +133,13 @@ export const PostsPage = ({ review = false }: { review?: boolean }) => {
   const { types } = useTerms(websiteId);
   const listType = useListType(websiteId);
   const allFields = usePostFields(websiteId, website);
-  const list = usePosts(websiteId, { type: listType.code, inReview: review || undefined });
+
+  const list = usePosts(websiteId, {
+    type: listType.code,
+    inReview: review || undefined,
+    paging: website?.postListPaging,
+  });
+
   const actions = usePostActions(websiteId);
 
   // In a type's own list the type is the list, not a filter; in review every post is a draft.
@@ -135,12 +151,7 @@ export const PostsPage = ({ review = false }: { review?: boolean }) => {
 
   const text = listTextOf(review, listType.type);
 
-  const newLabel = listType.type ? t('New {{name}}', { name: listType.type.label }) : t('New post');
-
-  const addPath = websitePath(
-    websiteId,
-    `posts/add${listType.code ? `?type=${listType.code}` : ''}`,
-  );
+  const { newLabel, addPath } = newPostLink(t, websiteId, listType);
 
   const { columns, rowMenu } = usePostColumns(
     actions,
@@ -185,6 +196,7 @@ export const PostsPage = ({ review = false }: { review?: boolean }) => {
         error={list.error}
         hasNextPage={list.hasNextPage}
         onFetchMore={list.fetchMore}
+        pager={list.pager && { ...list.pager, total: list.total ?? 0 }}
         stickyColumns={['checkbox', 'more', 'title']}
         empty={{
           icon: IconNews,

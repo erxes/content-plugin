@@ -11,6 +11,11 @@ import { POST_STATUSES } from '~/lib/posts.ts';
 
 const STATUS_CHOICES = POST_STATUSES.map((value) => ({ value, label: humanize(value) }));
 
+const PAGING_CHOICES = [
+  { value: 'scroll', label: 'As you scroll' },
+  { value: 'pages', label: 'Page by page' },
+];
+
 const URL_FIELDS = [
   { value: 'id', label: 'Id' },
   { value: 'slug', label: 'Slug' },
@@ -80,6 +85,20 @@ export const PostsSection = () => (
         name="postUrlPrefix"
         label="Post address prefix"
         hint="Such as /posts or /news."
+      />
+    </FormGrid>
+    <FormGrid>
+      <ChoiceField
+        name="postListPaging"
+        label="Post list loads"
+        hint="Page by page shows page buttons under the list."
+        choices={PAGING_CHOICES}
+      />
+      <TextInputField
+        name="postDateline"
+        label="Dateline"
+        placeholder="City, {date} /Agency/."
+        hint="A new post starts with it; {date} is today. Empty: none."
       />
     </FormGrid>
     <SwitchField name="allowComments" label="Allow comments" hint="Readers can comment on posts." />

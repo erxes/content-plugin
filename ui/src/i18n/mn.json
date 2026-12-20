@@ -921,5 +921,12 @@
   "Weekday": "Гараг",
   "Writers with posts": "Мэдээтэй зохиогчид",
   "{{count}} older events left out": "Өөр {{count}} хуучин үйлдэл багтаагүй",
-  "Under {{path}}": "{{path}} дотор"
+  "Under {{path}}": "{{path}} дотор",
+  "{{first}}–{{last}} of {{total}}": "{{total}}-с {{first}}–{{last}}",
+  "Post list loads": "Мэдээний жагсаалт ачаалах",
+  "As you scroll": "Гүйлгэхэд",
+  "Page by page": "Хуудсаар",
+  "Page by page shows page buttons under the list.": "Хуудсаар бол жагсаалтын доор хуудасны товч гарна.",
+  "Dateline": "Огнооны мөр",
+  "A new post starts with it; {date} is today. Empty: none.": "Шинэ мэдээ үүгээр эхэлнэ; {date} нь өнөөдөр. Хоосон бол байхгүй."
 }

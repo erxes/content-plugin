@@ -9,7 +9,13 @@ import { and, asc, eq, ilike, or } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
-import { ACCESS_POLICIES, PORTAL_ACCESS, POST_STATUSES, POST_URL_FIELDS } from '#/db/enums.ts';
+import {
+  ACCESS_POLICIES,
+  PORTAL_ACCESS,
+  POST_LIST_PAGING,
+  POST_STATUSES,
+  POST_URL_FIELDS,
+} from '#/db/enums.ts';
 import { Attachment, Watermark } from '#/db/schema/shapes.ts';
 import { websites } from '#/db/schema/websites.ts';
 import { withOrg } from '#/db/client.ts';
@@ -76,6 +82,9 @@ const WebsiteFields = z.object({
   customScripts: z.array(z.string().max(100_000)).max(50),
   defaultPostStatus: z.enum(POST_STATUSES),
   allowComments: z.boolean(),
+  postListPaging: z.enum(POST_LIST_PAGING),
+  /** The line a new post starts with; `{date}` is today. */
+  postDateline: z.string().trim().max(500),
   language: Language,
   languages: z.array(Language).max(50),
   postUrlField: z.enum(POST_URL_FIELDS),

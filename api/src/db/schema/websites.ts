@@ -1,7 +1,13 @@
 import { sql } from 'drizzle-orm';
 import { boolean, check, jsonb, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 import { createdAt, emptyTextArray, id, orgId, updatedAt } from '../columns.ts';
-import { ACCESS_POLICIES, PORTAL_ACCESS, POST_STATUSES, POST_URL_FIELDS } from '../enums.ts';
+import {
+  ACCESS_POLICIES,
+  PORTAL_ACCESS,
+  POST_LIST_PAGING,
+  POST_STATUSES,
+  POST_URL_FIELDS,
+} from '../enums.ts';
 import { table } from '../table.ts';
 import type { Attachment, Watermark } from './shapes.ts';
 
@@ -36,6 +42,13 @@ export const websites = table(
     customScripts: text().array().notNull().default(emptyTextArray),
     defaultPostStatus: text({ enum: POST_STATUSES }).notNull().default('draft'),
     allowComments: boolean().notNull().default(false),
+    /** How the post list loads for members: as they scroll, or a page at a time. */
+    postListPaging: text({ enum: POST_LIST_PAGING }).notNull().default('scroll'),
+    /**
+     * The line a new post's text starts with, `{date}` written as today in the website's language,
+     * such as `Улаанбаатар, {date} /МОНЦАМЭ/.`; empty: none.
+     */
+    postDateline: text().notNull().default(''),
     language: text().notNull().default('en'),
     /** Every language the website offers, the default included. */
     languages: text()
