@@ -217,33 +217,6 @@ describe('website API', () => {
     await expect(call(token, '/posts/nope?by=slug')).resolves.toMatchObject({ status: 404 });
   });
 
-  it('counts views and reactions', async () => {
-    const { admin, site, token } = await setup();
-
-    const post = await admin.posts.create({
-      websiteId: site.id,
-      title: 'Liked',
-      status: 'published',
-      reactions: ['like'],
-    });
-
-    await call(token, `/posts/${post.id}/views`, { method: 'POST' });
-    await expect(call(token, `/posts/${post.id}/views`, { method: 'POST' })).resolves.toMatchObject(
-      {
-        body: { viewCount: 2 },
-      },
-    );
-    await expect(
-      call(token, `/posts/${post.id}/reactions`, { method: 'POST', body: { reaction: 'like' } }),
-    ).resolves.toMatchObject({ body: { reactionCounts: { like: 1 } } });
-    await expect(
-      call(token, `/posts/${post.id}/reactions`, { method: 'POST', body: { reaction: 'wow' } }),
-    ).resolves.toMatchObject({ status: 400 });
-    await expect(call(token, '/posts/most-viewed')).resolves.toMatchObject({
-      body: [{ id: post.id }],
-    });
-  });
-
   it('shows published pages only, by list, id or slug', async () => {
     const { admin, site, token } = await setup();
 
@@ -363,10 +336,24 @@ describe('website API', () => {
   });
 
   it('shows the site without its members or access', async () => {
-    const { token, site } = await setup();
+    const { admin, token, site } = await setup();
+
+    await admin.websites.update({
+      id: site.id,
+      metaTitle: 'The Blog',
+      shortTitle: 'Blog',
+      metaKeywords: ['news', 'erxes'],
+    });
+
     const { body } = await call(token, '/site');
 
-    expect(body).toMatchObject({ id: site.id, language: 'en' });
+    expect(body).toMatchObject({
+      id: site.id,
+      language: 'en',
+      metaTitle: 'The Blog',
+      shortTitle: 'Blog',
+      metaKeywords: ['news', 'erxes'],
+    });
     expect(body).not.toHaveProperty('memberIds');
     expect(body).not.toHaveProperty('accessPolicy');
   });

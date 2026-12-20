@@ -11,7 +11,7 @@ For a website, mobile app or server that shows a website's posts, pages and menu
 
 Trade the key at `POST https://<core address>/core/v1/portal-auth/token` with `{ "key" }` for a 15-minute token, and send the token as `X-Portal-Token`. A token opens the one website on its portal. Browsers may call from any page (no cookies): the token decides. The website's Settings > Website API sets what it may do: it always reads published content, and with **Add posts and content** it can also add content. Turning **Website API on** off refuses every call at once with 403. Anyone can read a publishable key, so an app adds content only with a signed-in customer's token (the post is theirs); content that is the website's own comes from your server with a secret key. Revoking a key in core stops its tokens within 15 minutes.
 
-Errors are `{ "code", "status", "message" }`. Limits are per visitor of each website: 1200 requests a minute, and 120 a minute for changes (every `POST` that adds something, `PATCH`, `PUT` and `DELETE`). A publishable key's caller is one visitor by address, at a quarter of those. A server with a secret key is one visitor unless it names the visitor it calls for in `X-Visitor-Ip`.
+Errors are `{ "code", "status", "message" }`. Limits are per visitor of each website: 1200 requests a minute, and 120 a minute for changes (every `POST` that adds something, `PATCH`, `PUT` and `DELETE`). A signed-in customer is one visitor wherever they call from, so customers of a mobile carrier who share an address don't share a limit. Anyone else with a publishable key is one visitor by address, as is the visitor a server with a secret key names in `X-Visitor-Ip`. Each of these gets a quarter of those limits. A server that names no visitor is one visitor.
 
 Add `?language=mn` to any read to get the content in another of the website's languages. A field with no translation keeps the default language's text, and each post says whether it was `translated`.
 
@@ -73,9 +73,13 @@ The site keeps the answer in the browser until `expiresAt`. On a post whose `aut
 own setting for its erxes, never from the link it was opened with, so no link can point
 the button elsewhere. erxes still decides what the member may open.
 
+## The site as returned
+
+`GET /site` gives the website's `name`, `shortTitle` (a short name, for a browser tab or an app's name), its search engine text `metaTitle`, `metaDescription` and `metaKeywords` (a list of keywords), its `metaImage`, `siteLogo` and `favicon`, its `language` and `languages`, and how post addresses are made: `publicUrl`, `postUrlField` and `postUrlPrefix`. Members edit them in the website's Settings.
+
 ## Posts as returned
 
-Each post has its `type` code, `categories` and `tags` (`id`, `name`, `slug`), `authorKind` (`member`, `customer` or `website`) and `authorId` (null for the website), `authorName` (a member's post: the name on their profile; an imported post: the old site's byline) and `authorAvatarUrl` (the member's profile photo, which opens with no token; null when they have none), and `customFieldsMap`: `{ groupCode: { fieldCode: value } }` for the field groups that show on it. `seoTitle` and `seoDescription` fall back to the title and excerpt.
+Each post has its `type` code, `categories` and `tags` (`id`, `name`, `slug`), `authorKind` (`member`, `customer` or `website`) and `authorId` (null for the website), `authorName` (a member's post: the name on their profile; an imported post: the old site's byline) and `authorAvatarUrl` (the member's profile photo, which opens with no token; null when they have none), and `customFieldsMap`: `{ groupCode: { fieldCode: value } }` for the field groups that show on it. `seoTitle` and `seoDescription` fall back to the title and excerpt. `reactions` lists what `POST /posts/{id}/reactions` takes for the post: its own, or the website's Settings › Posts › Reactions on posts when it sets none; an empty list means none, so hide the buttons.
 
 Scheduled posts appear at their time, and posts with an archive time leave when it passes: core runs the plugin's schedule job then, usually within seconds. Reads never change a post, so answers can be cached.
 
@@ -95,6 +99,8 @@ A value has the shape of its field's `type`: text for most, a number, `true`, a 
 Files are core's, and `url` (`/core/v1/files/<file id>/download`) opens only for a signed-in member. Each file in a post, a page, the site's `metaImage`, `siteLogo` and `favicon`, and an `image` or `file` custom field value also has `publicUrl`, which opens with no token, so it works in `<img src>`:
 
 `https://<plugin address>/public/files/<org id>/<file id>`
+
+A post's or a page's `pdfAttachment` is `{ pdf, pages }` or `null`: the PDF, and an image of each of its pages in order (up to 100), so a site shows the PDF as `<img>`s with no PDF viewer.
 
 The org id is your erxes organisation's. Images and file links inside a post's or a page's `content` already use that address. It redirects to a storage link that lasts a few minutes; browsers may keep the redirect for a minute. It answers 404 unless a published post or page, an active category, a menu entry, an active banner, a translation of one of them, or the site's settings names the file. A draft's file stays private.
 
@@ -119,6 +125,6 @@ Browsers may make these calls only with a publishable key's token traded from th
 
 The access token goes in `Authorization: Bearer <token>` next to `X-Portal-Token`. A post added with it is the customer's; one added without it belongs to the website. A token that is invalid, or from a sign-in to another portal, answers 401. Core's agents may send a customer token core issued them alone, with no `X-Portal-Token`.
 
-A signed-in customer can follow the website or some of its categories, with read access. `PUT /subscriptions` with `{}` follows the website, and with `{ "categoryId": "…" }` a category; `"email": true` also sends new posts by email. `DELETE` takes the same body, and each call answers what they now follow.
+A signed-in customer can follow the website or some of its categories, with read access. `PUT /subscriptions` with `{}` follows the website, and with `{ "categoryId": "…" }` a category; `"email": true` also sends new posts by email. `DELETE /subscriptions` stops following the website, and `DELETE /subscriptions?categoryId=…` a category (many mobile HTTP clients send no body with `DELETE`; a body like `PUT`'s also works). Each call answers what they now follow.
 
 When a post first goes live, published or at its scheduled time, it goes once to every customer who follows the website or one of its categories, unless the editor turned off "Send to subscribers". It lands in their inbox on this portal in core: read it at core's `GET /core/v1/portal/me/notifications?source=content` with the same customer token and `X-Portal-Token`. `kind` is `content.post.published`, `entityId` is the post, and `data` holds `websiteId`, `postId`, `slug` and `url`. `url` is the post's address when the website's settings give a public URL, and an email carries it too.

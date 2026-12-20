@@ -1,11 +1,19 @@
 import { z } from 'zod';
 import { AttachmentSchema } from './files.ts';
+import { PdfAttachmentSchema } from './pdf.ts';
 import type { Outputs } from './types.ts';
 
-/** The files a post or a page carries besides its body, and its video link. */
+/** The files a post or a page carries besides its body, its PDF and its video link. */
 export type Media = Pick<
   Outputs['posts']['get']['post'],
-  'thumbnail' | 'images' | 'video' | 'audio' | 'documents' | 'attachments' | 'videoUrl'
+  | 'thumbnail'
+  | 'images'
+  | 'video'
+  | 'audio'
+  | 'documents'
+  | 'attachments'
+  | 'pdfAttachment'
+  | 'videoUrl'
 >;
 
 /** Nothing attached. */
@@ -16,6 +24,7 @@ export const noMedia: Media = {
   audio: null,
   documents: [],
   attachments: [],
+  pdfAttachment: null,
   videoUrl: '',
 };
 
@@ -27,6 +36,7 @@ export const mediaOf = (row: Media): Media => ({
   audio: row.audio,
   documents: row.documents,
   attachments: row.attachments,
+  pdfAttachment: row.pdfAttachment,
   videoUrl: row.videoUrl.trim(),
 });
 
@@ -38,5 +48,6 @@ export const MediaSchema = {
   audio: AttachmentSchema.nullable(),
   documents: z.array(AttachmentSchema),
   attachments: z.array(AttachmentSchema),
+  pdfAttachment: PdfAttachmentSchema.nullable(),
   videoUrl: z.string(),
 };

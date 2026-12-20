@@ -2,7 +2,8 @@ import { memberQueries } from '@erxes/core-contract/client';
 import { useQuery } from '@tanstack/react-query';
 import { memberName } from 'erxes-ui';
 import { useWatch } from 'react-hook-form';
-import { ChoiceField, PickField } from '~/components/FormFields.tsx';
+import { ChoiceField } from '~/components/FormFields.tsx';
+import { PickField } from '~/components/ListFields.tsx';
 import { FormCard } from '~/components/FormPage.tsx';
 import type { WebsiteSettingsValues } from './websiteSettings.ts';
 

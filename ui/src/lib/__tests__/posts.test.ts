@@ -7,6 +7,7 @@ import {
   toLocalInput,
   writingStats,
 } from '~/lib/posts.ts';
+import { onePdf } from '~/lib/pdf.ts';
 
 describe('post drafts', () => {
   it('leaves an empty slug and excerpt for the API to derive', () => {
@@ -57,6 +58,22 @@ describe('post drafts', () => {
     expect(fieldsOf({ ...saved, authorId: '' }, saved)).toMatchObject({ authorId: null });
   });
 
+  it('sends the PDF with its page images, and null once removed', () => {
+    const pdfAttachment = {
+      pdf: { url: '/core/v1/files/p1/download', name: 'menu.pdf', type: 'application/pdf' },
+      pages: [
+        { url: '/core/v1/files/p2/download', name: 'menu-page-001.webp', type: 'image/webp' },
+      ],
+    };
+
+    expect(
+      fieldsOf({ ...emptyDraft(), title: 'Menu', pdfAttachment }, emptyDraft()).pdfAttachment,
+    ).toEqual(pdfAttachment);
+    expect(fieldsOf({ ...emptyDraft(), title: 'Menu' }, emptyDraft()).pdfAttachment).toBeNull();
+    expect(onePdf(pdfAttachment)).toEqual(pdfAttachment);
+    expect(onePdf({ pdf: pdfAttachment.pdf })).toBeNull();
+  });
+
   it('sends a schedule only for scheduled posts', () => {
     const draft = { ...emptyDraft('scheduled'), title: 'Soon', scheduledAt: '2030-01-02T03:04' };
 
@@ -71,6 +88,14 @@ describe('post drafts', () => {
     expect(fieldsOf(saved, saved)).not.toHaveProperty('publishedAt');
     expect(fieldsOf(moved, saved).publishedAt).toEqual(new Date('2025-12-01T09:00'));
     expect(fieldsOf({ ...moved, status: 'draft' }, saved)).not.toHaveProperty('publishedAt');
+  });
+
+  it("sends the post's own reactions, or null for the website's", () => {
+    const draft = { ...emptyDraft(), title: 'Liked', reactions: ['like' as const] };
+
+    expect(fieldsOf(draft, draft).reactions).toBeNull();
+    expect(fieldsOf({ ...draft, ownReactions: true }, draft).reactions).toEqual(['like']);
+    expect(fieldsOf({ ...draft, ownReactions: true, reactions: [] }, draft).reactions).toEqual([]);
   });
 
   it('round-trips local dates', () => {

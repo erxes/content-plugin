@@ -79,7 +79,7 @@ const setup = async (portalAccess: 'read' | 'write' = 'read') => {
       })
     ).status;
 
-  return { orgId, portalId, token, publishable, follows };
+  return { orgId, websiteId: site.id, portalId, token, publishable, follows };
 };
 
 describe("a customer's token on the website API", () => {
@@ -151,5 +151,61 @@ describe('the portal API', () => {
     await expect(ask('/public/v1/posts', { 'x-portal-token': token })).resolves.toMatchObject({
       status: 200,
     });
+  });
+});
+
+describe('a mobile app with a signed-in customer', () => {
+  it('stops following with a DELETE that has no body, as many mobile HTTP clients send it', async () => {
+    const { orgId, websiteId, portalId, publishable } = await setup();
+    const news = await clientAs(orgId).categories.create({ websiteId, name: 'News' });
+
+    // The app's calls: a publishable key's token, the customer's token, no `Origin`.
+    const headers = {
+      'x-portal-token': publishable(),
+      authorization: `Bearer ${orgId}|cus-ann|${portalId}`,
+    };
+
+    /** What the customer follows after this call. */
+    const follows = async (method: string, query = '', body?: { categoryId?: string }) => {
+      const response = await fetch(`${base}/portal/v1/subscriptions${query}`, {
+        method,
+        headers: { ...headers, ...(body ? { 'content-type': 'application/json' } : {}) },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+
+      return { status: response.status, body: await response.json() };
+    };
+
+    await follows('PUT', '', {});
+    await follows('PUT', '', { categoryId: news.id });
+    await expect(follows('DELETE', `?categoryId=${news.id}`)).resolves.toEqual({
+      status: 200,
+      body: [{ categoryId: null, email: false }],
+    });
+    await expect(follows('DELETE')).resolves.toEqual({ status: 200, body: [] });
+    // A body still works, as browsers send it.
+    await follows('PUT', '', { categoryId: news.id });
+    await expect(follows('DELETE', '', { categoryId: news.id })).resolves.toEqual({
+      status: 200,
+      body: [],
+    });
+  });
+
+  it('limits each signed-in customer on their own, though carriers put many on one address', async () => {
+    const { orgId, portalId, publishable } = await setup('write');
+
+    const as = (customerId: string) =>
+      addPost({
+        'x-portal-token': publishable(),
+        authorization: `Bearer ${orgId}|${customerId}|${portalId}`,
+      });
+
+    // A publishable key's caller makes 30 changes a minute; Ann uses all of hers.
+    for (let made = 0; made < 30; made += 1) {
+      await expect(as('cus-ann')).resolves.toMatchObject({ status: 200 });
+    }
+
+    await expect(as('cus-ann')).resolves.toMatchObject({ status: 429 });
+    await expect(as('cus-bob')).resolves.toMatchObject({ status: 200 });
   });
 });

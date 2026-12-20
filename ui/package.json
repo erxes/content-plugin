@@ -19,6 +19,7 @@
     "erxes-ui": "npm:@erxes/ui@4.0.0-v2.34",
     "jotai": "^3.0.2",
     "nuqs": "^2.10.3",
+    "pdfjs-dist": "^6.5.438",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-hook-form": "^7.55.0",

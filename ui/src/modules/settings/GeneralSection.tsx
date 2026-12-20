@@ -4,10 +4,12 @@ import {
   TextareaField,
   TextInputField,
 } from '~/components/FormFields.tsx';
+import { PickField, TextListField } from '~/components/ListFields.tsx';
 import { FormGrid, FormCard } from '~/components/FormPage.tsx';
 import { ImageField } from '~/components/media/ImageFields.tsx';
 import { humanize } from '~/lib/format.ts';
-import { POST_STATUSES } from '~/lib/posts.ts';
+import { useT } from '~/i18n/i18n.ts';
+import { POST_STATUSES, REACTIONS } from '~/lib/posts.ts';
 
 const STATUS_CHOICES = POST_STATUSES.map((value) => ({ value, label: humanize(value) }));
 
@@ -48,8 +50,20 @@ export const GeneralSection = () => (
 /** What search engines show. */
 export const SearchEnginesSection = () => (
   <FormCard title="Search engines" description="What search results show for the website.">
-    <TextInputField name="metaTitle" label="SEO title" />
+    <FormGrid>
+      <TextInputField name="metaTitle" label="SEO title" />
+      <TextInputField
+        name="shortTitle"
+        label="Short title"
+        hint="A short name, such as for the browser tab or the website's app."
+      />
+    </FormGrid>
     <TextareaField name="metaDescription" label="SEO description" rows={2} />
+    <TextListField
+      name="metaKeywords"
+      label="SEO keywords"
+      placeholder="Type a keyword, then press Enter"
+    />
     <FormGrid>
       <ImageField
         name="metaImage"
@@ -70,43 +84,58 @@ export const AppearanceSection = () => (
   </FormCard>
 );
 
-/** How posts are published and addressed. */
-export const PostsSection = () => (
-  <FormCard title="Posts" description="How new posts start and where they are read.">
-    <FormGrid columns={3}>
-      <ChoiceField
-        name="defaultPostStatus"
-        label="Status of new posts"
-        hint="For editors who can approve."
-        choices={STATUS_CHOICES}
+/** How posts are published and addressed, and how readers react to them. */
+export const PostsSection = () => {
+  const t = useT();
+
+  return (
+    <FormCard title="Posts" description="How new posts start and where they are read.">
+      <FormGrid columns={3}>
+        <ChoiceField
+          name="defaultPostStatus"
+          label="Status of new posts"
+          hint="For editors who can approve."
+          choices={STATUS_CHOICES}
+        />
+        <ChoiceField name="postUrlField" label="Post addresses use" choices={URL_FIELDS} />
+        <TextInputField
+          name="postUrlPrefix"
+          label="Post address prefix"
+          hint="Such as /posts or /news."
+        />
+      </FormGrid>
+      <SwitchField
+        name="allowComments"
+        label="Allow comments"
+        hint="Readers can comment on posts."
       />
-      <ChoiceField name="postUrlField" label="Post addresses use" choices={URL_FIELDS} />
-      <TextInputField
-        name="postUrlPrefix"
-        label="Post address prefix"
-        hint="Such as /posts or /news."
+      <PickField
+        name="postReactions"
+        label="Reactions on posts"
+        hint="What readers may leave on a post that doesn't set its own."
+        items={REACTIONS.map((value) => ({ value, label: t(humanize(value)) }))}
+        placeholder="Pick reactions"
       />
-    </FormGrid>
-    <FormGrid>
-      <ChoiceField
-        name="postListPaging"
-        label="Post list loads"
-        hint="Page by page shows page buttons under the list."
-        choices={PAGING_CHOICES}
-      />
-      <TextInputField
-        name="postDateline"
-        label="Dateline"
-        placeholder="City, {date} /Agency/."
-        hint="A new post starts with it; {date} is today. Empty: none."
-      />
-      <TextInputField
-        name="categoryUrl"
-        label="Category address"
-        placeholder="/category/{slug}"
-        hint="Where menus link a category: {id} or {slug} is its. A menu entry with several categories repeats ?categoryId={id}."
-      />
-    </FormGrid>
-    <SwitchField name="allowComments" label="Allow comments" hint="Readers can comment on posts." />
-  </FormCard>
-);
+      <FormGrid>
+        <ChoiceField
+          name="postListPaging"
+          label="Post list loads"
+          hint="Page by page shows page buttons under the list."
+          choices={PAGING_CHOICES}
+        />
+        <TextInputField
+          name="postDateline"
+          label="Dateline"
+          placeholder="City, {date} /Agency/."
+          hint="A new post starts with it; {date} is today. Empty: none."
+        />
+        <TextInputField
+          name="categoryUrl"
+          label="Category address"
+          placeholder="/category/{slug}"
+          hint="Where menus link a category: {id} or {slug} is its. A menu entry with several categories repeats ?categoryId={id}."
+        />
+      </FormGrid>
+    </FormCard>
+  );
+};

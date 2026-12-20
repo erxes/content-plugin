@@ -11,8 +11,9 @@ import { Id, Ids, Language, Paging } from '../inputs.ts';
 import { columnsOf } from '../outputs.ts';
 import { live, isTrashed } from '../trash/live.ts';
 
-// The search column is Postgres's own working: never read back or sent out.
-const { searchVector: _searchVector, ...columns } = columnsOf(posts);
+// The search column is Postgres's own working, and `retiredReactions` a retired column: never read
+// back or sent out.
+const { searchVector: _searchVector, retiredReactions: _retired, ...columns } = columnsOf(posts);
 
 /** The posts in use, out of the Trash. */
 export const notTrashed = live(posts);
@@ -21,7 +22,12 @@ export const notTrashed = live(posts);
 export const inTrash = isTrashed(posts);
 
 export const postColumns = columns;
-export const Post = createSelectSchema(posts).omit({ orgId: true, searchVector: true });
+
+export const Post = createSelectSchema(posts).omit({
+  orgId: true,
+  searchVector: true,
+  retiredReactions: true,
+});
 
 export type Post = z.infer<typeof Post>;
 

@@ -1,6 +1,7 @@
 import { useWatch } from 'react-hook-form';
 import { FollowingTextField } from '~/components/FollowingTextField.tsx';
-import { PickField, TextInputField } from '~/components/FormFields.tsx';
+import { SwitchField, TextInputField } from '~/components/FormFields.tsx';
+import { PickField } from '~/components/ListFields.tsx';
 import { FormCard } from '~/components/FormPage.tsx';
 import { ImageField } from '~/components/media/ImageFields.tsx';
 import { useT } from '~/i18n/i18n.ts';
@@ -53,19 +54,27 @@ const SearchCard = () => {
   );
 };
 
-/** The reactions readers may leave. */
+/** The reactions readers may leave: the website's, or the post's own. */
 const ReactionsCard = () => {
   const t = useT();
+  const ownReactions = useWatch<PostDraft, 'ownReactions'>({ name: 'ownReactions' });
 
   return (
     <FormCard title="Reactions" description="How readers may react to the post.">
-      <PickField
-        name="reactions"
-        label="Reactions"
-        hideLabel
-        items={REACTIONS.map((value) => ({ value, label: t(humanize(value)) }))}
-        placeholder="Pick reactions"
+      <SwitchField
+        name="ownReactions"
+        label="Own reactions"
+        hint="Off, the post takes the reactions in the website's settings."
       />
+      {ownReactions && (
+        <PickField
+          name="reactions"
+          label="Reactions"
+          hint="None turns reactions off for this post."
+          items={REACTIONS.map((value) => ({ value, label: t(humanize(value)) }))}
+          placeholder="Pick reactions"
+        />
+      )}
     </FormCard>
   );
 };

@@ -169,6 +169,33 @@ test('a website is made, its settings saved, and deleted', async ({ page, conten
   await expect(page.getByRole('link', { name })).toHaveCount(0);
 });
 
+test('the Search engines page saves the short title and the keywords', async ({
+  page,
+  content,
+}) => {
+  const { website } = await newWebsite(content, 'Seo');
+
+  await page.goto(`/content/cms/${website.id}/settings/search`);
+  await page.getByRole('textbox', { name: 'Short title', exact: true }).fill('Seo');
+
+  const keywords = page.getByRole('textbox', { name: 'SEO keywords', exact: true });
+
+  await keywords.fill('news');
+  await keywords.press('Enter');
+  await keywords.fill('erxes');
+  await keywords.press('Enter');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+  await expect
+    .poll(async () => content.websites.get({ id: website.id }))
+    .toMatchObject({ shortTitle: 'Seo', metaKeywords: ['news', 'erxes'] });
+
+  await page.reload();
+  await expect(page.getByRole('textbox', { name: 'Short title', exact: true })).toHaveValue('Seo');
+  await expect(page.getByText('erxes', { exact: true })).toBeVisible();
+  await expectAccessible(page);
+});
+
 test('the Website API page saves its switch and what the website can do at once', async ({
   page,
   content,
