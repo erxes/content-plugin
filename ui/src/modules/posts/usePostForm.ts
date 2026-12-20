@@ -17,6 +17,7 @@ import { useWebsite, websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
 import { usePostCustomFields } from './usePostCustomFields.ts';
 import { usePostLists } from './usePostLists.ts';
+import { useShowSavedPost } from './useShowSavedPost.ts';
 
 export type Translation = Outputs['posts']['get']['translations'][number];
 
@@ -52,15 +53,24 @@ const draftIn = (
  * language is shown, and come back when it is picked again.
  */
 /**
- * After a post saves: its lists and history load again, and the editor goes back to the list of
- * its type, or, staying, to a new post's own page. Another language's unsaved changes keep the
- * editor open, since leaving would lose them.
+ * After a post saves: the lists already loaded show it at once, then they and its history load
+ * again, and the editor goes back to the list of its type, or, staying, to a new post's own page.
+ * Another language's unsaved changes keep the editor open, since leaving would lose them.
  */
 const useAfterSave = (websiteId: string, lists: ReturnType<typeof usePostLists>) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const showSaved = useShowSavedPost(websiteId);
 
-  return async (type: string, id: string, { isNew, stay, unsaved }: AfterSave) => {
+  return async (
+    type: string,
+    saved: Outputs['posts']['update'],
+    { isNew, stay, unsaved, language }: AfterSave,
+  ) => {
+    const { id } = saved;
+
+    if (!isNew) showSaved(saved, language);
+
     void queryClient.invalidateQueries({ queryKey: orpc.revisions.key() });
     await queryClient.invalidateQueries({ queryKey: orpc.posts.key() });
 
@@ -90,7 +100,13 @@ const useNewDraft = (website: Website | undefined, language: string, startType: 
   };
 };
 
-type AfterSave = { isNew: boolean; stay: boolean; unsaved: Record<string, unknown> };
+type AfterSave = {
+  isNew: boolean;
+  stay: boolean;
+  unsaved: Record<string, unknown>;
+  /** The language saved in. */
+  language: string;
+};
 
 export const usePostForm = () => {
   const { writesIn, loading: accessLoading } = useAccess();
@@ -152,7 +168,7 @@ export const usePostForm = () => {
     const { [language]: _saved, ...unsaved } = post ? stash : {};
 
     setStash(unsaved);
-    await afterSave(draft.type, written.id, { isNew: !post, stay, unsaved });
+    await afterSave(draft.type, written, { isNew: !post, stay, unsaved, language });
 
     return written;
   };
