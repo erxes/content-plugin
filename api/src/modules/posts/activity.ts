@@ -195,6 +195,22 @@ export const publishPostNotified = (tx: Tx, actor: Actor, post: PostRef, created
     }),
   ]);
 
+/**
+ * Posts moved to the Trash, or back from it. A website's server hears of it: a live post leaves
+ * its pages (or returns to them) though its status stays.
+ */
+export const publishPostsTrashed = (tx: Tx, actor: Actor, moved: PostRef[], restored = false) =>
+  publishEvents(
+    tx,
+    moved.map((post) =>
+      aboutPost(actor, post, {
+        type: restored ? EVENTS.postRestored : EVENTS.postTrashed,
+        summary: `${restored ? 'Restored' : 'Moved'} ${named(post.title)} ${restored ? 'from' : 'to'} the Trash`,
+        ...subjectOf(post),
+      }),
+    ),
+  );
+
 export const publishPostsDeleted = (tx: Tx, actor: Actor, deleted: PostRef[]) =>
   publishEvents(
     tx,

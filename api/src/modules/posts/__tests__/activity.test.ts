@@ -23,6 +23,8 @@ describe("a post's timeline", () => {
 
     // The Trash keeps the post; deleting it forever is its deletion.
     await admin.posts.remove({ id: post.id });
+    await admin.posts.restore({ ids: [post.id] });
+    await admin.posts.remove({ id: post.id });
     await admin.posts.purge({ ids: [post.id] });
 
     const events = await since();
@@ -37,6 +39,9 @@ describe("a post's timeline", () => {
       ['content.post.archived', 'Archived "Hello world"'],
       ['content.post.unpublished', 'Moved "Hello world" back to draft'],
       ['content.post.copied', 'Copied from "Hello world"'],
+      ['content.post.trashed', 'Moved "Hello world" to the Trash'],
+      ['content.post.restored', 'Restored "Hello world" from the Trash'],
+      ['content.post.trashed', 'Moved "Hello world" to the Trash'],
       ['content.post.deleted', 'Deleted post "Hello world"'],
     ]);
     expect(
@@ -70,6 +75,9 @@ describe("a post's timeline", () => {
       'published',
       'published',
       'archived',
+      'draft',
+      'draft',
+      'draft',
       'draft',
       'draft',
       'draft',
@@ -107,6 +115,7 @@ describe("a post's timeline", () => {
       ['content.post.published', 'ann', 'cus-1'],
       // An edit stays on the post.
       ['content.post.changed', 'ann', null],
+      ['content.post.trashed', 'ann', 'cus-1'],
       ['content.post.deleted', 'ann', 'cus-1'],
     ]);
     expect(events.every((event) => event.entityId === post.id)).toBe(true);
@@ -142,5 +151,37 @@ describe("a post's timeline", () => {
 
     expect(await since()).toHaveLength(1);
     expect(await other.since()).toEqual([]);
+  });
+});
+
+describe('the Trash', () => {
+  it("tells a website's server a live post left its pages, and came back", async () => {
+    const { admin, site, since } = await setup();
+
+    const post = await admin.posts.create({
+      websiteId: site.id,
+      title: 'Live',
+      status: 'published',
+    });
+
+    const { length: published } = await since();
+
+    await admin.posts.remove({ id: post.id });
+    await admin.posts.restore({ ids: [post.id] });
+
+    const events = (await since()).slice(published);
+    expect(events.map((event) => event.type)).toEqual([
+      'content.post.trashed',
+      'content.post.restored',
+    ]);
+
+    // Its status is unchanged: still published, so the website refreshes its pages.
+    for (const event of events) {
+      expect(event.payload).toMatchObject({
+        postId: post.id,
+        websiteId: site.id,
+        status: 'published',
+      });
+    }
   });
 });
