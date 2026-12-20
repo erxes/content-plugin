@@ -17,6 +17,7 @@ const englishIn = (page: Page) =>
       'SEO',
       'HTML',
       'JSON',
+      'PDF',
       'ID',
       'Excel',
       'Space',

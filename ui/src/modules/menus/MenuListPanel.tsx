@@ -1,6 +1,7 @@
 import { IconCode, IconLetterCase, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Input, type TRecordDraftProps, type TRecordSlotProps } from 'erxes-ui';
+import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FormRow } from '~/components/FormRow.tsx';
 import { MoreMenu, type RowAction } from '~/components/list/RowMenu.tsx';
@@ -13,6 +14,7 @@ import {
   useResetKey,
 } from '~/components/Panel.tsx';
 import { RecordForm } from '~/components/RecordForm.tsx';
+import { useT } from '~/i18n/i18n.ts';
 import { useAccess } from '~/lib/access.tsx';
 import { textOf } from '~/lib/format.ts';
 import { MENU_LIST_TYPE } from '~/lib/records.ts';
@@ -23,12 +25,29 @@ import { orpc } from '~/orpc.ts';
 
 export type MenuList = Outputs['menuLists']['list'][number];
 
+/** The menu the API makes with each new website, by its English name. */
+const STARTING_MENU = 'Main';
+
+/** A menu's name as members read it: the starting Main menu in their language. */
+const useMenuName = () => {
+  const t = useT();
+
+  return useCallback(
+    (menu: { name: string }) => (menu.name === STARTING_MENU ? t(menu.name) : menu.name),
+    [t],
+  );
+};
+
 /** The website's menus, in order: the sidebar's, the filter's and the entry form's. */
-export const useMenuLists = (websiteId: string) =>
-  useQuery({
+export const useMenuLists = (websiteId: string) => {
+  const nameOf = useMenuName();
+
+  return useQuery({
     ...orpc.menuLists.list.queryOptions({ input: { websiteId } }),
     enabled: Boolean(websiteId),
+    select: (menus) => menus.map((menu) => ({ ...menu, name: nameOf(menu) })),
   });
+};
 
 /** The menu the panel shows; its slots share this one query. */
 const useMenuList = (id: string) => useQuery(orpc.menuLists.get.queryOptions({ input: { id } }));
@@ -125,9 +144,11 @@ export const MenuListDetail = ({ contentId }: TRecordSlotProps) => (
   <Loaded query={useMenuList(contentId)}>{(menu) => <MenuListForm menu={menu} />}</Loaded>
 );
 
-export const MenuListTitle = ({ contentId }: TRecordSlotProps) => (
-  <PanelTitle query={useMenuList(contentId)} title={(menu) => menu.name} />
-);
+export const MenuListTitle = ({ contentId }: TRecordSlotProps) => {
+  const nameOf = useMenuName();
+
+  return <PanelTitle query={useMenuList(contentId)} title={nameOf} />;
+};
 
 /** Delete, after asking: its entries go with it, for good. The list of all entries shows next. */
 export const useMenuListMenu = () => {

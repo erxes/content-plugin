@@ -930,7 +930,7 @@
   "Page by page": "Хуудсаар",
   "Page by page shows page buttons under the list.": "Хуудсаар бол жагсаалтын доор хуудасны товч гарна.",
   "Dateline": "Огнооны мөр",
-  "A new post starts with it; {date} is today. Empty: none.": "Шинэ мэдээ үүгээр эхэлнэ; {date} нь өнөөдөр. Хоосон бол байхгүй.",
+  "A new post starts with it, such as “City, {date} /Agency/.”: {date} is today. Empty: none.": "Шинэ мэдээ үүгээр эхэлнэ, жишээ нь “Улаанбаатар, {date} /МОНЦАМЭ/.”: {date} нь өнөөдөр. Хоосон бол байхгүй.",
   "Delete post": "Нийтлэл устгах",
   "Delete {{total}} posts?": "{{total}} нийтлэл устгах уу?",
   "Deleted {{total}} posts": "{{total}} нийтлэл устгалаа",
@@ -993,5 +993,6 @@
   "Category address": "Ангиллын хаяг",
   "Where menus link a category: {id} or {slug} is its. A menu entry with several categories repeats ?categoryId={id}.": "Цэс ангилал руу холбох хаяг: {id} эсвэл {slug} нь ангиллынх. Олон ангилалтай цэсний мөр ?categoryId={id}-г давтана.",
   "Start it with /": "/-ээр эхэлнэ үү",
-  "Put {id} or {slug} where the category goes": "Ангилал орох газарт {id} эсвэл {slug} бичнэ үү"
+  "Put {id} or {slug} where the category goes": "Ангилал орох газарт {id} эсвэл {slug} бичнэ үү",
+  "Main": "Үндсэн"
 }

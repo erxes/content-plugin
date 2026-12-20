@@ -126,13 +126,11 @@ export const PostsSection = () => {
         <TextInputField
           name="postDateline"
           label="Dateline"
-          placeholder="City, {date} /Agency/."
-          hint="A new post starts with it; {date} is today. Empty: none."
+          hint="A new post starts with it, such as “City, {date} /Agency/.”: {date} is today. Empty: none."
         />
         <TextInputField
           name="categoryUrl"
           label="Category address"
-          placeholder="/category/{slug}"
           hint="Where menus link a category: {id} or {slug} is its. A menu entry with several categories repeats ?categoryId={id}."
         />
       </FormGrid>

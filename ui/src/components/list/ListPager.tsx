@@ -1,35 +1,25 @@
 import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
 import { Button } from 'erxes-ui';
+import { parseAsInteger, useQueryState } from 'nuqs';
 import { Fragment, useCallback, useEffect, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { useT } from '~/i18n/i18n.ts';
 
 const PAGE_PARAM = 'page';
 
 /**
  * The list's page, kept in the address (`?page=3`) so going back to the list finds the same page.
- * A change of `listKey` (the filter and search) starts the list again at page 1.
+ * A change of `listKey` (the filter and search) starts the list again at page 1. It goes through
+ * nuqs, as erxes-ui's list filter does, so the two never write over each other's params.
  */
 export const usePageParam = (listKey: string) => {
-  const [params, setParams] = useSearchParams();
-  const asked = Number(params.get(PAGE_PARAM));
-  const page = Number.isInteger(asked) && asked > 1 ? asked : 1;
-
-  const setPage = useCallback(
-    (next: number) =>
-      setParams(
-        (current) => {
-          const after = new URLSearchParams(current);
-
-          if (next > 1) after.set(PAGE_PARAM, String(next));
-          else after.delete(PAGE_PARAM);
-
-          return after;
-        },
-        { replace: true },
-      ),
-    [setParams],
+  const [asked, setAsked] = useQueryState(
+    PAGE_PARAM,
+    parseAsInteger.withOptions({ history: 'replace' }),
   );
+
+  const page = asked !== null && asked > 1 ? asked : 1;
+
+  const setPage = useCallback((next: number) => void setAsked(next > 1 ? next : null), [setAsked]);
 
   const shownFor = useRef(listKey);
 
@@ -38,8 +28,9 @@ export const usePageParam = (listKey: string) => {
     if (shownFor.current === listKey) return;
 
     shownFor.current = listKey;
-    setPage(1);
-  }, [listKey, setPage]);
+
+    if (page > 1) setPage(1);
+  }, [listKey, page, setPage]);
 
   return { page, setPage };
 };
