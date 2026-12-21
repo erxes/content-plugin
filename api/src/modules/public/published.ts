@@ -3,8 +3,12 @@ import { type PgTable, unionAll } from 'drizzle-orm/pg-core';
 import { type Tx, withOrg } from '#/db/client.ts';
 import { banners } from '#/db/schema/banners.ts';
 import { menuItems, pages } from '#/db/schema/pages.ts';
-import { categories, posts, tags } from '#/db/schema/posts.ts';
-import { translations } from '#/db/schema/translations.ts';
+import { categories, postHoldsReferences, postReferences, posts, tags } from '#/db/schema/posts.ts';
+import {
+  translationHoldsReferences,
+  translationReferences,
+  translations,
+} from '#/db/schema/translations.ts';
 import { notTrashed } from '../posts/query.ts';
 import { live } from '../trash/live.ts';
 import { websites } from '#/db/schema/websites.ts';
@@ -13,12 +17,6 @@ const mentions = (table: PgTable, text: string) => sql`strpos(${table}::text, ${
 
 /** A `like` pattern for `text` anywhere, with its `%`, `_` and backslashes taken as they are. */
 const containing = (text: string) => `%${text.replaceAll(/[\\%_]/gu, (char) => `\\${char}`)}%`;
-
-/**
- * The post columns that hold files and links besides the body. Never the whole row: its body and
- * search words make reading every post take seconds on a website with many posts.
- */
-const postFileColumns = sql`concat_ws(' ', ${posts.thumbnail}::text, ${posts.images}::text, ${posts.video}::text, ${posts.audio}::text, ${posts.documents}::text, ${posts.attachments}::text, ${posts.pdfAttachment}::text, ${posts.seoImage}::text, ${posts.customFieldsData}::text, ${posts.videoUrl})`;
 
 const livePosts = (tx: Tx) =>
   tx
@@ -63,7 +61,8 @@ const shownTranslation = (tx: Tx): SQL | undefined =>
 const isNamed = async (tx: Tx, text: string) => {
   const found = await unionAll(
     tx.select({ id: websites.id }).from(websites).where(mentions(websites, text)),
-    // The body goes through its trigram index, so this finds a post in milliseconds.
+    // Posts and translations go through trigram indexes, so a website with many posts still
+    // answers in milliseconds; the other tables are small.
     tx
       .select({ id: posts.id })
       .from(posts)
@@ -75,7 +74,8 @@ const isNamed = async (tx: Tx, text: string) => {
         and(
           eq(posts.status, 'published'),
           notTrashed,
-          sql`strpos(${postFileColumns}, ${text}) > 0`,
+          postHoldsReferences(posts),
+          like(postReferences(posts), containing(text)),
         ),
       ),
     tx
@@ -97,7 +97,13 @@ const isNamed = async (tx: Tx, text: string) => {
     tx
       .select({ id: translations.id })
       .from(translations)
-      .where(and(mentions(translations, text), shownTranslation(tx))),
+      .where(
+        and(
+          translationHoldsReferences(translations),
+          like(translationReferences(translations), containing(text)),
+          shownTranslation(tx),
+        ),
+      ),
   ).limit(1);
 
   return found.length > 0;

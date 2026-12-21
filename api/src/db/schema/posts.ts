@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { type Column, sql } from 'drizzle-orm';
 import {
   boolean,
   check,
@@ -31,6 +31,7 @@ import {
   REACTIONS,
 } from '../enums.ts';
 import { table } from '../table.ts';
+import { joinedText, namesFilesOrFields } from './references.ts';
 import type { Attachment, CustomFieldValue, PdfAttachment } from './shapes.ts';
 import { websiteRef } from './website-ref.ts';
 
@@ -46,6 +47,32 @@ export const mediaColumns = () => ({
   videoUrl: text().notNull().default(''),
   customFieldsData: jsonb().$type<CustomFieldValue[]>().notNull().default([]),
 });
+
+const POST_REFERENCE_COLUMNS = [
+  'thumbnail',
+  'images',
+  'video',
+  'audio',
+  'documents',
+  'attachments',
+  'pdfAttachment',
+  'seoImage',
+  'customFieldsData',
+  'videoUrl',
+] as const;
+
+type PostReferenceColumns = Record<(typeof POST_REFERENCE_COLUMNS)[number], Column>;
+
+/**
+ * What a post names besides its body, as one text: its media, SEO image, video link and custom
+ * fields. Websites may open a core file or product only while published content names it.
+ */
+export const postReferences = (t: PostReferenceColumns) =>
+  joinedText(POST_REFERENCE_COLUMNS.map((name) => t[name]));
+
+/** The posts `content_posts_references_idx` keeps. */
+export const postHoldsReferences = (t: PostReferenceColumns) =>
+  namesFilesOrFields(postReferences(t), t.customFieldsData);
 
 export const POST_SLUG_INDEX = 'content_posts_website_slug_key';
 
@@ -178,6 +205,10 @@ export const posts = table(
     index('content_posts_slug_trgm_idx').using('gin', t.slug.op('gin_trgm_ops')),
     index('content_posts_excerpt_trgm_idx').using('gin', t.excerpt.op('gin_trgm_ops')),
     index('content_posts_content_trgm_idx').using('gin', t.content.op('gin_trgm_ops')),
+    /** Which published posts name a core file or product (`public/published.ts`). */
+    index('content_posts_references_idx')
+      .using('gin', sql`${postReferences(t)} gin_trgm_ops`)
+      .where(postHoldsReferences(t)),
     index('content_posts_due_idx')
       .on(t.orgId, t.websiteId)
       .where(sql`${t.status} = 'scheduled' or ${t.archiveAt} is not null`),
