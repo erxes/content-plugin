@@ -31,7 +31,7 @@ import {
   REACTIONS,
 } from '../enums.ts';
 import { table } from '../table.ts';
-import { joinedText, namesFilesOrFields } from './references.ts';
+import { customFieldsText, hasCustomFields, joinedText, namesFiles } from './references.ts';
 import type { Attachment, CustomFieldValue, PdfAttachment } from './shapes.ts';
 import { websiteRef } from './website-ref.ts';
 
@@ -69,10 +69,6 @@ type PostReferenceColumns = Record<(typeof POST_REFERENCE_COLUMNS)[number], Colu
  */
 export const postReferences = (t: PostReferenceColumns) =>
   joinedText(POST_REFERENCE_COLUMNS.map((name) => t[name]));
-
-/** The posts `content_posts_references_idx` keeps. */
-export const postHoldsReferences = (t: PostReferenceColumns) =>
-  namesFilesOrFields(postReferences(t), t.customFieldsData);
 
 export const POST_SLUG_INDEX = 'content_posts_website_slug_key';
 
@@ -205,10 +201,14 @@ export const posts = table(
     index('content_posts_slug_trgm_idx').using('gin', t.slug.op('gin_trgm_ops')),
     index('content_posts_excerpt_trgm_idx').using('gin', t.excerpt.op('gin_trgm_ops')),
     index('content_posts_content_trgm_idx').using('gin', t.content.op('gin_trgm_ops')),
-    /** Which published posts name a core file or product (`public/published.ts`). */
-    index('content_posts_references_idx')
+    /** Which published posts name a core file (`public/published.ts`). */
+    index('content_posts_files_idx')
       .using('gin', sql`${postReferences(t)} gin_trgm_ops`)
-      .where(postHoldsReferences(t)),
+      .where(namesFiles(postReferences(t))),
+    /** Which published posts name a product, in their custom fields (`public/published.ts`). */
+    index('content_posts_fields_idx')
+      .using('gin', sql`${customFieldsText(t.customFieldsData)} gin_trgm_ops`)
+      .where(hasCustomFields(t.customFieldsData)),
     index('content_posts_due_idx')
       .on(t.orgId, t.websiteId)
       .where(sql`${t.status} = 'scheduled' or ${t.archiveAt} is not null`),

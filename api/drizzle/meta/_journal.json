@@ -246,6 +246,13 @@
       "when": 1797827980749,
       "tag": "0034_file_references",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797829468541,
+      "tag": "0035_file_and_field_indexes",
+      "breakpoints": true
     }
   ]
 }
