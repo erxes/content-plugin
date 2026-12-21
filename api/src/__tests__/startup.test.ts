@@ -1,11 +1,14 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { setTimeout } from 'node:timers/promises';
+import { sql } from 'drizzle-orm';
 import { Client } from 'pg';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { z } from 'zod';
 import { config } from '#/config.ts';
-import { pool } from '#/db/client.ts';
+import { pool, withOrg } from '#/db/client.ts';
 import { logger } from '#/logger.ts';
+import { newOrg } from '#/test/clients.ts';
 
 const Line = z.object({
   level: z.number(),
@@ -75,8 +78,28 @@ describe('startup', () => {
     await admin.end();
 
     await vi.waitFor(() =>
-      expect(failed).toHaveBeenCalledWith({ err: anError }, 'idle database connection failed'),
+      expect(failed).toHaveBeenCalledWith({ err: anError }, 'database connection failed'),
     );
+    expect((await pool.query<{ one: number }>('select 1 as one')).rows).toEqual([{ one: 1 }]);
+  });
+
+  it('logs a connection that breaks inside a transaction, fails that one and keeps running', async () => {
+    const failed = vi.spyOn(logger, 'error');
+    const anError: unknown = expect.any(Error);
+
+    // Postgres ends a transaction that sends nothing past its timeout, as it did to one stalled on
+    // a full heap.
+    const stalled = withOrg(newOrg(), async (tx) => {
+      await tx.execute(sql`set local idle_in_transaction_session_timeout = '50ms'`);
+      await setTimeout(500);
+
+      return tx.execute(sql`select 1`);
+    });
+
+    await expect(stalled).rejects.toMatchObject({
+      cause: { message: 'Client has encountered a connection error and is not queryable' },
+    });
+    expect(failed).toHaveBeenCalledWith({ err: anError }, 'database connection failed');
     expect((await pool.query<{ one: number }>('select 1 as one')).rows).toEqual([{ one: 1 }]);
   });
 });
