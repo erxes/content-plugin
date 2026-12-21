@@ -59,7 +59,7 @@ const productsByIds = siteCallsCore
   .input(ProductIds)
   .output(z.array(PublicProduct))
   .handler(async ({ input, context: { site } }) => {
-    const named = await namedInPublished(site.orgId, input.ids.map(productMention));
+    const named = await namedInPublished(site.orgId, input.ids.map(productMention), 'product');
     const ids = input.ids.filter((id) => named.has(productMention(id)));
 
     if (!ids.length) return [];

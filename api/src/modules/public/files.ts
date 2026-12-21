@@ -48,7 +48,7 @@ export const filesPaths = {
 } satisfies OpenAPI.PathsObject;
 
 const isPublic = async (orgId: string, fileId: string) =>
-  (await namedInPublished(orgId, [coreFileMention(fileId)])).size > 0 ||
+  (await namedInPublished(orgId, [coreFileMention(fileId)], 'file')).size > 0 ||
   isAuthorPhoto(orgId, fileId);
 
 const linkOf = async (orgId: string, fileId: string) => {

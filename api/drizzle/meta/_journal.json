@@ -253,6 +253,13 @@
       "when": 1797829468541,
       "tag": "0035_file_and_field_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797831246025,
+      "tag": "0036_drop_field_indexes",
+      "breakpoints": true
     }
   ]
 }
