@@ -4,7 +4,7 @@ import { type Tx, withOrg } from '#/db/client.ts';
 import { banners } from '#/db/schema/banners.ts';
 import { menuItems, pages } from '#/db/schema/pages.ts';
 import { categories, postReferences, posts, tags } from '#/db/schema/posts.ts';
-import { customFieldsText, hasCustomFields, namesFiles } from '#/db/schema/references.ts';
+import { namesFiles } from '#/db/schema/references.ts';
 import { translationReferences, translations } from '#/db/schema/translations.ts';
 import { notTrashed } from '../posts/query.ts';
 import { live } from '../trash/live.ts';
@@ -54,17 +54,37 @@ const shownTranslation = (tx: Tx): SQL | undefined =>
     ),
   );
 
+/** What a website may open once published content names it: a core file or a product. */
+export type Named = 'file' | 'product';
+
 /**
- * The published posts whose body, files or custom fields name `text`. Each goes through its own
- * trigram index (`db/schema/posts.ts`), so a website with many posts answers in milliseconds.
+ * Where a post keeps `kind` besides its body. Files: its media, SEO image, video link and custom
+ * fields, through `content_posts_files_idx`. Products: its custom fields, as `"<id>"`.
  */
-const postsNaming = (tx: Tx, text: string) => {
+const postNames = (kind: Named, pattern: string) => {
+  if (kind === 'product') return like(sql`(${posts.customFieldsData}::text)`, pattern);
+
+  const refs = postReferences(posts);
+
+  return and(namesFiles(refs), like(refs, pattern));
+};
+
+/** Where a translation keeps `kind`: its content and custom fields, or its custom fields. */
+const translationNames = (kind: Named, pattern: string) => {
+  if (kind === 'product') return like(sql`(${translations.customFieldsData}::text)`, pattern);
+
+  const refs = translationReferences(translations);
+
+  return and(namesFiles(refs), like(refs, pattern));
+};
+
+/** The published posts and shown translations that name `text`, a `kind`. */
+const postsNaming = (tx: Tx, text: string, kind: Named) => {
   const pattern = containing(text);
   const published = and(eq(posts.status, 'published'), notTrashed);
-  const refs = postReferences(posts);
-  const fields = customFieldsText(posts.customFieldsData);
 
   return [
+    // The body goes through `content_posts_content_trgm_idx`.
     tx
       .select({ id: posts.id })
       .from(posts)
@@ -72,43 +92,19 @@ const postsNaming = (tx: Tx, text: string) => {
     tx
       .select({ id: posts.id })
       .from(posts)
-      .where(and(published, namesFiles(refs), like(refs, pattern))),
-    tx
-      .select({ id: posts.id })
-      .from(posts)
-      .where(and(published, hasCustomFields(posts.customFieldsData), like(fields, pattern))),
-  ] as const;
-};
-
-/** The shown translations whose content or custom fields name `text`, through their indexes. */
-const translationsNaming = (tx: Tx, text: string) => {
-  const pattern = containing(text);
-  const refs = translationReferences(translations);
-  const fields = customFieldsText(translations.customFieldsData);
-
-  return [
+      .where(and(published, postNames(kind, pattern))),
     tx
       .select({ id: translations.id })
       .from(translations)
-      .where(and(namesFiles(refs), like(refs, pattern), shownTranslation(tx))),
-    tx
-      .select({ id: translations.id })
-      .from(translations)
-      .where(
-        and(
-          hasCustomFields(translations.customFieldsData),
-          like(fields, pattern),
-          shownTranslation(tx),
-        ),
-      ),
+      .where(and(translationNames(kind, pattern), shownTranslation(tx))),
   ] as const;
 };
 
 /** Whether a website's settings or anything published names `text`. */
-const isNamed = async (tx: Tx, text: string) => {
+const isNamed = async (tx: Tx, text: string, kind: Named) => {
   const found = await unionAll(
     tx.select({ id: websites.id }).from(websites).where(mentions(websites, text)),
-    ...postsNaming(tx, text),
+    ...postsNaming(tx, text, kind),
     tx
       .select({ id: pages.id })
       .from(pages)
@@ -125,7 +121,6 @@ const isNamed = async (tx: Tx, text: string) => {
       .select({ id: banners.id })
       .from(banners)
       .where(and(eq(banners.status, 'active'), mentions(banners, text))),
-    ...translationsNaming(tx, text),
   ).limit(1);
 
   return found.length > 0;
@@ -136,10 +131,10 @@ const isNamed = async (tx: Tx, text: string) => {
  * active category, a menu entry, a shown translation, or a website's settings. What a website
  * key may open without seeing a draft: a core file, a core product.
  */
-export const namedInPublished = (orgId: string, texts: string[]) =>
+export const namedInPublished = (orgId: string, texts: string[], kind: Named) =>
   withOrg(orgId, async (tx) => {
     const found = await Promise.all(
-      texts.map(async (text) => ({ text, named: await isNamed(tx, text) })),
+      texts.map(async (text) => ({ text, named: await isNamed(tx, text, kind) })),
     );
 
     return new Set(found.filter((each) => each.named).map((each) => each.text));

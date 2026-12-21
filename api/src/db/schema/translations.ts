@@ -3,7 +3,7 @@ import { index, jsonb, text, uniqueIndex } from 'drizzle-orm/pg-core';
 import { createdAt, id, orgId, updatedAt, websiteId } from '../columns.ts';
 import { TRANSLATABLE } from '../enums.ts';
 import { table } from '../table.ts';
-import { customFieldsText, hasCustomFields, joinedText, namesFiles } from './references.ts';
+import { joinedText, namesFiles } from './references.ts';
 import type { CustomFieldValue } from './shapes.ts';
 import { websiteRef } from './website-ref.ts';
 
@@ -44,9 +44,5 @@ export const translations = table(
     index('content_translations_files_idx')
       .using('gin', sql`${translationReferences(t)} gin_trgm_ops`)
       .where(namesFiles(translationReferences(t))),
-    /** Which shown translations name a product, in their custom fields (`public/published.ts`). */
-    index('content_translations_fields_idx')
-      .using('gin', sql`${customFieldsText(t.customFieldsData)} gin_trgm_ops`)
-      .where(hasCustomFields(t.customFieldsData)),
   ],
 );

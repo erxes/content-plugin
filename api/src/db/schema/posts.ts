@@ -31,7 +31,7 @@ import {
   REACTIONS,
 } from '../enums.ts';
 import { table } from '../table.ts';
-import { customFieldsText, hasCustomFields, joinedText, namesFiles } from './references.ts';
+import { joinedText, namesFiles } from './references.ts';
 import type { Attachment, CustomFieldValue, PdfAttachment } from './shapes.ts';
 import { websiteRef } from './website-ref.ts';
 
@@ -205,10 +205,6 @@ export const posts = table(
     index('content_posts_files_idx')
       .using('gin', sql`${postReferences(t)} gin_trgm_ops`)
       .where(namesFiles(postReferences(t))),
-    /** Which published posts name a product, in their custom fields (`public/published.ts`). */
-    index('content_posts_fields_idx')
-      .using('gin', sql`${customFieldsText(t.customFieldsData)} gin_trgm_ops`)
-      .where(hasCustomFields(t.customFieldsData)),
     index('content_posts_due_idx')
       .on(t.orgId, t.websiteId)
       .where(sql`${t.status} = 'scheduled' or ${t.archiveAt} is not null`),
