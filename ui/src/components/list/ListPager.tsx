@@ -1,4 +1,9 @@
-import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
+import {
+  IconChevronLeft,
+  IconChevronRight,
+  IconChevronsLeft,
+  IconChevronsRight,
+} from '@tabler/icons-react';
 import { Button } from 'erxes-ui';
 import { Fragment, useCallback, useEffect, useRef } from 'react';
 import { parseAsInteger, useQueryState } from 'nuqs';
@@ -36,14 +41,18 @@ export const usePageParam = (listKey: string) => {
   return { page, setPage };
 };
 
+/** Page numbers shown side by side around the current one. */
+const RUN = 5;
+
 /**
- * The page numbers to show: the first, the last, and the current one with its neighbours; `gap`
- * marks a number with pages left out before it.
+ * The page numbers to show: the first, the last, and five in a row with the current one in the
+ * middle, or at the end of the row near the first or last page. `gap` marks a number with pages
+ * left out before it.
  */
-const pageNumbers = (page: number, pages: number) => {
-  const shown = [...new Set([1, page - 1, page, page + 1, pages])]
-    .filter((number) => number >= 1 && number <= pages)
-    .toSorted((a, b) => a - b);
+export const pageNumbers = (page: number, pages: number) => {
+  const start = Math.max(1, Math.min(page - Math.floor(RUN / 2), pages - RUN + 1));
+  const run = Array.from({ length: Math.min(RUN, pages) }, (_, index) => start + index);
+  const shown = [...new Set([1, ...run, pages])];
 
   return shown.map((number, index) => {
     const before = shown[index - 1];
@@ -54,7 +63,7 @@ const pageNumbers = (page: number, pages: number) => {
 
 /**
  * Page buttons under a list loaded a page at a time: which rows show of how many, the page
- * numbers around the current one, and the previous and next page.
+ * numbers around the current one, and the first, previous, next and last page.
  */
 export const ListPager = ({
   page,
@@ -83,7 +92,16 @@ export const ListPager = ({
       <span className="text-sm text-muted-foreground">
         {t('{{first}}–{{last}} of {{total}}', { first, last, total })}
       </span>
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center gap-1">
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t('First page')}
+          disabled={page <= 1}
+          onClick={() => onPage(1)}
+        >
+          <IconChevronsLeft />
+        </Button>
         <Button
           variant="ghost"
           size="icon"
@@ -114,6 +132,15 @@ export const ListPager = ({
           onClick={() => onPage(page + 1)}
         >
           <IconChevronRight />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t('Last page')}
+          disabled={page >= pages}
+          onClick={() => onPage(pages)}
+        >
+          <IconChevronsRight />
         </Button>
       </div>
     </nav>

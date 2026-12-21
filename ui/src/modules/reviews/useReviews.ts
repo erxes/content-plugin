@@ -37,9 +37,11 @@ export const useReviewActions = () => {
   };
 };
 
-/** The members a writer may send the website's drafts to, by name. */
-export const useEditors = (websiteId: string) => {
-  const ids = useQuery(orpc.reviews.editors.queryOptions({ input: { websiteId } })).data?.userIds;
+/** The members a writer may send the website's drafts of a post type (its code) to, by name. */
+export const useEditors = (websiteId: string, type: string) => {
+  const ids = useQuery(orpc.reviews.editors.queryOptions({ input: { websiteId, type } })).data
+    ?.userIds;
+
   const members = useMembersById(ids ?? [], memberQueries);
 
   return (ids ?? []).flatMap((id) => {

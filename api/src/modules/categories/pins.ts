@@ -8,8 +8,8 @@ import { POST_STATUSES } from '#/db/enums.ts';
 import { categories, posts } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite } from '../access.ts';
-import { allowedCategories } from '../category-access/scope.ts';
 import { Id } from '../inputs.ts';
+import { ofTypes, postScopes, type PostScopes } from '../post-scope.ts';
 import { notTrashed } from '../posts/query.ts';
 import { live } from '../trash/live.ts';
 
@@ -23,7 +23,10 @@ const PinnedPost = z.object({
   publishedAt: z.date().nullable(),
 });
 
-/** The category, on a website the member may open and among their categories when limited. */
+/**
+ * The category, on a website the member may open and among their categories when limited; with
+ * their limits there.
+ */
 const openCategory = async (tx: Tx, member: PluginMember, id: string) => {
   const [category] = await tx
     .select({
@@ -38,17 +41,22 @@ const openCategory = async (tx: Tx, member: PluginMember, id: string) => {
 
   await openWebsite(tx, member, category.websiteId);
 
-  const allowed = await allowedCategories(tx, member, category.websiteId);
+  const scopes = await postScopes(tx, member, [category.websiteId]);
+  const allowed = scopes.categories.get(category.websiteId);
 
   if (allowed && !allowed.has(category.id)) {
     throw new ORPCError('FORBIDDEN', { message: 'This category is not one of yours' });
   }
 
-  return category;
+  return { category, scopes };
 };
 
-/** The pinned posts still in the category and in use, in their order. */
-const pinnedPosts = async (tx: Tx, category: { id: string; pinnedPostIds: string[] }) => {
+/** The pinned posts still in the category and in use, of the member's post types, in their order. */
+const pinnedPosts = async (
+  tx: Tx,
+  category: { id: string; pinnedPostIds: string[] },
+  scopes: PostScopes,
+) => {
   if (!category.pinnedPostIds.length) return [];
 
   const rows = await tx
@@ -63,6 +71,7 @@ const pinnedPosts = async (tx: Tx, category: { id: string; pinnedPostIds: string
       and(
         inArray(posts.id, category.pinnedPostIds),
         notTrashed,
+        ofTypes(scopes),
         sql`${category.id} = any(${posts.categoryIds})`,
       ),
     );
@@ -72,13 +81,30 @@ const pinnedPosts = async (tx: Tx, category: { id: string; pinnedPostIds: string
   return category.pinnedPostIds.flatMap((id) => byId.get(id) ?? []);
 };
 
+/** The pins of other post types than the member's: their save keeps them, as they can't see them. */
+const hiddenPins = async (
+  tx: Tx,
+  category: { id: string; pinnedPostIds: string[] },
+  scopes: PostScopes,
+) => {
+  if (!scopes.types.size) return [];
+
+  const all = await pinnedPosts(tx, category, { categories: new Map(), types: new Map() });
+  const seen = await pinnedPosts(tx, category, scopes);
+  const seenIds = new Set(seen.map((post) => post.id));
+
+  return all.map((post) => post.id).filter((id) => !seenIds.has(id));
+};
+
 const get = reads(PERMISSIONS.view)
   .route({ summary: "A category's pinned posts, in the order they lead its list" })
   .input(z.object({ id: Id }))
   .output(z.array(PinnedPost))
-  .handler(async ({ input, context: { tx, member } }) =>
-    pinnedPosts(tx, await openCategory(tx, member, input.id)),
-  );
+  .handler(async ({ input, context: { tx, member } }) => {
+    const { category, scopes } = await openCategory(tx, member, input.id);
+
+    return pinnedPosts(tx, category, scopes);
+  });
 
 /** Puts these posts at the top of the category in this order; an empty list unpins them all. */
 const set = writes(PERMISSIONS.approve)
@@ -88,7 +114,7 @@ const set = writes(PERMISSIONS.approve)
   .input(z.object({ id: Id, postIds: z.array(Id).max(MAX_PINS) }))
   .output(z.array(PinnedPost))
   .handler(async ({ input, context: { tx, member } }) => {
-    const category = await openCategory(tx, member, input.id);
+    const { category, scopes } = await openCategory(tx, member, input.id);
     const postIds = [...new Set(input.postIds)];
 
     const found = postIds.length
@@ -100,6 +126,7 @@ const set = writes(PERMISSIONS.approve)
               eq(posts.websiteId, category.websiteId),
               inArray(posts.id, postIds),
               notTrashed,
+              ofTypes(scopes),
               sql`${category.id} = any(${posts.categoryIds})`,
             ),
           )
@@ -109,12 +136,20 @@ const set = writes(PERMISSIONS.approve)
       throw new ORPCError('BAD_REQUEST', { message: 'Pin only posts in this category' });
     }
 
+    const pinned = [...postIds, ...(await hiddenPins(tx, category, scopes))];
+
+    if (pinned.length > MAX_PINS) {
+      throw new ORPCError('BAD_REQUEST', {
+        message: `A category has at most ${MAX_PINS} pins, other post types' included`,
+      });
+    }
+
     await tx
       .update(categories)
-      .set({ pinnedPostIds: postIds, updatedAt: new Date() })
+      .set({ pinnedPostIds: pinned, updatedAt: new Date() })
       .where(eq(categories.id, category.id));
 
-    return pinnedPosts(tx, { id: category.id, pinnedPostIds: postIds });
+    return pinnedPosts(tx, { id: category.id, pinnedPostIds: pinned }, scopes);
   });
 
 export const categoryPinProcedures = { get, set };

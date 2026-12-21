@@ -7,7 +7,7 @@ import { posts } from '#/db/schema/posts.ts';
 import { translations } from '#/db/schema/translations.ts';
 import { reads } from '#/orpc.ts';
 import { openWebsite, type Website } from '../access.ts';
-import { visibleOn } from '../category-access/scope.ts';
+import { visibleOn } from '../post-scope.ts';
 import { Id } from '../inputs.ts';
 import {
   allTimeViews,

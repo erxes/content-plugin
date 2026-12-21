@@ -2,10 +2,11 @@ import {
   IconArchive,
   IconCalendar,
   IconCalendarCheck,
+  IconCategory,
   IconCircleDashed,
   IconCopy,
   IconEdit,
-  IconLayoutList,
+  IconEye,
   IconLetterCase,
   IconSend,
   IconStar,
@@ -14,14 +15,16 @@ import {
   IconUser,
 } from '@tabler/icons-react';
 import {
+  Badge,
   Button,
   RecordTable,
   type RecordTableColumnDef,
   RecordTableInlineCell,
+  useFormat,
   useOpenRecord,
 } from 'erxes-ui';
 import { Link, useNavigate } from 'react-router-dom';
-import { DateCell, head } from '~/components/list/cells.tsx';
+import { DateCell, FigureCell, head } from '~/components/list/cells.tsx';
 import { EditingBy } from '~/components/locks/EditingBy.tsx';
 import { PostAuthor } from '~/components/PostAuthor.tsx';
 import { type Menu, MORE_COLUMN, type RowAction } from '~/components/list/RowMenu.tsx';
@@ -118,12 +121,23 @@ const TitleCell = ({ post }: { post: PostRow }) => {
   );
 };
 
-/** The posts table: select, actions, title, status, type, author and dates. */
+/** The post's categories by name; one the member can't see, or in the Trash, is left out. */
+const CategoriesCell = ({ names }: { names: string[] }) => (
+  <span className="flex min-w-0 gap-1 overflow-hidden px-2" title={names.join(', ')}>
+    {names.map((name) => (
+      <Badge key={name} variant="secondary" className="shrink-0">
+        {name}
+      </Badge>
+    ))}
+  </span>
+);
+
+/** The posts table: select, actions, title, status, categories, author, views and dates. */
 export const usePostColumns = (
   actions: ReturnType<typeof usePostActions>,
-  typeLabels: Map<string, string>,
+  categoryNames: Map<string, string>,
 ): { columns: RecordTableColumnDef<PostRow>[]; rowMenu: (row: PostRow) => Menu } => {
-  const t = useT();
+  const format = useFormat();
   const rowActions = useRowActions(actions);
 
   return {
@@ -148,11 +162,13 @@ export const usePostColumns = (
         ),
       },
       {
-        id: 'type',
-        header: head(IconLayoutList, 'Type'),
-        size: 140,
+        id: 'categories',
+        header: head(IconCategory, 'Categories'),
+        size: 220,
         cell: ({ row }) => (
-          <span className="truncate px-2">{typeLabels.get(row.original.type) ?? t('Post')}</span>
+          <CategoriesCell
+            names={row.original.categoryIds.flatMap((id) => categoryNames.get(id) ?? [])}
+          />
         ),
       },
       {
@@ -164,6 +180,12 @@ export const usePostColumns = (
             <PostAuthor post={row.original} />
           </RecordTableInlineCell>
         ),
+      },
+      {
+        id: 'views',
+        header: head(IconEye, 'Views'),
+        size: 110,
+        cell: ({ row }) => <FigureCell value={format.number(row.original.viewCount)} />,
       },
       {
         id: 'publishedAt',

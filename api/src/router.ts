@@ -15,6 +15,7 @@ import { pageImportProcedures } from '#/modules/pages/import.ts';
 import { pageBulkProcedures } from '#/modules/pages/bulk.ts';
 import { pageProcedures } from '#/modules/pages/pages.ts';
 import { postTypeProcedures } from '#/modules/post-types/post-types.ts';
+import { postTypeAccessProcedures } from '#/modules/post-type-access/post-type-access.ts';
 import { postActionProcedures } from '#/modules/posts/actions.ts';
 import { customerPostProcedures } from '#/modules/posts/customers.ts';
 import { postImportProcedures } from '#/modules/posts/import.ts';
@@ -61,6 +62,7 @@ export const router = {
   menus: menuProcedures,
   menuLists: menuListProcedures,
   postTypes: postTypeProcedures,
+  postTypeAccess: postTypeAccessProcedures,
   fieldGroups: fieldGroupProcedures,
   translations: translationProcedures,
   trash: trashProcedures,

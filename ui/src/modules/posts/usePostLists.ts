@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
+import { usePlainPosts } from '~/lib/terms.ts';
 import { orpc } from '~/orpc.ts';
 
 /**
@@ -8,6 +9,8 @@ import { orpc } from '~/orpc.ts';
  */
 export const usePostLists = (websiteId: string) => {
   const types = useQuery(orpc.postTypes.list.queryOptions({ input: { websiteId } }));
+
+  const plain = usePlainPosts(websiteId);
 
   const activeType = (code: string) =>
     types.data?.find((type) => type.code === code && type.isActive);
@@ -24,9 +27,18 @@ export const usePostLists = (websiteId: string) => {
         ? { path: `types/${type.code}`, label: type.pluralLabel || type.label, item: type.label }
         : { path: 'posts', label: 'Posts', item: undefined };
     },
-    /** The type a new post starts as: the list it was started from, when that type is active. */
-    startType: (code: string | null) => (code && activeType(code) ? code : 'post'),
-    loading: types.isPending,
+    /**
+     * The type a new post starts as: the list it was started from, when that type is active; else
+     * a plain post, or for a member limited to other types, the first of theirs.
+     */
+    startType: (code: string | null) => {
+      if (code && activeType(code)) return code;
+
+      return (
+        (plain.allowed ? undefined : types.data?.find((type) => type.isActive)?.code) ?? 'post'
+      );
+    },
+    loading: types.isPending || plain.loading,
   };
 };
 

@@ -14,7 +14,7 @@ import {
   workingLanguage,
   type Website,
 } from '../access.ts';
-import { allowedCategories, scopedCategories, visibleOn } from '../category-access/scope.ts';
+import { postScopes, requireType, scopedCategories, visibleOn } from '../post-scope.ts';
 import { Id, Language } from '../inputs.ts';
 import { asksOnly, takeLanguage } from '../list-filter.ts';
 import { EditingBy, InLanguage, Translated } from '../outputs.ts';
@@ -200,7 +200,12 @@ const create = writes(PERMISSIONS.view)
 
       for (const other of languagesOf(fields)) requireLanguage(member, other);
 
-      const allowed = await allowedCategories(tx, member, websiteId);
+      const type = await typeIdOf(tx, websiteId, fields.type ?? 'post');
+      const scopes = await postScopes(tx, member, [websiteId]);
+
+      requireType(scopes, { websiteId, type });
+
+      const allowed = scopes.categories.get(websiteId) ?? null;
       const categoryIds = scopedCategories(allowed, fields.categoryIds ?? [], []);
 
       const post = await createPost(
@@ -208,7 +213,7 @@ const create = writes(PERMISSIONS.view)
         website,
         { ...fields, categoryIds, status: statusOnCreate(member, website, fields.status) },
         { kind: 'member', id: authorId === undefined ? member.userId : authorId },
-        await typeIdOf(tx, websiteId, fields.type ?? 'post'),
+        type,
       );
 
       await publishPostCreated(tx, member, post);
@@ -242,8 +247,14 @@ const update = writes(PERMISSIONS.view)
   .input(PostFields.extend({ id: Id, language: Language.optional(), authorId: AuthorId }))
   .output(Post)
   .handler(async ({ input: { id, language: asked, ...fields }, context: { tx, member } }) => {
-    const { post, website, allowed } = await openPost(tx, member, id, { lock: true });
+    const { post, website, allowed, scopes } = await openPost(tx, member, id, { lock: true });
     const categoryIds = scopedCategories(allowed, fields.categoryIds, post.categoryIds);
+
+    if (fields.type) {
+      const type = await typeIdOf(tx, website.id, fields.type);
+
+      requireType(scopes, { websiteId: website.id, type });
+    }
 
     requireStatusChange(member, fields.status, post.status);
 

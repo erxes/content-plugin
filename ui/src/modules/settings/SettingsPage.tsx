@@ -22,6 +22,7 @@ import {
 } from './GeneralSection.tsx';
 import { LanguagesSection } from './LanguagesSection.tsx';
 import { MembersSection } from './MembersSection.tsx';
+import { PostTypeAccessSection } from './PostTypeAccessSection.tsx';
 import { NewRoleButton, RolesSection } from './RolesSection.tsx';
 import { WatermarkSection } from './WatermarkSection.tsx';
 import { WebsiteApiSection } from './WebsiteApiSection.tsx';
@@ -200,7 +201,7 @@ export const LanguagesSettingsPage = () => (
 
 /**
  * `settings/members`: who opens the website, saved with the form; each member's role and
- * languages, and their categories here, save at once.
+ * languages, and their post types and categories here, save at once.
  */
 export const MembersSettingsPage = () => (
   <SettingsFrame name="Members">
@@ -210,6 +211,7 @@ export const MembersSettingsPage = () => (
           <AccessSection />
         </SettingsForm>
         <MembersSection website={website} />
+        <PostTypeAccessSection websiteId={website.id} />
         <CategoryAccessSection websiteId={website.id} />
       </>
     )}

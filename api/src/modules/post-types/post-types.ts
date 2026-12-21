@@ -5,17 +5,20 @@ import {
   FilterParam,
 } from '@erxes/plugin-sdk/filter';
 import { ORPCError } from '@orpc/server';
-import { and, count, desc, eq, ilike, or } from 'drizzle-orm';
+import type { PluginMember } from '@erxes/plugin-sdk';
+import { and, arrayOverlaps, count, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { uniqueViolation, type Tx } from '#/db/client.ts';
 import { SYSTEM_POST_TYPES } from '#/db/enums.ts';
+import { postTypeAccess } from '#/db/schema/post-type-access.ts';
 import { POST_TYPE_CODE_INDEX, postTypes, posts } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, type Website } from '../access.ts';
 import { Id, Name } from '../inputs.ts';
 import { columnsOf, Removed } from '../outputs.ts';
+import { allowedTypes } from '../post-scope.ts';
 
 const columns = columnsOf(postTypes);
 
@@ -64,7 +67,10 @@ const POST_TYPE_FIELDS = {
 } satisfies FilterFields;
 
 const list = reads(PERMISSIONS.view)
-  .route({ summary: "Lists a website's own post types, by search or filter" })
+  .route({
+    summary:
+      "Lists a website's own post types, by search or filter; a member limited to some gets only theirs",
+  })
   .input(
     z.object({
       websiteId: Id,
@@ -76,6 +82,7 @@ const list = reads(PERMISSIONS.view)
   .handler(async ({ input, context: { tx, member } }) => {
     await openWebsite(tx, member, input.websiteId);
 
+    const allowed = await allowedTypes(tx, member, input.websiteId);
     const pattern = input.search ? `%${escapeLike(input.search)}%` : undefined;
 
     return tx
@@ -84,6 +91,7 @@ const list = reads(PERMISSIONS.view)
       .where(
         and(
           eq(postTypes.websiteId, input.websiteId),
+          allowed ? inArray(postTypes.id, [...allowed]) : undefined,
           pattern
             ? or(
                 ilike(postTypes.code, pattern),
@@ -97,10 +105,19 @@ const list = reads(PERMISSIONS.view)
       .orderBy(desc(postTypes.createdAt));
   });
 
-const openType = async (tx: Tx, id: string) => {
+/** The post type, on a website the member may open and among the types it limits them to. */
+const openType = async (tx: Tx, member: PluginMember, id: string) => {
   const [type] = await tx.select(columns).from(postTypes).where(eq(postTypes.id, id));
 
   if (!type) throw new ORPCError('NOT_FOUND', { message: 'No such post type' });
+
+  await openWebsite(tx, member, type.websiteId);
+
+  const allowed = await allowedTypes(tx, member, type.websiteId);
+
+  if (allowed && !allowed.has(id)) {
+    throw new ORPCError('FORBIDDEN', { message: 'This post type is not one of yours' });
+  }
 
   return type;
 };
@@ -109,13 +126,7 @@ const get = reads(PERMISSIONS.view)
   .route({ summary: 'Returns one post type' })
   .input(z.object({ id: Id }))
   .output(PostType)
-  .handler(async ({ input, context: { tx, member } }) => {
-    const type = await openType(tx, input.id);
-
-    await openWebsite(tx, member, type.websiteId);
-
-    return type;
-  });
+  .handler(async ({ input, context: { tx, member } }) => openType(tx, member, input.id));
 
 export const NewPostType = PostTypeFields.extend({ code: Code, label: Name, pluralLabel: Name });
 
@@ -160,9 +171,7 @@ const update = writes(PERMISSIONS.manage)
   .input(PostTypeFields.extend({ id: Id }))
   .output(PostType)
   .handler(async ({ input: { id, ...fields }, context: { tx, member }, errors: e }) => {
-    const existing = await openType(tx, id);
-
-    await openWebsite(tx, member, existing.websiteId);
+    await openType(tx, member, id);
 
     const [type] = await tx
       .update(postTypes)
@@ -182,15 +191,23 @@ const remove = writes(PERMISSIONS.manage)
   .input(z.object({ id: Id }))
   .output(Removed)
   .handler(async ({ input, context: { tx, member }, errors: e }) => {
-    const existing = await openType(tx, input.id);
-
-    await openWebsite(tx, member, existing.websiteId);
+    const { websiteId } = await openType(tx, member, input.id);
 
     const [used] = await tx.select({ value: count() }).from(posts).where(eq(posts.type, input.id));
 
     if (used?.value) throw e.POST_TYPE_IN_USE();
 
     await tx.delete(postTypes).where(eq(postTypes.id, input.id));
+    // Members limited to it stay limited, to their other types or else to none.
+    await tx
+      .update(postTypeAccess)
+      .set({ typeIds: sql`array_remove(${postTypeAccess.typeIds}, ${input.id})` })
+      .where(
+        and(
+          eq(postTypeAccess.websiteId, websiteId),
+          arrayOverlaps(postTypeAccess.typeIds, [input.id]),
+        ),
+      );
 
     return { id: input.id };
   });

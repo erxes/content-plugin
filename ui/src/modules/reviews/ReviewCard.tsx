@@ -10,12 +10,14 @@ import {
   useMembersById,
 } from 'erxes-ui';
 import { useState } from 'react';
+import { useWatch } from 'react-hook-form';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
 import { FormCard } from '~/components/FormPage.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { useAccess } from '~/lib/access.tsx';
 import { ChoiceField } from '~/components/FormFields.tsx';
-import { ANY_EDITOR, type Post } from '~/lib/posts.ts';
+import { ANY_EDITOR, type Post, type PostDraft } from '~/lib/posts.ts';
+import { useTerms } from '~/lib/terms.ts';
 import { StageBadge } from './StageBadge.tsx';
 import { useEditors, useReviewActions } from './useReviews.ts';
 
@@ -155,7 +157,9 @@ const Waiting = ({ post, requestedAt }: { post: Post; requestedAt: Date }) => {
 /** A writer sends a draft to the editor picked, or to every editor, from quick edit. */
 const SendForReview = ({ post }: { post: Post }) => {
   const t = useT();
-  const editors = useEditors(post.websiteId);
+  const { types } = useTerms(post.websiteId);
+  const type = types.find((item) => item.id === post.type)?.code ?? 'post';
+  const editors = useEditors(post.websiteId, type);
   const { request } = useReviewActions();
   const [reviewerId, setReviewerId] = useState(ANY_EDITOR);
 
@@ -217,7 +221,8 @@ export const QuickReview = ({ post }: { post: Post }) => {
  */
 const ToSend = ({ websiteId, note }: { websiteId: string; note: string }) => {
   const t = useT();
-  const editors = useEditors(websiteId);
+  const type = useWatch<PostDraft, 'type'>({ name: 'type' });
+  const editors = useEditors(websiteId, type);
 
   return (
     <FormCard title="Review" description="Send for review goes to the editor picked here.">

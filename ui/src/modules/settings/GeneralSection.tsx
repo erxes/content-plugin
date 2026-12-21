@@ -10,6 +10,7 @@ import { ImageField } from '~/components/media/ImageFields.tsx';
 import { humanize } from '~/lib/format.ts';
 import { useT } from '~/i18n/i18n.ts';
 import { POST_STATUSES, REACTIONS } from '~/lib/posts.ts';
+import { POST_LIST_SIZES } from './websiteSettings.ts';
 
 const STATUS_CHOICES = POST_STATUSES.map((value) => ({ value, label: humanize(value) }));
 
@@ -123,11 +124,17 @@ export const PostsSection = () => {
           hint="Page by page shows page buttons under the list."
           choices={PAGING_CHOICES}
         />
+        <ChoiceField
+          name="postListPerPage"
+          label="Posts per page"
+          hint="When the post list loads page by page."
+          choices={POST_LIST_SIZES.map((value) => ({ value, label: value }))}
+        />
         <TextInputField
           name="postDateline"
           label="Dateline"
           placeholder={t('City, {date} /Agency/.')}
-          hint="A new post starts with it; {date} is today. Empty: none."
+          hint="A new post starts with it, in bold; {date} is today. Empty: none."
         />
         <TextInputField
           name="categoryUrl"

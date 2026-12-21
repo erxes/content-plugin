@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
 import { postViews, posts } from '#/db/schema/posts.ts';
 import { seesAllAuthors, seesReports } from '../access.ts';
-import { categoryScopes, visiblePosts } from '../category-access/scope.ts';
+import { postScopes, visiblePosts } from '../post-scope.ts';
 import { keptSince, utcDay } from '../overview/views.ts';
 import { notTrashed } from '../posts/query.ts';
 
@@ -47,7 +47,7 @@ export interface ReportScope {
   visible: SQL | undefined;
   /**
    * Whether the member sees every post of the website but drafts held for another editor's
-   * review: everyone's posts, in every category.
+   * review: everyone's posts, of every type and in every category.
    */
   everyPost: boolean;
   /** One member's posts only, for their own report; null for everyone's. */
@@ -76,7 +76,7 @@ export const reportScope = async (
   const now = new Date();
   const from = range.from ?? null;
   const to = range.to ?? now;
-  const scopes = await categoryScopes(tx, member, [websiteId]);
+  const scopes = await postScopes(tx, member, [websiteId]);
   // Reading reports is seeing everyone's figures, as everyone's posts would show them.
   const everyone = seesReports(member) || seesAllAuthors(member);
 
@@ -87,9 +87,9 @@ export const reportScope = async (
     to,
     now,
     timeZone: range.timeZone,
-    allowed: scopes.get(websiteId) ?? null,
+    allowed: scopes.categories.get(websiteId) ?? null,
     visible: visiblePosts(member, scopes, { everyone }),
-    everyPost: everyone && !scopes.has(websiteId),
+    everyPost: everyone && !scopes.categories.has(websiteId) && !scopes.types.has(websiteId),
     viewsFrom: viewsFromOf(from, now),
     viewsTo: utcDay(to),
     author: null,

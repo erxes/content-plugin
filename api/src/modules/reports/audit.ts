@@ -24,7 +24,7 @@ export const TrashFigures = z.object({
 /**
  * The website's events in the range. A writer's report has the ones they did. A member who sees
  * every post sees all the rest but those of drafts held for another editor's review; a member
- * limited to some categories, those of the posts they can see, which leaves out the posts
+ * limited to some categories or post types, those of the posts they can see, which leaves out the posts
  * deleted forever.
  */
 const visibleEvents = (scope: ReportScope, visible: SQL) => {

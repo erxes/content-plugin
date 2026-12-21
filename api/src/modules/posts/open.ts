@@ -4,7 +4,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import type { Tx } from '#/db/client.ts';
 import { posts } from '#/db/schema/posts.ts';
 import { openWebsite } from '../access.ts';
-import { categoryScopes, requirePostAccess } from '../category-access/scope.ts';
+import { postScopes, requirePostAccess } from '../post-scope.ts';
 import { inTrash, notTrashed, postColumns } from './query.ts';
 
 /** `trashed`: the post must be in the Trash, as restoring and deleting forever need; else in use. */
@@ -28,19 +28,19 @@ export const openPost = async (
   if (!post) throw new ORPCError('NOT_FOUND', { message: 'No such post' });
 
   const website = await openWebsite(tx, member, post.websiteId, { lock });
-  const scopes = await categoryScopes(tx, member, [post.websiteId]);
+  const scopes = await postScopes(tx, member, [post.websiteId]);
 
   requirePostAccess(member, scopes, post);
 
   /** The member's categories on the website, or null when it doesn't limit them. */
-  const allowed = scopes.get(post.websiteId) ?? null;
+  const allowed = scopes.categories.get(post.websiteId) ?? null;
 
-  return { post, website, allowed };
+  return { post, website, allowed, scopes };
 };
 
 /**
  * Opens each of the posts the member may change, or refuses them all; with their websites and the
- * member's category limits on them. In use, or in the Trash with `trashed`.
+ * member's limits on them. In use, or in the Trash with `trashed`.
  */
 export const openAll = async (
   tx: Tx,
@@ -65,7 +65,7 @@ export const openAll = async (
     websiteIds.map((websiteId) => openWebsite(tx, member, websiteId)),
   );
 
-  const scopes = await categoryScopes(tx, member, websiteIds);
+  const scopes = await postScopes(tx, member, websiteIds);
 
   for (const post of found) requirePostAccess(member, scopes, post);
 

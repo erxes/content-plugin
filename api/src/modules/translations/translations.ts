@@ -9,7 +9,7 @@ import { posts } from '#/db/schema/posts.ts';
 import { translations } from '#/db/schema/translations.ts';
 import { reads, writes } from '#/orpc.ts';
 import { canWriteIn, openWebsite, requireAny, requireLanguage } from '../access.ts';
-import { categoryScopes, requirePostAccess } from '../category-access/scope.ts';
+import { postScopes, requirePostAccess } from '../post-scope.ts';
 import { Id } from '../inputs.ts';
 import { Removed, Translation } from '../outputs.ts';
 import { translating } from './activity.ts';
@@ -37,6 +37,7 @@ const openObject = async (
     const [post] = await tx
       .select({
         websiteId: posts.websiteId,
+        type: posts.type,
         authorId: posts.authorId,
         categoryIds: posts.categoryIds,
         reviewRequestedAt: posts.reviewRequestedAt,
@@ -48,7 +49,7 @@ const openObject = async (
 
     if (!post) throw new ORPCError('NOT_FOUND', { message: 'No such post' });
 
-    requirePostAccess(member, await categoryScopes(tx, member, [websiteId]), post);
+    requirePostAccess(member, await postScopes(tx, member, [websiteId]), post);
 
     if (change) requireAny(member, PERMISSIONS.edit, PERMISSIONS.approve);
   } else if (change) {

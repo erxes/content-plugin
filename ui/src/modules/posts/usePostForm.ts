@@ -184,6 +184,7 @@ export const usePostForm = () => {
       websiteLoading ||
       accessLoading ||
       types.isPending ||
+      lists.loading ||
       custom.loading ||
       (Boolean(postId) && loaded.isPending),
     notFound: Boolean(postId) && loaded.isError,

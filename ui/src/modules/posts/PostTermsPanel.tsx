@@ -4,7 +4,7 @@ import { ChoiceField } from '~/components/FormFields.tsx';
 import { FormCard } from '~/components/FormPage.tsx';
 import { TermPickField } from '~/components/TermPicker.tsx';
 import type { PostDraft } from '~/lib/posts.ts';
-import { useTerms } from '~/lib/terms.ts';
+import { usePlainPosts, useTerms } from '~/lib/terms.ts';
 
 /** The post's categories, as a tree of checkboxes in a card of its own. */
 export const PostCategoriesCard = ({ websiteId }: { websiteId: string }) => (
@@ -16,11 +16,12 @@ export const PostCategoriesCard = ({ websiteId }: { websiteId: string }) => (
 /** The post's type and tags. */
 export const PostTermsPanel = ({ websiteId }: { websiteId: string }) => {
   const { types } = useTerms(websiteId);
+  const plain = usePlainPosts(websiteId);
   const current = useWatch<PostDraft, 'type'>({ name: 'type' });
 
   // A turned-off type takes no new posts, but a post of that type keeps showing it.
   const typeChoices = [
-    { value: 'post', label: 'Post' },
+    ...(plain.allowed ? [{ value: 'post', label: 'Post' }] : []),
     ...types
       .filter((type) => type.isActive || type.code === current)
       .map((type) => ({ value: type.code, label: type.label })),

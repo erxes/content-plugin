@@ -1,0 +1,1 @@
+ALTER TABLE "content_websites" ADD COLUMN "post_list_per_page" integer DEFAULT 30 NOT NULL;

@@ -15,7 +15,7 @@ import { languageField, type ListField } from '~/components/list/ListBar.tsx';
 import { humanize } from '~/lib/format.ts';
 import { POST_STAGES, POST_STATUSES } from '~/lib/posts.ts';
 import { STAGE_TEXT } from '@/reviews/StageBadge.tsx';
-import { useTerms } from '~/lib/terms.ts';
+import { usePlainPosts, useTerms } from '~/lib/terms.ts';
 import type { Website } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
 import { categoryOptions } from '~/lib/categoryTree.ts';
@@ -26,6 +26,7 @@ import { categoryOptions } from '~/lib/categoryTree.ts';
  */
 export const usePostFields = (websiteId: string, website: Website | undefined): ListField[] => {
   const { types, categories } = useTerms(websiteId);
+  const plain = usePlainPosts(websiteId);
 
   // Core's filter bar takes a fixed option list, so it offers the first tags by name.
   const tags =
@@ -53,7 +54,7 @@ export const usePostFields = (websiteId: string, website: Website | undefined): 
       type: 'select',
       icon: IconLayoutList,
       options: [
-        { value: 'post', label: 'Post' },
+        ...(plain.allowed ? [{ value: 'post', label: 'Post' }] : []),
         ...types.map((item) => ({ value: item.id, label: item.label })),
       ],
     },
