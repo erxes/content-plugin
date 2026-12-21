@@ -3,7 +3,7 @@ import { index, jsonb, text, uniqueIndex } from 'drizzle-orm/pg-core';
 import { createdAt, id, orgId, updatedAt, websiteId } from '../columns.ts';
 import { TRANSLATABLE } from '../enums.ts';
 import { table } from '../table.ts';
-import { joinedText, namesFilesOrFields } from './references.ts';
+import { customFieldsText, hasCustomFields, joinedText, namesFiles } from './references.ts';
 import type { CustomFieldValue } from './shapes.ts';
 import { websiteRef } from './website-ref.ts';
 
@@ -12,10 +12,6 @@ type TranslationReferenceColumns = Record<'content' | 'customFieldsData', Column
 /** What a translation names, as one text: its content and custom fields. */
 export const translationReferences = (t: TranslationReferenceColumns) =>
   joinedText([t.content, t.customFieldsData]);
-
-/** The translations `content_translations_references_idx` keeps. */
-export const translationHoldsReferences = (t: TranslationReferenceColumns) =>
-  namesFilesOrFields(translationReferences(t), t.customFieldsData);
 
 export const TRANSLATION_KEY = 'content_translations_object_language_key';
 
@@ -44,9 +40,13 @@ export const translations = table(
   (t) => [
     websiteRef('content_translations_website_fkey', t),
     uniqueIndex(TRANSLATION_KEY).on(t.orgId, t.objectType, t.objectId, t.language),
-    /** Which shown translations name a core file or product (`public/published.ts`). */
-    index('content_translations_references_idx')
+    /** Which shown translations name a core file (`public/published.ts`). */
+    index('content_translations_files_idx')
       .using('gin', sql`${translationReferences(t)} gin_trgm_ops`)
-      .where(translationHoldsReferences(t)),
+      .where(namesFiles(translationReferences(t))),
+    /** Which shown translations name a product, in their custom fields (`public/published.ts`). */
+    index('content_translations_fields_idx')
+      .using('gin', sql`${customFieldsText(t.customFieldsData)} gin_trgm_ops`)
+      .where(hasCustomFields(t.customFieldsData)),
   ],
 );
