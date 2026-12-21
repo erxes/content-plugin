@@ -309,6 +309,17 @@ describe('public files', () => {
     });
   });
 
+  it('serves a body file only by its exact id, with _ and - read as they are', async () => {
+    const { orgId, admin, site } = await setup();
+    const content = '<img src="/core/v1/files/f_1-a/download">';
+
+    await admin.posts.create({ websiteId: site.id, title: 'Map', status: 'published', content });
+
+    const seen = await statuses(orgId, ['f_1-a', 'fx1-a', 'f_1']);
+
+    expect(seen).toEqual({ 'f_1-a': 200, 'fx1-a': 404, f_1: 404 });
+  });
+
   it('answers 404 for a file only a post in the Trash names', async () => {
     const { orgId, admin, site } = await setup();
 

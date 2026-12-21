@@ -1,4 +1,4 @@
-import { and, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, like, or, sql, type SQL } from 'drizzle-orm';
 import { type PgTable, unionAll } from 'drizzle-orm/pg-core';
 import { type Tx, withOrg } from '#/db/client.ts';
 import { banners } from '#/db/schema/banners.ts';
@@ -10,6 +10,15 @@ import { live } from '../trash/live.ts';
 import { websites } from '#/db/schema/websites.ts';
 
 const mentions = (table: PgTable, text: string) => sql`strpos(${table}::text, ${text}) > 0`;
+
+/** A `like` pattern for `text` anywhere, with its `%`, `_` and backslashes taken as they are. */
+const containing = (text: string) => `%${text.replaceAll(/[\\%_]/gu, (char) => `\\${char}`)}%`;
+
+/**
+ * The post columns that hold files and links besides the body. Never the whole row: its body and
+ * search words make reading every post take seconds on a website with many posts.
+ */
+const postFileColumns = sql`concat_ws(' ', ${posts.thumbnail}::text, ${posts.images}::text, ${posts.video}::text, ${posts.audio}::text, ${posts.documents}::text, ${posts.attachments}::text, ${posts.pdfAttachment}::text, ${posts.seoImage}::text, ${posts.customFieldsData}::text, ${posts.videoUrl})`;
 
 const livePosts = (tx: Tx) =>
   tx
@@ -54,10 +63,21 @@ const shownTranslation = (tx: Tx): SQL | undefined =>
 const isNamed = async (tx: Tx, text: string) => {
   const found = await unionAll(
     tx.select({ id: websites.id }).from(websites).where(mentions(websites, text)),
+    // The body goes through its trigram index, so this finds a post in milliseconds.
     tx
       .select({ id: posts.id })
       .from(posts)
-      .where(and(eq(posts.status, 'published'), notTrashed, mentions(posts, text))),
+      .where(and(eq(posts.status, 'published'), notTrashed, like(posts.content, containing(text)))),
+    tx
+      .select({ id: posts.id })
+      .from(posts)
+      .where(
+        and(
+          eq(posts.status, 'published'),
+          notTrashed,
+          sql`strpos(${postFileColumns}, ${text}) > 0`,
+        ),
+      ),
     tx
       .select({ id: pages.id })
       .from(pages)
