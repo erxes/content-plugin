@@ -18,18 +18,27 @@ describe('websites', () => {
     await expect(
       client.websites.update({ id: site.id, postUrlPrefix: 'blog/', postUrlField: 'slug' }),
     ).resolves.toMatchObject({ postUrlPrefix: '/blog', postUrlField: 'slug' });
-    // The post list loads as members scroll, and a new post starts with no dateline, until set.
-    expect(site).toMatchObject({ postListPaging: 'scroll', postDateline: '' });
+    // The post list loads as members scroll, 30 to a page once paged, and a new post starts with no dateline, until set.
+    expect(site).toMatchObject({
+      postListPaging: 'scroll',
+      postListPerPage: 30,
+      postDateline: '',
+    });
     await expect(
       client.websites.update({
         id: site.id,
         postListPaging: 'pages',
+        postListPerPage: 50,
         postDateline: '  Улаанбаатар, {date} /МОНЦАМЭ/.  ',
       }),
     ).resolves.toMatchObject({
       postListPaging: 'pages',
+      postListPerPage: 50,
       postDateline: 'Улаанбаатар, {date} /МОНЦАМЭ/.',
     });
+    await expect(
+      client.websites.update({ id: site.id, postListPerPage: 500 }),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
     await expect(client.websites.list()).resolves.toMatchObject([{ id: site.id, canOpen: true }]);
     await expect(client.websites.remove({ id: site.id })).resolves.toEqual({ id: site.id });
     await expect(client.websites.list()).resolves.toEqual([]);

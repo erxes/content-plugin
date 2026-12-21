@@ -8,11 +8,11 @@ import type { Tx } from '#/db/client.ts';
 import { posts } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
 import { isOwner, openWebsite, requireAny } from '../access.ts';
-import { visibleOn } from '../category-access/scope.ts';
+import { visibleOn } from '../post-scope.ts';
 import { Id } from '../inputs.ts';
 import { openPost } from '../posts/open.ts';
 import { recordPostEvents } from '../posts/events.ts';
-import { notTrashed, Post, postColumns } from '../posts/query.ts';
+import { notTrashed, Post, postColumns, typeIdOf } from '../posts/query.ts';
 import { editorsOf, noReview, queueReviewNotice, reviewsTopic, waitingFor } from './notices.ts';
 
 type Row = typeof posts.$inferSelect;
@@ -65,8 +65,12 @@ const request = writes(PERMISSIONS.view)
 
     if (post.reviewRequestedAt) return post;
 
-    if (input.reviewerId && !(await editorsOf(member.orgId, website)).includes(input.reviewerId)) {
-      throw new ORPCError('BAD_REQUEST', { message: 'Only an editor of the website reviews it' });
+    if (input.reviewerId) {
+      const reviewers = await editorsOf(member.orgId, website, post.type);
+
+      if (!reviewers.includes(input.reviewerId)) {
+        throw new ORPCError('BAD_REQUEST', { message: 'Only an editor of the website reviews it' });
+      }
     }
 
     const now = new Date();
@@ -186,15 +190,26 @@ const accept = writes(PERMISSIONS.approve)
     return accepted;
   });
 
-/** The members a writer may send the website's drafts to: its editors. */
+/** The members a writer may send the website's drafts, or its drafts of a type, to: its editors. */
 const editors = reads(PERMISSIONS.view)
-  .route({ summary: 'Lists the members who may review and publish the website’s posts' })
-  .input(z.object({ websiteId: Id }))
+  .route({
+    summary:
+      'Lists the members who may review and publish the website’s posts, or its posts of one `type`',
+  })
+  .input(
+    z.object({
+      websiteId: Id,
+      /** `post`, or the code of one of the website's post types. */
+      type: z.string().trim().min(1).max(100).optional(),
+    }),
+  )
   .output(z.object({ userIds: z.array(z.string()) }))
   .handler(async ({ input, context: { tx, member } }) => {
     const website = await openWebsite(tx, member, input.websiteId);
 
-    return { userIds: await editorsOf(member.orgId, website) };
+    const typeId = input.type && (await typeIdOf(tx, website.id, input.type));
+
+    return { userIds: await editorsOf(member.orgId, website, typeId) };
   });
 
 /** How many of the website's posts the member sees wait for review: the sidebar's count. */

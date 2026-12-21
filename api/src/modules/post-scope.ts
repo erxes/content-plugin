@@ -3,25 +3,21 @@ import { ORPCError } from '@orpc/server';
 import { and, eq, inArray, isNull, or, type SQL, sql } from 'drizzle-orm';
 import type { Tx } from '#/db/client.ts';
 import { categoryAccess } from '#/db/schema/category-access.ts';
+import { postTypeAccess } from '#/db/schema/post-type-access.ts';
 import { categories, posts } from '#/db/schema/posts.ts';
-import { isOwner, seesAllAuthors } from '../access.ts';
-import { live } from '../trash/live.ts';
+import { isOwner, seesAllAuthors } from './access.ts';
+import { live } from './trash/live.ts';
 
-/**
- * The categories the member is limited to on each website that limits them, with every
- * subcategory below them. A website missing from the map limits them to none.
- */
-export type CategoryScopes = Map<string, Set<string>>;
+/** What a member is limited to on each website; a website missing from a map doesn't limit them. */
+export interface PostScopes {
+  /** Categories, with every subcategory below them. */
+  categories: Map<string, Set<string>>;
+  /** Post types, as `posts.type` holds them. */
+  types: Map<string, Set<string>>;
+}
 
-/** The member's limits on the websites given, or on every website without `websiteIds`. */
-export const categoryScopes = async (
-  tx: Tx,
-  member: PluginMember,
-  websiteIds?: string[],
-): Promise<CategoryScopes> => {
-  const scopes: CategoryScopes = new Map();
-
-  if (isOwner(member)) return scopes;
+const categoryScopes = async (tx: Tx, member: PluginMember, websiteIds?: string[]) => {
+  const scopes: PostScopes['categories'] = new Map();
 
   const rows = await tx
     .select({ websiteId: categoryAccess.websiteId, categoryIds: categoryAccess.categoryIds })
@@ -74,10 +70,46 @@ export const categoryScopes = async (
   return scopes;
 };
 
+const typeScopes = async (
+  tx: Tx,
+  member: PluginMember,
+  websiteIds?: string[],
+): Promise<PostScopes['types']> => {
+  const rows = await tx
+    .select({ websiteId: postTypeAccess.websiteId, typeIds: postTypeAccess.typeIds })
+    .from(postTypeAccess)
+    .where(
+      and(
+        eq(postTypeAccess.userId, member.userId),
+        websiteIds ? inArray(postTypeAccess.websiteId, websiteIds) : undefined,
+      ),
+    );
+
+  return new Map(rows.map((row) => [row.websiteId, new Set(row.typeIds)]));
+};
+
+/**
+ * The member's limits on the websites given, or on every website without `websiteIds`. Owners
+ * have none.
+ */
+export const postScopes = async (
+  tx: Tx,
+  member: PluginMember,
+  websiteIds?: string[],
+): Promise<PostScopes> => {
+  if (isOwner(member)) return { categories: new Map(), types: new Map() };
+
+  return {
+    categories: await categoryScopes(tx, member, websiteIds),
+    types: await typeScopes(tx, member, websiteIds),
+  };
+};
+
 /** What deciding whether a member may see a post reads of it. */
 type ScopedPost = Pick<
   typeof posts.$inferSelect,
   | 'websiteId'
+  | 'type'
   | 'authorId'
   | 'categoryIds'
   | 'reviewRequestedAt'
@@ -105,21 +137,33 @@ const heldFrom = (post: ScopedPost, member: PluginMember) =>
   post.reviewerId !== null &&
   ![post.reviewerId, post.reviewRequestedBy, post.authorId].includes(member.userId);
 
+/** Only posts of the member's types, on the websites that limit them to some. */
+export const ofTypes = ({ types }: Pick<PostScopes, 'types'>): SQL | undefined =>
+  and(
+    ...[...types].map(([websiteId, allowed]) =>
+      or(
+        sql`${posts.websiteId} <> ${websiteId}`,
+        sql`${posts.type} = any(${sql.param([...allowed])}::text[])`,
+      ),
+    ),
+  );
+
 /**
  * The posts the member may see: everyone's with `all_authors`, else their own; and on a website
- * that limits them, only their own or those in one of their categories. Never a draft held for
- * another editor's review, except to an owner, who may take it back from an editor who is away.
+ * that limits them, only posts of their types, and only their own or those in one of their
+ * categories. Never a draft held for another editor's review, except to an owner, who may take it back from an editor who is away.
  */
 export const visiblePosts = (
   member: PluginMember,
-  scopes: CategoryScopes,
+  scopes: PostScopes,
   /** Everyone's posts whatever the member's own right, as reports count them. */
   { everyone = false } = {},
 ): SQL | undefined =>
   and(
     isOwner(member) ? undefined : notHeldFrom(member.userId),
     everyone || seesAllAuthors(member) ? undefined : eq(posts.authorId, member.userId),
-    ...[...scopes].map(([websiteId, allowed]) =>
+    ofTypes(scopes),
+    ...[...scopes.categories].map(([websiteId, allowed]) =>
       or(
         sql`${posts.websiteId} <> ${websiteId}`,
         eq(posts.authorId, member.userId),
@@ -130,24 +174,36 @@ export const visiblePosts = (
 
 /** `visiblePosts` on one website. */
 export const visibleOn = async (tx: Tx, member: PluginMember, websiteId: string) =>
-  visiblePosts(member, await categoryScopes(tx, member, [websiteId]));
+  visiblePosts(member, await postScopes(tx, member, [websiteId]));
 
 /** The member's categories on a website, or null when it doesn't limit them. */
 export const allowedCategories = async (tx: Tx, member: PluginMember, websiteId: string) =>
-  (await categoryScopes(tx, member, [websiteId])).get(websiteId) ?? null;
+  (await postScopes(tx, member, [websiteId])).categories.get(websiteId) ?? null;
+
+/** The member's post types on a website, or null when it doesn't limit them. */
+export const allowedTypes = async (tx: Tx, member: PluginMember, websiteId: string) =>
+  (await postScopes(tx, member, [websiteId])).types.get(websiteId) ?? null;
+
+/** Throws FORBIDDEN when the website limits the member to other post types than this one. */
+export const requireType = (
+  { types }: Pick<PostScopes, 'types'>,
+  { websiteId, type }: Pick<ScopedPost, 'websiteId' | 'type'>,
+) => {
+  if (types.get(websiteId)?.has(type) === false) {
+    throw new ORPCError('FORBIDDEN', { message: 'You can only use your own post types' });
+  }
+};
 
 /**
  * Throws FORBIDDEN unless the member may work on the post; NOT_FOUND for a draft held for another
  * editor's review, which the member must not know of.
  */
-export const requirePostAccess = (
-  member: PluginMember,
-  scopes: CategoryScopes,
-  post: ScopedPost,
-) => {
+export const requirePostAccess = (member: PluginMember, scopes: PostScopes, post: ScopedPost) => {
   if (heldFrom(post, member)) {
     throw new ORPCError('NOT_FOUND', { message: 'No such post' });
   }
+
+  requireType(scopes, post);
 
   const mine = post.authorId === member.userId;
 
@@ -155,7 +211,7 @@ export const requirePostAccess = (
     throw new ORPCError('FORBIDDEN', { message: 'You can only work on your own posts' });
   }
 
-  const allowed = scopes.get(post.websiteId);
+  const allowed = scopes.categories.get(post.websiteId);
 
   if (allowed && !mine && !post.categoryIds.some((id) => allowed.has(id))) {
     throw new ORPCError('FORBIDDEN', { message: 'This post is outside your categories' });

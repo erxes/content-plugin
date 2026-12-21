@@ -260,6 +260,20 @@
       "when": 1797831246025,
       "tag": "0036_drop_field_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797853612281,
+      "tag": "0037_post_type_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797854779880,
+      "tag": "0038_post_list_per_page",
+      "breakpoints": true
     }
   ]
 }

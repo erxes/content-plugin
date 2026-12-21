@@ -95,6 +95,8 @@ const WebsiteFields = z.object({
   defaultPostStatus: z.enum(POST_STATUSES),
   allowComments: z.boolean(),
   postListPaging: z.enum(POST_LIST_PAGING),
+  /** Posts on a page of the post list, when it loads a page at a time. */
+  postListPerPage: z.number().int().min(10).max(100),
   /** The line a new post starts with; `{date}` is today. */
   postDateline: z.string().trim().max(500),
   /** The reactions visitors may leave on a post that sets none of its own. */

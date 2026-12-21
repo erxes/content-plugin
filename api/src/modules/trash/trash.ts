@@ -6,7 +6,7 @@ import type { Tx } from '#/db/client.ts';
 import { posts } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite } from '../access.ts';
-import { visibleOn } from '../category-access/scope.ts';
+import { visibleOn } from '../post-scope.ts';
 import { BatchIds, Id, Paging } from '../inputs.ts';
 import { inTrash } from '../posts/query.ts';
 import {

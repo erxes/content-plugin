@@ -65,8 +65,8 @@ export const requireAny = (member: PluginMember, ...actions: string[]) => {
 };
 
 /**
- * Members without `all_authors` see and change only the posts they wrote; `category-access`
- * narrows what any member sees to their categories.
+ * Members without `all_authors` see and change only the posts they wrote; `post-scope.ts`
+ * narrows what any member sees to their categories and post types.
  */
 export const seesAllAuthors = (member: PluginMember) =>
   isOwner(member) || member.can(PERMISSIONS.allAuthors);

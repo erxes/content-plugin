@@ -15,7 +15,7 @@ import { categories } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, readingLanguage, workingLanguage, type Website } from '../access.ts';
 import type { Actor } from '../activity.ts';
-import { allowedCategories } from '../category-access/scope.ts';
+import { allowedCategories } from '../post-scope.ts';
 import { Id, Language, Name, Paging, SlugInput } from '../inputs.ts';
 import { checkParent } from '../parents.ts';
 import { postCounts } from './counts.ts';

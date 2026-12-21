@@ -136,7 +136,13 @@ const TrashSelectionBar = ({ posts, actions }: { posts: PostRow[]; actions: Acti
 export const TrashPage = () => {
   const { websiteId, website } = useWebsite();
   const fields = [...usePostFields(websiteId, website), ...TRASH_FIELDS];
-  const list = usePosts(websiteId, { trashed: true, paging: website?.postListPaging });
+
+  const list = usePosts(websiteId, {
+    trashed: true,
+    paging: website?.postListPaging,
+    pageSize: website?.postListPerPage,
+  });
+
   const actions = usePostActions(websiteId);
   const { columns, rowMenu } = useTrashColumns(actions);
 

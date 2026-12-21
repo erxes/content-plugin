@@ -130,7 +130,7 @@ export const PostsPage = ({ review = false }: { review?: boolean }) => {
   const t = useT();
   const { can } = useAccess();
   const { websiteId, website } = useWebsite();
-  const { types } = useTerms(websiteId);
+  const { categories } = useTerms(websiteId);
   const listType = useListType(websiteId);
   const allFields = usePostFields(websiteId, website);
 
@@ -138,6 +138,7 @@ export const PostsPage = ({ review = false }: { review?: boolean }) => {
     type: listType.code,
     inReview: review || undefined,
     paging: website?.postListPaging,
+    pageSize: website?.postListPerPage,
   });
 
   const actions = usePostActions(websiteId);
@@ -155,7 +156,7 @@ export const PostsPage = ({ review = false }: { review?: boolean }) => {
 
   const { columns, rowMenu } = usePostColumns(
     actions,
-    new Map(types.map((item) => [item.id, item.label])),
+    new Map(categories.map((item) => [item.id, item.name])),
   );
 
   const navigate = useNavigate();

@@ -8,6 +8,7 @@ import { core, JOBS, PERMISSIONS, REVIEW_NOTICES, TIMELINES } from '#/core.ts';
 import { liveSignal } from '#/db/core-functions.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
 import type { PostStatus } from '#/db/enums.ts';
+import { postTypeAccess } from '#/db/schema/post-type-access.ts';
 import { posts } from '#/db/schema/posts.ts';
 import { roles, teamMembers } from '#/db/schema/team.ts';
 import { websites } from '#/db/schema/websites.ts';
@@ -109,21 +110,37 @@ export const approveReviews = async (
 
 /**
  * The editors who can open and publish the website's posts: owners, and active members whose
- * content role approves and works on everyone's posts, who may open the website.
+ * content role approves and works on everyone's posts, who may open the website; with `typeId`
+ * (`posts.type`), only those it doesn't limit to other post types.
  */
 export const editorsOf = async (
   orgId: string,
-  website: { accessPolicy: string; memberIds: string[] },
+  website: { id: string; accessPolicy: string; memberIds: string[] },
+  typeId?: string,
 ) => {
   const team = await withOrg(orgId, (tx) =>
     tx
-      .select({ userId: teamMembers.userId, key: roles.key, permissions: roles.permissions })
+      .select({
+        userId: teamMembers.userId,
+        key: roles.key,
+        permissions: roles.permissions,
+        typeIds: postTypeAccess.typeIds,
+      })
       .from(teamMembers)
-      .innerJoin(roles, eq(roles.id, teamMembers.roleId)),
+      .innerJoin(roles, eq(roles.id, teamMembers.roleId))
+      .leftJoin(
+        postTypeAccess,
+        and(
+          eq(postTypeAccess.userId, teamMembers.userId),
+          eq(postTypeAccess.websiteId, website.id),
+        ),
+      ),
   );
 
   const approvers = team
     .filter((member) => {
+      if (typeId && member.typeIds && !member.typeIds.includes(typeId)) return false;
+
       const grants = grantsOf(member);
 
       return grants.includes(PERMISSIONS.approve) && grants.includes(PERMISSIONS.allAuthors);
@@ -157,12 +174,17 @@ const postOf = (orgId: string, postId: string) =>
         post: {
           id: posts.id,
           websiteId: posts.websiteId,
+          type: posts.type,
           title: posts.title,
           reviewRequestedAt: posts.reviewRequestedAt,
           reviewerId: posts.reviewerId,
           reviewNote: posts.reviewNote,
         },
-        website: { accessPolicy: websites.accessPolicy, memberIds: websites.memberIds },
+        website: {
+          id: websites.id,
+          accessPolicy: websites.accessPolicy,
+          memberIds: websites.memberIds,
+        },
       })
       .from(posts)
       .innerJoin(websites, eq(websites.id, posts.websiteId))
@@ -184,7 +206,7 @@ const recipientsOf = async (
   // Sent to one editor: only they hear it.
   if (found.post.reviewerId) return [found.post.reviewerId];
 
-  return editorsOf(orgId, found.website);
+  return editorsOf(orgId, found.website, found.post.type);
 };
 
 const isCode = (error: unknown, code: string) => error instanceof ORPCError && error.code === code;

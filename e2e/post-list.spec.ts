@@ -1,0 +1,54 @@
+import { expect, expectAccessible, newWebsite, test } from './fixtures.ts';
+
+test('the post list pages as set in settings, with categories and views, and a new post starts with a bold dateline', async ({
+  page,
+  content,
+}) => {
+  const { website } = await newWebsite(content, 'Paged');
+  const websiteId = website.id;
+  const category = await content.categories.create({ websiteId, name: 'Economy' });
+
+  await content.posts.create({ websiteId, title: 'Oldest story', categoryIds: [category.id] });
+
+  for (let number = 2; number <= 81; number += 1) {
+    await content.posts.create({ websiteId, title: `Story ${number}` });
+  }
+
+  await page.goto(`/content/cms/${websiteId}/settings/posts`);
+  await page.getByRole('combobox', { name: 'Post list loads', exact: true }).click();
+  await page.getByRole('option', { name: 'Page by page', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Posts per page', exact: true }).click();
+  await page.getByRole('option', { name: '10', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Dateline', exact: true }).fill('Ulaanbaatar /AGENCY/.');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+
+  // 81 posts, ten to a page: nine pages.
+  await page.goto(`/content/cms/${websiteId}/posts`);
+
+  const pager = page.getByRole('navigation', { name: 'Pages', exact: true });
+
+  await expect(pager).toContainText('1–10 of 81');
+  await expect(pager).toContainText('12345…9');
+  await expect(pager.getByRole('button', { name: 'First page' })).toBeDisabled();
+  await pager.getByRole('button', { name: '5', exact: true }).click();
+  await expect(pager).toContainText('41–50 of 81');
+  await expect(pager).toContainText('1…34567…9');
+  await expectAccessible(page);
+
+  await pager.getByRole('button', { name: 'Last page' }).click();
+  await expect(pager).toContainText('81–81 of 81');
+  await expect(pager.getByRole('button', { name: 'Last page' })).toBeDisabled();
+
+  const row = page.getByRole('row').filter({ hasText: 'Oldest story' });
+
+  await expect(row).toContainText('Economy');
+  await expect(page.getByText('Views', { exact: true })).toBeAttached();
+
+  await pager.getByRole('button', { name: 'First page' }).click();
+  await expect(pager).toContainText('1–10 of 81');
+
+  await page.goto(`/content/cms/${websiteId}/posts/add`);
+  await expect(page.locator('strong', { hasText: 'Ulaanbaatar /AGENCY/.' })).toBeVisible();
+});

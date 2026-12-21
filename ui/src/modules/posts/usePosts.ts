@@ -10,7 +10,8 @@ import { nextPage } from '~/components/list/ListTable.tsx';
 import { useListEditors } from '~/components/locks/useEditLock.ts';
 import { orpc, PLUGIN } from '~/orpc.ts';
 
-const PER_PAGE = 30;
+/** Posts loaded at a time as the table scrolls. */
+const PER_SCROLL = 30;
 
 /**
  * Refreshes the website's posts when scheduled ones go live or published ones are archived at
@@ -31,6 +32,8 @@ interface PostList {
   trashed?: boolean;
   /** How the list loads: more as the table scrolls, or a page at a time (the website's setting). */
   paging?: 'scroll' | 'pages';
+  /** Posts on a page, when it loads a page at a time (the website's setting). */
+  pageSize?: number;
 }
 
 /**
@@ -41,18 +44,19 @@ interface PostList {
  */
 export const usePosts = (
   websiteId: string,
-  { type, inReview, trashed, paging = 'scroll' }: PostList = {},
+  { type, inReview, trashed, paging = 'scroll', pageSize = PER_SCROLL }: PostList = {},
 ) => {
   const { filter, search } = useListFilterParams();
   const paged = paging === 'pages';
   const { page, setPage } = usePageParam(JSON.stringify([filter, search]));
-  const input = { websiteId, type, inReview, trashed, perPage: PER_PAGE, search, filter };
+  const perPage = paged ? pageSize : PER_SCROLL;
+  const input = { websiteId, type, inReview, trashed, perPage, search, filter };
 
   const scrolled = useInfiniteQuery({
     ...orpc.posts.list.infiniteOptions({
       input: (at: number) => ({ ...input, page: at }),
       initialPageParam: 1,
-      getNextPageParam: nextPage(PER_PAGE),
+      getNextPageParam: nextPage(PER_SCROLL),
     }),
     enabled: !paged,
   });
@@ -79,6 +83,6 @@ export const usePosts = (
     error: paged ? onePage.error : scrolled.error,
     hasNextPage: !paged && scrolled.hasNextPage,
     fetchMore: () => void scrolled.fetchNextPage(),
-    pager: paged ? { page, perPage: PER_PAGE, onPage: setPage } : undefined,
+    pager: paged ? { page, perPage, onPage: setPage } : undefined,
   };
 };

@@ -5,7 +5,7 @@ import { posts } from '#/db/schema/posts.ts';
 import { writes } from '#/orpc.ts';
 import { inOrder } from '#/sequence.ts';
 import { requireAny, requireLanguage } from '../access.ts';
-import { scopedCategories } from '../category-access/scope.ts';
+import { scopedCategories } from '../post-scope.ts';
 import { Id, Ids } from '../inputs.ts';
 import { requireNotEditedByOther } from '../locks/editors.ts';
 import { publishPostChanged } from './activity.ts';
@@ -60,7 +60,7 @@ const changeTerms = writes(PERMISSIONS.view)
 
     await inOrder(found, async (post) => {
       const categoryIds = scopedCategories(
-        scopes.get(post.websiteId) ?? null,
+        scopes.categories.get(post.websiteId) ?? null,
         changed(post.categoryIds, input.addCategoryIds, input.removeCategoryIds),
         post.categoryIds,
       );

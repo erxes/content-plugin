@@ -276,6 +276,32 @@ describe('the newsroom’s stages', () => {
 });
 
 describe('sending to one editor', () => {
+  it('leaves out an editor the website limits to other post types', async () => {
+    const { orgId, admin, writer, site, draft, done } = await setup();
+
+    const video = await admin.postTypes.create({
+      websiteId: site.id,
+      code: 'video',
+      label: 'Video',
+      pluralLabel: 'Videos',
+    });
+
+    await admin.postTypeAccess.set({ websiteId: site.id, userId: 'editor', typeIds: [video.id] });
+
+    const editorsFor = async (type: string) =>
+      (await writer.reviews.editors({ websiteId: site.id, type })).userIds;
+
+    await expect(editorsFor('post')).resolves.toEqual(['boss']);
+    await expect(editorsFor('video')).resolves.toEqual(['editor', 'boss']);
+    await expect(
+      writer.reviews.request({ id: draft.id, reviewerId: 'editor' }),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+
+    await writer.reviews.request({ id: draft.id });
+    await deliver(orgId, done);
+    expect(team.sent.map((notice) => notice.userIds)).toEqual([['boss']]);
+  });
+
   it('lists the website’s editors, and shows the post only in that editor’s queue', async () => {
     const { orgId, admin, writer, editor, site, draft, done } = await setup();
     team.members.push({ id: 'second', role: 'member', permissions: EDITOR });

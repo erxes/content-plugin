@@ -21,6 +21,9 @@ const POST_LIST_PAGING = [
   'pages',
 ] as const satisfies readonly Website['postListPaging'][];
 
+/** Posts on a page of the post list. */
+export const POST_LIST_SIZES = ['10', '20', '30', '50', '100'] as const;
+
 const ACCESS_POLICIES = ['open', 'assigned'] as const satisfies readonly Website['accessPolicy'][];
 
 type Watermark = NonNullable<Website['watermark']>;
@@ -73,6 +76,7 @@ export const WebsiteSettings = z
     defaultPostStatus: z.enum(POST_STATUSES),
     allowComments: z.boolean(),
     postListPaging: z.enum(POST_LIST_PAGING),
+    postListPerPage: z.enum(POST_LIST_SIZES),
     postDateline: z.string().trim().max(500, 'Too long'),
     postReactions: z.array(z.enum(REACTIONS)),
     postUrlField: z.enum(POST_URL_FIELDS),
@@ -116,6 +120,7 @@ export const WebsiteSettings = z
       ...values
     }) => ({
       ...values,
+      postListPerPage: Number(values.postListPerPage),
       languages: withDefault(values.language, values.languages),
       watermark:
         watermarkOn && watermarkLogo
@@ -148,6 +153,7 @@ export const settingsOf = (website: Website): WebsiteSettingsValues => ({
   defaultPostStatus: website.defaultPostStatus,
   allowComments: website.allowComments,
   postListPaging: website.postListPaging,
+  postListPerPage: POST_LIST_SIZES.find((size) => size === String(website.postListPerPage)) ?? '30',
   postDateline: website.postDateline,
   postReactions: website.postReactions,
   postUrlField: website.postUrlField,

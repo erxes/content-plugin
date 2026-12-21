@@ -7,7 +7,7 @@ import type { Reaction } from '#/db/enums.ts';
 import { postViews, posts } from '#/db/schema/posts.ts';
 import { reads } from '#/orpc.ts';
 import { openWebsite, readingLanguage, type Website } from '../access.ts';
-import { visibleOn } from '../category-access/scope.ts';
+import { visibleOn } from '../post-scope.ts';
 import { Id, Language } from '../inputs.ts';
 import { Translated } from '../outputs.ts';
 import { inLanguage } from '../translations/fields.ts';

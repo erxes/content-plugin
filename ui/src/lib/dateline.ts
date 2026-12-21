@@ -28,12 +28,14 @@ const datelineDate = (day: Date, language: string) =>
 const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
 
 /**
- * The paragraph a new post's text starts with: the website's dateline with `{date}` written as
+ * The paragraph a new post's text starts with, in bold: the website's dateline with `{date}` written as
  * `day` in `language`, such as `Улаанбаатар, 2026 оны арванхоёрдугаар сарын 10 /МОНЦАМЭ/.`;
  * empty when the website has none.
  */
 export const datelineHtml = (template: string, language: string, day = new Date()) => {
   const line = template.trim().replaceAll('{date}', datelineDate(day, language));
 
-  return line ? `<p>${line.replaceAll(/[&<>]/gu, (char) => ESCAPES[char] ?? char)}</p>` : '';
+  return line
+    ? `<p><strong>${line.replaceAll(/[&<>]/gu, (char) => ESCAPES[char] ?? char)}</strong></p>`
+    : '';
 };
