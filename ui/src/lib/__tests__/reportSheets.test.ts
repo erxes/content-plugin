@@ -75,6 +75,9 @@ const data: Reports = {
       created: 3,
       published: 2,
       drafts: 1,
+      inReview: 1,
+      scheduled: 0,
+      trashed: 2,
       views: 30,
       averageWords: 640,
       topPost: { id: 'p1', title: 'Election', views: 20 },
@@ -86,6 +89,9 @@ const data: Reports = {
       created: 0,
       published: 0,
       drafts: 3,
+      inReview: 0,
+      scheduled: 1,
+      trashed: 0,
       views: 0,
       averageWords: 0,
       topPost: null,
@@ -175,8 +181,8 @@ describe('report workbooks', () => {
     const sheets = writersWorkbook(data).sheets(text);
 
     expect(sheets[0]?.data.slice(1)).toEqual([
-      [1, 'Bold Bat', 3, 2, 1, 30, 15, 640, 'Election', 20],
-      [2, 'Old desk', 0, 0, 3, 0, 0, 0, null, null],
+      [1, 'Bold Bat', 3, 1, 0, 2, 1, 2, 30, 15, 640, 'Election', 20],
+      [2, 'Old desk', 0, 0, 1, 0, 3, 0, 0, 0, 0, null, null],
     ]);
   });
 

@@ -10,6 +10,10 @@ export const utcDay = (date: Date) => date.toISOString().slice(0, 10);
 export const addDays = (day: string, days: number) =>
   utcDay(new Date(new Date(`${day}T00:00:00Z`).getTime() + days * DAY));
 
+/** The days from one UTC day to another: 0 for the same day. */
+export const daysBetween = (from: string, to: string) =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY);
+
 /** The first day daily views are still kept for. */
 export const keptSince = (now: Date) =>
   utcDay(new Date(now.getTime() - (VIEW_RETENTION_DAYS - 1) * DAY));
@@ -55,7 +59,7 @@ export const totalOf = (days: Map<string, number>) =>
 
 /** Every day's views from `from` to `to` as bars sized to fit, oldest first, none left out. */
 export const seriesOf = (days: Map<string, number>, from: string, to: string) => {
-  const length = Math.round((Date.parse(to) - Date.parse(from)) / DAY) + 1;
+  const length = daysBetween(from, to) + 1;
   const bucket = bucketFor(length);
   const bars = new Map<string, number>();
 

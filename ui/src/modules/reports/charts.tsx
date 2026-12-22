@@ -94,9 +94,7 @@ export const Sparkline = ({ values }: { values: number[] }) => {
 
   return (
     <span className="block">
-      <span className="sr-only">
-        {t('Views over the last 14 days: {{views}}', { views: values.join(', ') })}
-      </span>
+      <span className="sr-only">{t('Views by day: {{views}}', { views: values.join(', ') })}</span>
       <svg viewBox="0 0 80 24" className="h-6 w-20 text-primary" aria-hidden>
         <polyline
           points={points}

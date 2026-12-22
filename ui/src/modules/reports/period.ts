@@ -53,6 +53,12 @@ export const rangeOf = (
   };
 };
 
+/** A range's first and last day as `yyyy-mm-dd`: no first day for all time, today as the last. */
+export const daysOf = (range: { from?: Date; to?: Date }, now = new Date()) => ({
+  from: range.from ? range.from.toISOString().slice(0, 10) : null,
+  to: (range.to ?? now).toISOString().slice(0, 10),
+});
+
 /** The period a report's address names, kept as `?period=` and its days. */
 const PERIOD_KEYS = ['period', 'from', 'to'];
 

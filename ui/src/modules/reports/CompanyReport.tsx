@@ -4,10 +4,11 @@ import { useT } from '~/i18n/i18n.ts';
 import { filteredList } from './AttentionCards.tsx';
 import { DashboardCard } from './DashboardCard.tsx';
 import { CategoriesCard } from './ReportCards.tsx';
-import type { Reports } from './reportSheets.ts';
 import { StatCard } from './StatCard.tsx';
 import { TopPostsCard } from './TopPostsCard.tsx';
 import { ViewsChart } from './ViewsChart.tsx';
+import { type Reports, viewsSheet } from './reportSheets.ts';
+import { cardBook } from './workbooks.ts';
 
 /**
  * A company website's report over the period: what went live, how much it was read, what waits,
@@ -49,7 +50,10 @@ export const CompanyReport = ({ websiteId, data }: { websiteId: string; data: Re
           to={filteredList(websiteId, 'posts', { status: 'scheduled' })}
         />
       </div>
-      <DashboardCard title={t('Views')}>
+      <DashboardCard
+        title={t('Views')}
+        exportAs={cardBook((text) => viewsSheet(data.viewsSeries, text))}
+      >
         <ViewsChart series={data.viewsSeries} />
       </DashboardCard>
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">

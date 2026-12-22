@@ -30,9 +30,100 @@ export interface Workbook {
   sheets: (text: SheetText) => Sheets;
 }
 
-const membersOf = (bylines: Byline[]) =>
+export const membersOf = (bylines: Byline[]) =>
   bylines.flatMap((byline) =>
     byline.authorKind === 'member' && byline.authorId ? [byline.authorId] : [],
+  );
+
+/** One card's export: its sheet alone, and the members whose names it writes. */
+export const cardBook = (
+  build: (text: SheetText) => Sheets[number],
+  members: string[] = [],
+): Workbook => ({
+  members,
+  sheets: (text) => [build(text)],
+});
+
+type Waiting = Pick<Outputs['overview']['get'], 'upcoming' | 'attention'>;
+
+/** What publishes or leaves the website in the coming week. */
+export const upcomingSheet = (upcoming: Waiting['upcoming'], { t }: SheetText) =>
+  sheet(
+    t('Coming up this week'),
+    [
+      [t('Post'), 56],
+      [t('What'), 16],
+      [t('When'), 18],
+    ],
+    upcoming.map((item) => [
+      item.title || t('Untitled'),
+      t(item.event === 'publish' ? 'Publishes' : 'Archives'),
+      item.at,
+    ]),
+    'yyyy-mm-dd hh:mm',
+  );
+
+/** What waits on someone: drafts, draft pages and posts a language lacks. */
+export const attentionSheet = (attention: Waiting['attention'], { t }: SheetText) =>
+  sheet(
+    t('Needs attention'),
+    [
+      [t('What'), 40],
+      [t('Count'), 12],
+    ],
+    [
+      [t('Draft posts'), attention.drafts],
+      [t('Draft pages'), attention.draftPages],
+      ...attention.untranslated.map(({ language, posts }) => [
+        t('Published posts not in {{language}}', { language: t(languageName(language)) }),
+        posts,
+      ]),
+    ],
+  );
+
+const QUALITY = [
+  ['published', 'Posts published'],
+  ['noThumbnail', 'Published without a thumbnail'],
+  ['noExcerpt', 'Published without an excerpt'],
+  ['noCategory', 'Published in no category'],
+  ['averageWords', 'Average words'],
+] as const;
+
+/** A writer's figures beside the writers' average. */
+export const qualitySheet = (quality: WriterReport['quality'], { t }: SheetText) =>
+  sheet(
+    t('Quality'),
+    [
+      [t('Figure'), 36],
+      [t('Theirs'), 12],
+      [t("Writers' average"), 18],
+    ],
+    QUALITY.map(([key, label]) => [t(label), quality.theirs[key], quality.desk[key]]),
+  );
+
+/** What a writer did to their posts, newest first. */
+export const historySheet = (history: WriterReport['history'], { t, eventText }: SheetText) =>
+  sheet(
+    t('Activity'),
+    [
+      [t('When'), 18],
+      [t('What'), 72],
+    ],
+    history.map((entry) => [entry.at, eventText(entry.kind, entry.title || t('Untitled'))]),
+    'yyyy-mm-dd hh:mm',
+  );
+
+/** A writer's drafts, the longest untouched first. */
+export const openDraftsSheet = (drafts: WriterReport['openDrafts'], { t }: SheetText) =>
+  sheet(
+    t('Open drafts'),
+    [
+      [t('Title'), 56],
+      [t('Last edited'), 18],
+      [t('Days untouched'), 16],
+    ],
+    drafts.map((draft) => [draft.title || t('Untitled'), draft.updatedAt, draft.idleDays]),
+    'yyyy-mm-dd hh:mm',
   );
 
 /** `reports`: the figures, posts written and going live, views, statuses, and what waits. */
@@ -42,42 +133,13 @@ export const overviewWorkbook = (
 ): Workbook => ({
   members: [],
   sheets: (text) => {
-    const { t } = text;
-
     return [
       summarySheet(data.summary, text),
       activitySheet(data.activity, text),
       viewsSheet(data.viewsSeries, text),
       statusesSheet(data.statuses, text),
-      sheet(
-        t('Coming up this week'),
-        [
-          [t('Post'), 56],
-          [t('What'), 16],
-          [t('When'), 18],
-        ],
-        waiting.upcoming.map((item) => [
-          item.title || t('Untitled'),
-          t(item.event === 'publish' ? 'Publishes' : 'Archives'),
-          item.at,
-        ]),
-        'yyyy-mm-dd hh:mm',
-      ),
-      sheet(
-        t('Needs attention'),
-        [
-          [t('What'), 40],
-          [t('Count'), 12],
-        ],
-        [
-          [t('Draft posts'), waiting.attention.drafts],
-          [t('Draft pages'), waiting.attention.draftPages],
-          ...waiting.attention.untranslated.map(({ language, posts }) => [
-            t('Published posts not in {{language}}', { language: t(languageName(language)) }),
-            posts,
-          ]),
-        ],
-      ),
+      upcomingSheet(waiting.upcoming, text),
+      attentionSheet(waiting.attention, text),
     ];
   },
 });
@@ -102,8 +164,11 @@ export const writersWorkbook = (data: Reports): Workbook => ({
         ['#', 6],
         [t('Writer'), 28],
         [t('Written'), 12],
+        [t('In review'), 12],
+        [t('Scheduled'), 12],
         [t('Published'), 12],
         [t('Drafts'), 12],
+        [t('Trashed'), 12],
         [t('Views'), 12],
         [t('Per post'), 12],
         [t('Average words'), 14],
@@ -114,8 +179,11 @@ export const writersWorkbook = (data: Reports): Workbook => ({
         index + 1,
         writerName(writer),
         writer.created,
+        writer.inReview,
+        writer.scheduled,
         writer.published,
         writer.drafts,
+        writer.trashed,
         writer.views,
         writer.published ? Math.round(writer.views / writer.published) : 0,
         writer.averageWords,
@@ -182,19 +250,11 @@ export const auditWorkbook = (log: AuditEntry[], { more }: { more: number }): Wo
   },
 });
 
-const QUALITY = [
-  ['published', 'Posts published'],
-  ['noThumbnail', 'Published without a thumbnail'],
-  ['noExcerpt', 'Published without an excerpt'],
-  ['noCategory', 'Published in no category'],
-  ['averageWords', 'Average words'],
-] as const;
-
 /** `reports/writers/:authorId`: everything the writer's report shows. */
 export const writerWorkbook = (data: WriterReport): Workbook => ({
   members: [],
   sheets: (text) => {
-    const { t, eventText } = text;
+    const { t } = text;
 
     return [
       summarySheet(
@@ -214,44 +274,12 @@ export const writerWorkbook = (data: WriterReport): Workbook => ({
       activitySheet(data.activity, text, data.deskPublished),
       viewsSheet(data.viewsSeries, text),
       statusesSheet(data.statuses, text),
-      sheet(
-        t('Quality'),
-        [
-          [t('Figure'), 36],
-          [t('Theirs'), 12],
-          [t("Writers' average"), 18],
-        ],
-        QUALITY.map(([key, label]) => [t(label), data.quality.theirs[key], data.quality.desk[key]]),
-      ),
+      qualitySheet(data.quality, text),
       topPostsSheet(data.topPosts, text, { showAuthor: false }),
       heatmapSheet(data.heatmap, text),
       categoriesSheet(data.categories, text),
-      sheet(
-        t('Activity'),
-        [
-          [t('When'), 18],
-          [t('What'), 72],
-        ],
-        data.history.map((entry) => [
-          entry.at,
-          eventText(entry.kind, entry.title || t('Untitled')),
-        ]),
-        'yyyy-mm-dd hh:mm',
-      ),
-      sheet(
-        t('Open drafts'),
-        [
-          [t('Title'), 56],
-          [t('Last edited'), 18],
-          [t('Days untouched'), 16],
-        ],
-        data.openDrafts.map((draft) => [
-          draft.title || t('Untitled'),
-          draft.updatedAt,
-          draft.idleDays,
-        ]),
-        'yyyy-mm-dd hh:mm',
-      ),
+      historySheet(data.history, text),
+      openDraftsSheet(data.openDrafts, text),
     ];
   },
 });

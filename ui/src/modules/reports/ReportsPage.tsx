@@ -8,7 +8,7 @@ import { useNewsroom, useWebsite, websitePath } from '~/lib/website.ts';
 import { client, orpc } from '~/orpc.ts';
 import { ComingUp, NeedsAttention } from './AttentionCards.tsx';
 import { AuditLogCard } from './AuditLogCard.tsx';
-import { ExportButton } from './ExportButton.tsx';
+import { ExportButton, ExportTitle } from './ExportButton.tsx';
 import { HealthCard } from './HealthCard.tsx';
 import { PeriodPicker } from './PeriodPicker.tsx';
 import type { AuditEntry, Reports } from './reportSheets.ts';
@@ -26,13 +26,12 @@ import {
 import { WritersCard } from './WritersCard.tsx';
 import { CompanyReport } from './CompanyReport.tsx';
 
-/** An exported report's file name: the website, the page and the period. */
-const useFileName = (name = 'Overview') => {
+/** An exported report's title: the website and the page; the export adds the days. */
+const useExportTitle = (name = 'Overview') => {
   const t = useT();
   const { website } = useWebsite();
-  const { period } = useReportPeriod();
 
-  return [website?.name ?? 'website', t('Reports'), t(name), period.period].join(' ');
+  return [website?.name ?? 'website', t('Reports'), t(name)].join(' - ');
 };
 
 /**
@@ -51,24 +50,27 @@ const ReportPage = ({
 }) => {
   const { websiteId, website } = useWebsite();
   const { period } = useReportPeriod();
+  const title = useExportTitle(name);
 
   return (
-    <ContentPage
-      icon={IconChartBar}
-      crumbs={[
-        { label: website?.name ?? 'Website', to: websitePath(websiteId, 'posts') },
-        name ? { label: 'Reports', to: websitePath(websiteId, 'reports') } : { label: 'Reports' },
-        ...(name ? [{ label: name }] : []),
-      ]}
-      actions={
-        <>
-          {actions}
-          <PeriodPicker state={period} />
-        </>
-      }
-    >
-      {children}
-    </ContentPage>
+    <ExportTitle value={title}>
+      <ContentPage
+        icon={IconChartBar}
+        crumbs={[
+          { label: website?.name ?? 'Website', to: websitePath(websiteId, 'posts') },
+          name ? { label: 'Reports', to: websitePath(websiteId, 'reports') } : { label: 'Reports' },
+          ...(name ? [{ label: name }] : []),
+        ]}
+        actions={
+          <>
+            {actions}
+            <PeriodPicker state={period} />
+          </>
+        }
+      >
+        {children}
+      </ContentPage>
+    </ExportTitle>
   );
 };
 
@@ -88,19 +90,17 @@ const WebsiteReport = ({
 }) => {
   const { websiteId } = useWebsite();
   const { input } = useReportPeriod();
-  const fileName = useFileName(name);
+  const title = useExportTitle(name);
 
   const { data } = useQuery(orpc.reports.get.queryOptions({ input: { websiteId, ...input } }));
 
   return (
     <ReportPage
       name={name}
-      actions={
-        data && <ExportButton fileName={fileName} workbook={() => workbook(data, websiteId)} />
-      }
+      actions={data && <ExportButton title={title} workbook={() => workbook(data, websiteId)} />}
     >
       {data ? (
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
+        <div className="relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
           <ViewsSince since={data.viewsSince} />
           {children(data, websiteId)}
         </div>
@@ -208,7 +208,7 @@ export const ReportHealthPage = () => (
 export const ReportAuditPage = () => {
   const { websiteId } = useWebsite();
   const { input } = useReportPeriod();
-  const fileName = useFileName('Audit log');
+  const title = useExportTitle('Audit log');
 
   /** Every event of the period, a page of 200 at a time, up to `AUDIT_EXPORT_LIMIT`. */
   const everyEvent = async () => {
@@ -229,11 +229,8 @@ export const ReportAuditPage = () => {
   };
 
   return (
-    <ReportPage
-      name="Audit log"
-      actions={<ExportButton fileName={fileName} workbook={everyEvent} />}
-    >
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
+    <ReportPage name="Audit log" actions={<ExportButton title={title} workbook={everyEvent} />}>
+      <div className="relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
         <AuditLogCard websiteId={websiteId} range={input} />
       </div>
     </ReportPage>

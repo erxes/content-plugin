@@ -1,33 +1,53 @@
 import { memberQueries } from '@erxes/core-contract/client';
-import { IconFileSpreadsheet } from '@tabler/icons-react';
+import {
+  IconChevronDown,
+  IconCopy,
+  IconDownload,
+  IconFileSpreadsheet,
+  IconFileTypePdf,
+} from '@tabler/icons-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Button, memberName, useFormat } from 'erxes-ui';
+import { Button, DropdownMenu, memberName, toast, useFormat } from 'erxes-ui';
+import { createContext, use } from 'react';
 import { useT } from '~/i18n/i18n.ts';
 import { useErrorToast } from '~/lib/errors.ts';
-import { POST_EVENTS } from './AuditLogCard.tsx';
+import { POST_EVENTS } from './postEvents.ts';
+import {
+  type Heading,
+  printHtml,
+  sheetsAsHtml,
+  sheetsAsText,
+  withHeading,
+} from './exportFormats.ts';
+import { daysOf } from './period.ts';
+import { usePeriod } from './PeriodPicker.tsx';
 import type { Byline, SheetText } from './reportSheets.ts';
 import type { Workbook } from './workbooks.ts';
+
+/** The report page's title, which a card's export starts its own with. */
+export const ExportTitle = createContext('');
 
 /** A Monday, to name each weekday in the member's language. */
 const MONDAY = new Date(2024, 0, 1, 12);
 
-/**
- * Downloads a report page as an Excel file named for the website, the page and the period.
- * `workbook` gathers what the page shows when the button is pressed, fetching what it lacks.
- */
-export const ExportButton = ({
-  fileName,
-  workbook,
-  disabled = false,
-}: {
-  fileName: string;
-  workbook: () => Workbook | Promise<Workbook>;
-  disabled?: boolean;
-}) => {
+const FORMATS = ['excel', 'pdf', 'copy'] as const;
+
+type Format = (typeof FORMATS)[number];
+
+/** The days the report's period covers, as its heading and file name say them. */
+const usePeriodText = () => {
+  const t = useT();
+  const { range } = usePeriod();
+  const { from, to } = daysOf(range);
+
+  return from ? `${from} – ${to}` : t('All time, up to {{day}}', { day: to });
+};
+
+/** The sheets of a report's workbook, written in the member's words. */
+const useSheetsOf = (workbook: () => Workbook | Promise<Workbook>) => {
   const t = useT();
   const format = useFormat();
   const queryClient = useQueryClient();
-  const onError = useErrorToast();
 
   /** The team, then whoever of `ids` has left it, by id. */
   const membersById = async (ids: string[]) => {
@@ -42,45 +62,136 @@ export const ExportButton = ({
     return new Map([...team, ...others].map((member) => [member.id, member]));
   };
 
-  const download = useMutation({
-    mutationFn: async () => {
-      const [{ default: writeXlsxFile }, book] = await Promise.all([
-        import('write-excel-file/browser'),
-        workbook(),
-      ]);
+  return async () => {
+    const book = await workbook();
+    const members = await membersById(book.members);
 
-      const members = await membersById(book.members);
+    const writerName = (writer: Byline) => {
+      const member = writer.authorId ? members.get(writer.authorId) : undefined;
 
-      const writerName = (writer: Byline) => {
-        const member = writer.authorId ? members.get(writer.authorId) : undefined;
+      if (writer.authorKind === 'member' && member) return memberName(member);
 
-        if (writer.authorKind === 'member' && member) return memberName(member);
+      if (writer.authorName) return writer.authorName;
 
-        if (writer.authorName) return writer.authorName;
+      return t(writer.authorKind === 'customer' ? 'Customer' : 'Website');
+    };
 
-        return t(writer.authorKind === 'customer' ? 'Customer' : 'Website');
-      };
+    const text: SheetText = {
+      t,
+      writerName,
+      eventText: (kind, postTitle) => t(POST_EVENTS[kind].text, { title: postTitle }),
+      weekday: (day) => format.date(new Date(MONDAY.getTime() + (day - 1) * 86_400_000), 'EEEE'),
+    };
 
-      const text: SheetText = {
-        t,
-        writerName,
-        eventText: (kind, title) => t(POST_EVENTS[kind].text, { title }),
-        weekday: (day) => format.date(new Date(MONDAY.getTime() + (day - 1) * 86_400_000), 'EEEE'),
-      };
+    return book.sheets(text);
+  };
+};
 
-      await writeXlsxFile(book.sheets(text)).toFile(`${fileName}.xlsx`);
+/** The menu's button: a card's icon in its header, or a page's labelled button. */
+const ExportTrigger = ({ card, disabled }: { card?: string; disabled: boolean }) => {
+  const t = useT();
+
+  if (!card) {
+    return (
+      <DropdownMenu.Trigger render={<Button variant="outline" disabled={disabled} />}>
+        <IconDownload />
+        {t('Export')}
+        <IconChevronDown className="text-muted-foreground" />
+      </DropdownMenu.Trigger>
+    );
+  }
+
+  const label = t('Export {{card}}', { card });
+
+  return (
+    <DropdownMenu.Trigger
+      render={
+        <Button
+          variant="ghost"
+          size="icon"
+          className="-my-2 -mr-2 size-8"
+          aria-label={label}
+          title={label}
+          disabled={disabled}
+        />
+      }
+    >
+      <IconDownload />
+    </DropdownMenu.Trigger>
+  );
+};
+
+/**
+ * Downloads a report page as an Excel file or a PDF, or copies it, named and headed by the
+ * report's title and the days it covers. `workbook` gathers what the page shows when asked,
+ * fetching what it lacks.
+ */
+export const ExportButton = ({
+  title,
+  workbook,
+  disabled = false,
+  card,
+}: {
+  /** The website and the report, as the file's name and its heading start. */
+  title: string;
+  workbook: () => Workbook | Promise<Workbook>;
+  disabled?: boolean;
+  /** A card's name: its export is an icon in its header, titled after the page's and the card. */
+  card?: string;
+}) => {
+  const t = useT();
+  const page = use(ExportTitle);
+  const onError = useErrorToast();
+  const sheetsOf = useSheetsOf(workbook);
+  const heading: Heading = { title: card ? `${page} - ${card}` : title, period: usePeriodText() };
+  const fileName = `${heading.title} ${heading.period}`;
+
+  const run = useMutation({
+    mutationFn: async (as: Format) => {
+      if (as === 'excel') {
+        const [{ default: writeXlsxFile }, sheets] = await Promise.all([
+          import('write-excel-file/browser'),
+          sheetsOf(),
+        ]);
+
+        await writeXlsxFile(sheets.map((sheet) => withHeading(sheet, heading))).toFile(
+          `${fileName}.xlsx`,
+        );
+
+        return;
+      }
+
+      const sheets = await sheetsOf();
+
+      if (as === 'pdf') {
+        printHtml(sheetsAsHtml(sheets, heading), fileName);
+
+        return;
+      }
+
+      await navigator.clipboard.writeText(sheetsAsText(sheets, heading));
+      toast({ title: t('Copied: paste it into a spreadsheet') });
     },
     onError,
   });
 
   return (
-    <Button
-      variant="outline"
-      disabled={disabled || download.isPending}
-      onClick={() => download.mutate()}
-    >
-      <IconFileSpreadsheet />
-      {t('Export to Excel')}
-    </Button>
+    <DropdownMenu>
+      <ExportTrigger card={card} disabled={disabled || run.isPending} />
+      <DropdownMenu.Content align="end" className="min-w-48">
+        <DropdownMenu.Item onClick={() => run.mutate('excel')}>
+          <IconFileSpreadsheet />
+          {t('Excel')}
+        </DropdownMenu.Item>
+        <DropdownMenu.Item onClick={() => run.mutate('pdf')}>
+          <IconFileTypePdf />
+          {t('PDF')}
+        </DropdownMenu.Item>
+        <DropdownMenu.Item onClick={() => run.mutate('copy')}>
+          <IconCopy />
+          {t('Copy')}
+        </DropdownMenu.Item>
+      </DropdownMenu.Content>
+    </DropdownMenu>
   );
 };

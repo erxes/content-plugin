@@ -15,7 +15,7 @@ import {
   Quality,
   qualityReport,
 } from './writer.ts';
-import { writersReport } from './writers.ts';
+import { isWriting, writersReport } from './writers.ts';
 
 /** A figure averaged over the writers, to one decimal. */
 const perWriter = (total: number, writers: number) =>
@@ -61,7 +61,7 @@ export const writerProcedure = reads(PERMISSIONS.view)
     // website's own posts and an old site's authors are no writer to rank or average.
     const everyone = { ...scope, visible: undefined, members: true };
 
-    const [shared, writers, team, deskQuality, quality, history, openDrafts] = await Promise.all([
+    const [shared, listed, team, deskQuality, quality, history, openDrafts] = await Promise.all([
       sharedReports(theirs),
       writersReport(everyone),
       activityReport(everyone),
@@ -71,6 +71,7 @@ export const writerProcedure = reads(PERMISSIONS.view)
       openDraftsReport(theirs),
     ]);
 
+    const writers = listed.filter(isWriting);
     const count = writers.length;
 
     const place = writers.findIndex(

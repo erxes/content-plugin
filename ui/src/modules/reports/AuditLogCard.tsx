@@ -1,20 +1,4 @@
 import { memberQueries } from '@erxes/core-contract/client';
-import {
-  type Icon,
-  IconArchive,
-  IconArrowBackUp,
-  IconCalendarEvent,
-  IconClipboardCheck,
-  IconClipboardX,
-  IconDeviceFloppy,
-  IconFilePlus,
-  IconLink,
-  IconMessageReply,
-  IconPencil,
-  IconSend,
-  IconTrash,
-  IconTrashX,
-} from '@tabler/icons-react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { cn, MemberLink, Spinner, useFormat, useLoadOnScroll } from 'erxes-ui';
 import { useT } from '~/i18n/i18n.ts';
@@ -22,29 +6,9 @@ import { nextPage } from '~/components/list/ListTable.tsx';
 import type { Inputs, Outputs } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
 import { CardEmpty, DashboardCard } from './DashboardCard.tsx';
+import { POST_EVENTS, type PostEventKind } from './postEvents.ts';
 
 type AuditEntry = Outputs['reports']['audit']['list']['items'][number];
-
-/** What happened to a post, and a version a writer saved, as their history lists it. */
-export type PostEventKind = Outputs['reports']['writers']['get']['history'][number]['kind'];
-
-/** Each kind's line, as English source text with the post's `{{title}}`, its icon and colour. */
-export const POST_EVENTS: Record<PostEventKind, { text: string; icon: Icon; tone?: string }> = {
-  saved: { text: 'Saved “{{title}}”', icon: IconDeviceFloppy },
-  created: { text: 'Created “{{title}}”', icon: IconFilePlus },
-  published: { text: 'Published “{{title}}”', icon: IconSend, tone: 'text-success-text' },
-  unpublished: { text: 'Moved “{{title}}” back to draft', icon: IconPencil },
-  scheduled: { text: 'Scheduled “{{title}}”', icon: IconCalendarEvent, tone: 'text-info-text' },
-  archived: { text: 'Archived “{{title}}”', icon: IconArchive },
-  trashed: { text: 'Moved “{{title}}” to the trash', icon: IconTrash, tone: 'text-warning-text' },
-  restored: { text: 'Restored “{{title}}”', icon: IconArrowBackUp, tone: 'text-success-text' },
-  deleted: { text: 'Deleted “{{title}}” forever', icon: IconTrashX, tone: 'text-destructive' },
-  slug_changed: { text: 'Changed the address of “{{title}}”', icon: IconLink },
-  review_requested: { text: 'Sent “{{title}}” for review', icon: IconClipboardCheck },
-  review_withdrawn: { text: 'Took back the review of “{{title}}”', icon: IconClipboardX },
-  review_accepted: { text: 'Took on the review of “{{title}}”', icon: IconClipboardCheck },
-  sent_back: { text: 'Sent “{{title}}” back for changes', icon: IconMessageReply },
-};
 
 /** A kind's icon in its colour. */
 export const EventIcon = ({ kind }: { kind: PostEventKind }) => {

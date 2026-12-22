@@ -4,7 +4,9 @@ import { useT } from '~/i18n/i18n.ts';
 import type { Outputs } from '~/lib/types.ts';
 import { websitePath } from '~/lib/website.ts';
 import { CardEmpty, DashboardCard } from './DashboardCard.tsx';
-import { EventIcon, POST_EVENTS, type PostEventKind } from './AuditLogCard.tsx';
+import { EventIcon } from './AuditLogCard.tsx';
+import { POST_EVENTS, type PostEventKind } from './postEvents.ts';
+import { cardBook, historySheet, openDraftsSheet, qualitySheet } from './workbooks.ts';
 
 type Writer = Outputs['reports']['writers']['get'];
 
@@ -25,7 +27,7 @@ export const QualityCard = ({ quality }: { quality: Writer['quality'] }) => {
   const format = useFormat();
 
   return (
-    <DashboardCard title={t('Quality')}>
+    <DashboardCard title={t('Quality')} exportAs={cardBook((text) => qualitySheet(quality, text))}>
       <dl className="divide-y">
         {QUALITY.map(({ key, label }) => (
           <div key={key} className="flex items-center gap-3 px-4 py-2.5 text-sm">
@@ -58,7 +60,7 @@ export const HistoryCard = ({
   const format = useFormat();
 
   return (
-    <DashboardCard title={t('Activity')}>
+    <DashboardCard title={t('Activity')} exportAs={cardBook((text) => historySheet(history, text))}>
       {history.length ? (
         <ul className="divide-y">
           {history.map((entry) => {
@@ -111,7 +113,10 @@ export const OpenDraftsCard = ({
   const t = useT();
 
   return (
-    <DashboardCard title={t('Open drafts')}>
+    <DashboardCard
+      title={t('Open drafts')}
+      exportAs={cardBook((text) => openDraftsSheet(drafts, text))}
+    >
       {drafts.length ? (
         <ul className="divide-y">
           {drafts.map((draft) => {
