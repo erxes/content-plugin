@@ -19,6 +19,26 @@ const SORT_FIELDS = {
 
 const SORTABLE_POST_COLUMNS = SortColumn.options;
 
+/** Dates and views: newest or most first on the first click, as a reader looks for them. */
+const NEWEST_FIRST = new Set<string>(['views', 'publishedAt', 'createdAt', 'updatedAt']);
+
+/**
+ * The order after a header click. The table cycles off, ascending, descending; a date or views
+ * column cycles off, descending, ascending instead.
+ */
+export const nextPostSort = (
+  current: TRecordTableSort | null,
+  next: TRecordTableSort | null,
+): TRecordTableSort | null => {
+  const column = next?.by ?? current?.by;
+
+  if (!column || !NEWEST_FIRST.has(column)) return next;
+
+  if (current?.by !== column) return { by: column, direction: 'desc' };
+
+  return current.direction === 'desc' ? { by: column, direction: 'asc' } : null;
+};
+
 /** Newest written first, so drafts and posts in review show beside what just went live. */
 const DEFAULT_POST_SORT = { by: 'createdAt', direction: 'desc' } as const;
 
@@ -52,5 +72,12 @@ export const usePostSort = (enabled: boolean) => {
 
   if (!enabled) return { sort: undefined, sorting: undefined };
 
-  return { sort, sorting: { sort, sortable: SORTABLE_POST_COLUMNS, onSortChange: setSort } };
+  return {
+    sort,
+    sorting: {
+      sort,
+      sortable: SORTABLE_POST_COLUMNS,
+      onSortChange: (next: TRecordTableSort | null) => setSort(nextPostSort(sort, next)),
+    },
+  };
 };

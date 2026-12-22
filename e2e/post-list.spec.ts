@@ -75,13 +75,18 @@ test('the post list shows the newest written first, sorts by a header click, and
   await expect(created).toHaveAttribute('aria-sort', 'descending');
   await expect(titles).toHaveText(['Apple story', 'Banana story', 'Written early']);
 
-  // Ascending, then descending: newest published first, as the website lists them.
-  await published.click();
-  await expect(published).toHaveAttribute('aria-sort', 'ascending');
+  // One click: newest published first, as the website lists them; a second, oldest first.
   await published.click();
   await expect(published).toHaveAttribute('aria-sort', 'descending');
   await expect(titles).toHaveText(['Written early', 'Apple story', 'Banana story']);
   await expectAccessible(page);
+  await published.click();
+  await expect(published).toHaveAttribute('aria-sort', 'ascending');
+  // A third click turns it off: the list goes back to newest written first.
+  await published.click();
+  await expect(created).toHaveAttribute('aria-sort', 'descending');
+  await published.click();
+  await expect(published).toHaveAttribute('aria-sort', 'descending');
 
   // The order stays in this browser for the next visit.
   await page.reload();

@@ -186,15 +186,10 @@ export const posts = table(
       .where(sql`${t.deletedAt} is null`),
     /** The CMS list in its default order, newest published first, whatever the status. */
     index('content_posts_website_published_idx')
-      // The ties as the query orders them: `desc` puts nulls first, though neither is ever null.
-      .on(
-        t.orgId,
-        t.websiteId,
-        t.publishedAt.desc().nullsLast(),
-        t.createdAt.desc().nullsFirst(),
-        t.id.desc().nullsFirst(),
-      )
+      // Nulls last, as `findPosts` orders: Postgres matches an index only on its nulls order.
+      .on(t.orgId, t.websiteId, t.publishedAt.desc().nullsLast(), t.createdAt.desc(), t.id.desc())
       .where(sql`${t.deletedAt} is null`),
+    /** The CMS list by date written, its default order: `findPosts` orders nulls last to match. */
     index('content_posts_website_created_idx').on(
       t.orgId,
       t.websiteId,
