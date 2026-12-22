@@ -180,6 +180,10 @@ export const posts = table(
     websiteRef('content_posts_website_fkey', t),
     uniqueIndex(POST_SLUG_INDEX).on(t.orgId, t.websiteId, t.slug),
     uniqueIndex('content_posts_website_number_key').on(t.orgId, t.websiteId, t.number),
+    // The migration also includes category_ids for index-only category counts.
+    index('content_posts_pub_idx')
+      .on(t.orgId, t.websiteId, t.status, t.publishedAt.desc().nullsLast(), t.id.desc())
+      .where(sql`${t.deletedAt} is null`),
     index('content_posts_website_created_idx').on(
       t.orgId,
       t.websiteId,

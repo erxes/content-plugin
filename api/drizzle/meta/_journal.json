@@ -274,6 +274,13 @@
       "when": 1797854779880,
       "tag": "0038_post_list_per_page",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797930892271,
+      "tag": "0039_published_posts",
+      "breakpoints": true
     }
   ]
 }
