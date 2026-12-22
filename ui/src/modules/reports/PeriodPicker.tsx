@@ -63,13 +63,16 @@ export const PeriodPicker = ({ state }: { state: PeriodState }) => {
   const t = useT();
 
   return (
-    <div className="flex items-center gap-2">
-      <DatePicker
-        mode="range"
-        aria-label={t('Custom range')}
-        value={shownDays(state)}
-        onChange={(value) => state.setPicked(pickedOf(value))}
-      />
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      {/* On a phone, only a custom range shows its days: the period's name says the rest. */}
+      <div className={state.period === 'custom' ? undefined : 'hidden md:block'}>
+        <DatePicker
+          mode="range"
+          aria-label={t('Custom range')}
+          value={shownDays(state)}
+          onChange={(value) => state.setPicked(pickedOf(value))}
+        />
+      </div>
       <Select
         value={state.period}
         onValueChange={(value: string) =>
