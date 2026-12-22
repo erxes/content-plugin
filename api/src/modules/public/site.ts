@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 import { type Tx, withOrg } from '#/db/client.ts';
 import type { PORTAL_ACCESS } from '#/db/enums.ts';
 import { websites } from '#/db/schema/websites.ts';
+import { portalRead } from './read-limit.ts';
 import type { Website } from '../access.ts';
 
 /**
@@ -41,14 +42,17 @@ const inSite = (change: boolean) =>
       });
     }
 
-    return withOrg(site.orgId, async (tx: Tx) => {
-      const query = tx.select().from(websites).where(eq(websites.id, site.websiteId));
-      const [website]: Website[] = await (change ? query.for('update') : query);
+    const run = () =>
+      withOrg(site.orgId, async (tx: Tx) => {
+        const query = tx.select().from(websites).where(eq(websites.id, site.websiteId));
+        const [website]: Website[] = await (change ? query.for('update') : query);
 
-      if (!website) throw new ORPCError('UNAUTHORIZED', { message: 'Invalid portal token' });
+        if (!website) throw new ORPCError('UNAUTHORIZED', { message: 'Invalid portal token' });
 
-      return next({ context: { tx, website, customer: site.customer } });
-    });
+        return next({ context: { tx, website, customer: site.customer } });
+      });
+
+    return change ? run() : portalRead(site.orgId, run);
   });
 
 export const siteReads = base.use(inSite(false));

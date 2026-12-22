@@ -15,6 +15,7 @@ import { publicPosts } from './posts.ts';
 import { publicPreview } from './preview.ts';
 import { publicProducts } from './products.ts';
 import type { Site } from './site.ts';
+import { portalRead } from './read-limit.ts';
 import { publicStructure } from './structure.ts';
 import { publicWrites } from './writes.ts';
 
@@ -84,7 +85,18 @@ const portalCall = async (req: Request, res: Response, next: NextFunction) => {
       .json({ code: error.code, status: error.status, message: error.message });
   }
 
-  const found = await websiteOf(call.orgId, call.portalId);
+  const lookup = () => websiteOf(call.orgId, call.portalId);
+  let found;
+
+  try {
+    found = await (req.method === 'GET' || req.method === 'HEAD'
+      ? portalRead(call.orgId, lookup)
+      : lookup());
+  } catch (error) {
+    if (!(error instanceof ORPCError) || error.status !== 429) throw error;
+
+    return res.status(429).json({ code: 'TOO_MANY_REQUESTS', status: 429, message: error.message });
+  }
 
   if (!found) return fail(res, 401, 'Invalid portal token');
 
