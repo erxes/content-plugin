@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { stored } from 'erxes-ui';
 import { useParams } from 'react-router-dom';
 import { z } from 'zod';
+import { useAccess } from './access.tsx';
 import { orpc } from '~/orpc.ts';
 
 /** `/content/cms/<website>/…`: the website a page belongs to. */
@@ -49,9 +50,15 @@ export const lastWebsiteState = stored({
 
 /** The organisation's websites, by name, each saying whether this member may open it. */
 export const useWebsites = () => {
-  const { data = [], isPending } = useQuery(orpc.websites.list.queryOptions());
+  const { can, loading } = useAccess();
+  const enabled = can('post.view');
 
-  return { websites: data, loading: isPending };
+  const { data = [], isPending } = useQuery({
+    ...orpc.websites.list.queryOptions(),
+    enabled,
+  });
+
+  return { websites: enabled ? data : [], loading: loading || (enabled && isPending) };
 };
 
 /** The pages every website has; a post type's own list, a record or a form is the website's. */
