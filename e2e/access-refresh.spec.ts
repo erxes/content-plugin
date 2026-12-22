@@ -12,7 +12,7 @@ test('an open websites page picks up a new content role on return', async ({
 
   if (!role) throw new Error('Missing Ad manager');
 
-  const email = `${crypto.randomUUID()}@e2e.test`;
+  const email = `${crypto.getRandomValues(new Uint32Array(1))[0]}@e2e.test`;
   const password = `Mm-${crypto.randomUUID()}-1`;
 
   const { id: userId } = await api.users.invite({
