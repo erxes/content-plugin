@@ -237,6 +237,14 @@ const WebsitePages = () => (
 /** A website's settings, in their own layout: the settings sidebar and the way back. */
 const WebsiteSettings = () => {
   const t = useT();
+  const websiteId = useWebsiteId();
+  const { can, loading, failed } = useAccess();
+
+  if (loading) return <Loading />;
+
+  if (!failed && can('post.view') && !settingsByGroup(can).length) {
+    return <Navigate to={websitePath(websiteId, 'posts')} replace />;
+  }
 
   return (
     <AppLayout id="content:settings" title={t('Website settings')} sidebar={<SettingsSidebar />}>
