@@ -19,8 +19,8 @@ const SORT_FIELDS = {
 
 const SORTABLE_POST_COLUMNS = SortColumn.options;
 
-/** Newest published first, as the website lists them; drafts, never published, come last. */
-const DEFAULT_POST_SORT = { by: 'publishedAt', direction: 'desc' } as const;
+/** Newest written first, so drafts and posts in review show beside what just went live. */
+const DEFAULT_POST_SORT = { by: 'createdAt', direction: 'desc' } as const;
 
 const PostSort = z.object({ by: SortColumn, direction: z.enum(['asc', 'desc']) });
 
@@ -45,7 +45,7 @@ export const postSortInput = (
 
 /**
  * A post list's order from its headers, kept in this browser: `sort` for `usePosts`, `sorting`
- * for `ListTable`. Off for the review queue, whose drafts have no publish date to sort by.
+ * for `ListTable`. Off for the review queue, which keeps its own order.
  */
 export const usePostSort = (enabled: boolean) => {
   const [sort, setSort] = useAtom(postSortState);
