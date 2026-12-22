@@ -97,7 +97,14 @@ const LeaderboardHead = () => {
       <Table.Row>
         <Table.Head className="w-10 text-right">#</Table.Head>
         <Table.Head className="w-72">{t('Writer')}</Table.Head>
-        {[t('Written'), t('Published'), t('Drafts')].map((label) => (
+        {[
+          t('Written'),
+          t('In review'),
+          t('Scheduled'),
+          t('Published'),
+          t('Drafts'),
+          t('Trashed'),
+        ].map((label) => (
           <Table.Head key={label} className="w-24 text-right">
             {label}
           </Table.Head>
@@ -111,8 +118,9 @@ const LeaderboardHead = () => {
 };
 
 /**
- * Each writer's posts written, going live and open, views beside the top writer's, views per
- * post and words in the period, with their most read post; a member's name opens their report.
+ * Each writer's posts written, in review, scheduled, going live, open and moved to the Trash, views
+ * beside the top writer's, views per post and words in the period, with their most read post; a
+ * member's name opens their report.
  */
 export const WritersCard = ({
   websiteId,
@@ -144,7 +152,7 @@ export const WritersCard = ({
     <DashboardCard title={t('Writer leaderboard')}>
       {writers.length ? (
         <div className="overflow-x-auto">
-          <Table className="min-w-4xl">
+          <Table className="min-w-6xl">
             <LeaderboardHead />
             <Table.Body>
               {writers.map((writer, index) => (
@@ -165,8 +173,11 @@ export const WritersCard = ({
                     />
                   </Table.Cell>
                   <Figure value={writer.created} />
+                  <Figure value={writer.inReview} />
+                  <Figure value={writer.scheduled} />
                   <Figure value={writer.published} />
                   <Figure value={writer.drafts} />
+                  <Figure value={writer.trashed} />
                   <ViewsCell views={writer.views} most={most} />
                   <Figure
                     value={writer.published ? Math.round(writer.views / writer.published) : 0}

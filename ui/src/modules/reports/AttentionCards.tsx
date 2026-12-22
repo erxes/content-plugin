@@ -6,6 +6,7 @@ import { languageName } from '~/lib/format.ts';
 import type { Outputs } from '~/lib/types.ts';
 import { websitePath } from '~/lib/website.ts';
 import { CardEmpty, DashboardCard } from './DashboardCard.tsx';
+import { attentionSheet, cardBook, upcomingSheet } from './workbooks.ts';
 
 type Overview = Outputs['overview']['get'];
 
@@ -68,7 +69,10 @@ export const NeedsAttention = ({
   ].filter((row) => row.total > 0);
 
   return (
-    <DashboardCard title={t('Needs attention')}>
+    <DashboardCard
+      title={t('Needs attention')}
+      exportAs={cardBook((text) => attentionSheet(attention, text))}
+    >
       {rows.length ? (
         <ul className="divide-y">
           {rows.map((row) => (
@@ -97,7 +101,10 @@ export const ComingUp = ({
   const format = useFormat();
 
   return (
-    <DashboardCard title={t('Coming up this week')}>
+    <DashboardCard
+      title={t('Coming up this week')}
+      exportAs={cardBook((text) => upcomingSheet(upcoming, text))}
+    >
       {upcoming.length ? (
         <ul className="divide-y">
           {upcoming.map((item) => (

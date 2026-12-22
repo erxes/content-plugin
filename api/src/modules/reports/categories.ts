@@ -16,7 +16,8 @@ export const CategoryRow = z.object({
 
 /**
  * Each category's posts going live and views in the range, with the posts in none as their own
- * row; a post in two categories counts in both. Most read first.
+ * row; a post in two categories counts in both. Most read first; a category no post went live in is
+ * left out.
  *
  * Each post's categories are unnested once and grouped, and only posts that went live or were
  * read in the range take part: joining every category to every post through `= any(...)` read
@@ -86,10 +87,9 @@ export const categoriesReport = async (
     views: byCategory.get(category.id)?.views ?? 0,
   }));
 
-  return [
-    ...rows,
-    ...(uncategorized && (uncategorized.published > 0 || uncategorized.views > 0)
-      ? [{ id: null, name: null, ...uncategorized }]
-      : []),
-  ].toSorted((a, b) => b.views - a.views || b.published - a.published);
+  // A category nothing went live in is left out, though its older posts were read; so are the
+  // posts in none. A writer's report keeps the categories they published in.
+  return [...rows, ...(uncategorized ? [{ id: null, name: null, ...uncategorized }] : [])]
+    .filter((row) => row.published > 0)
+    .toSorted((a, b) => b.views - a.views || b.published - a.published);
 };

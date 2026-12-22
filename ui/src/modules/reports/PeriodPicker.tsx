@@ -20,7 +20,9 @@ export const usePeriod = () => {
     range: rangeOf(period, { from, to }),
     setPeriod: (next: Period) =>
       void setQuery(next === 'custom' ? { period: next } : { period: next, from: null, to: null }),
-    setPicked: (next: { from: Date | null; to: Date | null }) => void setQuery(next),
+    /** Days picked on the calendar: a custom range of them. */
+    setPicked: (next: { from: Date | null; to: Date | null }) =>
+      void setQuery({ period: 'custom', ...next }),
   };
 };
 
@@ -38,23 +40,36 @@ const pickedOf = (value: unknown) => {
   return { from, to };
 };
 
+/** A range's UTC day as the same day on the member's calendar. */
+const calendarDay = (date: Date) =>
+  new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+
+/** The days the calendar shows: those picked, else the period's first and last. */
+const shownDays = (state: PeriodState) => {
+  if (state.period === 'custom' && state.picked.from) {
+    return { from: state.picked.from, to: state.picked.to ?? undefined };
+  }
+
+  if (!state.range.from) return undefined;
+
+  return { from: calendarDay(state.range.from), to: calendarDay(state.range.to ?? new Date()) };
+};
+
 /**
- * A report's one control, as eCommerce's: the period it covers, and for a custom range,
- * core's range calendar beside it.
+ * A report's one control, as eCommerce's: the period it covers, and core's range calendar beside
+ * it showing its first and last day. Picking days on the calendar makes a custom range.
  */
 export const PeriodPicker = ({ state }: { state: PeriodState }) => {
   const t = useT();
 
   return (
     <div className="flex items-center gap-2">
-      {state.period === 'custom' && (
-        <DatePicker
-          mode="range"
-          aria-label={t('Custom range')}
-          value={state.picked.from ? { from: state.picked.from, to: state.picked.to } : undefined}
-          onChange={(value) => state.setPicked(pickedOf(value))}
-        />
-      )}
+      <DatePicker
+        mode="range"
+        aria-label={t('Custom range')}
+        value={shownDays(state)}
+        onChange={(value) => state.setPicked(pickedOf(value))}
+      />
       <Select
         value={state.period}
         onValueChange={(value: string) =>

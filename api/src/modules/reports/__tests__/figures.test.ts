@@ -101,7 +101,8 @@ describe('report figures', () => {
       [live.id, 2, 2],
       [own.id, 1, 1],
     ]);
-    expect(report.topPosts[0]?.trend).toHaveLength(14);
+    // A day for each of the week's seven.
+    expect(report.topPosts[0]?.trend).toHaveLength(7);
     expect(report.writers.map((row) => [row.authorId, row.averageWords])).toEqual([
       ['journalist', 5],
       ['owner', 3],

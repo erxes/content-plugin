@@ -7,7 +7,14 @@ import { ViewsChart } from './ViewsChart.tsx';
 import { ActivityChart } from './ActivityChart.tsx';
 import { Heatmap, StatusBars } from './charts.tsx';
 import { CategoriesCard } from './ReportCards.tsx';
-import type { Reports } from './reportSheets.ts';
+import {
+  activitySheet,
+  heatmapSheet,
+  type Reports,
+  statusesSheet,
+  viewsSheet,
+} from './reportSheets.ts';
+import { cardBook } from './workbooks.ts';
 
 /** The period the address names, as a report asks for it. */
 export const useReportPeriod = () => {
@@ -52,14 +59,22 @@ export const ActivityCards = ({
     <>
       <DashboardCard
         title={desk ? t("Published against the writers' average") : t('Post activity')}
+        exportAs={cardBook((text) => activitySheet(data.activity, text, desk))}
       >
         <ActivityChart series={data.activity} desk={desk} />
       </DashboardCard>
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <DashboardCard title={t('Views')} className="xl:col-span-2">
+        <DashboardCard
+          title={t('Views')}
+          className="xl:col-span-2"
+          exportAs={cardBook((text) => viewsSheet(data.viewsSeries, text))}
+        >
           <ViewsChart series={data.viewsSeries} />
         </DashboardCard>
-        <DashboardCard title={t('Posts by status')}>
+        <DashboardCard
+          title={t('Posts by status')}
+          exportAs={cardBook((text) => statusesSheet(data.statuses, text))}
+        >
           <StatusBars
             statuses={data.statuses}
             linkTo={(status) =>
@@ -78,10 +93,19 @@ export const TimingCards = ({ data }: { data: Pick<ChartData, 'heatmap' | 'categ
 
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-      <DashboardCard title={t('When posts go live')}>
+      <DashboardCard
+        title={t('When posts go live')}
+        exportAs={cardBook((text) => heatmapSheet(data.heatmap, text))}
+      >
         <Heatmap cells={data.heatmap} />
       </DashboardCard>
-      <CategoriesCard categories={data.categories} />
+      {/* Side by side, the heatmap sets the row's height and the categories scroll within it. */}
+      <div className="relative xl:min-h-80">
+        <CategoriesCard
+          categories={data.categories}
+          className="max-h-96 xl:absolute xl:inset-0 xl:max-h-none"
+        />
+      </div>
     </div>
   );
 };

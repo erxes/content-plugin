@@ -8,7 +8,7 @@ import { useT } from '~/i18n/i18n.ts';
 import { useAccess } from '~/lib/access.tsx';
 import { useWebsite, websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
-import { ExportButton } from './ExportButton.tsx';
+import { ExportButton, ExportTitle } from './ExportButton.tsx';
 import { PeriodPicker } from './PeriodPicker.tsx';
 import { SharedCards, useReportPeriod, ViewsSince } from './SharedCards.tsx';
 import { WriterStats } from './SummaryStats.tsx';
@@ -33,61 +33,59 @@ export const WriterReportPage = () => {
     orpc.reports.writers.get.queryOptions({ input: { websiteId, authorId, ...input } }),
   );
 
+  const title = [
+    website?.name ?? 'website',
+    t('Writer report'),
+    member ? memberName(member) : authorId,
+  ].join(' - ');
+
   return (
-    <ContentPage
-      icon={IconChartBar}
-      crumbs={[
-        { label: website?.name ?? 'Website', to: websitePath(websiteId, 'posts') },
-        ...(can('reports.view')
-          ? [
-              { label: 'Reports', to: websitePath(websiteId, 'reports') },
-              { label: 'Writers', to: websitePath(websiteId, 'reports/writers') },
-            ]
-          : []),
-        { label: 'Writer report' },
-      ]}
-      actions={
-        <>
-          {data && (
-            <ExportButton
-              fileName={[
-                website?.name ?? 'website',
-                t('Writer report'),
-                member ? memberName(member) : authorId,
-                period.period,
-              ].join(' ')}
-              workbook={() => writerWorkbook(data)}
+    <ExportTitle value={title}>
+      <ContentPage
+        icon={IconChartBar}
+        crumbs={[
+          { label: website?.name ?? 'Website', to: websitePath(websiteId, 'posts') },
+          ...(can('reports.view')
+            ? [
+                { label: 'Reports', to: websitePath(websiteId, 'reports') },
+                { label: 'Writers', to: websitePath(websiteId, 'reports/writers') },
+              ]
+            : []),
+          { label: 'Writer report' },
+        ]}
+        actions={
+          <>
+            {data && <ExportButton title={title} workbook={() => writerWorkbook(data)} />}
+            <PeriodPicker state={period} />
+          </>
+        }
+      >
+        {data ? (
+          <div className="relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
+            <div className="flex items-center gap-2">
+              <MemberLink memberId={authorId} members={memberQueries} />
+            </div>
+            <ViewsSince since={data.viewsSince} />
+            <WriterStats websiteId={websiteId} authorId={authorId} data={data} />
+            <SharedCards
+              websiteId={websiteId}
+              data={data}
+              authorId={authorId}
+              desk={data.deskPublished}
             />
-          )}
-          <PeriodPicker state={period} />
-        </>
-      }
-    >
-      {data ? (
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
-          <div className="flex items-center gap-2">
-            <MemberLink memberId={authorId} members={memberQueries} />
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+              <QualityCard quality={data.quality} />
+              <OpenDraftsCard websiteId={websiteId} drafts={data.openDrafts} />
+            </div>
+            <TopPostsCard websiteId={websiteId} posts={data.topPosts} showAuthor={false} />
+            <HistoryCard websiteId={websiteId} history={data.history} />
           </div>
-          <ViewsSince since={data.viewsSince} />
-          <WriterStats websiteId={websiteId} authorId={authorId} data={data} />
-          <SharedCards
-            websiteId={websiteId}
-            data={data}
-            authorId={authorId}
-            desk={data.deskPublished}
-          />
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-            <QualityCard quality={data.quality} />
-            <OpenDraftsCard websiteId={websiteId} drafts={data.openDrafts} />
+        ) : (
+          <div className="flex flex-1 items-center justify-center">
+            <Spinner />
           </div>
-          <TopPostsCard websiteId={websiteId} posts={data.topPosts} showAuthor={false} />
-          <HistoryCard websiteId={websiteId} history={data.history} />
-        </div>
-      ) : (
-        <div className="flex flex-1 items-center justify-center">
-          <Spinner />
-        </div>
-      )}
-    </ContentPage>
+        )}
+      </ContentPage>
+    </ExportTitle>
   );
 };

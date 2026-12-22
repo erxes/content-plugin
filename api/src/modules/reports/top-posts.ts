@@ -2,11 +2,8 @@ import { and, desc, eq, gt, gte, inArray, lte, sum } from 'drizzle-orm';
 import { z } from 'zod';
 import { AUTHOR_KINDS } from '#/db/enums.ts';
 import { postViews, posts } from '#/db/schema/posts.ts';
-import { addDays } from '../overview/views.ts';
+import { addDays, daysBetween, keptSince } from '../overview/views.ts';
 import { onWebsite, postViewsIn, type ReportScope } from './scope.ts';
-
-/** Days each post's trend covers, ending on the range's last day. */
-const TREND_DAYS = 14;
 
 /** Posts the report lists. */
 const LISTED = 10;
@@ -20,11 +17,14 @@ export const TopPost = z.object({
   authorName: z.string().nullable(),
   /** Views in the range. */
   views: z.number(),
-  /** Views on each of the range's last 14 days, oldest first. */
+  /** Views on each day of the range still kept, oldest first. */
   trend: z.array(z.number()),
 });
 
-/** The range's most read posts, with each one's views day by day over its last two weeks. */
+/**
+ * The range's most read posts, with each one's views day by day over the range; for all time, or a
+ * range starting before daily views were kept, since the first day kept.
+ */
 export const topPostsReport = async (scope: ReportScope): Promise<z.infer<typeof TopPost>[]> => {
   const { join, views } = postViewsIn(scope);
 
@@ -50,8 +50,9 @@ export const topPostsReport = async (scope: ReportScope): Promise<z.infer<typeof
 
   if (!top.length) return [];
 
-  const first = addDays(scope.viewsTo, 1 - TREND_DAYS);
-  const days = Array.from({ length: TREND_DAYS }, (_, index) => addDays(first, index));
+  const first = scope.viewsFrom ?? keptSince(scope.now);
+  const length = daysBetween(first, scope.viewsTo) + 1;
+  const days = Array.from({ length }, (_, index) => addDays(first, index));
 
   const daily = await scope.tx
     .select({

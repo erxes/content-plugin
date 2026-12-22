@@ -6,9 +6,10 @@ import { websitePath } from '~/lib/website.ts';
 import { CardEmpty, DashboardCard } from './DashboardCard.tsx';
 import { Sparkline } from './charts.tsx';
 import { Figure } from './ReportCards.tsx';
-import type { Reports } from './reportSheets.ts';
+import { type Reports, topPostsSheet } from './reportSheets.ts';
+import { cardBook, membersOf } from './workbooks.ts';
 
-/** The period's most read posts, with who wrote each and its views over the last two weeks. */
+/** The period's most read posts, with who wrote each and its views day by day over the period. */
 export const TopPostsCard = ({
   websiteId,
   posts,
@@ -21,7 +22,10 @@ export const TopPostsCard = ({
   const t = useT();
 
   return (
-    <DashboardCard title={t('Most viewed posts')}>
+    <DashboardCard
+      title={t('Most viewed posts')}
+      exportAs={cardBook((text) => topPostsSheet(posts, text, { showAuthor }), membersOf(posts))}
+    >
       {posts.length ? (
         <div className="overflow-x-auto">
           <Table>
@@ -31,7 +35,7 @@ export const TopPostsCard = ({
                 <Table.Head className="min-w-48">{t('Post')}</Table.Head>
                 {showAuthor && <Table.Head className="min-w-32">{t('Writer')}</Table.Head>}
                 <Table.Head className="w-24 text-right">{t('Views')}</Table.Head>
-                <Table.Head className="w-28">{t('Last 14 days')}</Table.Head>
+                <Table.Head className="w-28">{t('By day')}</Table.Head>
               </Table.Row>
             </Table.Header>
             <Table.Body>

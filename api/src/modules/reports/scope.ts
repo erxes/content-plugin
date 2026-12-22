@@ -111,11 +111,16 @@ export const previousScope = (scope: ReportScope): ReportScope | null => {
 export const viewsComplete = (scope: ReportScope) =>
   !scope.from || scope.viewsFrom === utcDay(scope.from);
 
-const between = (column: typeof posts.createdAt | typeof posts.publishedAt, scope: ReportScope) =>
-  and(scope.from ? gte(column, scope.from) : undefined, lte(column, scope.to));
+const between = (
+  column: typeof posts.createdAt | typeof posts.publishedAt | typeof posts.deletedAt,
+  scope: ReportScope,
+) => and(scope.from ? gte(column, scope.from) : undefined, lte(column, scope.to));
 
 /** Posts that first went live in the range. */
 export const isPublishedIn = (scope: ReportScope) => between(posts.publishedAt, scope);
+
+/** Posts moved to the Trash in the range. */
+export const isTrashedIn = (scope: ReportScope) => between(posts.deletedAt, scope);
 
 /** Posts written in the range. */
 export const isCreatedIn = (scope: ReportScope) => between(posts.createdAt, scope);
@@ -151,18 +156,20 @@ export const postViewsIn = (scope: ReportScope) => {
   return { join, views: sql<number>`coalesce(${join.views}, 0)` };
 };
 
-/**
- * The website's posts in use the member may see, and only the author's when the report is
- * theirs, or only members' when measuring a writer against them: posts in the Trash count in no
- * figure.
- */
-export const onWebsite = (scope: ReportScope) =>
+/** {@link onWebsite}'s posts, those in the Trash too. */
+export const ofWebsite = (scope: ReportScope) =>
   and(
     eq(posts.websiteId, scope.websiteId),
-    notTrashed,
     scope.visible,
     scope.author
       ? and(eq(posts.authorKind, 'member'), eq(posts.authorId, scope.author))
       : undefined,
     scope.members ? and(eq(posts.authorKind, 'member'), isNotNull(posts.authorId)) : undefined,
   );
+
+/**
+ * The website's posts in use the member may see, and only the author's when the report is
+ * theirs, or only members' when measuring a writer against them: posts in the Trash count in no
+ * figure.
+ */
+export const onWebsite = (scope: ReportScope) => and(ofWebsite(scope), notTrashed);

@@ -11,7 +11,7 @@ const image = { url: '/core/v1/files/f1/download', name: 'a.webp', type: 'image/
 const setup = async () => {
   const orgId = newOrg();
   const owner = clientAs(orgId, { userId: 'owner', role: 'owner' });
-  const site = await owner.websites.create({ name: 'News', languages: ['en', 'mn'] });
+  const site = await owner.websites.create({ name: 'News', kind: 'news', languages: ['en', 'mn'] });
 
   const journalist = clientAs(orgId, {
     userId: 'journalist',
@@ -60,6 +60,9 @@ describe('reports', () => {
         created: 3,
         published: 2,
         drafts: 1,
+        inReview: 0,
+        scheduled: 0,
+        trashed: 0,
         views: 3,
         averageWords: 0,
         topPost: { id: read.id, title: 'Read', views: 3 },
@@ -71,6 +74,9 @@ describe('reports', () => {
         created: 1,
         published: 1,
         drafts: 0,
+        inReview: 0,
+        scheduled: 0,
+        trashed: 0,
         views: 1,
         averageWords: 0,
         topPost: { id: own.id, title: 'Own', views: 1 },
@@ -79,8 +85,9 @@ describe('reports', () => {
     expect(week.categories).toEqual([
       { id: politics.id, name: 'Politics', published: 2, views: 3 },
       { id: null, name: null, published: 1, views: 1 },
-      { id: sport.id, name: 'Sport', published: 0, views: 0 },
     ]);
+    // No post went live in Sport: it is left out.
+    expect(week.categories.map((row) => row.id)).not.toContain(sport.id);
 
     // Nothing went live or was read in a range that ended before the posts were written.
     const before = await owner.reports.get({
@@ -92,7 +99,65 @@ describe('reports', () => {
     expect(before.writers).toEqual([
       expect.objectContaining({ authorId: 'journalist', drafts: 1 }),
     ]);
-    expect(before.categories.every((row) => row.published === 0 && row.views === 0)).toBe(true);
+    expect(before.categories).toEqual([]);
+  });
+
+  it("counts each writer's posts in review, scheduled and moved to the Trash", async () => {
+    const { owner, site, journalist } = await setup();
+
+    const sent = await journalist.posts.create({
+      websiteId: site.id,
+      title: 'Sent',
+      status: 'draft',
+    });
+
+    await journalist.reviews.request({ id: sent.id });
+    // Only an editor schedules: a writer's post goes live at once.
+    await owner.posts.create({
+      websiteId: site.id,
+      title: 'Tomorrow',
+      status: 'scheduled',
+      scheduledAt: new Date(Date.now() + DAY),
+    });
+
+    const binned = await journalist.posts.create({
+      websiteId: site.id,
+      title: 'Binned',
+      status: 'draft',
+    });
+
+    await owner.posts.remove({ id: binned.id });
+
+    const week = await owner.reports.get({
+      websiteId: site.id,
+      from: new Date(Date.now() - 7 * DAY),
+    });
+
+    expect(week.writers).toEqual([
+      expect.objectContaining({
+        authorId: 'journalist',
+        // The post in the Trash counts there alone.
+        created: 1,
+        drafts: 1,
+        inReview: 1,
+        scheduled: 0,
+        trashed: 1,
+      }),
+      expect.objectContaining({ authorId: 'owner', created: 1, scheduled: 1, trashed: 0 }),
+    ]);
+
+    // Before the posts were written, nothing of theirs moved to the Trash.
+    const before = await owner.reports.get({
+      websiteId: site.id,
+      from: new Date(Date.now() - 30 * DAY),
+      to: new Date(Date.now() - 20 * DAY),
+    });
+
+    // The draft in review and the post scheduled count as they stand now.
+    expect(before.writers).toEqual([
+      expect.objectContaining({ authorId: 'journalist', inReview: 1, trashed: 0 }),
+      expect.objectContaining({ authorId: 'owner', scheduled: 1, trashed: 0 }),
+    ]);
   });
 
   it('counts a post in each of its categories once, and leaves out posts outside the range', async () => {
@@ -114,8 +179,19 @@ describe('reports', () => {
       categoryIds: [economy.id],
     });
 
+    // Read this week, but it went live a month ago.
+    const archive = await owner.categories.create({ websiteId: site.id, name: 'Archive' });
+
+    const old = await owner.posts.create({
+      websiteId: site.id,
+      title: 'Old',
+      status: 'published',
+      publishedAt: new Date(Date.now() - 30 * DAY),
+      categoryIds: [archive.id],
+    });
+
     await withOrg(orgId, async (tx) => {
-      for (const id of [both.id, both.id]) await countView(tx, { id, orgId });
+      for (const id of [both.id, both.id, old.id]) await countView(tx, { id, orgId });
     });
 
     const week = await owner.reports.get({
@@ -128,6 +204,8 @@ describe('reports', () => {
       { id: economy.id, name: 'Economy', published: 1, views: 2 },
       { id: politics.id, name: 'Politics', published: 1, views: 2 },
     ]);
+    // Nothing went live in Archive this week: its old post's views leave it out.
+    expect(week.categories.map((row) => row.id)).not.toContain(archive.id);
   });
 
   it('lists the published posts missing something, newest first', async () => {

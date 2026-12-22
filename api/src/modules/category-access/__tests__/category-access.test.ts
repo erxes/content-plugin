@@ -59,8 +59,8 @@ describe('category access', () => {
     const reports = await editor.reports.get({ websiteId: site.id });
 
     expect(overview.published.current).toBe(1);
-    // Most published first: Darkhan has the post, Regions none of its own.
-    expect(reports.categories.map((row) => row.name)).toEqual(['Darkhan', 'Regions']);
+    // Darkhan has the post; Regions, with none of its own, is left out.
+    expect(reports.categories.map((row) => row.name)).toEqual(['Darkhan']);
     expect(reports.writers).toMatchObject([{ authorId: 'admin', published: 1 }]);
 
     await admin.categoryAccess.set({ websiteId: site.id, userId: 'regional', categoryIds: [] });
