@@ -898,7 +898,7 @@
   "Give its members another role first": "Эхлээд гишүүдэд нь өөр үүрэг өгнө үү",
   "No content role": "Контентын үүрэггүй",
   "Can do everything, in every language.": "Бүх хэл дээр бүгдийг хийж чадна.",
-  "Each member's role and the languages they write in, on every website. A member without a content role can't open content. Roles says what each role may do.": "Гишүүн бүрийн үүрэг ба бичих хэлүүд, бүх сайт дээр. Контентын үүрэггүй гишүүн контентыг нээж чадахгүй. Үүрэг бүр юу хийж болохыг Үүргүүд хуудас заана.",
+  "Roles and languages apply to all websites. Without a content role, admins can still view content, and owners have full access.": "Үүрэг болон хэлний тохиргоо бүх сайтад үйлчилнэ. Контентын үүрэггүй байсан ч админ контентыг үзэх, эзэмшигч бүх үйлдлийг хийх эрхтэй.",
   "What each role may do in content, on every website. A change applies at once to everyone with the role. Admin always holds everything, and owners can do everything.": "Үүрэг бүр контентод юу хийж болох, бүх сайт дээр. Өөрчлөлт тухайн үүрэгтэй бүх хүнд шууд хамаарна. Админ үргэлж бүх эрхтэй, эзэмшигч бүгдийг хийж чадна.",
   "Off: they see and change only the posts they wrote.": "Унтраалттай бол зөвхөн өөрийн бичсэн нийтлэлээ харж, өөрчилнө.",
   "Leave without saving?": "Хадгалахгүйгээр гарах уу?",

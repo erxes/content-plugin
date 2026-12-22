@@ -8,6 +8,7 @@ import { isOwner } from '../access.ts';
 import { ADMIN, grantsOf, rolesOf } from './roles.ts';
 
 const PAGE = 100;
+const LANGUAGE_ACTIONS = Object.keys(LANGUAGES).map(languagePermission);
 
 /** Active members whose core role allows `permission`, every page; owners always do. */
 export const membersWho = async (
@@ -60,7 +61,7 @@ const fromCore = async (orgId: string): Promise<Imported[]> => {
     PERMISSIONS.submit,
     PERMISSIONS.banners,
     PERMISSIONS.allLanguages,
-    ...Object.keys(LANGUAGES).map(languagePermission),
+    ...LANGUAGE_ACTIONS,
   ];
 
   const lists = await Promise.all(actions.map((action) => membersWho(orgId, action)));
@@ -153,17 +154,26 @@ export const actionsOf = (place: {
     : [PERMISSIONS.allLanguages]),
 ];
 
+/** Admins added after the initial import can still view content in their permitted languages. */
+const withoutRole = (member: PluginMember) => {
+  if (member.role !== 'admin' || !member.can(PERMISSIONS.view)) return [];
+
+  const languages = member.can(PERMISSIONS.allLanguages)
+    ? [PERMISSIONS.allLanguages]
+    : LANGUAGE_ACTIONS.filter((action) => member.can(action));
+
+  return [PERMISSIONS.view, ...languages];
+};
+
 /**
- * The member as content's own roles have them: owners as they are, anyone else with what their
- * content role and languages grant, nothing without one. While the team can't be made, core's
- * rights stand in. An owner's request makes the team too, so the ready-made roles never exist
- * before core's roles are brought over.
+ * An assigned content role takes precedence. Owners keep all rights, and their first request
+ * also imports the team. While the import is unavailable, core's rights stand in.
  */
 export const withContentRights = async (member: PluginMember): Promise<PluginMember> => {
   if (!(await makeTeam(member.orgId)) || isOwner(member)) return member;
 
   const place = await placeOf(member.orgId, member.userId);
-  const granted = new Set(place ? actionsOf(place) : []);
+  const granted = new Set(place ? actionsOf(place) : withoutRole(member));
 
   return { ...member, permissions: [...granted], can: (action) => granted.has(action) };
 };

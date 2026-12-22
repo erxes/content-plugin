@@ -92,7 +92,7 @@ export const MembersSection = ({ website }: { website: Website }) => {
   return (
     <FormCard
       title="Members"
-      description="Each member's role and the languages they write in, on every website. A member without a content role can't open content. Roles says what each role may do."
+      description="Roles and languages apply to all websites. Without a content role, admins can still view content, and owners have full access."
     >
       {team.isPending || loading ? (
         <Skeleton className="h-40" />

@@ -6,7 +6,7 @@ import { ALL_PERMISSIONS, clientAs, newOrg } from '#/test/clients.ts';
 import type { Team } from '#/test/team.ts';
 
 // Content's own roles: each organisation starts with the newsroom's, made once from what core's
-// roles gave each member, and after that content alone says what a member may do.
+// roles gave each member. An assigned content role then decides what the member may do.
 
 const team = vi.hoisted((): Team => ({ members: [], sent: [] }));
 
@@ -130,6 +130,51 @@ describe('members', () => {
 });
 
 describe("a member's rights", () => {
+  it('lets a new core admin view content after the team is made, until assigned a role', async () => {
+    const orgId = newOrg();
+    const owner = clientAs(orgId, { role: 'owner' });
+    const { id } = await owner.websites.create({ name: 'News' });
+    const { roles } = await owner.roles.list({});
+    const admin = memberOf(orgId, 'chief', { role: 'admin', permissions: ALL_PERMISSIONS });
+    const viewer = clientAs(orgId, await withContentRights(admin));
+
+    await expect(viewer.me()).resolves.toMatchObject({ permissions: [P.view, P.allLanguages] });
+    await expect(viewer.websites.list()).resolves.toMatchObject([{ id, canOpen: true }]);
+    await expect(viewer.posts.list({ websiteId: id })).resolves.toMatchObject({ posts: [] });
+    await expect(viewer.websites.create({ name: 'Other' })).rejects.toMatchObject({ status: 403 });
+
+    const writer = roles.find((role) => role.key === 'writer_review');
+
+    await owner.team.set({ userId: 'chief', roleId: writer?.id ?? '', languages: ['mn'] });
+    await expect(clientAs(orgId, await withContentRights(admin)).me()).resolves.toMatchObject({
+      permissions: [P.view, P.submit, P.edit, 'content.language.mn'],
+    });
+  });
+
+  it('limits unassigned admins to view and language permissions from their session', async () => {
+    const orgId = newOrg();
+
+    const asAdmin = async (permissions: string[]) => {
+      const session = memberOf(orgId, 'chief', { role: 'admin', permissions });
+
+      return clientAs(orgId, await withContentRights(session));
+    };
+
+    const viewer = await asAdmin([P.view, 'content.language.mn', P.manage]);
+
+    await expect(viewer.me()).resolves.toMatchObject({
+      permissions: [P.view, 'content.language.mn'],
+    });
+    await expect((await asAdmin([P.manage])).websites.list()).rejects.toMatchObject({
+      status: 403,
+    });
+
+    const demoted = memberOf(orgId, 'chief', { permissions: ALL_PERMISSIONS });
+    const member = clientAs(orgId, await withContentRights(demoted));
+
+    await expect(member.websites.list()).rejects.toMatchObject({ status: 403 });
+  });
+
   it("makes the team once from core's roles, then grants what the content role does", async () => {
     const orgId = newOrg();
 

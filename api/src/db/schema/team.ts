@@ -30,10 +30,7 @@ export const roles = table(
   ],
 );
 
-/**
- * A core team member's place in content: their role, and the languages they write in. A member
- * without a row may do nothing in content, unless they own the organisation.
- */
+/** A core team member's assigned content role and languages. */
 export const teamMembers = table(
   'team_members',
   {

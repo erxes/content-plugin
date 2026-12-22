@@ -167,7 +167,7 @@ const remove = writes(PERMISSIONS.team)
 
 export const roleProcedures = { list, create, update, remove };
 
-/** Each member's role and languages; core's team members without a row do nothing in content. */
+/** The content roles and languages assigned to members. */
 const members = reads(PERMISSIONS.team)
   .route({ summary: "Lists core's team members who have a content role, with their languages" })
   .input(z.object({}))
