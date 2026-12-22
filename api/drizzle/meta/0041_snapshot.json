@@ -2585,13 +2585,13 @@
               "expression": "created_at",
               "isExpression": false,
               "asc": false,
-              "nulls": "first"
+              "nulls": "last"
             },
             {
               "expression": "id",
               "isExpression": false,
               "asc": false,
-              "nulls": "first"
+              "nulls": "last"
             }
           ],
           "isUnique": false,

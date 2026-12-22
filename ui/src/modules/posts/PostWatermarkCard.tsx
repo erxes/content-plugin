@@ -8,7 +8,7 @@ import { useT } from '~/i18n/i18n.ts';
 import type { Post, PostDraft } from '~/lib/posts.ts';
 import { coreFileIdOf, imagesIn } from '~/lib/watermarks.ts';
 import type { Website } from '~/lib/types.ts';
-import { useWebsite } from '~/lib/website.ts';
+import { isNewsroom, useWebsite } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
 
 /** Whether the website's watermark reaches the post: it went live after it was turned on, or isn't live yet. */
@@ -90,7 +90,10 @@ export const PostWatermarkCard = ({ post }: { post?: Post }) => {
 
   const watermark = website?.watermark;
 
-  if (!website || !watermark || (!thumbnail && !images.length)) return null;
+  // A company's website puts no watermark on images, though one is saved from its news days.
+  if (!website || !isNewsroom(website) || !watermark || (!thumbnail && !images.length)) {
+    return null;
+  }
 
   if (!takesWatermark(post, website)) {
     return (
