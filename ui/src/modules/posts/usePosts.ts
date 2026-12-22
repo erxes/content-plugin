@@ -1,4 +1,4 @@
-import { useListFilterParams, useLiveSignal } from 'erxes-ui';
+import { type TRecordTableSort, useListFilterParams, useLiveSignal } from 'erxes-ui';
 import {
   keepPreviousData,
   useInfiniteQuery,
@@ -9,6 +9,7 @@ import { usePageParam } from '~/components/list/ListPager.tsx';
 import { nextPage } from '~/components/list/ListTable.tsx';
 import { useListEditors } from '~/components/locks/useEditLock.ts';
 import { orpc, PLUGIN } from '~/orpc.ts';
+import { postSortInput } from './postSort.ts';
 
 /** Posts loaded at a time as the table scrolls. */
 const PER_SCROLL = 30;
@@ -34,23 +35,28 @@ interface PostList {
   paging?: 'scroll' | 'pages';
   /** Posts on a page, when it loads a page at a time (the website's setting). */
   pageSize?: number;
+  /** The order a header click picked; without it, the list's own (newest created first). */
+  sort?: TRecordTableSort | null;
 }
 
 /**
- * The website's posts under the list bar (its conditions and search), newest first; only those of
+ * The website's posts under the list bar (its conditions and search), in `sort`'s order or newest
+ * created first; only those of
  * `type` (a post type's code) when given, only the drafts waiting for review with `inReview`, and
  * the posts in the Trash with `trashed`. They load a page at a time as the table scrolls, or, with
  * `paging: 'pages'`, one page at a time, its number in the address (`pager`).
  */
 export const usePosts = (
   websiteId: string,
-  { type, inReview, trashed, paging = 'scroll', pageSize = PER_SCROLL }: PostList = {},
+  { type, inReview, trashed, paging = 'scroll', pageSize = PER_SCROLL, sort }: PostList = {},
 ) => {
   const { filter, search } = useListFilterParams();
   const paged = paging === 'pages';
-  const { page, setPage } = usePageParam(JSON.stringify([filter, search]));
+  const order = sort === undefined ? {} : postSortInput(sort);
+  // Another filter, search or order starts again at the first page.
+  const { page, setPage } = usePageParam(JSON.stringify([filter, search, order]));
   const perPage = paged ? pageSize : PER_SCROLL;
-  const input = { websiteId, type, inReview, trashed, perPage, search, filter };
+  const input = { websiteId, type, inReview, trashed, perPage, search, filter, ...order };
 
   const scrolled = useInfiniteQuery({
     ...orpc.posts.list.infiniteOptions({

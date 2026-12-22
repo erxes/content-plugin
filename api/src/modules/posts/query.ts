@@ -167,8 +167,10 @@ export const findPosts = async (
   const direction = filter.sortDirection === 'asc' ? sql`asc` : sql`desc`;
   const sortColumn = posts[filter.sortField];
 
-  // Only for a date that may be empty: a not-null sort keeps the order its index reads in.
+  // Only for a date that may be empty: a not-null sort keeps the order its index reads in. Posts
+  // without the date (drafts, by publish date) go last, newest created first among them.
   const nullsLast = sortColumn.notNull ? sql`` : sql` nulls last`;
+  const ties = sortColumn.notNull ? [] : [sql`${posts.createdAt} ${direction}`];
 
   const pinnedFirst = pinned.length
     ? [sql`array_position(${sql.param(pinned)}::text[], ${posts.id}) asc nulls last`]
@@ -182,6 +184,7 @@ export const findPosts = async (
       .orderBy(
         ...pinnedFirst,
         sql`${sortColumn} ${direction}${nullsLast}`,
+        ...ties,
         sql`${posts.id} ${direction}`,
       )
       .limit(filter.perPage)

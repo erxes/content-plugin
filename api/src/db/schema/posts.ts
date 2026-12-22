@@ -184,6 +184,17 @@ export const posts = table(
     index('content_posts_pub_idx')
       .on(t.orgId, t.websiteId, t.status, t.publishedAt.desc().nullsLast(), t.id.desc())
       .where(sql`${t.deletedAt} is null`),
+    /** The CMS list in its default order, newest published first, whatever the status. */
+    index('content_posts_website_published_idx')
+      // The ties as the query orders them: `desc` puts nulls first, though neither is ever null.
+      .on(
+        t.orgId,
+        t.websiteId,
+        t.publishedAt.desc().nullsLast(),
+        t.createdAt.desc().nullsFirst(),
+        t.id.desc().nullsFirst(),
+      )
+      .where(sql`${t.deletedAt} is null`),
     index('content_posts_website_created_idx').on(
       t.orgId,
       t.websiteId,

@@ -52,3 +52,36 @@ test('the post list pages as set in settings, with categories and views, and a n
   await page.goto(`/content/cms/${websiteId}/posts/add`);
   await expect(page.locator('strong', { hasText: 'Ulaanbaatar /AGENCY/.' })).toBeVisible();
 });
+
+test('the post list sorts by publish date first, by a header click, and keeps the order on the next visit', async ({
+  page,
+  content,
+}) => {
+  const { website } = await newWebsite(content, 'Sorted');
+  const websiteId = website.id;
+
+  // Written first, published last: newest published comes first by default.
+  const early = await content.posts.create({ websiteId, title: 'Written early', status: 'draft' });
+
+  await content.posts.create({ websiteId, title: 'Banana story' });
+  await content.posts.create({ websiteId, title: 'Apple story' });
+  await content.posts.update({ id: early.id, status: 'published' });
+
+  const titles = page.getByRole('row').getByRole('link', { name: /story|early/ });
+  const published = page.getByRole('columnheader', { name: 'Published' });
+  const title = page.getByRole('columnheader', { name: 'Title' });
+
+  await page.goto(`/content/cms/${websiteId}/posts`);
+  await expect(published).toHaveAttribute('aria-sort', 'descending');
+  await expect(titles).toHaveText(['Written early', 'Apple story', 'Banana story']);
+
+  await title.click();
+  await expect(title).toHaveAttribute('aria-sort', 'ascending');
+  await expect(titles).toHaveText(['Apple story', 'Banana story', 'Written early']);
+  await expectAccessible(page);
+
+  // The order stays in this browser for the next visit.
+  await page.reload();
+  await expect(title).toHaveAttribute('aria-sort', 'ascending');
+  await expect(titles).toHaveText(['Apple story', 'Banana story', 'Written early']);
+});

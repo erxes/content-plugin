@@ -95,4 +95,51 @@ describe('publish dates', () => {
 
     expect(listed.publishedAt?.getTime()).toBeGreaterThan(first.getTime());
   });
+  it('lists by publish date, drafts last and newest created first among them', async () => {
+    const { orgId, site } = await setup();
+    const owner = clientAs(orgId, { userId: 'owner', role: 'owner' });
+    const websiteId = site.id;
+
+    const create = async (title: string, publishedAt?: Date) =>
+      owner.posts.create({
+        websiteId,
+        title,
+        ...(publishedAt
+          ? { status: 'published' as const, publishedAt }
+          : { status: 'draft' as const }),
+      });
+
+    // Written first, published last: the website and the default order put it first.
+    const early = await create('Written early');
+
+    await create('Old news', new Date('2026-01-01T00:00:00.000Z'));
+    await create('First draft');
+    await create('Second draft');
+    await create('Newer news', new Date('2026-02-01T00:00:00.000Z'));
+    await owner.posts.update({
+      id: early.id,
+      status: 'published',
+      publishedAt: new Date('2026-03-01T00:00:00.000Z'),
+    });
+
+    const titles = async (sortDirection: 'asc' | 'desc') =>
+      (await owner.posts.list({ websiteId, sortField: 'publishedAt', sortDirection })).posts.map(
+        (post) => post.title,
+      );
+
+    expect(await titles('desc')).toEqual([
+      'Written early',
+      'Newer news',
+      'Old news',
+      'Second draft',
+      'First draft',
+    ]);
+    expect(await titles('asc')).toEqual([
+      'Old news',
+      'Newer news',
+      'Written early',
+      'First draft',
+      'Second draft',
+    ]);
+  });
 });

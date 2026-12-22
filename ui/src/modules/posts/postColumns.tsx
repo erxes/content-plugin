@@ -2,6 +2,7 @@ import {
   IconArchive,
   IconCalendar,
   IconCalendarCheck,
+  IconCalendarPlus,
   IconCategory,
   IconCircleDashed,
   IconCopy,
@@ -192,6 +193,12 @@ export const usePostColumns = (
         header: head(IconCalendarCheck, 'Published'),
         size: 160,
         cell: ({ row }) => <DateCell value={row.original.publishedAt} />,
+      },
+      {
+        id: 'createdAt',
+        header: head(IconCalendarPlus, 'Created'),
+        size: 160,
+        cell: ({ row }) => <DateCell value={row.original.createdAt} />,
       },
       {
         id: 'updatedAt',
