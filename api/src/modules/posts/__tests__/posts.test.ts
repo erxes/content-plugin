@@ -7,7 +7,7 @@ const P = PERMISSIONS;
 const setup = async (languages = ['en']) => {
   const orgId = newOrg();
   const admin = clientAs(orgId, { userId: 'admin' });
-  const site = await admin.websites.create({ name: 'News', languages });
+  const site = await admin.websites.create({ name: 'News', kind: 'news', languages });
 
   return { orgId, admin, site };
 };

@@ -16,7 +16,7 @@ import { useEffect, useRef } from 'react';
 import { Link, useLocation, useMatch } from 'react-router-dom';
 import { useAccess } from '~/lib/access.tsx';
 import { useT } from '~/i18n/i18n.ts';
-import { useWebsites } from '~/lib/website.ts';
+import { isNewsroom, useWebsiteQuery, useWebsites } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
 import { WebsiteSwitcher, WebsiteSwitcherItem } from './WebsiteSwitcher.tsx';
 import { MenusNav } from '@/menus/MenusNav.tsx';
@@ -49,9 +49,8 @@ type NavItem = (typeof WEBSITE_NAV)[number];
 const useWebsiteNav = (websiteId: string): NavItem[] => {
   const types = useQuery(orpc.postTypes.list.queryOptions({ input: { websiteId } })).data ?? [];
 
-  const bannersOn =
-    useQuery(orpc.websites.get.queryOptions({ input: { id: websiteId } })).data?.bannersEnabled ===
-    true;
+  const website = useWebsiteQuery(websiteId);
+  const bannersOn = website?.bannersEnabled === true && isNewsroom(website);
 
   const typeItems = types
     .filter((type) => type.isActive)
@@ -120,11 +119,15 @@ const WebsiteNav = ({ websiteId }: { websiteId: string }) => {
   const t = useT();
   const { can, userId } = useAccess();
 
+  const newsroom = isNewsroom(useWebsiteQuery(websiteId));
+
   const items = useWebsiteNav(websiteId).flatMap((item) => {
-    // Everyone's reports for those given them; a writer's own for the others.
+    // Everyone's reports for those given them; on a news website, a writer's own for the others.
     if (item.path !== 'reports' || can('reports.view')) return [item];
 
-    return userId ? [{ ...item, name: 'My report', path: `reports/writers/${userId}` }] : [];
+    return userId && newsroom
+      ? [{ ...item, name: 'My report', path: `reports/writers/${userId}` }]
+      : [];
   });
 
   return (
@@ -192,6 +195,7 @@ export const SettingsSidebar = () => {
   const t = useT();
   const { can } = useAccess();
   const websiteId = useOpenWebsiteId();
+  const newsroom = isNewsroom(useWebsiteQuery(websiteId ?? ''));
   useCloseOnNavigate();
 
   if (!websiteId) return <WebsitePicker />;
@@ -213,7 +217,7 @@ export const SettingsSidebar = () => {
           <WebsiteSwitcherItem websiteId={websiteId} />
         </Sidebar.Menu>
       </Sidebar.Group>
-      {settingsByGroup(can).map(({ group, sections }) => (
+      {settingsByGroup(can, newsroom).map(({ group, sections }) => (
         <Sidebar.Group key={group} variant="compact">
           <Sidebar.GroupLabel>{t(group)}</Sidebar.GroupLabel>
           <Sidebar.GroupContent>

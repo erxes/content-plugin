@@ -1,12 +1,12 @@
 import { AppLayout, Spinner } from 'erxes-ui';
-import { type ComponentType, lazy, Suspense } from 'react';
+import { type ComponentType, lazy, type ReactNode, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { ContentSidebar, SettingsSidebar, WebsiteSettingsLink } from '~/components/Sidebar.tsx';
 import { InLastWebsite, WebsiteGate } from '~/components/WebsiteGate.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { AccessGuard, useAccess } from '~/lib/access.tsx';
 import { addContentStyles } from '~/pluginStyles.ts';
-import { useWebsiteId, websitePath } from '~/lib/website.ts';
+import { useNewsroom, useWebsite, useWebsiteId, websitePath } from '~/lib/website.ts';
 import { actionOf, type SectionId, settingsByGroup, settingsPath } from '@/settings/sections.ts';
 
 addContentStyles();
@@ -69,10 +69,16 @@ const FieldGroupsMoved = () => <MovedToSettings id="custom-fields" />;
  * A website's pages under `/content/cms/:websiteId/`, at the old addresses. `action` is the
  * permission that opens each, without `content.`.
  */
-const WEBSITE_ROUTES: { path: string; Component: ComponentType; action: string }[] = [
+const WEBSITE_ROUTES: {
+  path: string;
+  Component: ComponentType;
+  action: string;
+  /** Only a news website has the page; a company's opens this page of it instead. */
+  newsroom?: string;
+}[] = [
   { path: 'overview', Component: OverviewMoved, action: 'post.view' },
   { path: 'posts', Component: PostsPage, action: 'post.view' },
-  { path: 'review', Component: ReviewPostsPage, action: 'post.view' },
+  { path: 'review', Component: ReviewPostsPage, action: 'post.view', newsroom: 'posts' },
   // Only members who may delete posts restore them or delete them forever; the website's other
   // things, those who manage it.
   { path: 'trash/posts', Component: TrashPage, action: 'post.delete' },
@@ -82,12 +88,37 @@ const WEBSITE_ROUTES: { path: string; Component: ComponentType; action: string }
   { path: 'trash/menus', Component: MenusTrashPage, action: 'website.manage' },
   // Reports cover everyone's posts, so only members given them: editors, admins, owners.
   { path: 'reports', Component: ReportsPage, action: 'reports.view' },
-  { path: 'reports/posts', Component: ReportPostsPage, action: 'reports.view' },
-  { path: 'reports/writers', Component: ReportWritersPage, action: 'reports.view' },
-  { path: 'reports/health', Component: ReportHealthPage, action: 'reports.view' },
-  { path: 'reports/audit', Component: ReportAuditPage, action: 'reports.view' },
+  {
+    path: 'reports/posts',
+    Component: ReportPostsPage,
+    action: 'reports.view',
+    newsroom: 'reports',
+  },
+  {
+    path: 'reports/writers',
+    Component: ReportWritersPage,
+    action: 'reports.view',
+    newsroom: 'reports',
+  },
+  {
+    path: 'reports/health',
+    Component: ReportHealthPage,
+    action: 'reports.view',
+    newsroom: 'reports',
+  },
+  {
+    path: 'reports/audit',
+    Component: ReportAuditPage,
+    action: 'reports.view',
+    newsroom: 'reports',
+  },
   // A writer's own report; the API opens anyone else's to those who see everyone's posts.
-  { path: 'reports/writers/:authorId', Component: WriterReportPage, action: 'post.view' },
+  {
+    path: 'reports/writers/:authorId',
+    Component: WriterReportPage,
+    action: 'post.view',
+    newsroom: 'reports',
+  },
   { path: 'posts/add', Component: PostFormPage, action: 'post.view' },
   { path: 'posts/detail/:postId', Component: PostFormPage, action: 'post.view' },
   // A post type's own list, from its place in the sidebar.
@@ -102,10 +133,20 @@ const WEBSITE_ROUTES: { path: string; Component: ComponentType; action: string }
   { path: 'tags', Component: TagsPage, action: 'post.view' },
   { path: 'menus', Component: MenusPage, action: 'post.view' },
   { path: 'menus/:menuId', Component: MenusPage, action: 'post.view' },
-  { path: 'banners', Component: BannersPage, action: 'banner.manage' },
-  { path: 'banners/report', Component: BannerReportPage, action: 'banner.manage' },
-  { path: 'banners/detail', Component: BannerFormPage, action: 'banner.manage' },
-  { path: 'banners/detail/:bannerId', Component: BannerFormPage, action: 'banner.manage' },
+  { path: 'banners', Component: BannersPage, action: 'banner.manage', newsroom: 'posts' },
+  {
+    path: 'banners/report',
+    Component: BannerReportPage,
+    action: 'banner.manage',
+    newsroom: 'posts',
+  },
+  { path: 'banners/detail', Component: BannerFormPage, action: 'banner.manage', newsroom: 'posts' },
+  {
+    path: 'banners/detail/:bannerId',
+    Component: BannerFormPage,
+    action: 'banner.manage',
+    newsroom: 'posts',
+  },
 ];
 
 /** Each page of `SETTINGS_SECTIONS`, under `/content/cms/:websiteId/settings/<id>`. */
@@ -130,11 +171,18 @@ const SECTION_ACTIONS = new Map<string, string>(
   ),
 );
 
+/** The settings pages only a news website has. */
+const NEWSROOM_SECTIONS = new Set<string>(
+  settingsByGroup().flatMap(({ sections }) =>
+    sections.flatMap((section) => ('newsroom' in section ? [section.id] : [])),
+  ),
+);
+
 /** The first settings page the member may open; the refusal when there is none. */
 const ToSettingsHome = () => {
   const websiteId = useWebsiteId();
   const { can, loading } = useAccess();
-  const first = settingsByGroup(can).flatMap(({ sections }) => sections)[0];
+  const first = settingsByGroup(can, useNewsroom()).flatMap(({ sections }) => sections)[0];
 
   if (loading) return null;
 
@@ -145,6 +193,17 @@ const ToSettingsHome = () => {
   );
 };
 
+/** A news website's page; a company's website opens `fallback` of it instead. */
+const NewsroomGuard = ({ fallback, children }: { fallback: string; children: ReactNode }) => {
+  const { websiteId } = useWebsite();
+
+  return useNewsroom() ? children : <Navigate to={websitePath(websiteId, fallback)} replace />;
+};
+
+/** A news website's settings page; a company's website opens its first settings page. */
+const NewsroomSettings = ({ id, children }: { id: string; children: ReactNode }) =>
+  useNewsroom() || !NEWSROOM_SECTIONS.has(id) ? children : <ToSettingsHome />;
+
 const Loading = () => (
   <div className="flex h-full items-center justify-center">
     <Spinner />
@@ -154,13 +213,19 @@ const Loading = () => (
 /** A website's pages under `/content/cms/:websiteId/*`. */
 const WebsitePages = () => (
   <Routes>
-    {WEBSITE_ROUTES.map(({ path, Component, action }) => (
+    {WEBSITE_ROUTES.map(({ path, Component, action, newsroom }) => (
       <Route
         key={path}
         path={path}
         element={
           <AccessGuard action={action}>
-            <Component />
+            {newsroom ? (
+              <NewsroomGuard fallback={newsroom}>
+                <Component />
+              </NewsroomGuard>
+            ) : (
+              <Component />
+            )}
           </AccessGuard>
         }
       />
@@ -185,7 +250,9 @@ const WebsiteSettings = () => {
                 path={path}
                 element={
                   <AccessGuard action={SECTION_ACTIONS.get(path) ?? 'website.manage'}>
-                    <Component />
+                    <NewsroomSettings id={path}>
+                      <Component />
+                    </NewsroomSettings>
                   </AccessGuard>
                 }
               />

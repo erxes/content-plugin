@@ -8,7 +8,7 @@ const IMAGE = { url: '/core/v1/files/banner-1/download', name: 'top.png', type: 
 const setup = async () => {
   const orgId = newOrg();
   const admin = clientAs(orgId);
-  const site = await admin.websites.create({ name: 'News', bannersEnabled: true });
+  const site = await admin.websites.create({ name: 'News', kind: 'news', bannersEnabled: true });
 
   const top = await admin.bannerPlacements.create({
     websiteId: site.id,
@@ -25,7 +25,7 @@ describe('banners', () => {
   it('stay hidden until the website turns them on', async () => {
     const orgId = newOrg();
     const admin = clientAs(orgId);
-    const site = await admin.websites.create({ name: 'News' });
+    const site = await admin.websites.create({ name: 'News', kind: 'news' });
 
     await expect(admin.banners.list({ websiteId: site.id })).rejects.toMatchObject({
       status: 403,
@@ -62,7 +62,12 @@ describe('banners', () => {
 
   it('refuse what would not show right', async () => {
     const { admin, site, top } = await setup();
-    const other = await admin.websites.create({ name: 'Other', bannersEnabled: true });
+
+    const other = await admin.websites.create({
+      name: 'Other',
+      kind: 'news',
+      bannersEnabled: true,
+    });
 
     const otherTop = await admin.bannerPlacements.create({
       websiteId: other.id,

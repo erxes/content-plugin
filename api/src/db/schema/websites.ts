@@ -8,6 +8,7 @@ import {
   POST_STATUSES,
   POST_URL_FIELDS,
   REACTIONS,
+  WEBSITE_KINDS,
 } from '../enums.ts';
 import { table } from '../table.ts';
 import type { Attachment, Watermark } from './shapes.ts';
@@ -23,6 +24,8 @@ export const websites = table(
     id: id(),
     orgId: orgId(),
     name: text().notNull(),
+    /** A company's website, or a newsroom with its review step, banners and full reports. */
+    kind: text({ enum: WEBSITE_KINDS }).notNull().default('site'),
     description: text().notNull().default(''),
     domain: text().notNull().default(''),
     publicUrl: text().notNull().default(''),

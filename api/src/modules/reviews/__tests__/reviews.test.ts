@@ -45,7 +45,7 @@ const setup = async () => {
   const admin = clientAs(orgId, { userId: 'admin' });
   const writer = clientAs(orgId, { userId: 'writer', permissions: WRITER });
   const editor = clientAs(orgId, { userId: 'editor', permissions: EDITOR });
-  const site = await admin.websites.create({ name: 'News' });
+  const site = await admin.websites.create({ name: 'News', kind: 'news' });
   await seatTeam(admin, team);
   const draft = await writer.posts.create({ websiteId: site.id, title: 'Flood in the north' });
 

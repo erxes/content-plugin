@@ -4,7 +4,7 @@ test('the post list pages as set in settings, with categories and views, and a n
   page,
   content,
 }) => {
-  const { website } = await newWebsite(content, 'Paged');
+  const { website } = await newWebsite(content, 'Paged', { kind: 'news' });
   const websiteId = website.id;
   const category = await content.categories.create({ websiteId, name: 'Economy' });
 

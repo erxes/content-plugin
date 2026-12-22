@@ -9,6 +9,7 @@ import { FormGrid, FormCard } from '~/components/FormPage.tsx';
 import { ImageField } from '~/components/media/ImageFields.tsx';
 import { humanize } from '~/lib/format.ts';
 import { useT } from '~/i18n/i18n.ts';
+import { useNewsroom } from '~/lib/website.ts';
 import { POST_STATUSES, REACTIONS } from '~/lib/posts.ts';
 import { POST_LIST_SIZES } from './websiteSettings.ts';
 
@@ -25,13 +26,25 @@ const URL_FIELDS = [
   { value: 'number', label: 'Number' },
 ];
 
-/** Name and addresses. */
+/** What each website type is, for the type choice. */
+export const KIND_CHOICES = [
+  { value: 'site', label: 'Company website' },
+  { value: 'news', label: 'News website' },
+];
+
+/** Name, type and addresses. */
 export const GeneralSection = () => (
   <FormCard title="Website details" description="The website's name and where it is read.">
     <FormGrid>
       <TextInputField name="name" label="Name" />
       <TextInputField name="domain" label="Domain" />
     </FormGrid>
+    <ChoiceField
+      name="kind"
+      label="Website type"
+      hint="A news website adds the review step, banners, the watermark, the dateline and the full reports. Changing it hides or shows them; nothing is deleted."
+      choices={KIND_CHOICES}
+    />
     <TextInputField
       name="publicUrl"
       label="Public URL"
@@ -88,6 +101,7 @@ export const AppearanceSection = () => (
 /** How posts are published and addressed, and how readers react to them. */
 export const PostsSection = () => {
   const t = useT();
+  const newsroom = useNewsroom();
 
   return (
     <FormCard title="Posts" description="How new posts start and where they are read.">
@@ -130,12 +144,14 @@ export const PostsSection = () => {
           hint="When the post list loads page by page."
           choices={POST_LIST_SIZES.map((value) => ({ value, label: value }))}
         />
-        <TextInputField
-          name="postDateline"
-          label="Dateline"
-          placeholder={t('City, {date} /Agency/.')}
-          hint="A new post starts with it, in bold; {date} is today. Empty: none."
-        />
+        {newsroom && (
+          <TextInputField
+            name="postDateline"
+            label="Dateline"
+            placeholder={t('City, {date} /Agency/.')}
+            hint="A new post starts with it, in bold; {date} is today. Empty: none."
+          />
+        )}
         <TextInputField
           name="categoryUrl"
           label="Category address"

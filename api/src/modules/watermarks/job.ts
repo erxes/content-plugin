@@ -14,6 +14,7 @@ import { logger } from '#/logger.ts';
 import { inOrder } from '#/sequence.ts';
 import { forgetLinks } from '../public/file-links.ts';
 import { coreFileIdOf, coreFileMention } from '../public/file-urls.ts';
+import { isNewsroom } from '../newsroom.ts';
 import { isWatermarkable, watermarkImage } from './compose.ts';
 import { notTrashed } from '../posts/query.ts';
 
@@ -34,11 +35,14 @@ export const queueWatermark = async (
   if (post.status !== 'published') return;
 
   const [website] = await tx
-    .select({ since: websites.watermarkSince })
+    .select({ since: websites.watermarkSince, kind: websites.kind })
     .from(websites)
     .where(eq(websites.id, post.websiteId));
 
-  if (!takesWatermark(post.publishedAt, website?.since ?? null)) return;
+  // The watermark is a newsroom's: a company's website keeps its images as they are.
+  if (!website || !isNewsroom(website)) return;
+
+  if (!takesWatermark(post.publishedAt, website.since)) return;
 
   await enqueueJob(tx, { orgId, name: JOBS.watermark, payload: { postId: post.id } });
 };

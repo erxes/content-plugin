@@ -288,6 +288,13 @@
       "when": 1797933985617,
       "tag": "0040_post_list_published",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797935136442,
+      "tag": "0041_website_kind",
+      "breakpoints": true
     }
   ]
 }

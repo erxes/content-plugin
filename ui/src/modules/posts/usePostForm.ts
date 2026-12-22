@@ -13,7 +13,7 @@ import {
   translatedFieldsOf,
 } from '~/lib/posts.ts';
 import type { Outputs, Website } from '~/lib/types.ts';
-import { useWebsite, websitePath } from '~/lib/website.ts';
+import { isNewsroom, useWebsite, websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
 import { usePostCustomFields } from './usePostCustomFields.ts';
 import { usePostLists } from './usePostLists.ts';
@@ -96,7 +96,8 @@ const useNewDraft = (website: Website | undefined, language: string, startType: 
   return {
     ...emptyDraft(status, userId),
     type: startType,
-    content: datelineHtml(website?.postDateline ?? '', language),
+    // The dateline is a newsroom's: a company's website starts its posts empty.
+    content: datelineHtml(isNewsroom(website) ? (website?.postDateline ?? '') : '', language),
   };
 };
 

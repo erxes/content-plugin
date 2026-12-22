@@ -16,6 +16,9 @@ const POST_URL_FIELDS = [
   'number',
 ] as const satisfies readonly Website['postUrlField'][];
 
+/** A company's website, or a newsroom with the review step, banners and full reports. */
+export const WEBSITE_KINDS = ['site', 'news'] as const satisfies readonly Website['kind'][];
+
 const POST_LIST_PAGING = [
   'scroll',
   'pages',
@@ -60,6 +63,7 @@ export const withDefault = (language: string, languages: string[]) => [
 export const WebsiteSettings = z
   .object({
     name: z.string().trim().min(1, 'Name is required').max(500, 'Too long'),
+    kind: z.enum(WEBSITE_KINDS),
     description: z.string().max(5000, 'Too long'),
     domain: z.string().trim().max(500, 'Too long'),
     publicUrl: z.string().trim().max(2000, 'Too long'),
@@ -139,6 +143,7 @@ export type WebsiteSettingsValues = z.input<typeof WebsiteSettings>;
 /** The saved settings, as the form starts. */
 export const settingsOf = (website: Website): WebsiteSettingsValues => ({
   name: website.name,
+  kind: website.kind,
   description: website.description,
   domain: website.domain,
   publicUrl: website.publicUrl,

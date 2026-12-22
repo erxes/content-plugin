@@ -20,7 +20,7 @@ import { useAccess } from '~/lib/access.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import type { Post, PostDraft } from '~/lib/posts.ts';
 import { POST_TIMELINE } from '~/lib/records.ts';
-import { websitePath } from '~/lib/website.ts';
+import { isNewsroom, useWebsiteQuery, websitePath } from '~/lib/website.ts';
 import { ReviewCard } from '@/reviews/ReviewCard.tsx';
 import { HistoryCard } from '@/revisions/HistoryCard.tsx';
 import { useRestore } from '@/revisions/useRestore.ts';
@@ -90,10 +90,11 @@ const PostCustomFields = ({ form }: { form: PostForm }) => {
 const PostSettings = ({ form, restored }: { form: PostForm; restored: number }) => {
   const { can } = useAccess();
   const { post } = form;
+  const newsroom = isNewsroom(useWebsiteQuery(form.websiteId));
 
   return (
     <>
-      {form.isDefault && <ReviewCard post={post} websiteId={form.websiteId} />}
+      {form.isDefault && newsroom && <ReviewCard post={post} websiteId={form.websiteId} />}
       {form.isDefault && <PostPublishPanel post={post} />}
       {form.isDefault && <PostCategoriesCard websiteId={form.websiteId} />}
       <PostSummaryCard key={restored} />

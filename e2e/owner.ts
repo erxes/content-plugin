@@ -8,4 +8,4 @@ export const OWNER = {
 };
 
 /** The owner's website, so every website page shows in the sidebar. */
-export const WEBSITE = { name: 'Daily News' };
+export const WEBSITE = { name: 'Daily News', kind: 'news' } as const;

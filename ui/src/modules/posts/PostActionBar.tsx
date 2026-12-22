@@ -7,6 +7,7 @@ import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { useAccess } from '~/lib/access.tsx';
 import type { Post, PostDraft } from '~/lib/posts.ts';
+import { useNewsroom } from '~/lib/website.ts';
 
 type Status = PostDraft['status'];
 
@@ -139,8 +140,11 @@ export const PostActionBar = ({
   const { isDirty } = useFormState({ control: form.control });
   const goesLive = choices.length > 0 && (status === 'published' || status === 'scheduled');
 
+  // A company's website has no review step: a writer who doesn't publish saves drafts.
   const asksReview =
-    !can('post.approve') && (!post || (post.status === 'draft' && !post.reviewRequestedAt));
+    useNewsroom() &&
+    !can('post.approve') &&
+    (!post || (post.status === 'draft' && !post.reviewRequestedAt));
 
   const update = status === 'published' && post?.status === 'published';
 

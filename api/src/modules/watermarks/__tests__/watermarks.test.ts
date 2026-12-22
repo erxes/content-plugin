@@ -177,7 +177,7 @@ const pixelOf = async (fileId: string, left: number, top: number) => {
 const setup = async () => {
   const orgId = newOrg();
   const admin = clientAs(orgId);
-  const site = await admin.websites.create({ name: 'News', languages: ['en', 'mn'] });
+  const site = await admin.websites.create({ name: 'News', kind: 'news', languages: ['en', 'mn'] });
 
   return { orgId, admin, site };
 };

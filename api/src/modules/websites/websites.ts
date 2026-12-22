@@ -16,6 +16,7 @@ import {
   POST_STATUSES,
   POST_URL_FIELDS,
   REACTIONS,
+  WEBSITE_KINDS,
 } from '#/db/enums.ts';
 import { Attachment, Watermark } from '#/db/schema/shapes.ts';
 import { menus } from '#/db/schema/pages.ts';
@@ -75,6 +76,8 @@ const PostUrlPrefix = z
 
 const WebsiteFields = z.object({
   name: Name,
+  /** `news` adds the review step, banners, the watermark, the dateline and the full reports. */
+  kind: z.enum(WEBSITE_KINDS),
   description: z.string().max(5000),
   domain: z.string().trim().max(500),
   publicUrl: z.string().trim().max(2000),

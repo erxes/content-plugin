@@ -8,7 +8,7 @@ const MINUTE = 60_000;
 const setup = async () => {
   const orgId = newOrg();
   const admin = clientAs(orgId, { userId: 'admin' });
-  const site = await admin.websites.create({ name: 'News' });
+  const site = await admin.websites.create({ name: 'News', kind: 'news' });
 
   /** The website's events, oldest first, as `[kind, who, post title, details]`. */
   const log = async () =>

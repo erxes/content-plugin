@@ -3,10 +3,12 @@ import { useLocation } from 'react-router-dom';
 import { NavCount, NavSection, NavSubLink, useOnPath } from '~/components/NavSection.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { useAccess } from '~/lib/access.tsx';
+import { isNewsroom, useWebsiteQuery } from '~/lib/website.ts';
 import { useReviewCount } from '@/reviews/useReviews.ts';
 
 /** What sits under Posts in the sidebar: the review queue and the terms posts are filed under. */
 const POST_LISTS = [
+  // A news website's only: a company's has no review step.
   { path: 'review', name: 'For review', icon: IconClipboardCheck, action: 'post.view' },
   { path: 'categories', name: 'Categories', icon: IconCategory, action: 'post.view' },
   { path: 'tags', name: 'Tags', icon: IconTags, action: 'post.view' },
@@ -24,7 +26,9 @@ export const PostsNav = ({ websiteId }: { websiteId: string }) => {
   const { can } = useAccess();
   const { pathname } = useLocation();
   const base = `/content/cms/${websiteId}`;
-  const waiting = useReviewCount(websiteId);
+  const newsroom = isNewsroom(useWebsiteQuery(websiteId));
+  const reviewCount = useReviewCount(websiteId);
+  const waiting = newsroom ? reviewCount : 0;
 
   return (
     <NavSection
@@ -35,15 +39,17 @@ export const PostsNav = ({ websiteId }: { websiteId: string }) => {
       inSection={POST_SECTIONS.has(pathname.split('/')[4] ?? '')}
       badge={<NavCount count={waiting} className="right-7" />}
     >
-      {POST_LISTS.filter((list) => can(list.action)).map((list) => (
-        <NavSubLink
-          key={list.path}
-          to={`${base}/${list.path}`}
-          icon={list.icon}
-          name={t(list.name)}
-          count={list.path === 'review' ? waiting : 0}
-        />
-      ))}
+      {POST_LISTS.filter((list) => can(list.action) && (newsroom || list.path !== 'review')).map(
+        (list) => (
+          <NavSubLink
+            key={list.path}
+            to={`${base}/${list.path}`}
+            icon={list.icon}
+            name={t(list.name)}
+            count={list.path === 'review' ? waiting : 0}
+          />
+        ),
+      )}
     </NavSection>
   );
 };

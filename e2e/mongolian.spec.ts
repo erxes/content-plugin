@@ -74,7 +74,7 @@ test.use({ locale: 'mn-MN' });
 test('every page reads in Mongolian', async ({ page, content }) => {
   test.setTimeout(180_000);
 
-  const { website } = await newWebsite(content, 'Мэдээ');
+  const { website } = await newWebsite(content, 'Мэдээ', { kind: 'news' });
 
   // Slugs are made from the names in Latin letters, and a menu is named by its code: data too.
   const records = [

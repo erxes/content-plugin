@@ -33,7 +33,7 @@ import { useAccess } from '~/lib/access.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { POST_TYPE } from '~/lib/records.ts';
 import type { Outputs } from '~/lib/types.ts';
-import { websitePath } from '~/lib/website.ts';
+import { useNewsroom, websitePath } from '~/lib/website.ts';
 import { StageBadge } from '@/reviews/StageBadge.tsx';
 import type { usePostActions } from './usePostActions.ts';
 
@@ -139,6 +139,7 @@ export const usePostColumns = (
   categoryNames: Map<string, string>,
 ): { columns: RecordTableColumnDef<PostRow>[]; rowMenu: (row: PostRow) => Menu } => {
   const format = useFormat();
+  const newsroom = useNewsroom();
   const rowActions = useRowActions(actions);
 
   return {
@@ -158,7 +159,11 @@ export const usePostColumns = (
         size: 220,
         cell: ({ row }) => (
           <RecordTableInlineCell>
-            <StageBadge stage={row.original.stage} reviewerId={row.original.reviewerId} />
+            <StageBadge
+              stage={row.original.stage}
+              reviewerId={row.original.reviewerId}
+              newsroom={newsroom}
+            />
           </RecordTableInlineCell>
         ),
       },

@@ -9,7 +9,7 @@ import { useT } from '~/i18n/i18n.ts';
 import { WEBSITE_TYPE } from '~/lib/records.ts';
 import type { Website } from '~/lib/types.ts';
 import { useRemoveOptions } from '~/lib/useCrud.ts';
-import { useWebsite, websitePath } from '~/lib/website.ts';
+import { useNewsroom, useWebsite, websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
 import { AccessSection } from './AccessSection.tsx';
 import { BannersSection } from './BannersSection.tsx';
@@ -144,6 +144,9 @@ const SettingsFrame = ({
  * A settings page of one form. Saved settings come back with a new `updatedAt`, and the form
  * starts again from them.
  */
+/** A part of a page only a news website has. */
+const NewsroomOnly = ({ children }: { children: ReactNode }) => (useNewsroom() ? children : null);
+
 const FormSettings = ({
   name,
   children,
@@ -189,7 +192,9 @@ export const PostsSettingsPage = () => (
     {() => (
       <>
         <PostsSection />
-        <WatermarkSection />
+        <NewsroomOnly>
+          <WatermarkSection />
+        </NewsroomOnly>
       </>
     )}
   </FormSettings>

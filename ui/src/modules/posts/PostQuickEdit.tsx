@@ -32,6 +32,7 @@ import { orpc } from '~/orpc.ts';
 import { QuickReview } from '@/reviews/ReviewCard.tsx';
 import { useStatusChoices } from './PostActionBar.tsx';
 import { useShowSavedPost } from './useShowSavedPost.ts';
+import { isNewsroom, useWebsiteQuery } from '~/lib/website.ts';
 
 /** What quick edit changes besides the title and slug, which the form's inputs hold. */
 interface Quick {
@@ -84,6 +85,7 @@ type Change = (patch: Partial<Quick>) => void;
 
 /** The status the member may move it to, and the date that status needs. */
 const StatusRows = ({ post, quick, change }: { post: Post; quick: Quick; change: Change }) => {
+  const newsroom = isNewsroom(useWebsiteQuery(post.websiteId));
   const { can } = useAccess();
   const choices = useStatusChoices(post);
 
@@ -101,7 +103,7 @@ const StatusRows = ({ post, quick, change }: { post: Post; quick: Quick; change:
           <StatusBadge status={post.status} />
         )}
       </FormRow>
-      {post.status === 'draft' && (
+      {post.status === 'draft' && newsroom && (
         <FormRow label="Review" icon={IconChecklist}>
           <QuickReview post={post} />
         </FormRow>
