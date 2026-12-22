@@ -72,12 +72,15 @@ export const usePostSort = (enabled: boolean) => {
 
   if (!enabled) return { sort: undefined, sorting: undefined };
 
+  // A sort turned off is the default order, and its header shows it, as on first open.
+  const shown = PostSort.safeParse(sort).data ?? DEFAULT_POST_SORT;
+
   return {
     sort,
     sorting: {
-      sort,
+      sort: shown,
       sortable: SORTABLE_POST_COLUMNS,
-      onSortChange: (next: TRecordTableSort | null) => setSort(nextPostSort(sort, next)),
+      onSortChange: (next: TRecordTableSort | null) => setSort(nextPostSort(shown, next)),
     },
   };
 };
