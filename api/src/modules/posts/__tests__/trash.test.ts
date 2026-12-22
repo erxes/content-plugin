@@ -14,7 +14,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const setup = async () => {
   const orgId = newOrg();
   const admin = clientAs(orgId, { userId: 'admin' });
-  const site = await admin.websites.create({ name: 'News' });
+  const site = await admin.websites.create({ name: 'News', kind: 'news' });
 
   const live = await admin.posts.create({
     websiteId: site.id,

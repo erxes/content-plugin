@@ -18,10 +18,12 @@ import { STAGE_TEXT } from '@/reviews/StageBadge.tsx';
 import { usePlainPosts, useTerms } from '~/lib/terms.ts';
 import type { Website } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
+import { isNewsroom } from '~/lib/website.ts';
 import { categoryOptions } from '~/lib/categoryTree.ts';
 
 /**
- * What the bar narrows posts by, the API applying each (`posts.list`): title, status, stage, type,
+ * What the bar narrows posts by, the API applying each (`posts.list`): title, status, stage (on a
+ * news website), type,
  * category, tag (the first 1000 by name), author, featured, dates, and the language the list reads.
  */
 export const usePostFields = (websiteId: string, website: Website | undefined): ListField[] => {
@@ -41,13 +43,18 @@ export const usePostFields = (websiteId: string, website: Website | undefined): 
       icon: IconCircleDashed,
       options: POST_STATUSES.map((value) => ({ value, label: humanize(value) })),
     },
-    {
-      path: 'subject.stage',
-      label: 'Stage',
-      type: 'select',
-      icon: IconProgress,
-      options: POST_STAGES.map((value) => ({ value, label: STAGE_TEXT[value] })),
-    },
+    // The newsroom's stages; a company's website has statuses only.
+    ...(isNewsroom(website)
+      ? [
+          {
+            path: 'subject.stage',
+            label: 'Stage',
+            type: 'select',
+            icon: IconProgress,
+            options: POST_STAGES.map((value) => ({ value, label: STAGE_TEXT[value] })),
+          } satisfies ListField,
+        ]
+      : []),
     {
       path: 'subject.type',
       label: 'Type',

@@ -10,6 +10,7 @@ import { reads, writes } from '#/orpc.ts';
 import { isOwner, openWebsite, requireAny } from '../access.ts';
 import { visibleOn } from '../post-scope.ts';
 import { Id } from '../inputs.ts';
+import { requireNewsroom } from '../newsroom.ts';
 import { openPost } from '../posts/open.ts';
 import { recordPostEvents } from '../posts/events.ts';
 import { notTrashed, Post, postColumns, typeIdOf } from '../posts/query.ts';
@@ -58,6 +59,9 @@ const request = writes(PERMISSIONS.view)
     );
 
     const { post, website } = await openPost(tx, member, input.id, { lock: true });
+
+    // A request already sent before the website became a company's can still be answered.
+    requireNewsroom(website, 'The review step');
 
     if (post.status !== 'draft') {
       throw new ORPCError('BAD_REQUEST', { message: 'Only a draft waits for review' });

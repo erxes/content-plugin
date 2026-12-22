@@ -44,7 +44,14 @@ const follow = (orgId: string, bannerId: string) =>
       .select({ link: banners.link })
       .from(banners)
       .innerJoin(websites, eq(websites.id, banners.websiteId))
-      .where(and(eq(banners.id, bannerId), eq(websites.bannersEnabled, true), liveNow()));
+      .where(
+        and(
+          eq(banners.id, bannerId),
+          eq(websites.bannersEnabled, true),
+          eq(websites.kind, 'news'),
+          liveNow(),
+        ),
+      );
 
     if (!banner?.link) return null;
 

@@ -34,21 +34,28 @@ const VARIANTS: Record<PostStage, Variant> = {
   deleted: 'destructive',
 };
 
+/** The stages of a post not yet live, which a company's website, with no review step, calls Draft. */
+const DRAFT_STAGES = new Set<PostStage>(['new', 'sent', 'accepted', 'unpublished']);
+
 /**
  * Where a post is in the newsroom, in a list's status column: its stage, and the editor it was
- * sent to or who accepted it.
+ * sent to or who accepted it. Outside a newsroom, a post not yet live is a draft.
  */
 export const StageBadge = ({
   stage,
   reviewerId,
+  newsroom = true,
 }: {
   stage: PostStage | null;
   reviewerId?: string | null;
+  newsroom?: boolean;
 }) => {
   const t = useT();
   const editor = useMembersById([reviewerId ?? null], memberQueries).get(reviewerId ?? '');
 
   if (!stage) return null;
+
+  if (!newsroom && DRAFT_STAGES.has(stage)) return <Badge variant="secondary">{t('Draft')}</Badge>;
 
   const named = WITH_EDITOR[stage];
   const text = named && editor ? t(named, { name: memberName(editor) }) : t(STAGE_TEXT[stage]);

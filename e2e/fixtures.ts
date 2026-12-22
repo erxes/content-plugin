@@ -133,13 +133,21 @@ export const expectAccessible = async (page: Page) => {
   expect(blocking, `axe on ${page.url()}`).toEqual([]);
 };
 
-/** A website of the spec's own, on a new portal of its own unless `portal` is false. */
-export const newWebsite = async (content: Client, name: string, { portal = true } = {}) => {
+/**
+ * A website of the spec's own, on a new portal of its own unless `portal` is false; a company's
+ * unless `kind` is `news`.
+ */
+export const newWebsite = async (
+  content: Client,
+  name: string,
+  { portal = true, kind = 'site' }: { portal?: boolean; kind?: 'site' | 'news' } = {},
+) => {
   const unique = `${name} ${crypto.randomUUID()}`;
 
   return {
     website: await content.websites.create({
       name: unique,
+      kind,
       portal: portal ? { kind: 'new', name: unique, origins: [] } : undefined,
     }),
   };

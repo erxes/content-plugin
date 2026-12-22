@@ -4,7 +4,7 @@ import { Spinner } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { ContentPage } from '~/components/ContentPage.tsx';
 import { useT } from '~/i18n/i18n.ts';
-import { useWebsite, websitePath } from '~/lib/website.ts';
+import { useNewsroom, useWebsite, websitePath } from '~/lib/website.ts';
 import { client, orpc } from '~/orpc.ts';
 import { ComingUp, NeedsAttention } from './AttentionCards.tsx';
 import { AuditLogCard } from './AuditLogCard.tsx';
@@ -24,6 +24,7 @@ import {
   writersWorkbook,
 } from './workbooks.ts';
 import { WritersCard } from './WritersCard.tsx';
+import { CompanyReport } from './CompanyReport.tsx';
 
 /** An exported report's file name: the website, the page and the period. */
 const useFileName = (name = 'Overview') => {
@@ -139,6 +140,15 @@ const WaitingCards = ({ websiteId }: { websiteId: string }) => {
 export const ReportsPage = () => {
   const queryClient = useQueryClient();
   const { period } = useReportPeriod();
+
+  // A company's website: the figures that matter, without the newsroom's workflow.
+  if (!useNewsroom()) {
+    return (
+      <WebsiteReport workbook={postsWorkbook}>
+        {(data, websiteId) => <CompanyReport websiteId={websiteId} data={data} />}
+      </WebsiteReport>
+    );
+  }
 
   return (
     <WebsiteReport

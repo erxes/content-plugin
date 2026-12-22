@@ -4,11 +4,12 @@ import { and, eq, gt, isNull, lte, or, sql } from 'drizzle-orm';
 import type { Tx } from '#/db/client.ts';
 import { banners, bannerStats } from '#/db/schema/banners.ts';
 import { openWebsite, type Website } from '../access.ts';
+import { isNewsroom } from '../newsroom.ts';
 import { utcDay } from '../posts/views.ts';
 
-/** Banners stay hidden, in the plugin and on the site, until the website turns them on. */
+/** Banners stay hidden, in the plugin and on the site, until a news website turns them on. */
 export const requireBanners = (website: Website) => {
-  if (!website.bannersEnabled) {
+  if (!website.bannersEnabled || !isNewsroom(website)) {
     throw new ORPCError('FORBIDDEN', { message: 'Banners are off for this website' });
   }
 

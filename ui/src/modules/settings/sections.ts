@@ -27,6 +27,8 @@ interface SettingsSection {
   saves: 'form' | 'instant';
   /** The action the page needs, when not `website.manage`. */
   action?: 'team.manage';
+  /** Only a news website has the page. */
+  newsroom?: true;
 }
 
 /**
@@ -55,7 +57,14 @@ const SETTINGS_SECTIONS = [
     saves: 'instant',
   },
   { id: 'search', group: 'Content', name: 'Search engines', icon: IconSearch, saves: 'form' },
-  { id: 'banners', group: 'Content', name: 'Banners', icon: IconAd2, saves: 'instant' },
+  {
+    id: 'banners',
+    group: 'Content',
+    name: 'Banners',
+    icon: IconAd2,
+    saves: 'instant',
+    newsroom: true,
+  },
   {
     id: 'members',
     group: 'Access and connections',
@@ -86,12 +95,16 @@ export type SectionId = (typeof SETTINGS_SECTIONS)[number]['id'];
 /** The action a settings page needs. */
 export const actionOf = (section: SettingsSection) => section.action ?? 'website.manage';
 
-/** Each group with the pages `can` opens, in the sidebar's order; every page without `can`. */
-export const settingsByGroup = (can: (action: string) => boolean = () => true) =>
+/**
+ * Each group with the pages `can` opens, in the sidebar's order, a news website's own only when
+ * `newsroom`; every page without `can`.
+ */
+export const settingsByGroup = (can: (action: string) => boolean = () => true, newsroom = true) =>
   SETTINGS_GROUPS.map((group) => ({
     group,
     sections: SETTINGS_SECTIONS.filter(
-      (section) => section.group === group && can(actionOf(section)),
+      (section: SettingsSection) =>
+        section.group === group && can(actionOf(section)) && (newsroom || !section.newsroom),
     ),
   })).filter(({ sections }) => sections.length > 0);
 

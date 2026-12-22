@@ -1,6 +1,6 @@
 import { escapeLike } from '@erxes/plugin-sdk/filter';
 import { ORPCError } from '@orpc/server';
-import { and, count, eq, gte, ilike, lte, or, sql, type SQL } from 'drizzle-orm';
+import { type AnyColumn, and, count, eq, gte, ilike, lte, or, sql, type SQL } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
@@ -167,8 +167,17 @@ export const findPosts = async (
   const direction = filter.sortDirection === 'asc' ? sql`asc` : sql`desc`;
   const sortColumn = posts[filter.sortField];
 
-  // Only for a date that may be empty: a not-null sort keeps the order its index reads in.
-  const nullsLast = sortColumn.notNull ? sql`` : sql` nulls last`;
+  // As the indexes read: descending with nulls last, or that order backwards. Postgres matches an
+  // index only on the same nulls order, even for a column that is never null.
+  const indexed = (column: AnyColumn) =>
+    filter.sortDirection === 'asc'
+      ? sql`${column} asc nulls first`
+      : sql`${column} desc nulls last`;
+
+  // Posts without the sort's date (drafts, by publish date) go last, newest created first.
+  const ordered = sortColumn.notNull
+    ? [indexed(sortColumn)]
+    : [sql`${sortColumn} ${direction} nulls last`, indexed(posts.createdAt)];
 
   const pinnedFirst = pinned.length
     ? [sql`array_position(${sql.param(pinned)}::text[], ${posts.id}) asc nulls last`]
@@ -179,11 +188,7 @@ export const findPosts = async (
       .select(columns)
       .from(posts)
       .where(where)
-      .orderBy(
-        ...pinnedFirst,
-        sql`${sortColumn} ${direction}${nullsLast}`,
-        sql`${posts.id} ${direction}`,
-      )
+      .orderBy(...pinnedFirst, ...ordered, indexed(posts.id))
       .limit(filter.perPage)
       .offset((filter.page - 1) * filter.perPage),
     tx.select({ value: count() }).from(posts).where(where),

@@ -23,6 +23,23 @@ export const useWebsite = () => {
   return { websiteId, website: query.data, loading: query.isPending, error: query.error };
 };
 
+/**
+ * Whether the website is a newsroom: the review step, banners, the watermark, the dateline and
+ * the full reports show only on one. True until the website loads, so nothing flickers away.
+ */
+export const isNewsroom = (website: { kind: string } | undefined) =>
+  website ? website.kind === 'news' : true;
+
+/** A website by its id, for the sidebar, which sits outside the website's own pages. */
+export const useWebsiteQuery = (websiteId: string) =>
+  useQuery({
+    ...orpc.websites.get.queryOptions({ input: { id: websiteId } }),
+    enabled: Boolean(websiteId),
+  }).data;
+
+/** Whether the open website is a newsroom (`isNewsroom`). */
+export const useNewsroom = () => isNewsroom(useWebsite().website);
+
 /** The website this browser opened last, for links that name none; null when there is none. */
 export const lastWebsiteState = stored({
   key: 'erxes:content:last-website',

@@ -1,4 +1,5 @@
 import {
+  IconBuildingStore,
   IconCalendar,
   IconLanguage,
   IconLetterCase,
@@ -35,12 +36,39 @@ import { humanize, LANGUAGE_NAMES, languageName, textOf } from '~/lib/format.ts'
 import type { Website } from '~/lib/types.ts';
 import { websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
+import { KIND_CHOICES } from '@/settings/GeneralSection.tsx';
+import { WEBSITE_KINDS } from '@/settings/websiteSettings.ts';
 import { NEW_PORTAL, PortalChoiceField, portalChoiceOf } from './PortalChoiceField.tsx';
 
 const LANGUAGE_CHOICES = Object.entries(LANGUAGE_NAMES).map(([value, label]) => ({
   value,
   label,
 }));
+
+/** A new website's type: a company's, or a newsroom with its review step and full reports. */
+const KindField = () => {
+  const [kind, setKind] = useState<(typeof WEBSITE_KINDS)[number]>('site');
+
+  return (
+    <FormRow
+      label="Website type"
+      icon={IconBuildingStore}
+      hint="A news website adds the review step, banners, the watermark, the dateline and the full reports."
+    >
+      <input type="hidden" name="kind" value={kind} />
+      <ChoiceSelect
+        label="Website type"
+        value={kind}
+        choices={KIND_CHOICES.flatMap((choice) => {
+          const value = WEBSITE_KINDS.find((item) => item === choice.value);
+
+          return value ? [{ value, label: choice.label }] : [];
+        })}
+        onChange={setKind}
+      />
+    </FormRow>
+  );
+};
 
 /** The website the panel shows; its slots share this one query. */
 const useWebsiteRecord = (id: string) =>
@@ -111,6 +139,7 @@ export const WebsiteNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
 
     create.mutate({
       name,
+      kind: WEBSITE_KINDS.find((kind) => kind === textOf(form.get('kind'))) ?? 'site',
       domain: textOf(form.get('domain')),
       language,
       languages: [language],
@@ -137,6 +166,7 @@ export const WebsiteNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
       <FormRow id="website-domain" label="Domain" icon={IconWorld} hint="For example example.com">
         <Input id="website-domain" name="domain" />
       </FormRow>
+      <KindField />
       <LanguageField />
       <PortalChoiceField
         value={portal}

@@ -5,6 +5,12 @@ export const POST_STATUSES = ['draft', 'published', 'scheduled', 'archived'] as 
 /** How the post list loads: more as the member scrolls, or a page at a time with page buttons. */
 export const POST_LIST_PAGING = ['scroll', 'pages'] as const;
 
+/**
+ * What a website is for: `site`, a company's website (posts, pages, menus), or `news`, a newsroom,
+ * which adds the review step, banners, the watermark, the dateline and the full reports.
+ */
+export const WEBSITE_KINDS = ['site', 'news'] as const;
+
 export type PostStatus = (typeof POST_STATUSES)[number];
 
 /**

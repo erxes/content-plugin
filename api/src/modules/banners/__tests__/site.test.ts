@@ -56,7 +56,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const setup = async () => {
   const orgId = newOrg();
   const admin = clientAs(orgId);
-  const site = await admin.websites.create({ name: 'News', bannersEnabled: true });
+  const site = await admin.websites.create({ name: 'News', kind: 'news', bannersEnabled: true });
   const token = await portalTokenOf(orgId, site.id);
 
   const top = await admin.bannerPlacements.create({

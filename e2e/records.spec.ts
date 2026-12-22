@@ -32,8 +32,8 @@ test('posts are featured, published, duplicated and moved to the trash from the 
   await content.posts.create({ websiteId: website.id, title: 'Budget vote' });
   await content.posts.create({ websiteId: website.id, title: 'Road works' });
   await page.goto(`/content/cms/${website.id}/posts`);
-  // A draft nobody sent for review yet is new to the newsroom.
-  await expect(rowOf(page, 'Budget vote')).toContainText('New');
+  // A company's website has no review step: a post not yet live is a draft.
+  await expect(rowOf(page, 'Budget vote')).toContainText('Draft');
 
   await rowAction(page, 'Budget vote', 'Publish');
   // The list shows each change without a reload.

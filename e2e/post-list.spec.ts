@@ -4,7 +4,7 @@ test('the post list pages as set in settings, with categories and views, and a n
   page,
   content,
 }) => {
-  const { website } = await newWebsite(content, 'Paged');
+  const { website } = await newWebsite(content, 'Paged', { kind: 'news' });
   const websiteId = website.id;
   const category = await content.categories.create({ websiteId, name: 'Economy' });
 
@@ -51,4 +51,45 @@ test('the post list pages as set in settings, with categories and views, and a n
 
   await page.goto(`/content/cms/${websiteId}/posts/add`);
   await expect(page.locator('strong', { hasText: 'Ulaanbaatar /AGENCY/.' })).toBeVisible();
+});
+
+test('the post list shows the newest written first, sorts by a header click, and keeps the order on the next visit', async ({
+  page,
+  content,
+}) => {
+  const { website } = await newWebsite(content, 'Sorted');
+  const websiteId = website.id;
+
+  // Written first, published last: last by default, first by publish date.
+  const early = await content.posts.create({ websiteId, title: 'Written early', status: 'draft' });
+
+  await content.posts.create({ websiteId, title: 'Banana story' });
+  await content.posts.create({ websiteId, title: 'Apple story' });
+  await content.posts.update({ id: early.id, status: 'published' });
+
+  const titles = page.getByRole('row').getByRole('link', { name: /story|early/ });
+  const created = page.getByRole('columnheader', { name: 'Created' });
+  const published = page.getByRole('columnheader', { name: 'Published' });
+
+  await page.goto(`/content/cms/${websiteId}/posts`);
+  await expect(created).toHaveAttribute('aria-sort', 'descending');
+  await expect(titles).toHaveText(['Apple story', 'Banana story', 'Written early']);
+
+  // One click: newest published first, as the website lists them; a second, oldest first.
+  await published.click();
+  await expect(published).toHaveAttribute('aria-sort', 'descending');
+  await expect(titles).toHaveText(['Written early', 'Apple story', 'Banana story']);
+  await expectAccessible(page);
+  await published.click();
+  await expect(published).toHaveAttribute('aria-sort', 'ascending');
+  // A third click turns it off: the list goes back to newest written first.
+  await published.click();
+  await expect(created).toHaveAttribute('aria-sort', 'descending');
+  await published.click();
+  await expect(published).toHaveAttribute('aria-sort', 'descending');
+
+  // The order stays in this browser for the next visit.
+  await page.reload();
+  await expect(published).toHaveAttribute('aria-sort', 'descending');
+  await expect(titles).toHaveText(['Written early', 'Apple story', 'Banana story']);
 });

@@ -2,6 +2,7 @@ import { IconChartBar, IconHeartbeat, IconHistory, IconNews, IconUsers } from '@
 import { useLocation } from 'react-router-dom';
 import { NavSection, NavSubLink } from '~/components/NavSection.tsx';
 import { useT } from '~/i18n/i18n.ts';
+import { isNewsroom, useWebsiteQuery } from '~/lib/website.ts';
 import { periodSearch } from './period.ts';
 
 /** The report pages under Reports in the sidebar; Reports itself opens the overview. */
@@ -20,6 +21,7 @@ export const ReportsNav = ({ websiteId }: { websiteId: string }) => {
   const inSection = pathname.split('/')[4] === 'reports';
   // Moving between reports keeps the period picked.
   const period = inSection ? periodSearch(search) : '';
+  const newsroom = isNewsroom(useWebsiteQuery(websiteId));
 
   return (
     <NavSection
@@ -29,7 +31,8 @@ export const ReportsNav = ({ websiteId }: { websiteId: string }) => {
       isActive={pathname === `${base}/reports`}
       inSection={inSection}
     >
-      {REPORT_PAGES.map((page) => (
+      {/* A company's website has the overview only. */}
+      {(newsroom ? REPORT_PAGES : []).map((page) => (
         <NavSubLink
           key={page.path}
           to={`${base}/${page.path}`}

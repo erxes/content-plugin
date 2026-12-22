@@ -22,6 +22,7 @@ import { type PostRow, usePostColumns } from './postColumns.tsx';
 import { usePostFields } from './postFields.ts';
 import { usePostActions } from './usePostActions.ts';
 import { useListType } from './usePostLists.ts';
+import { usePostSort } from './postSort.ts';
 import { usePosts } from './usePosts.ts';
 
 const PostsSelectionBar = ({
@@ -121,6 +122,17 @@ const newPostLink = (
   addPath: websitePath(websiteId, `posts/add${listType.code ? `?type=${listType.code}` : ''}`),
 });
 
+/** The filter's fields: in a type's own list the type is the list, and in review every post is a draft. */
+const listFieldsOf = <F extends { path: string }>(
+  fields: F[],
+  typeCode: unknown,
+  review: boolean,
+) =>
+  fields.filter(
+    (field) =>
+      !(typeCode && field.path === 'subject.type') && !(review && field.path === 'subject.status'),
+  );
+
 /**
  * `cms/:websiteId/posts`: the website's posts under the filter bar. `types/:typeCode` is one
  * post type's own list: its posts only, named by the type, and new posts start as that type.
@@ -134,21 +146,19 @@ export const PostsPage = ({ review = false }: { review?: boolean }) => {
   const listType = useListType(websiteId);
   const allFields = usePostFields(websiteId, website);
 
+  const order = usePostSort(!review);
+
   const list = usePosts(websiteId, {
     type: listType.code,
     inReview: review || undefined,
     paging: website?.postListPaging,
     pageSize: website?.postListPerPage,
+    sort: order.sort,
   });
 
   const actions = usePostActions(websiteId);
 
-  // In a type's own list the type is the list, not a filter; in review every post is a draft.
-  const fields = allFields.filter(
-    (field) =>
-      !(listType.code && field.path === 'subject.type') &&
-      !(review && field.path === 'subject.status'),
-  );
+  const fields = listFieldsOf(allFields, listType.code, review);
 
   const text = listTextOf(review, listType.type);
 
@@ -198,6 +208,7 @@ export const PostsPage = ({ review = false }: { review?: boolean }) => {
         hasNextPage={list.hasNextPage}
         onFetchMore={list.fetchMore}
         pager={list.pager && { ...list.pager, total: list.total ?? 0 }}
+        sorting={order.sorting}
         stickyColumns={['checkbox', 'more', 'title']}
         empty={{
           icon: IconNews,

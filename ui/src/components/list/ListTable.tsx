@@ -1,5 +1,12 @@
 import type { Icon } from '@tabler/icons-react';
-import { Button, Empty, ListFilterEmpty, RecordTable, type RecordTableColumnDef } from 'erxes-ui';
+import {
+  Button,
+  Empty,
+  ListFilterEmpty,
+  RecordTable,
+  type RecordTableColumnDef,
+  type TRecordTableSort,
+} from 'erxes-ui';
 import type { ComponentProps, ReactNode } from 'react';
 import { ListPager } from './ListPager.tsx';
 import { type Menu, RowMenuContext } from './RowMenu.tsx';
@@ -73,6 +80,7 @@ export const ListTable = <T extends { id: string }>({
   empty,
   rowMenu,
   pager,
+  sorting,
   children,
 }: {
   /** Where the table keeps its column layout. */
@@ -89,6 +97,12 @@ export const ListTable = <T extends { id: string }>({
   rowMenu?: (row: T) => Menu;
   /** The page shown, for a list loaded a page at a time. */
   pager?: ComponentProps<typeof ListPager>;
+  /** The order the rows come in, and the columns a click on their header sorts by. */
+  sorting?: {
+    sort: TRecordTableSort | null;
+    sortable: readonly string[];
+    onSortChange: (sort: TRecordTableSort | null) => void;
+  };
   children?: ReactNode;
 }) => {
   if (error) return <p className="m-3 text-sm text-destructive">{error.message}</p>;
@@ -107,6 +121,7 @@ export const ListTable = <T extends { id: string }>({
         stickyColumns={stickyColumns}
         className="relative m-3"
         tableId={`content_${tableId}`}
+        {...sorting}
       >
         <RecordTable.CursorProvider dataLength={rows.length} hasNextPage={Boolean(hasNextPage)}>
           <RecordTable>
