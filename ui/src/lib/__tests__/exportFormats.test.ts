@@ -54,6 +54,25 @@ describe('report exports', () => {
     expect(html).toContain('<td>&lt;Desk&gt; &amp; co</td>');
   });
 
+  it('prints a table wider than a portrait page landscape, the others as they are', () => {
+    const hours = sheet(
+      'When posts go live',
+      [
+        ['Weekday', 12],
+        ...Array.from({ length: 24 }, (_, hour): [string, number] => [String(hour), 6]),
+      ],
+      [['Monday', ...Array.from({ length: 24 }, () => 0)]],
+    );
+
+    expect(sheetsAsHtml([writers], heading)).toContain('@page{size:A4;');
+    expect(sheetsAsHtml([writers], heading)).not.toContain('class="wide"');
+
+    const both = sheetsAsHtml([writers, hours], heading);
+
+    expect(both).toContain('@page{size:A4 landscape;');
+    expect(both.match(/<table class="wide">/g)).toHaveLength(1);
+  });
+
   it("names a range's days, today as the last of a rolling one", () => {
     const now = new Date('2026-12-22T05:00:00Z');
 

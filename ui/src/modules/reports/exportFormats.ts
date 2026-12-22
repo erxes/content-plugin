@@ -57,15 +57,25 @@ const escape = (text: string) =>
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
 
-/** The report as a page to print: its heading, then each sheet as a table, header first. */
+/** Columns a portrait page fits; a wider table (an hour of the day each) prints landscape, small. */
+const PORTRAIT_COLUMNS = 12;
+
+/**
+ * The report as a page to print: its heading, then each sheet as a table, header first. With a
+ * table too wide for a portrait page, the page turns landscape and that table's text shrinks to
+ * fit every column.
+ */
 export const sheetsAsHtml = (sheets: Sheets, heading: Heading) => {
+  const wide = sheets.some((sheet) => (sheet.data[0]?.length ?? 0) > PORTRAIT_COLUMNS);
+
   const tables = sheets.map((sheet) => {
     const [head = [], ...rows] = rowsOf(sheet);
+    const widthClass = head.length > PORTRAIT_COLUMNS ? ' class="wide"' : '';
 
     const cells = (row: string[], tag: 'th' | 'td') =>
       `<tr>${row.map((cell) => `<${tag}>${escape(cell)}</${tag}>`).join('')}</tr>`;
 
-    return `<h2>${escape(sheet.sheet ?? '')}</h2><table><thead>${cells(head, 'th')}</thead><tbody>${rows
+    return `<h2>${escape(sheet.sheet ?? '')}</h2><table${widthClass}><thead>${cells(head, 'th')}</thead><tbody>${rows
       .map((row) => cells(row, 'td'))
       .join('')}</tbody></table>`;
   });
@@ -77,6 +87,10 @@ h2{font-size:13px;margin:20px 0 6px;break-after:avoid}
 table{border-collapse:collapse;width:100%}
 th,td{border:1px solid #ccc;padding:3px 6px;text-align:left;vertical-align:top}
 th{background:#f2f2f2}tr{break-inside:avoid}
+table.wide{table-layout:fixed;font-size:8px}
+table.wide th,table.wide td{padding:2px;overflow-wrap:anywhere}
+table.wide th:first-child,table.wide td:first-child{width:9%}
+${wide ? '@page{size:A4 landscape;margin:10mm}' : '@page{size:A4;margin:12mm}'}
 </style></head><body><h1>${escape(heading.title)}</h1><p>${escape(heading.period)}</p>${tables.join('')}</body></html>`;
 };
 
