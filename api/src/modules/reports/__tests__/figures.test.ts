@@ -202,4 +202,38 @@ describe('report figures', () => {
     expect(mine).toMatchObject({ rank: 1, writers: 2, desk: { published: 1 } });
     expect(website.writers.map((row) => row.authorKind)).toContain('website');
   });
+
+  it('leaves a member whose only post is in the Trash out of the writers averaged', async () => {
+    const { orgId, owner, site } = await setup();
+
+    const before = await owner.reports.writers.get({
+      websiteId: site.id,
+      authorId: 'owner',
+      ...week(),
+    });
+
+    const reporter = clientAs(orgId, {
+      userId: 'reporter',
+      permissions: [P.view, P.edit, P.submit, P.allLanguages],
+    });
+
+    const binned = await reporter.posts.create({ websiteId: site.id, title: 'Binned' });
+
+    await owner.posts.remove({ id: binned.id });
+
+    const after = await owner.reports.writers.get({
+      websiteId: site.id,
+      authorId: 'owner',
+      ...week(),
+    });
+
+    const listed = await owner.reports.get({ websiteId: site.id, ...week() });
+
+    // The reporter shows on the leaderboard for the post they trashed, but is no writer to average.
+    expect(listed.writers).toContainEqual(
+      expect.objectContaining({ authorId: 'reporter', trashed: 1 }),
+    );
+    expect(after.writers).toBe(before.writers);
+    expect(after.desk).toEqual(before.desk);
+  });
 });

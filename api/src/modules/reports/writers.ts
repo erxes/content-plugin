@@ -31,7 +31,10 @@ export const WriterRow = z.object({
   inReview: z.number(),
   /** Posts waiting to go live now. */
   scheduled: z.number(),
-  /** Posts moved to the Trash in the range, deleted forever since or not. */
+  /**
+   * Posts moved to the Trash in the range and still there: one deleted forever leaves no row to
+   * name its author, and one restored is back in use.
+   */
   trashed: z.number(),
   /** Views in the range on all their posts. */
   views: z.number(),
@@ -51,6 +54,17 @@ const bylineOf = {
 
 const keyOf = (row: { authorKind: string; authorId: string | null; authorName: string | null }) =>
   `${row.authorKind}:${row.authorId ?? ''}:${row.authorName ?? ''}`;
+
+/**
+ * Whether an author wrote in the range, published, has drafts open or was read: the writers an
+ * average is taken over. Posts only scheduled or in the Trash don't make a writer.
+ */
+export const isWriting = (row: {
+  created: number;
+  published: number;
+  drafts: number;
+  views: number;
+}) => row.created > 0 || row.published > 0 || row.drafts > 0 || row.views > 0;
 
 /**
  * Each author's posts written and going live, drafts open and in review, posts scheduled, posts
@@ -131,15 +145,7 @@ export const writersReport = async (scope: ReportScope): Promise<z.infer<typeof 
   ];
 
   return writers
-    .filter(
-      (row) =>
-        row.created > 0 ||
-        row.published > 0 ||
-        row.drafts > 0 ||
-        row.scheduled > 0 ||
-        row.trashed > 0 ||
-        row.views > 0,
-    )
+    .filter((row) => isWriting(row) || row.scheduled > 0 || row.trashed > 0)
     .map((row) => ({ ...row, topPost: topOf.get(keyOf(row)) ?? null }))
     .toSorted((a, b) => b.views - a.views || b.published - a.published);
 };
