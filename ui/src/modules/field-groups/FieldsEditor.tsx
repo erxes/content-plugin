@@ -18,7 +18,13 @@ import { humanize } from '~/lib/format.ts';
 import { useT } from '~/i18n/i18n.ts';
 import { move } from '~/lib/tree.ts';
 
-const TYPE_CHOICES = FIELD_TYPES.map((value) => ({ value, label: humanize(value) }));
+/** Type names that read better than their code. */
+const TYPE_LABELS: Partial<Record<FieldDraft['type'], string>> = { datetime: 'Date and time' };
+
+const TYPE_CHOICES = FIELD_TYPES.map((value) => ({
+  value,
+  label: TYPE_LABELS[value] ?? humanize(value),
+}));
 
 const RowButtons = ({
   first,

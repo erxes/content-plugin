@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import {
-  draftProblems,
-  emptyDraft,
-  fieldsOf,
-  PostDraftSchema,
-  toLocalInput,
-  writingStats,
-} from '~/lib/posts.ts';
+import { draftProblems, emptyDraft, fieldsOf, PostDraftSchema, writingStats } from '~/lib/posts.ts';
 import { onePdf } from '~/lib/pdf.ts';
 
 describe('post drafts', () => {
@@ -96,11 +89,6 @@ describe('post drafts', () => {
     expect(fieldsOf(draft, draft).reactions).toBeNull();
     expect(fieldsOf({ ...draft, ownReactions: true }, draft).reactions).toEqual(['like']);
     expect(fieldsOf({ ...draft, ownReactions: true, reactions: [] }, draft).reactions).toEqual([]);
-  });
-
-  it('round-trips local dates', () => {
-    expect(toLocalInput(new Date('2030-01-02T03:04'))).toBe('2030-01-02T03:04');
-    expect(toLocalInput(null)).toBe('');
   });
 
   it('names what blocks saving, by field', () => {

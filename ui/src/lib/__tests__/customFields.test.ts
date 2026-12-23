@@ -119,6 +119,24 @@ describe('custom fields', () => {
     ]);
   });
 
+  it('saves a date and time as an ISO timestamp from the local time, and a date as its day', () => {
+    const shown = [field('at', 'datetime'), field('day', 'date'), field('bad', 'datetime')];
+
+    expect(
+      customFieldsDataOf([], shown, { at: '2026-12-31T22:30', day: '2026-12-31', bad: 'soon' }),
+    ).toEqual([
+      { field: 'at', value: new Date('2026-12-31T22:30').toISOString() },
+      { field: 'day', value: '2026-12-31' },
+    ]);
+    expect(
+      sameValues(
+        shown,
+        { at: '2026-12-31T22:30' },
+        { at: new Date('2026-12-31T22:30').toISOString() },
+      ),
+    ).toBe(true);
+  });
+
   it("starts another language from the default's values until it has its own", () => {
     const base = [{ field: 'f', value: 'default' }];
 

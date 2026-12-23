@@ -10,6 +10,7 @@ export const FIELD_TYPES: FieldType[] = [
   'textarea',
   'number',
   'date',
+  'datetime',
   'boolean',
   'select',
   'multiselect',

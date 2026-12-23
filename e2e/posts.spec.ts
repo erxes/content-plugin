@@ -131,7 +131,10 @@ test('a thumbnail uploaded in the editor shows on the website at its public addr
 
 const PublicCustom = z.object({
   posts: z.array(
-    z.object({ customFieldsMap: z.record(z.string(), z.record(z.string(), z.unknown())) }),
+    z.object({
+      id: z.string(),
+      customFieldsMap: z.record(z.string(), z.record(z.string(), z.unknown())),
+    }),
   ),
 });
 
@@ -153,6 +156,7 @@ test('custom fields filled in the editor reach the website by their codes', asyn
     fields: [
       { label: 'Venue', code: 'venue', type: 'text', isRequired: true },
       { label: 'Seats', code: 'seats', type: 'number' },
+      { label: 'Starts at', code: 'starts_at', type: 'datetime' },
     ],
   });
 
@@ -170,6 +174,10 @@ test('custom fields filled in the editor reach the website by their codes', asyn
 
   await page.getByRole('textbox', { name: 'Venue' }).fill('Main hall');
   await page.getByRole('textbox', { name: 'Seats', exact: true }).fill('120');
+  // The day is typed or picked; its time starts at 09:00 and is set beside it.
+  await page.getByRole('textbox', { name: 'Starts at', exact: true }).fill('2026-12-31');
+  await page.getByRole('textbox', { name: 'Starts at', exact: true }).press('Tab');
+  await page.getByLabel('Time', { exact: true }).fill('14:30');
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/content/cms/${website.id}/posts$`));
 
@@ -177,9 +185,19 @@ test('custom fields filled in the editor reach the website by their codes', asyn
     headers: { 'x-portal-token': token },
   });
 
-  expect(PublicCustom.parse(await response.json()).posts[0]?.customFieldsMap).toEqual({
-    event: { venue: 'Main hall', seats: 120 },
+  // The website gets the moment as an ISO timestamp, from the time in the member's time zone.
+  const startsAt = await page.evaluate(() => new Date('2026-12-31T14:30').toISOString());
+  const [post] = PublicCustom.parse(await response.json()).posts;
+
+  expect(post?.customFieldsMap).toEqual({
+    event: { venue: 'Main hall', seats: 120, starts_at: startsAt },
   });
+
+  await page.goto(`/content/cms/${website.id}/posts/detail/${post?.id ?? ''}`);
+  await expect(page.getByRole('textbox', { name: 'Starts at', exact: true })).toHaveValue(
+    'Dec 31, 2026',
+  );
+  await expect(page.getByLabel('Time', { exact: true })).toHaveValue('14:30');
   expect(errors).toEqual([]);
 });
 

@@ -1,6 +1,7 @@
 import {
   IconAlignLeft,
   IconCalendar,
+  IconCalendarTime,
   IconCircleDot,
   IconHash,
   IconLetterCase,
@@ -17,15 +18,28 @@ import {
   IconToggleLeft,
   type Icon,
 } from '@tabler/icons-react';
-import { ColorPicker, DatePicker, Input, RadioGroup, Switch, Textarea, toIsoDay } from 'erxes-ui';
+import {
+  ColorPicker,
+  DatePicker,
+  Input,
+  localTimeZone,
+  RadioGroup,
+  Switch,
+  Textarea,
+  toIsoDay,
+  useFormat,
+  zoneOffset,
+} from 'erxes-ui';
 import { CheckList } from '~/components/CheckList.tsx';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
+import { DateTimeInput } from '~/components/FormFields.tsx';
 import { RichText } from '~/components/RichTextField.tsx';
 import { FilePicker } from '~/components/media/FileFields.tsx';
 import { ImagePicker } from '~/components/media/ImageFields.tsx';
 import { MultiPick } from '~/components/MultiPick.tsx';
 import { controlValue, type Field, listOf, tableOf } from '~/lib/customFields.ts';
 import { oneFile } from '~/lib/files.ts';
+import { fromLocalInput } from '~/lib/localTime.ts';
 import { ProductPicker } from './ProductPicker.tsx';
 import { SpreadsheetEditor } from './SpreadsheetEditor.tsx';
 
@@ -35,6 +49,7 @@ const ICONS: Record<Field['type'], Icon> = {
   richtext: IconTextCaption,
   number: IconHash,
   date: IconCalendar,
+  datetime: IconCalendarTime,
   boolean: IconToggleLeft,
   select: IconSelector,
   radio: IconCircleDot,
@@ -136,6 +151,36 @@ const Choices = ({
   );
 };
 
+/**
+ * A day and a time in the member's time zone, and under them the moment as the member's language
+ * writes it, with the zone's offset, so it is plain which clock the time is on.
+ */
+const DateTimeControl = ({
+  text,
+  onChange,
+  control,
+}: {
+  text: string;
+  onChange: (value: unknown) => void;
+  control: ControlProps;
+}) => {
+  const format = useFormat();
+  const moment = fromLocalInput(text);
+  const zone = localTimeZone();
+
+  return (
+    <div className="space-y-1">
+      <DateTimeInput {...control} value={text} onChange={onChange} />
+      {moment && (
+        <p className="text-xs text-muted-foreground">
+          {format.dateTime(moment)}
+          {zone && `, ${zoneOffset(zone)}`}
+        </p>
+      )}
+    </div>
+  );
+};
+
 /** A control that holds more than one text: a table, picked products, a file or an image. */
 const Collection = ({
   field,
@@ -173,7 +218,7 @@ const CHOICE_TYPES = new Set<Field['type']>(['select', 'radio', 'multiselect', '
 
 /**
  * A custom field's control, by its type, from erxes-ui's and this plugin's parts: text, numbers,
- * dates, choices, a colour, a file or an image, rich text, a spreadsheet, products. It holds the
+ * dates, dates with a time, choices, a colour, a file or an image, rich text, a spreadsheet, products. It holds the
  * value as `controlValue` reads it; `customFieldsDataOf` turns that into what the API stores.
  */
 export const CustomFieldControl = ({
@@ -222,6 +267,8 @@ export const CustomFieldControl = ({
           onChange={(date) => onChange(date instanceof Date ? toIsoDay(date) : '')}
         />
       );
+    case 'datetime':
+      return <DateTimeControl text={text} onChange={onChange} control={control} />;
     case 'boolean':
       return <Switch {...control} checked={held === true} onCheckedChange={onChange} />;
     case 'color':

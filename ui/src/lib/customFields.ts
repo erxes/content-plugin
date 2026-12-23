@@ -1,5 +1,6 @@
 import { oneFile } from './files.ts';
 import type { FieldGroup } from './fieldGroups.ts';
+import { fromLocalInput, toLocalInput } from './localTime.ts';
 import type { Outputs } from './types.ts';
 
 export type Field = FieldGroup['fields'][number];
@@ -80,9 +81,14 @@ const trimTable = (table: string[][]) => {
   return rows.map((row) => Array.from({ length: width }, (_, at) => row[at] ?? ''));
 };
 
-/** A control's value as its type holds it: text, a yes/no, a list, a table, a file. */
+/**
+ * A control's value as its type holds it: text, a yes/no, a list, a table, a file. A date and
+ * time is the member's local `yyyy-MM-ddTHH:mm`, from the saved ISO timestamp or as typed.
+ */
 export const controlValue = (field: Field, value: unknown) => {
   switch (field.type) {
+    case 'datetime':
+      return typeof value === 'string' ? toLocalInput(value) : '';
     case 'boolean':
       return value === true;
     case 'multiselect':
@@ -110,6 +116,8 @@ const storedValue = (field: Field, value: unknown): unknown => {
   }
 
   if (field.type === 'boolean') return held === true ? true : undefined;
+
+  if (field.type === 'datetime') return fromLocalInput(textOf(held))?.toISOString();
 
   if (field.type === 'spreadsheet') {
     const table = trimTable(tableOf(held));

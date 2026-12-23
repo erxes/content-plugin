@@ -133,6 +133,7 @@ export const DateTimeInput = ({
   onChange,
   placeholder,
   inForm = false,
+  ...control
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -140,11 +141,16 @@ export const DateTimeInput = ({
   placeholder?: string;
   /** In a form field, whose label names the day. */
   inForm?: boolean;
+  /** What a form row gives the day, so its label and its error name it. */
+  id?: string;
+  'aria-describedby'?: string;
+  'aria-invalid'?: boolean;
 }) => {
   const t = useT();
 
   const day = (
     <DatePicker
+      {...control}
       value={dayOf(value) || undefined}
       placeholder={placeholder && t(placeholder)}
       clearable

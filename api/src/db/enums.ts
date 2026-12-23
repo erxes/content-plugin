@@ -105,6 +105,8 @@ export const FIELD_TYPES = [
   'textarea',
   'number',
   'date',
+  /** A moment as an ISO timestamp in UTC: `2026-12-23T06:30:00.000Z`. */
+  'datetime',
   'boolean',
   'select',
   'multiselect',

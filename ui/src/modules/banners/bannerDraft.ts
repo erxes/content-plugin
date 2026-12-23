@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { AttachmentSchema } from '~/lib/files.ts';
-import { fromLocalInput, toLocalInput } from '~/lib/posts.ts';
+import { fromLocalInput, toLocalInput } from '~/lib/localTime.ts';
 import type { Outputs } from '~/lib/types.ts';
 
 export type Banner = Outputs['banners']['get'];

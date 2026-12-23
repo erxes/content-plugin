@@ -89,8 +89,10 @@ A website's menus (Main, Footer…) are made in erxes, each with a `code`: `GET 
 
 ## Custom fields
 
-A value has the shape of its field's `type`: text for most, a number, `true`, a list of options, a file, and two more:
+A value has the shape of its field's `type`: text for most, a number, `true`, a list of options, a file, and these:
 
+- `date`: a day, `"2026-12-31"`.
+- `datetime`: a moment as an ISO timestamp in UTC, `"2026-12-31T06:30:00.000Z"`. The editor sets it in the member's time zone; show it in the reader's.
 - `spreadsheet`: rows of text cells, `[["Size", "Price"], ["S", "10"]]`. The first row is the heading.
 - `products`: core product ids, `["…", "…"]`. `GET /products?ids=` (up to 50) gives each one's `id`, `kind`, `name`, `code`, `description`, `unit`, `price` and `currency`, in the order asked. It leaves out archived products and any that no published content names. Prices are integers in the currency's smallest unit. Until the organisation's owner approves the plugin reading products in core, it answers 503.
 
