@@ -15,6 +15,7 @@ import {
   listed,
   openTrashed,
   publishRestored,
+  publishRestoredPages,
   restoreRows,
   TrashKind,
 } from './kinds.ts';
@@ -132,7 +133,8 @@ const restore = writes(PERMISSIONS.manage)
     const asked = await openTrashed(tx, member, kind, ids);
     const restored = await restoreRows(tx, kind, asked);
 
-    if (kind !== 'page') await publishRestored(tx, member, kind, asked);
+    if (kind === 'page') await publishRestoredPages(tx, member, asked);
+    else await publishRestored(tx, member, kind, asked);
 
     return { ids: restored };
   });

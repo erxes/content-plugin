@@ -50,6 +50,7 @@ export const MONGOLIAN = {
   'Page blocks changed': 'Хуудасны блок өөрчилсөн',
   'Page translated': 'Хуудас орчуулсан',
   'Page deleted': 'Хуудас устгасан',
+  'Page restored': 'Хуудсыг сэргээсэн',
   'Website created': 'Вэбсайт үүсгэсэн',
   'Settings changed': 'Тохиргоо өөрчилсөн',
   'Language added': 'Хэл нэмсэн',

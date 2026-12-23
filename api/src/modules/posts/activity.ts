@@ -53,6 +53,9 @@ const FIELDS: readonly TrackedField<keyof PostRow>[] = [
   { key: 'content', label: 'content', values: false },
   { key: 'excerpt', label: 'excerpt', values: false },
   { key: 'type', label: 'type' },
+  { key: 'authorId', label: 'author' },
+  // An imported post's byline, which choosing an author drops.
+  { key: 'authorName', label: 'byline' },
   { key: 'categoryIds', label: 'categories' },
   { key: 'tagIds', label: 'tags' },
   { key: 'featured', label: 'featured' },

@@ -84,6 +84,19 @@ describe("a post's timeline", () => {
     ]);
   });
 
+  it("publishes a change of a post's author", async () => {
+    const { admin, site, since } = await setup();
+    const post = await admin.posts.create({ websiteId: site.id, title: 'Byline' });
+
+    await admin.posts.update({ id: post.id, authorId: 'bat' });
+
+    expect((await since()).at(-1)).toMatchObject({
+      type: 'content.post.changed',
+      summary: 'Changed the author of "Byline"',
+      payload: { field: 'authorId', before: 'ann', after: 'bat', websiteId: site.id },
+    });
+  });
+
   it("puts a customer's post on the customer's timeline too", async () => {
     const { orgId, admin, site, since } = await setup();
 

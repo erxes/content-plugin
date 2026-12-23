@@ -65,6 +65,26 @@ describe("a page's timeline", () => {
     });
   });
 
+  it("tells a website's server a restored page is back, one event a page", async () => {
+    const { admin, site, since } = await setup();
+    const live = await admin.pages.create({ websiteId: site.id, name: 'Live', status: 'published' });
+    const draft = await admin.pages.create({ websiteId: site.id, name: 'Draft' });
+
+    await admin.pages.remove({ id: live.id });
+    await admin.pages.remove({ id: draft.id });
+    await admin.trash.restore({ kind: 'page', ids: [live.id, draft.id] });
+
+    const restored = (await since()).filter((event) => event.type === 'content.page.restored');
+
+    expect(restored).toHaveLength(2);
+    expect(restored.map((event) => event.payload)).toEqual(
+      expect.arrayContaining([
+        { pageId: live.id, websiteId: site.id, name: 'Live', status: 'published' },
+        { pageId: draft.id, websiteId: site.id, name: 'Draft', status: 'draft' },
+      ]),
+    );
+  });
+
   it("keeps one organisation's page events from another", async () => {
     const { admin, site, since } = await setup();
     const other = await setup();

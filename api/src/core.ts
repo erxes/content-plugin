@@ -109,6 +109,7 @@ export const EVENTS = {
   pageBlocksChanged: 'content.page.blocks_changed',
   pageTranslated: 'content.page.translated',
   pageDeleted: 'content.page.deleted',
+  pageRestored: 'content.page.restored',
   websiteCreated: 'content.website.created',
   websiteChanged: 'content.website.changed',
   websiteLanguageAdded: 'content.website.language_added',
@@ -291,6 +292,7 @@ export const manifest = {
     },
     { type: EVENTS.pageTranslated, label: 'Page translated', icon: 'IconMessage', color: PURPLE },
     { type: EVENTS.pageDeleted, label: 'Page deleted', icon: 'IconFileText', color: RED },
+    { type: EVENTS.pageRestored, label: 'Page restored', icon: 'IconFileText', color: GREEN },
     { type: EVENTS.websiteCreated, label: 'Website created', icon: 'IconStar', color: BLUE },
     { type: EVENTS.websiteChanged, label: 'Settings changed', icon: 'IconChecklist', color: GREY },
     {
@@ -332,6 +334,7 @@ export const manifest = {
     { type: EVENTS.pageBlocksChanged, label: 'Page blocks changed' },
     { type: EVENTS.pageTranslated, label: 'Page translated' },
     { type: EVENTS.pageDeleted, label: 'Page deleted' },
+    { type: EVENTS.pageRestored, label: 'Page restored from the Trash' },
     { type: EVENTS.websiteCreated, label: 'Website created' },
     { type: EVENTS.websiteChanged, label: 'Website setting changed' },
     { type: EVENTS.websiteLanguageAdded, label: 'Website language added' },
