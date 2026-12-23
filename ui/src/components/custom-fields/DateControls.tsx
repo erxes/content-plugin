@@ -1,7 +1,7 @@
-import { DatePicker, localTimeZone, toIsoDay, useFormat, zoneOffset } from 'erxes-ui';
+import { DatePicker, toIsoDay, useFormat } from 'erxes-ui';
 import { DateTimeInput } from '~/components/FormFields.tsx';
 import { controlValue, type Field, pickedDays } from '~/lib/customFields.ts';
-import { fromLocalInput } from '~/lib/localTime.ts';
+import { fromLocalInput, offsetAt } from '~/lib/localTime.ts';
 
 /** What a form row passes its control, so its label and its error name the control. */
 export interface ControlProps {
@@ -12,7 +12,7 @@ export interface ControlProps {
 
 /**
  * A day and a time in the member's time zone, and under them the moment as the member's language
- * writes it, with the zone's offset, so it is plain which clock the time is on.
+ * writes it, with the zone's offset on that day, so it is plain which clock the time is on.
  */
 const DateTimeControl = ({
   text,
@@ -25,15 +25,13 @@ const DateTimeControl = ({
 }) => {
   const format = useFormat();
   const moment = fromLocalInput(text);
-  const zone = localTimeZone();
 
   return (
     <div className="space-y-1">
       <DateTimeInput {...control} value={text} onChange={onChange} />
       {moment && (
         <p className="text-xs text-muted-foreground">
-          {format.dateTime(moment)}
-          {zone && `, ${zoneOffset(zone)}`}
+          {format.dateTime(moment)}, {offsetAt(format.date, moment)}
         </p>
       )}
     </div>
