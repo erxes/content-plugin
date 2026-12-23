@@ -1,4 +1,4 @@
-import { Body } from '../body.ts';
+import { Body, Excerpt } from '../body.ts';
 import { ORPCError } from '@orpc/server';
 import { and, eq, inArray, max } from 'drizzle-orm';
 import { convert } from 'html-to-text';
@@ -31,7 +31,7 @@ export const PostFields = MediaInput.extend({
   title: z.string().trim().max(1000).optional(),
   slug: SlugInput.optional(),
   content: Body.optional(),
-  excerpt: z.string().max(5000).optional(),
+  excerpt: Excerpt.optional(),
   status: z.enum(POST_STATUSES).optional(),
   categoryIds: Ids.optional(),
   tagIds: Ids.optional(),

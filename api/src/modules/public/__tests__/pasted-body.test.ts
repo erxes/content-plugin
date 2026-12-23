@@ -1,6 +1,10 @@
+import { readFileSync } from 'node:fs';
 import type * as Sdk from '@erxes/plugin-sdk';
+import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import type * as CoreModule from '#/core.ts';
+import { db, withOrg } from '#/db/client.ts';
+import { posts } from '#/db/schema/posts.ts';
 import { createApp } from '#/server.ts';
 import { clientAs, newOrg, portalTokenOf } from '#/test/clients.ts';
 
@@ -50,49 +54,67 @@ const call = async (
   return { status: response.status, body: await response.json() };
 };
 
-const setup = async (portalAccess: 'read' | 'write' = 'read') => {
+const setup = async () => {
   const orgId = newOrg();
   const admin = clientAs(orgId);
-  const site = await admin.websites.create({ name: 'Blog', languages: ['en', 'mn'], portalAccess });
+  const site = await admin.websites.create({ name: 'Blog', languages: ['en', 'mn'] });
   const token = await portalTokenOf(orgId, site.id);
 
-  return { admin, site, token };
+  return { orgId, admin, site, token };
 };
 
-// What Word and PDFs leave in pasted text: U+FFFC where an image was, U+FFFD and a control
-// character, which browsers draw as boxes.
+// U+FFFC is what the editor writes into an empty paragraph and what Word and PDFs leave where an
+// image was; browsers draw it, U+FFFD and control characters as boxes.
 const OBJ = '\uFFFC';
-const pasted = `<ul><li>Survey data</li></ul><p>${OBJ}</p><p class="x"> <span>${OBJ}</span><br></p><p>Interested suppliers${OBJ} are\uFFFD invited\u0007</p><p></p>`;
-const clean = '<ul><li>Survey data</li></ul><p>Interested suppliers are invited</p><p></p>';
+const NBSP = '\u00A0';
+const blankLine = `<p>Survey data</p><p>${OBJ}</p><p>Interested suppliers</p>`;
+const pasted = `<ul><li>Survey</li></ul><p class="x"> <span>${OBJ}</span><br></p><p>Suppliers${OBJ} are\uFFFD invited\u0007</p><p></p>`;
 
-describe('a pasted body', () => {
-  it('saves without the box characters or the paragraphs that held only them', async () => {
+describe('a saved body', () => {
+  it('keeps a blank line from the editor as a blank line, without the box', async () => {
     const { admin, site, token } = await setup();
 
     const post = await admin.posts.create({
       websiteId: site.id,
       title: 'EOI',
       status: 'published',
-      content: pasted,
-      translations: [{ language: 'mn', title: 'Урилга', content: pasted }],
+      content: blankLine,
+      translations: [{ language: 'mn', title: 'Урилга', content: blankLine }],
     });
+
+    const clean = '<p>Survey data</p><p><br></p><p>Interested suppliers</p>';
 
     expect(post.content).toBe(clean);
     await expect(call(token, `/posts/${post.id}`)).resolves.toMatchObject({
-      body: { content: clean },
+      body: { content: clean, excerpt: 'Survey data Interested suppliers' },
     });
     await expect(call(token, `/posts/${post.id}?language=mn`)).resolves.toMatchObject({
       body: { content: clean },
+    });
+  });
+
+  it('drops what a paste leaves, in posts, excerpts and pages', async () => {
+    const { admin, site, token } = await setup();
+
+    const clean =
+      '<ul><li>Survey</li></ul><p class="x"><br></p><p>Suppliers are invited</p><p></p>';
+
+    const post = await admin.posts.create({
+      websiteId: site.id,
+      title: 'EOI',
+      status: 'published',
+      content: pasted,
+      excerpt: `Suppliers${OBJ} are invited`,
+    });
+
+    await expect(call(token, `/posts/${post.id}`)).resolves.toMatchObject({
+      body: { content: clean, excerpt: 'Suppliers are invited' },
     });
 
     await admin.posts.update({ id: post.id, content: `<p>Again${OBJ}</p>` });
     await expect(call(token, `/posts/${post.id}`)).resolves.toMatchObject({
       body: { content: '<p>Again</p>' },
     });
-  });
-
-  it('cleans a page body the same way', async () => {
-    const { admin, site, token } = await setup();
 
     await admin.pages.create({
       websiteId: site.id,
@@ -101,9 +123,79 @@ describe('a pasted body', () => {
       status: 'published',
       content: pasted,
     });
+    await expect(call(token, '/pages/tender')).resolves.toMatchObject({ body: { content: clean } });
+  });
 
-    await expect(call(token, '/pages/tender')).resolves.toMatchObject({
-      body: { content: clean },
+  it('cleans a long run of boxes without stalling', async () => {
+    const { admin, site } = await setup();
+    const started = performance.now();
+
+    const post = await admin.posts.create({
+      websiteId: site.id,
+      title: 'Long',
+      content: `<p>${OBJ.repeat(200_000)}`.repeat(5),
     });
+
+    expect(post.content).toBe('<p>'.repeat(5));
+    expect(performance.now() - started).toBeLessThan(5000);
+  });
+});
+
+describe('migration 0042', () => {
+  const bodies = [
+    blankLine,
+    pasted,
+    `<p>${NBSP}${OBJ}</p>`,
+    `<div><span>${OBJ}</span></div><p>${NBSP}kept${NBSP}</p>`,
+    `<p>Plain</p><p></p><p><br></p>`,
+  ];
+
+  it('leaves stored bodies and excerpts as a save would', async () => {
+    const { orgId, admin, site } = await setup();
+
+    type Post = Awaited<ReturnType<typeof admin.posts.create>>;
+
+    const saved: Post[] = [];
+    const stored: Post[] = [];
+
+    for (const body of bodies) {
+      saved.push(
+        await admin.posts.create({
+          websiteId: site.id,
+          title: 'Saved',
+          content: body,
+          excerpt: `a${OBJ}b`,
+        }),
+      );
+      stored.push(await admin.posts.create({ websiteId: site.id, title: 'Stored' }));
+    }
+
+    // Rows as they were stored before this change, with the boxes in them.
+    await withOrg(orgId, async (tx) => {
+      for (const [index, post] of stored.entries()) {
+        await tx
+          .update(posts)
+          .set({ content: bodies[index], excerpt: `a${OBJ}b` })
+          .where(eq(posts.id, post.id));
+      }
+    });
+
+    const migration = readFileSync(
+      new URL('../../../../drizzle/0042_clean_box_characters.sql', import.meta.url),
+      'utf8',
+    );
+
+    for (const statement of migration.split('--> statement-breakpoint')) {
+      await db.execute(sql.raw(statement));
+    }
+
+    for (const [index, post] of stored.entries()) {
+      await expect(admin.posts.get({ id: post.id })).resolves.toMatchObject({
+        post: {
+          content: saved[index]?.content,
+          excerpt: 'ab',
+        },
+      });
+    }
   });
 });
