@@ -227,6 +227,15 @@ describe('custom fields', () => {
         tel: '+976 9911 2233',
       }),
     ).toEqual({});
+    // The phone picker leaves a lone + in a field clicked into or emptied: that is no number.
+    expect(customProblems(shown, { name: 'Ann', agree: true, tel: '+' })).toEqual({});
+    expect(customFieldsDataOf([], shown, { name: 'Ann', agree: true, tel: '+' })).toEqual([
+      { field: 'name', value: 'Ann' },
+      { field: 'agree', value: true },
+    ]);
+    expect(customProblems([field('tel', 'phone', { isRequired: true })], { tel: '+' })).toEqual({
+      tel: 'Fill this in.',
+    });
     expect(groupFields([group('g', {})]).map((each) => each.id)).toEqual(['g-f']);
   });
 });

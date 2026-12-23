@@ -3,7 +3,7 @@ import { Button, cn, readImage, Spinner } from 'erxes-ui';
 import { useLayoutEffect, useRef } from 'react';
 import { FormField } from '~/components/FormFields.tsx';
 import { useT } from '~/i18n/i18n.ts';
-import { oneFile } from '~/lib/files.ts';
+import { oneFile, type Place, placed } from '~/lib/files.ts';
 import type { Attachment } from '~/lib/types.ts';
 import { DropZone } from './DropZone.tsx';
 import { RemoveButton } from './FileFields.tsx';
@@ -102,6 +102,7 @@ export const GalleryPicker = ({
 }) => {
   const t = useT();
   const latest = useRef(value);
+  const places = useRef(new Map<string, Place>());
 
   useLayoutEffect(() => {
     latest.current = value;
@@ -110,8 +111,10 @@ export const GalleryPicker = ({
   const attacher = useAttach({
     accept: IMAGES,
     multiple: true,
-    onFile: (file) => {
-      latest.current = [...latest.current, file];
+    // Uploads finish in any order; each image goes where it was picked.
+    onFile: (file, place) => {
+      places.current.set(file.url, place);
+      latest.current = placed(latest.current, file, place, (each) => places.current.get(each.url));
       onChange(latest.current);
     },
   });
