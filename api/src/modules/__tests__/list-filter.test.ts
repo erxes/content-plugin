@@ -169,12 +169,14 @@ describe("the lists' filter bar", () => {
       pluralLabel: 'Events',
       isActive: false,
     });
-    await admin.fieldGroups.create({
+
+    const venue = await admin.fieldGroups.create({
       websiteId: site.id,
       label: 'Venue',
       code: 'venue',
-      postTypeIds: ['post'],
+      rules: [[{ param: 'postType', operator: 'is', value: 'post' }]],
     });
+
     await admin.pages.create({ websiteId: site.id, name: 'About' });
 
     const input = { websiteId: site.id };
@@ -212,6 +214,23 @@ describe("the lists' filter bar", () => {
         filter: filter({ path: 'subject.postTypeIds', op: 'in', value: ['page'] }),
       }),
     ).resolves.toEqual([]);
+    await expect(
+      admin.fieldGroups.list({
+        ...input,
+        filter: filter({ path: 'subject.postTypeIds', op: 'in', value: ['post'] }),
+      }),
+    ).resolves.toEqual([expect.objectContaining({ label: 'Venue' })]);
+    // The filter follows the rules as they change.
+    await admin.fieldGroups.update({
+      id: venue.id,
+      rules: [[{ param: 'postType', operator: 'is', value: 'page' }]],
+    });
+    await expect(
+      admin.fieldGroups.list({
+        ...input,
+        filter: filter({ path: 'subject.postTypeIds', op: 'in', value: ['page'] }),
+      }),
+    ).resolves.toEqual([expect.objectContaining({ label: 'Venue' })]);
     await expect(admin.pages.list({ ...input, filter: name('abo') })).resolves.toMatchObject({
       totalCount: 1,
     });

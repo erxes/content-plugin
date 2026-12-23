@@ -6,25 +6,41 @@ import {
 } from '@erxes/plugin-sdk/filter';
 import { randomUUID } from 'node:crypto';
 import { ORPCError } from '@orpc/server';
-import { and, asc, eq, ilike, max, or, sql } from 'drizzle-orm';
+import { and, arrayContains, asc, eq, ilike, max, or } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { uniqueViolation, type Tx } from '#/db/client.ts';
 import { FIELD_GROUP_CODE_INDEX, fieldGroups } from '#/db/schema/pages.ts';
-import { Field } from '#/db/schema/shapes.ts';
+import { Field, FieldGroupRules } from '#/db/schema/shapes.ts';
 import { reads, writes } from '#/orpc.ts';
+import { namedIn } from './rules.ts';
 import { openWebsite, type Website } from '../access.ts';
 import type { Actor } from '../activity.ts';
-import { Id, Ids, Name } from '../inputs.ts';
+import { Id, Name } from '../inputs.ts';
 import { columnsOf, Removed } from '../outputs.ts';
 import { publishStructureChanged } from '../websites/activity.ts';
 
-const columns = columnsOf(fieldGroups);
+/** The columns `rules` retired, which nothing reads, and the index column Postgres keeps. */
+const {
+  shownPostTypes: _shownPostTypes,
+  postTypeIds: _postTypeIds,
+  pageIds: _pageIds,
+  categoryIds: _categoryIds,
+  postIds: _postIds,
+  ...columns
+} = columnsOf(fieldGroups);
 
 export const fieldGroupColumns = columns;
 
-export const FieldGroup = createSelectSchema(fieldGroups).omit({ orgId: true });
+export const FieldGroup = createSelectSchema(fieldGroups, { rules: FieldGroupRules }).omit({
+  orgId: true,
+  shownPostTypes: true,
+  postTypeIds: true,
+  pageIds: true,
+  categoryIds: true,
+  postIds: true,
+});
 
 const Code = Field.shape.code;
 
@@ -43,11 +59,8 @@ const GroupFields = z.object({
   code: Code.optional(),
   parentId: Id.nullable().optional(),
   order: z.number().int().optional(),
-  /** `post`, `page`, `category` or a post type's id. */
-  postTypeIds: Ids.optional(),
-  pageIds: Ids.optional(),
-  categoryIds: Ids.optional(),
-  postIds: Ids.optional(),
+  /** Where it shows: on a record that every rule of one group matches. */
+  rules: FieldGroupRules.optional(),
   fields: Fields.optional(),
 });
 
@@ -66,14 +79,11 @@ const codeTaken =
     throw error;
   };
 
-const has = (column: unknown, id: string | undefined) =>
-  id ? sql`${id} = any(${column})` : undefined;
-
 /** What the custom fields list's filter bar narrows by. */
 const FIELD_GROUP_FIELDS = {
   'subject.label': { type: 'text', expr: fieldGroups.label },
   'subject.code': { type: 'text', expr: fieldGroups.code },
-  'subject.postTypeIds': { type: 'select', expr: fieldGroups.postTypeIds, array: true },
+  'subject.postTypeIds': { type: 'select', expr: fieldGroups.shownPostTypes, array: true },
   'subject.createdAt': { type: 'date', expr: fieldGroups.createdAt },
 } satisfies FilterFields;
 
@@ -81,7 +91,7 @@ const FIELD_GROUP_FIELDS = {
 const list = reads(PERMISSIONS.view)
   .route({
     summary:
-      "Lists a website's custom field groups, or only those shown on a post type, page, category or post",
+      "Lists a website's custom field groups, or only those whose rules name a post type, page, category or post",
   })
   .input(
     z.object({
@@ -109,10 +119,10 @@ const list = reads(PERMISSIONS.view)
           pattern
             ? or(ilike(fieldGroups.code, pattern), ilike(fieldGroups.label, pattern))
             : undefined,
-          has(fieldGroups.postTypeIds, input.postType),
-          has(fieldGroups.pageIds, input.pageId),
-          has(fieldGroups.categoryIds, input.categoryId),
-          has(fieldGroups.postIds, input.postId),
+          input.postType ? arrayContains(fieldGroups.shownPostTypes, [input.postType]) : undefined,
+          namedIn(['page'], input.pageId),
+          namedIn(['postCategory', 'category'], input.categoryId),
+          namedIn(['post'], input.postId),
           compileFilter(FIELD_GROUP_FIELDS, input.filter, { me: member.userId }),
         ),
       )
@@ -180,7 +190,7 @@ export const createFieldGroup = async (
 const create = writes(PERMISSIONS.manage)
   .route({
     summary:
-      'Creates a custom field group on a website, shown on the post types, pages, categories or posts it names; it goes last unless `order` says where',
+      'Creates a custom field group on a website, shown where its `rules` match; it goes last unless `order` says where',
   })
   .errors(errors)
   .input(NewFieldGroup.extend({ websiteId: Id }))

@@ -22,7 +22,7 @@ import {
 import { MENU_LINK_TYPES, PAGE_STATUSES } from '../enums.ts';
 import { table } from '../table.ts';
 import { mediaColumns } from './posts.ts';
-import type { Field, PageItem } from './shapes.ts';
+import type { Field, FieldGroupRules, PageItem } from './shapes.ts';
 import { websiteRef } from './website-ref.ts';
 
 export const PAGE_SLUG_INDEX = 'content_pages_website_slug_key';
@@ -149,10 +149,20 @@ export const fieldGroups = table(
     label: text().notNull(),
     code: text().notNull(),
     order: integer().notNull(),
+    /** Retired: where it showed before `rules`, which migration 0043 made from them. */
     postTypeIds: text().array().notNull().default(emptyTextArray),
     pageIds: text().array().notNull().default(emptyTextArray),
     categoryIds: text().array().notNull().default(emptyTextArray),
     postIds: text().array().notNull().default(emptyTextArray),
+    rules: jsonb().$type<FieldGroupRules>().notNull().default([]),
+    /**
+     * The post types its `is` rules name, kept by Postgres from `rules` (migration 0043's
+     * `content_rule_values`), so the list filters by post type without reading every rule.
+     */
+    shownPostTypes: text()
+      .array()
+      .notNull()
+      .generatedAlwaysAs(sql`content_rule_values(rules, 'postType')`),
     fields: jsonb().$type<Field[]>().notNull().default([]),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

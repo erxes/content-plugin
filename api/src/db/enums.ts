@@ -132,6 +132,25 @@ export const FIELD_TYPES = [
 
 export type FieldType = (typeof FIELD_TYPES)[number];
 
+/**
+ * What a field group's rule looks at, as in WordPress's ACF: the record's post type (`post`,
+ * `page`, `category` or a post type's id), the post itself, a category the post is filed under,
+ * the page itself or its parent page, the category itself or its parent category.
+ */
+export const RULE_PARAMS = [
+  'postType',
+  'post',
+  'postCategory',
+  'page',
+  'pageParent',
+  'category',
+  'categoryParent',
+] as const;
+
+export type RuleParam = (typeof RULE_PARAMS)[number];
+
+export const RULE_OPERATORS = ['is', 'isNot'] as const;
+
 /** What the website's portal may do through the website API: read, or also add content. */
 export const PORTAL_ACCESS = ['read', 'write'] as const;
 

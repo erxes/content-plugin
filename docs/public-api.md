@@ -116,6 +116,38 @@ A value has the shape of its field's `type`: text for most, a number, `true`, a 
 - `spreadsheet`: rows of text cells, `[["Size", "Price"], ["S", "10"]]`. The first row is the heading.
 - `products`: core product ids, `["…", "…"]`. `GET /products?ids=` (up to 50) gives each one's `id`, `kind`, `name`, `code`, `description`, `unit`, `price` and `currency`, in the order asked. It leaves out archived products and any that no published content names. Prices are integers in the currency's smallest unit. Until the organisation's owner approves the plugin reading products in core, it answers 503.
 
+## Field groups
+
+A field group shows where its `rules` say, as in WordPress's ACF: on a record that matches every rule of one group. Each rule is `{ "param", "operator", "value" }`, `operator` `is` or `isNot`:
+
+| `param`          | `value`                                           |
+| ---------------- | ------------------------------------------------- |
+| `postType`       | `post`, `page`, `category` or a post type's id    |
+| `post`           | a post's id                                       |
+| `postCategory`   | a category's id; a post filed under it            |
+| `page`           | a page's id                                       |
+| `pageParent`     | a page's id; the pages directly under it          |
+| `category`       | a category's id                                   |
+| `categoryParent` | a category's id; the categories directly under it |
+
+Events filed under Sports, and the pages under About:
+
+```json
+{
+  "label": "Match",
+  "code": "match",
+  "rules": [
+    [
+      { "param": "postType", "operator": "is", "value": "<event type id>" },
+      { "param": "postCategory", "operator": "is", "value": "<sports id>" }
+    ],
+    [{ "param": "pageParent", "operator": "is", "value": "<about id>" }]
+  ]
+}
+```
+
+`GET /field-groups?postType=&pageId=&categoryId=&postId=` lists the groups with an `is` rule naming each one given; `postType` takes a code or an id.
+
 ## Files
 
 Files are core's, and `url` (`/core/v1/files/<file id>/download`) opens only for a signed-in member. Each file in a post, a page, the site's `metaImage`, `siteLogo` and `favicon`, and each `image`, `file` or `gallery` custom field file also has `publicUrl`, which opens with no token, so it works in `<img src>`:

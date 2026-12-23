@@ -1,3 +1,4 @@
+import { newRuleGroup, type RuleGroupDraft, rulesDraftOf, rulesOf } from './fieldGroupRules.ts';
 import { listOf } from './format.ts';
 import type { Outputs } from './types.ts';
 
@@ -46,8 +47,7 @@ export interface FieldDraft {
 export interface GroupDraft {
   label: string;
   code: string;
-  /** `post`, `page`, `category` and post type ids. */
-  postTypeIds: string[];
+  rules: RuleGroupDraft[];
   fields: FieldDraft[];
 }
 
@@ -62,7 +62,7 @@ export const codeOf = (label: string) =>
 export const groupDraftOf = (group?: FieldGroup): GroupDraft => ({
   label: group?.label ?? '',
   code: group?.code ?? '',
-  postTypeIds: group?.postTypeIds ?? ['post'],
+  rules: group ? rulesDraftOf(group.rules) : [newRuleGroup()],
   fields: (group?.fields ?? []).map((field) => ({
     id: field.id,
     label: field.label,
@@ -77,7 +77,7 @@ export const groupDraftOf = (group?: FieldGroup): GroupDraft => ({
 export const groupFieldsOf = (draft: GroupDraft) => ({
   label: draft.label.trim(),
   code: draft.code.trim() || codeOf(draft.label),
-  postTypeIds: draft.postTypeIds,
+  rules: rulesOf(draft.rules),
   fields: draft.fields
     .filter((field) => field.label.trim())
     .map((field) => ({

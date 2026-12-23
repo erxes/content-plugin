@@ -157,7 +157,10 @@ export const PageFormPage = () => {
             objectId={form.page.id}
             websiteId={form.websiteId}
             layout="page"
-            custom={{ owner: { kind: 'page', id: form.page.id }, base: form.page.customFieldsData }}
+            custom={{
+              owner: { kind: 'page', id: form.page.id, parentId: form.page.parentId },
+              base: form.page.customFieldsData,
+            }}
           />
         </FormCard>
       )}
