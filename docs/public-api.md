@@ -93,12 +93,15 @@ A value has the shape of its field's `type`: text for most, a number, `true`, a 
 
 - `date`: a day, `"2026-12-31"`.
 - `datetime`: a moment as an ISO timestamp in UTC, `"2026-12-31T06:30:00.000Z"`. The editor sets it in the member's time zone; show it in the reader's.
+- `daterange`: the first and last day, `{ "from": "2026-12-28", "to": "2026-12-31" }`. One day has the same `from` and `to`.
+- `phone`: digits after a `+`, with the country code, `"+97699112233"`.
+- `gallery`: images in the editor's order, each a file like an `image` value, with its `publicUrl`.
 - `spreadsheet`: rows of text cells, `[["Size", "Price"], ["S", "10"]]`. The first row is the heading.
 - `products`: core product ids, `["…", "…"]`. `GET /products?ids=` (up to 50) gives each one's `id`, `kind`, `name`, `code`, `description`, `unit`, `price` and `currency`, in the order asked. It leaves out archived products and any that no published content names. Prices are integers in the currency's smallest unit. Until the organisation's owner approves the plugin reading products in core, it answers 503.
 
 ## Files
 
-Files are core's, and `url` (`/core/v1/files/<file id>/download`) opens only for a signed-in member. Each file in a post, a page, the site's `metaImage`, `siteLogo` and `favicon`, and an `image` or `file` custom field value also has `publicUrl`, which opens with no token, so it works in `<img src>`:
+Files are core's, and `url` (`/core/v1/files/<file id>/download`) opens only for a signed-in member. Each file in a post, a page, the site's `metaImage`, `siteLogo` and `favicon`, and each `image`, `file` or `gallery` custom field file also has `publicUrl`, which opens with no token, so it works in `<img src>`:
 
 `https://<plugin address>/public/files/<org id>/<file id>`
 

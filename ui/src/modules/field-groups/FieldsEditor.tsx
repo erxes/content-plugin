@@ -19,7 +19,10 @@ import { useT } from '~/i18n/i18n.ts';
 import { move } from '~/lib/tree.ts';
 
 /** Type names that read better than their code. */
-const TYPE_LABELS: Partial<Record<FieldDraft['type'], string>> = { datetime: 'Date and time' };
+const TYPE_LABELS: Partial<Record<FieldDraft['type'], string>> = {
+  datetime: 'Date and time',
+  daterange: 'Date range',
+};
 
 const TYPE_CHOICES = FIELD_TYPES.map((value) => ({
   value,

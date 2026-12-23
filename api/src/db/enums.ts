@@ -107,16 +107,22 @@ export const FIELD_TYPES = [
   'date',
   /** A moment as an ISO timestamp in UTC: `2026-12-23T06:30:00.000Z`. */
   'datetime',
+  /** Two days, the first and the last: `{ from: 'yyyy-MM-dd', to: 'yyyy-MM-dd' }`. */
+  'daterange',
   'boolean',
   'select',
   'multiselect',
   'radio',
   'checkbox',
   'email',
+  /** Digits after a +, with the country code: `+97699112233`. */
+  'phone',
   'url',
   'color',
   'file',
   'image',
+  /** Images in their order, each as `image` stores one. */
+  'gallery',
   'richtext',
   /** Rows of cells, the first the header: `string[][]`. */
   'spreadsheet',

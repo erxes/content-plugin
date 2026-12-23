@@ -106,6 +106,8 @@
   "English": "Англи",
   "Enter a full address, like https://example.com": "Бүтэн хаяг оруулна уу, жишээ нь https://example.com",
   "Enter an email address.": "Имэйл хаяг оруулна уу.",
+  "Enter a phone number.": "Утасны дугаар оруулна уу.",
+  "Phone": "Утас",
   "Entries under it go too.": "Доорх мөрүүд мөн устна.",
   "Every member with content access": "Контентын эрхтэй бүх гишүүн",
   "Excerpt": "Хураангуй",

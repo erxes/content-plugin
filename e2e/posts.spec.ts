@@ -157,6 +157,8 @@ test('custom fields filled in the editor reach the website by their codes', asyn
       { label: 'Venue', code: 'venue', type: 'text', isRequired: true },
       { label: 'Seats', code: 'seats', type: 'number' },
       { label: 'Starts at', code: 'starts_at', type: 'datetime' },
+      { label: 'Runs', code: 'runs', type: 'daterange' },
+      { label: 'Box office', code: 'box_office', type: 'phone' },
     ],
   });
 
@@ -178,6 +180,33 @@ test('custom fields filled in the editor reach the website by their codes', asyn
   await page.getByRole('textbox', { name: 'Starts at', exact: true }).fill('2026-12-31');
   await page.getByRole('textbox', { name: 'Starts at', exact: true }).press('Tab');
   await page.getByLabel('Time', { exact: true }).fill('14:30');
+
+  // A range is two clicks on the calendar, which opens on this month: the 10th to the 12th.
+  const days = await page.evaluate(() => {
+    const now = new Date();
+    const day = (date: number) => new Date(now.getFullYear(), now.getMonth(), date);
+
+    const name = (date: number) =>
+      day(date).toLocaleDateString('en-US', {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+      });
+
+    const iso = (date: number) =>
+      `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(date).padStart(2, '0')}`;
+
+    return { first: name(10), last: name(12), from: iso(10), to: iso(12) };
+  });
+
+  await page.getByRole('button', { name: 'Runs', exact: true }).click();
+  await page.getByRole('button', { name: days.first }).click();
+  await page.getByRole('button', { name: days.last }).click();
+  await page.keyboard.press('Escape');
+  // The phone input takes typing once its library is in.
+  await expect(page.getByRole('textbox', { name: 'Box office' })).toBeEditable();
+  await page.getByRole('textbox', { name: 'Box office' }).fill('+976 9911 2233');
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/content/cms/${website.id}/posts$`));
 
@@ -190,7 +219,13 @@ test('custom fields filled in the editor reach the website by their codes', asyn
   const [post] = PublicCustom.parse(await response.json()).posts;
 
   expect(post?.customFieldsMap).toEqual({
-    event: { venue: 'Main hall', seats: 120, starts_at: startsAt },
+    event: {
+      venue: 'Main hall',
+      seats: 120,
+      starts_at: startsAt,
+      runs: { from: days.from, to: days.to },
+      box_office: '+97699112233',
+    },
   });
 
   await page.goto(`/content/cms/${website.id}/posts/detail/${post?.id ?? ''}`);

@@ -14,6 +14,7 @@ import { CustomFieldControl } from './CustomFieldControl.tsx';
 const WIDE = new Set<Field['type']>([
   'boolean',
   'datetime',
+  'daterange',
   'textarea',
   'richtext',
   'radio',
@@ -21,6 +22,7 @@ const WIDE = new Set<Field['type']>([
   'multiselect',
   'file',
   'image',
+  'gallery',
   'spreadsheet',
   'products',
 ]);

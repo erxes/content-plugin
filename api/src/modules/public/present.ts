@@ -25,7 +25,7 @@ import {
 
 type Group = z.infer<typeof FieldGroup>;
 
-const FILE_FIELDS = new Set(['file', 'image']);
+const FILE_FIELDS = new Set(['file', 'image', 'gallery']);
 
 /** `{ groupCode: { fieldCode: value } }`, from `customFieldsMap`. */
 export const CustomFieldsMap = z.record(z.string(), z.record(z.string(), z.unknown()));
