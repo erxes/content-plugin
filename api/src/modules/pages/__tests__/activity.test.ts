@@ -67,7 +67,13 @@ describe("a page's timeline", () => {
 
   it("tells a website's server a restored page is back, one event a page", async () => {
     const { admin, site, since } = await setup();
-    const live = await admin.pages.create({ websiteId: site.id, name: 'Live', status: 'published' });
+
+    const live = await admin.pages.create({
+      websiteId: site.id,
+      name: 'Live',
+      status: 'published',
+    });
+
     const draft = await admin.pages.create({ websiteId: site.id, name: 'Draft' });
 
     await admin.pages.remove({ id: live.id });

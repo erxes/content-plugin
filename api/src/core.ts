@@ -309,7 +309,7 @@ export const manifest = {
     },
     {
       type: EVENTS.websiteStructureChanged,
-      label: 'Categories, tags or menus changed',
+      label: 'Website structure changed',
       icon: 'IconHierarchy',
       color: GREY,
     },
@@ -339,7 +339,7 @@ export const manifest = {
     { type: EVENTS.websiteChanged, label: 'Website setting changed' },
     { type: EVENTS.websiteLanguageAdded, label: 'Website language added' },
     { type: EVENTS.websiteLanguageRemoved, label: 'Website language removed' },
-    { type: EVENTS.websiteStructureChanged, label: 'Website category, tag or menu changed' },
+    { type: EVENTS.websiteStructureChanged, label: 'Website structure changed' },
   ],
   assistant: { skills: ASSISTANT_SKILLS },
 } satisfies PluginManifest;

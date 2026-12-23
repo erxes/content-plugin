@@ -95,7 +95,7 @@ const addPostType = siteWrites
   .input(NewPostType)
   .output(PostType)
   .handler(({ input, context: { tx, website } }) =>
-    createPostType(tx, website, input, conflict('Another post type has this code')),
+    createPostType(tx, website, input, conflict('Another post type has this code'), null),
   );
 
 const addFieldGroup = siteWrites
@@ -103,7 +103,7 @@ const addFieldGroup = siteWrites
   .input(NewFieldGroup)
   .output(FieldGroup)
   .handler(({ input, context: { tx, website } }) =>
-    createFieldGroup(tx, website, input, conflict('Another field group has this code')),
+    createFieldGroup(tx, website, input, conflict('Another field group has this code'), null),
   );
 
 /** A post, category, tag, page or menu entry in another language than the website's default. */

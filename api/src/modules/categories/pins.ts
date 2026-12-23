@@ -12,6 +12,7 @@ import { Id } from '../inputs.ts';
 import { ofTypes, postScopes, type PostScopes } from '../post-scope.ts';
 import { notTrashed } from '../posts/query.ts';
 import { live } from '../trash/live.ts';
+import { publishStructureChanged } from '../websites/activity.ts';
 
 /** How many posts a category keeps at its top. */
 export const MAX_PINS = 20;
@@ -31,6 +32,7 @@ const openCategory = async (tx: Tx, member: PluginMember, id: string) => {
   const [category] = await tx
     .select({
       id: categories.id,
+      name: categories.name,
       websiteId: categories.websiteId,
       pinnedPostIds: categories.pinnedPostIds,
     })
@@ -39,7 +41,7 @@ const openCategory = async (tx: Tx, member: PluginMember, id: string) => {
 
   if (!category) throw new ORPCError('NOT_FOUND', { message: 'No such category' });
 
-  await openWebsite(tx, member, category.websiteId);
+  const website = await openWebsite(tx, member, category.websiteId);
 
   const scopes = await postScopes(tx, member, [category.websiteId]);
   const allowed = scopes.categories.get(category.websiteId);
@@ -48,7 +50,7 @@ const openCategory = async (tx: Tx, member: PluginMember, id: string) => {
     throw new ORPCError('FORBIDDEN', { message: 'This category is not one of yours' });
   }
 
-  return { category, scopes };
+  return { category, scopes, website };
 };
 
 /** The pinned posts still in the category and in use, of the member's post types, in their order. */
@@ -114,7 +116,7 @@ const set = writes(PERMISSIONS.approve)
   .input(z.object({ id: Id, postIds: z.array(Id).max(MAX_PINS) }))
   .output(z.array(PinnedPost))
   .handler(async ({ input, context: { tx, member } }) => {
-    const { category, scopes } = await openCategory(tx, member, input.id);
+    const { category, scopes, website } = await openCategory(tx, member, input.id);
     const postIds = [...new Set(input.postIds)];
 
     const found = postIds.length
@@ -148,6 +150,17 @@ const set = writes(PERMISSIONS.approve)
       .update(categories)
       .set({ pinnedPostIds: pinned, updatedAt: new Date() })
       .where(eq(categories.id, category.id));
+
+    if (pinned.join() !== category.pinnedPostIds.join()) {
+      await publishStructureChanged(tx, member, website, [
+        {
+          objectType: 'category',
+          objectId: category.id,
+          objectName: category.name,
+          action: 'changed',
+        },
+      ]);
+    }
 
     return pinnedPosts(tx, { id: category.id, pinnedPostIds: pinned }, scopes);
   });

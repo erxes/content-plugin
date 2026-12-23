@@ -63,6 +63,7 @@ const FIELDS: readonly TrackedField<keyof WebsiteRow>[] = [
   { key: 'portalId', label: 'portal' },
   { key: 'portalAccess', label: 'portal access' },
   { key: 'portalApiEnabled', label: 'website API' },
+  { key: 'bannersEnabled', label: 'banners' },
 ];
 
 export const publishWebsiteCreated = (tx: Tx, actor: Actor, website: WebsiteRow) =>
@@ -116,6 +117,10 @@ const STRUCTURE = {
   tag: 'tag',
   menu: 'menu entry',
   menuList: 'menu',
+  banner: 'banner',
+  bannerPlacement: 'banner placement',
+  postType: 'post type',
+  fieldGroup: 'field group',
 } as const;
 
 const STRUCTURE_ACTIONS = {
@@ -129,7 +134,7 @@ const STRUCTURE_ACTIONS = {
 export interface StructureChange {
   objectType: keyof typeof STRUCTURE;
   objectId: string;
-  /** The entry's name, or a menu entry's label. */
+  /** The entry's name, or its label. */
   objectName: string;
   action: keyof typeof STRUCTURE_ACTIONS;
   /** The language a translation was saved in. */
@@ -137,9 +142,10 @@ export interface StructureChange {
 }
 
 /**
- * A category, tag or menu entry was added, changed, deleted, restored or translated. They have no
- * timeline, so it goes on the website's: a website's server that follows events by webhook then
- * refreshes its menus and lists.
+ * Part of a website's structure was added, changed, deleted, restored or translated: a category
+ * (its pins too), tag, menu, post type, field group, banner or placement. They have no timeline,
+ * so it goes on the website's: a website's server that follows events by webhook then refreshes
+ * what shows them.
  */
 export const publishStructureChanged = (
   tx: Tx,

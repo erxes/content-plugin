@@ -16,9 +16,11 @@ import { postTypeAccess } from '#/db/schema/post-type-access.ts';
 import { POST_TYPE_CODE_INDEX, postTypes, posts } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, type Website } from '../access.ts';
+import type { Actor } from '../activity.ts';
 import { Id, Name } from '../inputs.ts';
 import { columnsOf, Removed } from '../outputs.ts';
 import { allowedTypes } from '../post-scope.ts';
+import { publishStructureChanged } from '../websites/activity.ts';
 
 const columns = columnsOf(postTypes);
 
@@ -111,7 +113,7 @@ const openType = async (tx: Tx, member: PluginMember, id: string) => {
 
   if (!type) throw new ORPCError('NOT_FOUND', { message: 'No such post type' });
 
-  await openWebsite(tx, member, type.websiteId);
+  const website = await openWebsite(tx, member, type.websiteId);
 
   const allowed = await allowedTypes(tx, member, type.websiteId);
 
@@ -119,14 +121,16 @@ const openType = async (tx: Tx, member: PluginMember, id: string) => {
     throw new ORPCError('FORBIDDEN', { message: 'This post type is not one of yours' });
   }
 
-  return type;
+  return { type, website };
 };
 
 const get = reads(PERMISSIONS.view)
   .route({ summary: 'Returns one post type' })
   .input(z.object({ id: Id }))
   .output(PostType)
-  .handler(async ({ input, context: { tx, member } }) => openType(tx, member, input.id));
+  .handler(
+    async ({ input, context: { tx, member } }) => (await openType(tx, member, input.id)).type,
+  );
 
 export const NewPostType = PostTypeFields.extend({ code: Code, label: Name, pluralLabel: Name });
 
@@ -136,6 +140,7 @@ export const createPostType = async (
   website: Website,
   input: z.infer<typeof NewPostType>,
   taken: () => Error,
+  actor: Actor,
 ) => {
   const [type] = await tx
     .insert(postTypes)
@@ -144,6 +149,10 @@ export const createPostType = async (
     .catch(codeTaken(taken));
 
   if (!type) throw new ORPCError('INTERNAL_SERVER_ERROR');
+
+  await publishStructureChanged(tx, actor, website, [
+    { objectType: 'postType', objectId: type.id, objectName: type.label, action: 'created' },
+  ]);
 
   return type;
 };
@@ -157,8 +166,12 @@ const create = writes(PERMISSIONS.manage)
   .input(NewPostType.extend({ websiteId: Id }))
   .output(PostType)
   .handler(async ({ input: { websiteId, ...fields }, context: { tx, member }, errors: e }) =>
-    createPostType(tx, await openWebsite(tx, member, websiteId), fields, () =>
-      e.POST_TYPE_CODE_TAKEN(),
+    createPostType(
+      tx,
+      await openWebsite(tx, member, websiteId),
+      fields,
+      () => e.POST_TYPE_CODE_TAKEN(),
+      member,
     ),
   );
 
@@ -171,7 +184,7 @@ const update = writes(PERMISSIONS.manage)
   .input(PostTypeFields.extend({ id: Id }))
   .output(PostType)
   .handler(async ({ input: { id, ...fields }, context: { tx, member }, errors: e }) => {
-    await openType(tx, member, id);
+    const { website } = await openType(tx, member, id);
 
     const [type] = await tx
       .update(postTypes)
@@ -182,6 +195,10 @@ const update = writes(PERMISSIONS.manage)
 
     if (!type) throw new ORPCError('NOT_FOUND', { message: 'No such post type' });
 
+    await publishStructureChanged(tx, member, website, [
+      { objectType: 'postType', objectId: type.id, objectName: type.label, action: 'changed' },
+    ]);
+
     return type;
   });
 
@@ -191,7 +208,8 @@ const remove = writes(PERMISSIONS.manage)
   .input(z.object({ id: Id }))
   .output(Removed)
   .handler(async ({ input, context: { tx, member }, errors: e }) => {
-    const { websiteId } = await openType(tx, member, input.id);
+    const { type, website } = await openType(tx, member, input.id);
+    const websiteId = website.id;
 
     const [used] = await tx.select({ value: count() }).from(posts).where(eq(posts.type, input.id));
 
@@ -208,6 +226,9 @@ const remove = writes(PERMISSIONS.manage)
           arrayOverlaps(postTypeAccess.typeIds, [input.id]),
         ),
       );
+    await publishStructureChanged(tx, member, website, [
+      { objectType: 'postType', objectId: type.id, objectName: type.label, action: 'deleted' },
+    ]);
 
     return { id: input.id };
   });

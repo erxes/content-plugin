@@ -15,8 +15,10 @@ import { FIELD_GROUP_CODE_INDEX, fieldGroups } from '#/db/schema/pages.ts';
 import { Field } from '#/db/schema/shapes.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, type Website } from '../access.ts';
+import type { Actor } from '../activity.ts';
 import { Id, Ids, Name } from '../inputs.ts';
 import { columnsOf, Removed } from '../outputs.ts';
+import { publishStructureChanged } from '../websites/activity.ts';
 
 const columns = columnsOf(fieldGroups);
 
@@ -148,6 +150,7 @@ export const createFieldGroup = async (
   website: Website,
   input: z.infer<typeof NewFieldGroup>,
   taken: () => Error,
+  actor: Actor,
 ) => {
   const [last] = await tx
     .select({ order: max(fieldGroups.order) })
@@ -167,6 +170,10 @@ export const createFieldGroup = async (
 
   if (!group) throw new ORPCError('INTERNAL_SERVER_ERROR');
 
+  await publishStructureChanged(tx, actor, website, [
+    { objectType: 'fieldGroup', objectId: group.id, objectName: group.label, action: 'created' },
+  ]);
+
   return group;
 };
 
@@ -179,8 +186,12 @@ const create = writes(PERMISSIONS.manage)
   .input(NewFieldGroup.extend({ websiteId: Id }))
   .output(FieldGroup)
   .handler(async ({ input: { websiteId, ...fields }, context: { tx, member }, errors: e }) =>
-    createFieldGroup(tx, await openWebsite(tx, member, websiteId, { lock: true }), fields, () =>
-      e.FIELD_GROUP_CODE_TAKEN(),
+    createFieldGroup(
+      tx,
+      await openWebsite(tx, member, websiteId, { lock: true }),
+      fields,
+      () => e.FIELD_GROUP_CODE_TAKEN(),
+      member,
     ),
   );
 
@@ -194,7 +205,7 @@ const update = writes(PERMISSIONS.manage)
   .handler(async ({ input: { id, ...fields }, context: { tx, member }, errors: e }) => {
     const existing = await openGroup(tx, id);
 
-    await openWebsite(tx, member, existing.websiteId);
+    const website = await openWebsite(tx, member, existing.websiteId);
 
     const [group] = await tx
       .update(fieldGroups)
@@ -204,6 +215,10 @@ const update = writes(PERMISSIONS.manage)
       .catch(codeTaken(() => e.FIELD_GROUP_CODE_TAKEN()));
 
     if (!group) throw new ORPCError('NOT_FOUND', { message: 'No such field group' });
+
+    await publishStructureChanged(tx, member, website, [
+      { objectType: 'fieldGroup', objectId: group.id, objectName: group.label, action: 'changed' },
+    ]);
 
     return group;
   });
@@ -215,8 +230,17 @@ const remove = writes(PERMISSIONS.manage)
   .handler(async ({ input, context: { tx, member } }) => {
     const existing = await openGroup(tx, input.id);
 
-    await openWebsite(tx, member, existing.websiteId);
+    const website = await openWebsite(tx, member, existing.websiteId);
+
     await tx.delete(fieldGroups).where(eq(fieldGroups.id, input.id));
+    await publishStructureChanged(tx, member, website, [
+      {
+        objectType: 'fieldGroup',
+        objectId: existing.id,
+        objectName: existing.label,
+        action: 'deleted',
+      },
+    ]);
 
     return { id: input.id };
   });
