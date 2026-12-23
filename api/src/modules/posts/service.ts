@@ -1,13 +1,14 @@
+import { Body, Excerpt } from '../body.ts';
 import { ORPCError } from '@orpc/server';
 import { and, eq, inArray, max } from 'drizzle-orm';
-import { convert } from 'html-to-text';
+import { Tokenizer } from 'htmlparser2';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
 import { type AUTHOR_KINDS, POST_STATUSES, REACTIONS, type PostStatus } from '#/db/enums.ts';
 import { categories, posts, tags } from '#/db/schema/posts.ts';
 import type { Website } from '../access.ts';
 import { Attachment } from '#/db/schema/shapes.ts';
-import { Ids, LongText, MediaInput, SlugInput } from '../inputs.ts';
+import { Ids, MediaInput, SlugInput } from '../inputs.ts';
 import { createSlug, freeSlug } from '../slugs.ts';
 import {
   saveTranslations,
@@ -29,8 +30,8 @@ export const PostFields = MediaInput.extend({
   type: z.string().trim().min(1).max(100).optional(),
   title: z.string().trim().max(1000).optional(),
   slug: SlugInput.optional(),
-  content: LongText.optional(),
-  excerpt: z.string().max(5000).optional(),
+  content: Body.optional(),
+  excerpt: Excerpt.optional(),
   status: z.enum(POST_STATUSES).optional(),
   categoryIds: Ids.optional(),
   tagIds: Ids.optional(),
@@ -65,9 +66,102 @@ export interface Author {
 
 const EXCERPT_LENGTH = 100;
 
-/** The first 100 characters of the content as plain text. */
+/** Tags that end a run of text, so the words on either side stay apart. */
+const BREAKS = new Set([
+  'address',
+  'article',
+  'aside',
+  'blockquote',
+  'br',
+  'caption',
+  'dd',
+  'details',
+  'div',
+  'dl',
+  'dt',
+  'fieldset',
+  'figcaption',
+  'figure',
+  'footer',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'header',
+  'hr',
+  'legend',
+  'li',
+  'main',
+  'nav',
+  'ol',
+  'option',
+  'p',
+  'pre',
+  'section',
+  'summary',
+  'table',
+  'td',
+  'th',
+  'tr',
+  'ul',
+]);
+
+/** Tags whose text a reader never sees. */
+const HIDDEN = new Set(['script', 'style', 'template', 'noscript']);
+
+const ignore = () => undefined;
+
+/**
+ * The first 100 characters of the content as plain text. The tokenizer reads tags and text in
+ * one pass and keeps no tree or stack of open tags, so neither deep nesting nor stray closing
+ * tags make it slower than the length of the HTML.
+ */
 export const excerptOf = (html: string) => {
-  const text = convert(html, { wordwrap: false }).replaceAll(/\s+/gu, ' ').trim();
+  const parts: string[] = [];
+  let hidden = 0;
+  const tagAt = (start: number, end: number) => html.slice(start, end).toLowerCase();
+
+  const tokenizer = new Tokenizer(
+    { decodeEntities: true },
+    {
+      onopentagname: (start, end) => {
+        const tag = tagAt(start, end);
+
+        if (HIDDEN.has(tag)) hidden += 1;
+        else if (BREAKS.has(tag)) parts.push(' ');
+      },
+      onclosetag: (start, end) => {
+        const tag = tagAt(start, end);
+
+        if (HIDDEN.has(tag)) hidden = Math.max(0, hidden - 1);
+        else if (BREAKS.has(tag)) parts.push(' ');
+      },
+      ontext: (start, end) => {
+        if (hidden === 0) parts.push(html.slice(start, end));
+      },
+      ontextentity: (codepoint) => {
+        if (hidden === 0) parts.push(String.fromCodePoint(codepoint));
+      },
+      onattribdata: ignore,
+      onattribentity: ignore,
+      onattribend: ignore,
+      onattribname: ignore,
+      oncdata: ignore,
+      oncomment: ignore,
+      ondeclaration: ignore,
+      onend: ignore,
+      onopentagend: ignore,
+      onprocessinginstruction: ignore,
+      onselfclosingtag: ignore,
+    },
+  );
+
+  tokenizer.write(html);
+  tokenizer.end();
+
+  const text = parts.join('').replaceAll(/\s+/gu, ' ').trim();
 
   return text.length > EXCERPT_LENGTH ? `${text.slice(0, EXCERPT_LENGTH)}...` : text;
 };
