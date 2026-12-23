@@ -1,6 +1,8 @@
+import { setTimeout } from 'node:timers/promises';
 import { describe, expect, it } from 'vite-plus/test';
-import { PERMISSIONS as P } from '#/core.ts';
-import { clientAs, newOrg } from '#/test/clients.ts';
+import { JOBS, PERMISSIONS as P } from '#/core.ts';
+import { settleSchedule } from '#/modules/posts/schedule.ts';
+import { clientAs, eventsOf, jobsOf, newOrg } from '#/test/clients.ts';
 
 const IMAGE = { url: '/core/v1/files/banner-1/download', name: 'top.png', type: 'image/png' };
 
@@ -162,5 +164,42 @@ describe('banners', () => {
       'Live',
     ]);
     expect((await admin.banners.list({ websiteId: site.id, search: 'dra' })).totalCount).toBe(1);
+  });
+
+  it('publish their start and end once, when the dates pass with no edit', async () => {
+    const { orgId, admin, site } = await setup();
+    const startsAt = new Date(Date.now() + 1000);
+    const endsAt = new Date(Date.now() + 2000);
+
+    const banner = await admin.banners.create({
+      websiteId: site.id,
+      name: 'Flash sale',
+      status: 'active',
+      image: IMAGE,
+      startsAt,
+      endsAt,
+    });
+
+    expect((await jobsOf(orgId)).map((job) => [job.name, job.runAt])).toEqual([
+      [JOBS.settleSchedule, startsAt.toISOString()],
+      [JOBS.settleSchedule, endsAt.toISOString()],
+    ]);
+
+    const announced = async () =>
+      (await eventsOf(orgId)).filter(
+        (event) => event.payload.action === 'started' || event.payload.action === 'ended',
+      );
+
+    await settleSchedule(orgId);
+    expect(await announced()).toEqual([]);
+
+    await setTimeout(2200);
+    await settleSchedule(orgId);
+    await settleSchedule(orgId);
+
+    expect((await announced()).map((event) => [event.summary, event.payload.objectId])).toEqual([
+      ['Started showing the banner "Flash sale"', banner.id],
+      ['Stopped showing the banner "Flash sale"', banner.id],
+    ]);
   });
 });

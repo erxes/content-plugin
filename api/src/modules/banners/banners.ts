@@ -21,6 +21,7 @@ import { columnsOf, Removed } from '../outputs.ts';
 import { live } from '../trash/live.ts';
 import { publishStructureChanged } from '../websites/activity.ts';
 import { openBannerWebsite } from './live.ts';
+import { queueBannerTimes } from './schedule.ts';
 
 const columns = columnsOf(banners);
 
@@ -234,6 +235,7 @@ const create = writes(PERMISSIONS.banners)
     await publishStructureChanged(tx, member, website, [
       { objectType: 'banner', objectId: banner.id, objectName: banner.name, action: 'created' },
     ]);
+    await queueBannerTimes(tx, website.orgId, banner);
 
     return banner;
   });
@@ -259,6 +261,7 @@ const update = writes(PERMISSIONS.banners)
     await publishStructureChanged(tx, member, website, [
       { objectType: 'banner', objectId: banner.id, objectName: banner.name, action: 'changed' },
     ]);
+    await queueBannerTimes(tx, website.orgId, banner);
 
     return banner;
   });

@@ -20,7 +20,7 @@ export const core = createCoreClient({
 export const JOBS = {
   /** A post went live: send it to the customers who follow its website or categories. */
   notifySubscribers: 'posts.notify-subscribers',
-  /** Scheduled posts go live and expired ones are archived (`posts/schedule.ts`). */
+  /** Scheduled posts go live, expired ones are archived, banner dates pass (`posts/schedule.ts`). */
   settleSchedule: 'posts.settle-schedule',
   /** A live post was saved: watermark its new images (`watermarks/job.ts`). */
   watermark: 'posts.watermark',

@@ -129,6 +129,8 @@ const STRUCTURE_ACTIONS = {
   deleted: 'Deleted',
   restored: 'Restored',
   translated: 'Translated',
+  started: 'Started showing',
+  ended: 'Stopped showing',
 } as const;
 
 export interface StructureChange {
@@ -139,6 +141,8 @@ export interface StructureChange {
   action: keyof typeof STRUCTURE_ACTIONS;
   /** The language a translation was saved in. */
   language?: string;
+  /** Publishes the change once, however often it is sent. */
+  dedupeKey?: string;
 }
 
 /**
@@ -155,11 +159,12 @@ export const publishStructureChanged = (
 ) =>
   publishEvents(
     tx,
-    changes.map(({ language, ...change }) =>
+    changes.map(({ language, dedupeKey, ...change }) =>
       aboutWebsite(actor, website, {
         type: EVENTS.websiteStructureChanged,
         summary: `${STRUCTURE_ACTIONS[change.action]} the ${STRUCTURE[change.objectType]} ${named(change.objectName)}${language ? ` into ${language}` : ''}`,
         payload: { ...change, ...(language ? { language } : {}) },
+        ...(dedupeKey ? { dedupeKey } : {}),
       }),
     ),
   );

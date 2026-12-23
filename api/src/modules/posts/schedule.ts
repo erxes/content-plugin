@@ -6,6 +6,7 @@ import { type Tx, withOrg } from '#/db/client.ts';
 import { liveSignal } from '#/db/core-functions.ts';
 import type { PostStatus } from '#/db/enums.ts';
 import { posts } from '#/db/schema/posts.ts';
+import { announceBannerTimes } from '../banners/schedule.ts';
 import { publishStatuses } from './activity.ts';
 import { queueWatermark } from '../watermarks/job.ts';
 import { queueNotify } from './notify.ts';
@@ -144,7 +145,8 @@ const expire = async (tx: Tx, orgId: string) => {
 /**
  * The schedule job, for one organisation: scheduled posts whose time has come go live and
  * published posts past their archive time are archived, with the events a member's change
- * publishes. Core runs it at each post's time (`queueSettle`) and on the manifest's cron. Safe
+ * publishes, and banners that started or ended are published. Core runs it at each of those
+ * times (`queueSettle`, `queueBannerTimes`) and on the manifest's cron. Safe
  * to repeat: a settled post is no longer due.
  */
 export const settleSchedule = (orgId: string) =>
@@ -153,6 +155,9 @@ export const settleSchedule = (orgId: string) =>
     const settled = await withOrg(orgId, async (tx) => {
       const live = await goLive(tx, orgId);
       const archived = await expire(tx, orgId);
+
+      // Banners' dates come due on the same job (`banners/schedule.ts`).
+      await announceBannerTimes(tx);
 
       return Math.max(live, archived);
     });
