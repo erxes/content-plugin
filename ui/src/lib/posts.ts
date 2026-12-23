@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { valuesOf } from './customFields.ts';
 import { AttachmentSchema } from './files.ts';
+import { fromLocalInput, toLocalInput } from './localTime.ts';
 import { MediaSchema, mediaOf, noMedia } from './media.ts';
 import { plainText } from './revisions.ts';
 import type { Inputs, Outputs } from './types.ts';
@@ -109,20 +110,6 @@ export const emptyDraft = (status: PostStatus = 'draft', authorId = ''): PostDra
   custom: {},
   ...noMedia,
 });
-
-const pad = (value: number) => String(value).padStart(2, '0');
-
-/** A date as a local `yyyy-MM-ddTHH:mm` value, as `DateTimeField` holds it. */
-export const toLocalInput = (value: Date | string | null) => {
-  if (!value) return '';
-
-  const date = new Date(value);
-
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-};
-
-/** A `DateTimeField` value as a date, or null when it is empty. */
-export const fromLocalInput = (value: string) => (value ? new Date(value) : null);
 
 /** The draft of a saved post; `type` is the post type's code, or `post`. */
 export const draftOf = (post: Post, typeCode: string): PostDraft => ({

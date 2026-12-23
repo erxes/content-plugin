@@ -131,7 +131,10 @@ test('a thumbnail uploaded in the editor shows on the website at its public addr
 
 const PublicCustom = z.object({
   posts: z.array(
-    z.object({ customFieldsMap: z.record(z.string(), z.record(z.string(), z.unknown())) }),
+    z.object({
+      id: z.string(),
+      customFieldsMap: z.record(z.string(), z.record(z.string(), z.unknown())),
+    }),
   ),
 });
 
@@ -153,6 +156,9 @@ test('custom fields filled in the editor reach the website by their codes', asyn
     fields: [
       { label: 'Venue', code: 'venue', type: 'text', isRequired: true },
       { label: 'Seats', code: 'seats', type: 'number' },
+      { label: 'Starts at', code: 'starts_at', type: 'datetime' },
+      { label: 'Runs', code: 'runs', type: 'daterange' },
+      { label: 'Box office', code: 'box_office', type: 'phone' },
     ],
   });
 
@@ -170,6 +176,37 @@ test('custom fields filled in the editor reach the website by their codes', asyn
 
   await page.getByRole('textbox', { name: 'Venue' }).fill('Main hall');
   await page.getByRole('textbox', { name: 'Seats', exact: true }).fill('120');
+  // The day is typed or picked; its time starts at 09:00 and is set beside it.
+  await page.getByRole('textbox', { name: 'Starts at', exact: true }).fill('2026-12-31');
+  await page.getByRole('textbox', { name: 'Starts at', exact: true }).press('Tab');
+  await page.getByLabel('Starts at time', { exact: true }).fill('14:30');
+
+  // A range is two clicks on the calendar, which opens on this month: the 10th to the 12th.
+  const days = await page.evaluate(() => {
+    const now = new Date();
+    const day = (date: number) => new Date(now.getFullYear(), now.getMonth(), date);
+
+    const name = (date: number) =>
+      day(date).toLocaleDateString('en-US', {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+      });
+
+    const iso = (date: number) =>
+      `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(date).padStart(2, '0')}`;
+
+    return { first: name(10), last: name(12), from: iso(10), to: iso(12) };
+  });
+
+  await page.getByRole('button', { name: 'Runs', exact: true }).click();
+  await page.getByRole('button', { name: days.first }).click();
+  await page.getByRole('button', { name: days.last }).click();
+  await page.keyboard.press('Escape');
+  // The phone input takes typing once its library is in.
+  await expect(page.getByRole('textbox', { name: 'Box office' })).toBeEditable();
+  await page.getByRole('textbox', { name: 'Box office' }).fill('+976 9911 2233');
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/content/cms/${website.id}/posts$`));
 
@@ -177,9 +214,25 @@ test('custom fields filled in the editor reach the website by their codes', asyn
     headers: { 'x-portal-token': token },
   });
 
-  expect(PublicCustom.parse(await response.json()).posts[0]?.customFieldsMap).toEqual({
-    event: { venue: 'Main hall', seats: 120 },
+  // The website gets the moment as an ISO timestamp, from the time in the member's time zone.
+  const startsAt = await page.evaluate(() => new Date('2026-12-31T14:30').toISOString());
+  const [post] = PublicCustom.parse(await response.json()).posts;
+
+  expect(post?.customFieldsMap).toEqual({
+    event: {
+      venue: 'Main hall',
+      seats: 120,
+      starts_at: startsAt,
+      runs: { from: days.from, to: days.to },
+      box_office: '+97699112233',
+    },
   });
+
+  await page.goto(`/content/cms/${website.id}/posts/detail/${post?.id ?? ''}`);
+  await expect(page.getByRole('textbox', { name: 'Starts at', exact: true })).toHaveValue(
+    'Dec 31, 2026',
+  );
+  await expect(page.getByLabel('Starts at time', { exact: true })).toHaveValue('14:30');
   expect(errors).toEqual([]);
 });
 

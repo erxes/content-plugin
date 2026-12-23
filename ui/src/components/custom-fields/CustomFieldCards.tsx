@@ -13,6 +13,8 @@ import { CustomFieldControl } from './CustomFieldControl.tsx';
 /** Types that need the card's width; the others sit two to a row, as a page's short fields do. */
 const WIDE = new Set<Field['type']>([
   'boolean',
+  'datetime',
+  'daterange',
   'textarea',
   'richtext',
   'radio',
@@ -20,6 +22,7 @@ const WIDE = new Set<Field['type']>([
   'multiselect',
   'file',
   'image',
+  'gallery',
   'spreadsheet',
   'products',
 ]);

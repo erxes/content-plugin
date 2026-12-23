@@ -1,10 +1,12 @@
-import { IconPhoto, IconReplace, IconTrash } from '@tabler/icons-react';
+import { IconPhoto, IconPhotoPlus, IconReplace, IconTrash } from '@tabler/icons-react';
 import { Button, cn, readImage, Spinner } from 'erxes-ui';
+import { useLayoutEffect, useRef } from 'react';
 import { FormField } from '~/components/FormFields.tsx';
 import { useT } from '~/i18n/i18n.ts';
-import { oneFile } from '~/lib/files.ts';
+import { oneFile, type Place, placed } from '~/lib/files.ts';
 import type { Attachment } from '~/lib/types.ts';
 import { DropZone } from './DropZone.tsx';
+import { RemoveButton } from './FileFields.tsx';
 import { useAttach } from './useAttach.tsx';
 
 interface FieldProps {
@@ -81,6 +83,61 @@ export const ImagePicker = ({
       ) : (
         <DropZone attacher={attacher} icon={IconPhoto} label="Upload an image" />
       )}
+    </fieldset>
+  );
+};
+
+/**
+ * Images in their order, such as a custom field's gallery: each previewed, removed on its own,
+ * and new ones added after them. Uploads finish one by one, so each joins the list as it then is.
+ */
+export const GalleryPicker = ({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: Attachment[];
+  onChange: (files: Attachment[]) => void;
+}) => {
+  const t = useT();
+  const latest = useRef(value);
+  const places = useRef(new Map<string, Place>());
+
+  useLayoutEffect(() => {
+    latest.current = value;
+  }, [value]);
+
+  const attacher = useAttach({
+    accept: IMAGES,
+    multiple: true,
+    // Uploads finish in any order; each image goes where it was picked.
+    onFile: (file, place) => {
+      places.current.set(file.url, place);
+      latest.current = placed(latest.current, file, place, (each) => places.current.get(each.url));
+      onChange(latest.current);
+    },
+  });
+
+  return (
+    <fieldset aria-label={t(label)} className="space-y-2">
+      {attacher.input}
+      {value.length > 0 && (
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {value.map((file, index) => (
+            <li key={file.url} className="relative">
+              <Preview file={file} />
+              <div className="absolute top-1 right-1 rounded-md bg-background/80">
+                <RemoveButton
+                  file={file}
+                  onClick={() => onChange(value.filter((_, at) => at !== index))}
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <DropZone attacher={attacher} icon={IconPhotoPlus} label="Add images" multiple />
     </fieldset>
   );
 };

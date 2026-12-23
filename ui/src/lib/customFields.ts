@@ -1,5 +1,7 @@
-import { oneFile } from './files.ts';
+import { filesOf, oneFile } from './files.ts';
 import type { FieldGroup } from './fieldGroups.ts';
+import { z } from 'zod';
+import { fromLocalInput, toLocalInput } from './localTime.ts';
 import type { Outputs } from './types.ts';
 
 export type Field = FieldGroup['fields'][number];
@@ -80,9 +82,52 @@ const trimTable = (table: string[][]) => {
   return rows.map((row) => Array.from({ length: width }, (_, at) => row[at] ?? ''));
 };
 
-/** A control's value as its type holds it: text, a yes/no, a list, a table, a file. */
+const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/u);
+
+/** A date range's days, `{ from, to }` as `yyyy-MM-dd`; one day is both. */
+export interface DayRange {
+  from: string;
+  to: string;
+}
+
+/** A form value as the days picked so far, `to` once there is a second; none when not days. */
+export const pickedDays = (value: unknown): { from: string; to?: string } | null => {
+  const parsed = z.object({ from: Day, to: Day.optional() }).safeParse(value);
+
+  if (!parsed.success) return null;
+
+  const { from, to } = parsed.data;
+
+  return to && to < from ? { from: to, to: from } : parsed.data;
+};
+
+/** A form value as a range of days, or none: a range with only its first day ends that day. */
+export const rangeOf = (value: unknown): DayRange | null => {
+  const picked = pickedDays(value);
+
+  return picked && { from: picked.from, to: picked.to ?? picked.from };
+};
+
+/** A phone number as stored: what was typed, without spaces, dashes or brackets. */
+/** A phone number's `+` and digits; a lone `+`, which the picker leaves in an empty field, is none. */
+const phoneOf = (text: string) => {
+  const phone = text.replaceAll(/[\s\-()]/gu, '');
+
+  return phone === '+' ? '' : phone;
+};
+
+/** What a phone number is: 8 to 16 digits after an optional +, as core checks one. */
+const PHONE = /^\+?\d{8,16}$/u;
+
+/**
+ * A control's value as its type holds it: text, a yes/no, a list, a table, a file, a range of
+ * days. A date and time is the member's local `yyyy-MM-ddTHH:mm`, from the saved ISO timestamp
+ * or as typed.
+ */
 export const controlValue = (field: Field, value: unknown) => {
   switch (field.type) {
+    case 'datetime':
+      return typeof value === 'string' ? toLocalInput(value) : '';
     case 'boolean':
       return value === true;
     case 'multiselect':
@@ -94,6 +139,10 @@ export const controlValue = (field: Field, value: unknown) => {
     case 'file':
     case 'image':
       return oneFile(value);
+    case 'gallery':
+      return filesOf(value);
+    case 'daterange':
+      return rangeOf(value);
     default:
       return textOf(value);
   }
@@ -110,6 +159,10 @@ const storedValue = (field: Field, value: unknown): unknown => {
   }
 
   if (field.type === 'boolean') return held === true ? true : undefined;
+
+  if (field.type === 'datetime') return fromLocalInput(textOf(held))?.toISOString();
+
+  if (field.type === 'phone') return phoneOf(textOf(held)) || undefined;
 
   if (field.type === 'spreadsheet') {
     const table = trimTable(tableOf(held));
@@ -173,6 +226,8 @@ const problemOf = (field: Field, value: unknown) => {
   if (stored === undefined) return field.isRequired ? 'Fill this in.' : undefined;
 
   if (field.type === 'email' && !EMAIL.test(text)) return 'Enter an email address.';
+
+  if (field.type === 'phone' && !PHONE.test(phoneOf(text))) return 'Enter a phone number.';
 
   if (field.type === 'url' && !isUrl(text)) return 'Enter a full address, like https://example.com';
 

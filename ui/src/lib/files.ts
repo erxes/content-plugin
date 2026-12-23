@@ -71,3 +71,27 @@ export const filesOf = (value: unknown) => {
 
   return parsed.success ? parsed.data : [];
 };
+
+/** Where a file stood when picked: the pick's number, then its place among the files picked with it. */
+export type Place = readonly [pick: number, index: number];
+
+const isAfter = (a: Place, b: Place) => a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]);
+
+/**
+ * The files with `file` added at its place: after the files kept before and those picked before
+ * it, whatever order their uploads finished in. `placeOf` gives an added file's place.
+ */
+export const placed = <T>(
+  files: T[],
+  file: T,
+  place: Place,
+  placeOf: (file: T) => Place | undefined,
+) => {
+  const at = files.findIndex((each) => {
+    const other = placeOf(each);
+
+    return other !== undefined && isAfter(other, place);
+  });
+
+  return at === -1 ? [...files, file] : files.toSpliced(at, 0, file);
+};

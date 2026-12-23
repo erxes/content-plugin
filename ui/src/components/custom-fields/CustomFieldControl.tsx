@@ -1,15 +1,19 @@
 import {
   IconAlignLeft,
   IconCalendar,
+  IconCalendarTime,
+  IconCalendarWeek,
   IconCircleDot,
   IconHash,
   IconLetterCase,
+  IconLibraryPhoto,
   IconLink,
   IconListCheck,
   IconMail,
   IconPackage,
   IconPalette,
   IconPaperclip,
+  IconPhone,
   IconPhoto,
   IconSelector,
   IconTable,
@@ -17,15 +21,16 @@ import {
   IconToggleLeft,
   type Icon,
 } from '@tabler/icons-react';
-import { ColorPicker, DatePicker, Input, RadioGroup, Switch, Textarea, toIsoDay } from 'erxes-ui';
+import { ColorPicker, Input, PhoneInput, RadioGroup, Switch, Textarea } from 'erxes-ui';
 import { CheckList } from '~/components/CheckList.tsx';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
 import { RichText } from '~/components/RichTextField.tsx';
 import { FilePicker } from '~/components/media/FileFields.tsx';
-import { ImagePicker } from '~/components/media/ImageFields.tsx';
+import { GalleryPicker, ImagePicker } from '~/components/media/ImageFields.tsx';
 import { MultiPick } from '~/components/MultiPick.tsx';
 import { controlValue, type Field, listOf, tableOf } from '~/lib/customFields.ts';
-import { oneFile } from '~/lib/files.ts';
+import { filesOf, oneFile } from '~/lib/files.ts';
+import { type ControlProps, Dates } from './DateControls.tsx';
 import { ProductPicker } from './ProductPicker.tsx';
 import { SpreadsheetEditor } from './SpreadsheetEditor.tsx';
 
@@ -35,16 +40,20 @@ const ICONS: Record<Field['type'], Icon> = {
   richtext: IconTextCaption,
   number: IconHash,
   date: IconCalendar,
+  datetime: IconCalendarTime,
+  daterange: IconCalendarWeek,
   boolean: IconToggleLeft,
   select: IconSelector,
   radio: IconCircleDot,
   multiselect: IconListCheck,
   checkbox: IconListCheck,
   email: IconMail,
+  phone: IconPhone,
   url: IconLink,
   color: IconPalette,
   file: IconPaperclip,
   image: IconPhoto,
+  gallery: IconLibraryPhoto,
   spreadsheet: IconTable,
   products: IconPackage,
 };
@@ -59,13 +68,6 @@ const INPUT_TYPES: Partial<Record<Field['type'], string>> = {
 
 /** "No value" in a select, which can't hold an empty one. */
 const NONE = '__none__';
-
-/** What a form row passes its control, so its label and its error name the control. */
-export interface ControlProps {
-  id?: string;
-  'aria-describedby'?: string;
-  'aria-invalid'?: boolean;
-}
 
 /** Several options from a list, or one of them as radio buttons. */
 const Choices = ({
@@ -136,7 +138,7 @@ const Choices = ({
   );
 };
 
-/** A control that holds more than one text: a table, picked products, a file or an image. */
+/** A control that holds more than one text: a table, picked products, a file or images. */
 const Collection = ({
   field,
   value,
@@ -155,6 +157,8 @@ const Collection = ({
       return (
         <ProductPicker id={id} label={field.label} value={listOf(value)} onChange={onChange} />
       );
+    case 'gallery':
+      return <GalleryPicker label={field.label} value={filesOf(value)} onChange={onChange} />;
     case 'file':
       return (
         <FilePicker
@@ -173,7 +177,7 @@ const CHOICE_TYPES = new Set<Field['type']>(['select', 'radio', 'multiselect', '
 
 /**
  * A custom field's control, by its type, from erxes-ui's and this plugin's parts: text, numbers,
- * dates, choices, a colour, a file or an image, rich text, a spreadsheet, products. It holds the
+ * dates, dates with a time, date ranges, phone numbers, choices, a colour, a file, an image or a gallery, rich text, a spreadsheet, products. It holds the
  * value as `controlValue` reads it; `customFieldsDataOf` turns that into what the API stores.
  */
 export const CustomFieldControl = ({
@@ -214,14 +218,11 @@ export const CustomFieldControl = ({
     case 'richtext':
       return <RichText value={text} onChange={onChange} label={field.label} />;
     case 'date':
-      return (
-        <DatePicker
-          {...control}
-          value={text || undefined}
-          clearable
-          onChange={(date) => onChange(date instanceof Date ? toIsoDay(date) : '')}
-        />
-      );
+    case 'datetime':
+    case 'daterange':
+      return <Dates field={field} value={value} onChange={onChange} control={control} />;
+    case 'phone':
+      return <PhoneInput {...control} value={text} onChange={(phone) => onChange(phone)} />;
     case 'boolean':
       return <Switch {...control} checked={held === true} onCheckedChange={onChange} />;
     case 'color':
@@ -230,6 +231,7 @@ export const CustomFieldControl = ({
     case 'products':
     case 'file':
     case 'image':
+    case 'gallery':
       return <Collection field={field} value={value} onChange={onChange} id={control.id} />;
     default:
       return (

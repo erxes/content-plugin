@@ -6,6 +6,8 @@ import {
   groupFields,
   groupsFor,
   languageValues,
+  pickedDays,
+  rangeOf,
   sameValues,
 } from '~/lib/customFields.ts';
 import type { FieldGroup } from '~/lib/fieldGroups.ts';
@@ -37,6 +39,8 @@ const group = (id: string, extra: Partial<FieldGroup>): FieldGroup => ({
   updatedAt: new Date(0),
   ...extra,
 });
+
+const image = (name: string) => ({ url: `/core/v1/files/${name}/download`, name, type: '' });
 
 describe('custom fields', () => {
   it('shows a group where the website API does', () => {
@@ -119,6 +123,59 @@ describe('custom fields', () => {
     ]);
   });
 
+  it('saves a date and time as an ISO timestamp from the local time, and a date as its day', () => {
+    const shown = [field('at', 'datetime'), field('day', 'date'), field('bad', 'datetime')];
+
+    expect(
+      customFieldsDataOf([], shown, { at: '2026-12-31T22:30', day: '2026-12-31', bad: 'soon' }),
+    ).toEqual([
+      { field: 'at', value: new Date('2026-12-31T22:30').toISOString() },
+      { field: 'day', value: '2026-12-31' },
+    ]);
+    expect(
+      sameValues(
+        shown,
+        { at: '2026-12-31T22:30' },
+        { at: new Date('2026-12-31T22:30').toISOString() },
+      ),
+    ).toBe(true);
+  });
+
+  it('saves a date range as its days, a phone without spaces and a gallery in its order', () => {
+    const shown = [
+      field('runs', 'daterange'),
+      field('one', 'daterange'),
+      field('tel', 'phone'),
+      field('pics', 'gallery'),
+      field('none', 'gallery'),
+    ];
+
+    expect(
+      customFieldsDataOf([], shown, {
+        runs: { from: '2026-12-29', to: '2027-01-02' },
+        one: { from: '2026-12-31' },
+        tel: '+976 9911-2233',
+        pics: [image('b'), image('a')],
+        none: [],
+      }),
+    ).toEqual([
+      { field: 'runs', value: { from: '2026-12-29', to: '2027-01-02' } },
+      { field: 'one', value: { from: '2026-12-31', to: '2026-12-31' } },
+      { field: 'tel', value: '+97699112233' },
+      { field: 'pics', value: [image('b'), image('a')] },
+    ]);
+  });
+
+  it('keeps a range open while its end is picked, and reads anything else as none', () => {
+    expect(rangeOf({ from: '2027-01-02', to: '2026-12-29' })).toEqual({
+      from: '2026-12-29',
+      to: '2027-01-02',
+    });
+    expect(pickedDays({ from: '2026-12-28' })).toEqual({ from: '2026-12-28' });
+    expect(rangeOf({ from: 'soon' })).toBeNull();
+    expect(rangeOf('2026-12-31')).toBeNull();
+  });
+
   it("starts another language from the default's values until it has its own", () => {
     const base = [{ field: 'f', value: 'default' }];
 
@@ -141,6 +198,7 @@ describe('custom fields', () => {
       field('site', 'url'),
       field('age', 'number'),
       field('note', 'text'),
+      field('tel', 'phone'),
     ];
 
     expect(
@@ -150,6 +208,7 @@ describe('custom fields', () => {
         mail: 'ann',
         site: 'example.com',
         age: 'x',
+        tel: '12-34',
       }),
     ).toEqual({
       name: 'Fill this in.',
@@ -157,6 +216,7 @@ describe('custom fields', () => {
       mail: 'Enter an email address.',
       site: 'Enter a full address, like https://example.com',
       age: 'Enter a number.',
+      tel: 'Enter a phone number.',
     });
     expect(
       customProblems(shown, {
@@ -164,8 +224,18 @@ describe('custom fields', () => {
         agree: true,
         mail: 'ann@example.com',
         site: 'https://example.com',
+        tel: '+976 9911 2233',
       }),
     ).toEqual({});
+    // The phone picker leaves a lone + in a field clicked into or emptied: that is no number.
+    expect(customProblems(shown, { name: 'Ann', agree: true, tel: '+' })).toEqual({});
+    expect(customFieldsDataOf([], shown, { name: 'Ann', agree: true, tel: '+' })).toEqual([
+      { field: 'name', value: 'Ann' },
+      { field: 'agree', value: true },
+    ]);
+    expect(customProblems([field('tel', 'phone', { isRequired: true })], { tel: '+' })).toEqual({
+      tel: 'Fill this in.',
+    });
     expect(groupFields([group('g', {})]).map((each) => each.id)).toEqual(['g-f']);
   });
 });
