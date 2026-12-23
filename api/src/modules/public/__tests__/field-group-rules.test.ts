@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { z } from 'zod';
 import type * as CoreModule from '#/core.ts';
 import type { RuleParam } from '#/db/enums.ts';
-import type { FieldGroupRule, FieldGroupRules } from '#/db/schema/shapes.ts';
+import { type FieldGroupRule, type FieldGroupRules, MAX_RULE_GROUPS } from '#/db/schema/shapes.ts';
 import { createApp } from '#/server.ts';
 import { clientAs, newOrg, portalTokenOf } from '#/test/clients.ts';
 
@@ -152,5 +152,29 @@ describe('field group rules on the website API', () => {
     await expect(admin.fieldGroups.list({ websiteId, pageId: about.id })).resolves.toEqual([
       expect.objectContaining({ code: 'about', rules: [[is('page', about.id)]] }),
     ]);
+  });
+
+  it('keeps as many rule groups as the old lists could make', async () => {
+    const { admin, token, websiteId, sports } = await setup();
+    const most = Array.from({ length: MAX_RULE_GROUPS }, () => [is('postCategory', sports.id)]);
+
+    const group = await admin.fieldGroups.create({
+      websiteId,
+      label: 'Many',
+      code: 'many',
+      rules: most,
+    });
+
+    await expect(admin.fieldGroups.list({ websiteId })).resolves.toHaveLength(1);
+    await expect(admin.fieldGroups.get({ id: group.id })).resolves.toMatchObject({
+      rules: { length: MAX_RULE_GROUPS },
+    });
+
+    const response = await fetch(`${base}/field-groups`, { headers: { 'x-portal-token': token } });
+
+    expect(response.status).toBe(200);
+    await expect(
+      admin.fieldGroups.update({ id: group.id, rules: [...most, [is('page', sports.id)]] }),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
   });
 });
