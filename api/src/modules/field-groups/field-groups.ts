@@ -6,7 +6,7 @@ import {
 } from '@erxes/plugin-sdk/filter';
 import { randomUUID } from 'node:crypto';
 import { ORPCError } from '@orpc/server';
-import { and, asc, eq, ilike, max, or } from 'drizzle-orm';
+import { and, arrayContains, asc, eq, ilike, max, or } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
@@ -14,13 +14,14 @@ import { uniqueViolation, type Tx } from '#/db/client.ts';
 import { FIELD_GROUP_CODE_INDEX, fieldGroups } from '#/db/schema/pages.ts';
 import { Field, FieldGroupRules } from '#/db/schema/shapes.ts';
 import { reads, writes } from '#/orpc.ts';
-import { namedIn, namedValues } from './rules.ts';
+import { namedIn } from './rules.ts';
 import { openWebsite, type Website } from '../access.ts';
 import { Id, Name } from '../inputs.ts';
 import { columnsOf, Removed } from '../outputs.ts';
 
-/** The columns `rules` retired, which nothing reads. */
+/** The columns `rules` retired, which nothing reads, and the index column Postgres keeps. */
 const {
+  shownPostTypes: _shownPostTypes,
   postTypeIds: _postTypeIds,
   pageIds: _pageIds,
   categoryIds: _categoryIds,
@@ -32,6 +33,7 @@ export const fieldGroupColumns = columns;
 
 export const FieldGroup = createSelectSchema(fieldGroups, { rules: FieldGroupRules }).omit({
   orgId: true,
+  shownPostTypes: true,
   postTypeIds: true,
   pageIds: true,
   categoryIds: true,
@@ -79,7 +81,7 @@ const codeTaken =
 const FIELD_GROUP_FIELDS = {
   'subject.label': { type: 'text', expr: fieldGroups.label },
   'subject.code': { type: 'text', expr: fieldGroups.code },
-  'subject.postTypeIds': { type: 'select', expr: namedValues('postType'), array: true },
+  'subject.postTypeIds': { type: 'select', expr: fieldGroups.shownPostTypes, array: true },
   'subject.createdAt': { type: 'date', expr: fieldGroups.createdAt },
 } satisfies FilterFields;
 
@@ -115,7 +117,7 @@ const list = reads(PERMISSIONS.view)
           pattern
             ? or(ilike(fieldGroups.code, pattern), ilike(fieldGroups.label, pattern))
             : undefined,
-          namedIn(['postType'], input.postType),
+          input.postType ? arrayContains(fieldGroups.shownPostTypes, [input.postType]) : undefined,
           namedIn(['page'], input.pageId),
           namedIn(['postCategory', 'category'], input.categoryId),
           namedIn(['post'], input.postId),

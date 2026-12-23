@@ -155,6 +155,14 @@ export const fieldGroups = table(
     categoryIds: text().array().notNull().default(emptyTextArray),
     postIds: text().array().notNull().default(emptyTextArray),
     rules: jsonb().$type<FieldGroupRules>().notNull().default([]),
+    /**
+     * The post types its `is` rules name, kept by Postgres from `rules` (migration 0042's
+     * `content_rule_values`), so the list filters by post type through an index.
+     */
+    shownPostTypes: text()
+      .array()
+      .notNull()
+      .generatedAlwaysAs(sql`content_rule_values(rules, 'postType')`),
     fields: jsonb().$type<Field[]>().notNull().default([]),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -162,5 +170,6 @@ export const fieldGroups = table(
   (t) => [
     websiteRef('content_field_groups_website_fkey', t),
     uniqueIndex(FIELD_GROUP_CODE_INDEX).on(t.orgId, t.websiteId, t.code),
+    index('content_field_groups_post_types_idx').using('gin', t.shownPostTypes),
   ],
 );

@@ -46,9 +46,3 @@ export const namedIn = (params: RuleParam[], value: string | undefined): SQL | u
 
   return sql`(${sql.join(named, sql` or `)})`;
 };
-
-/** The values of a group's `is` rules on `param`, such as the post types it names. */
-export const namedValues = (param: RuleParam) =>
-  sql<
-    string[]
-  >`array(select r ->> 'value' from jsonb_array_elements(${fieldGroups.rules}) g, jsonb_array_elements(g) r where r ->> 'param' = ${param} and r ->> 'operator' = 'is')`;

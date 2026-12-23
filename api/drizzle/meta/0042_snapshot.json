@@ -1,5 +1,5 @@
 {
-  "id": "459a182b-ae48-4430-afc6-918faff4f96d",
+  "id": "e8c6dc1b-9c4d-4f4b-8f24-7327b5bc6808",
   "prevId": "8a2386b1-6957-4fde-b818-261c882616c0",
   "version": "7",
   "dialect": "postgresql",
@@ -654,6 +654,16 @@
           "notNull": true,
           "default": "'[]'::jsonb"
         },
+        "shown_post_types": {
+          "name": "shown_post_types",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "generated": {
+            "as": "content_rule_values(rules, 'postType')",
+            "type": "stored"
+          }
+        },
         "fields": {
           "name": "fields",
           "type": "jsonb",
@@ -702,6 +712,21 @@
           "isUnique": true,
           "concurrently": false,
           "method": "btree",
+          "with": {}
+        },
+        "content_field_groups_post_types_idx": {
+          "name": "content_field_groups_post_types_idx",
+          "columns": [
+            {
+              "expression": "shown_post_types",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "gin",
           "with": {}
         }
       },
