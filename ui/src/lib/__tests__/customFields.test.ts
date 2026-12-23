@@ -10,6 +10,7 @@ import {
   rangeOf,
   sameValues,
 } from '~/lib/customFields.ts';
+import type { RuleParam } from '~/lib/fieldGroupRules.ts';
 import type { FieldGroup } from '~/lib/fieldGroups.ts';
 
 const field = (id: string, type: Field['type'], extra: Partial<Field> = {}): Field => ({
@@ -30,28 +31,31 @@ const group = (id: string, extra: Partial<FieldGroup>): FieldGroup => ({
   label: id,
   code: id,
   order: 0,
-  postTypeIds: [],
-  pageIds: [],
-  categoryIds: [],
-  postIds: [],
+  rules: [],
   fields: [field(`${id}-f`, 'text')],
   createdAt: new Date(0),
   updatedAt: new Date(0),
   ...extra,
 });
 
+const is = (param: RuleParam, value: string) => ({ param, operator: 'is' as const, value });
+
 const image = (name: string) => ({ url: `/core/v1/files/${name}/download`, name, type: '' });
 
 describe('custom fields', () => {
   it('shows a group where the website API does', () => {
     const groups = [
-      group('posts', { postTypeIds: ['post'] }),
-      group('events', { postTypeIds: ['type-event'] }),
-      group('news', { categoryIds: ['cat-news'] }),
-      group('one', { postIds: ['p1'] }),
-      group('pages', { postTypeIds: ['page'] }),
-      group('about', { pageIds: ['pg1'] }),
-      group('empty', { postTypeIds: ['post'], fields: [] }),
+      group('posts', { rules: [[is('postType', 'post')]] }),
+      group('events', { rules: [[is('postType', 'type-event')]] }),
+      group('news', { rules: [[is('postCategory', 'cat-news')], [is('category', 'cat-news')]] }),
+      group('one', { rules: [[is('post', 'p1')]] }),
+      group('others', {
+        rules: [[is('postType', 'post'), { param: 'post', operator: 'isNot', value: 'p1' }]],
+      }),
+      group('team', { rules: [[is('pageParent', 'pg1')]] }),
+      group('about', { rules: [[is('page', 'pg1')]] }),
+      group('kinds', { rules: [[is('categoryParent', 'cat-news')]] }),
+      group('empty', { rules: [[is('postType', 'post')]], fields: [] }),
     ];
 
     const ids = (owner: Parameters<typeof groupsFor>[1]) =>
@@ -62,9 +66,12 @@ describe('custom fields', () => {
       'news',
       'one',
     ]);
+    expect(ids({ kind: 'post', type: 'post', categoryIds: [] })).toEqual(['posts', 'others']);
     expect(ids({ kind: 'post', type: 'type-event', categoryIds: [] })).toEqual(['events']);
-    expect(ids({ kind: 'page', id: 'pg1' })).toEqual(['pages', 'about']);
-    expect(ids({ kind: 'category', id: 'cat-news' })).toEqual(['news']);
+    expect(ids({ kind: 'page', id: 'pg1', parentId: null })).toEqual(['about']);
+    expect(ids({ kind: 'page', id: 'pg2', parentId: 'pg1' })).toEqual(['team']);
+    expect(ids({ kind: 'category', id: 'cat-news', parentId: null })).toEqual(['news']);
+    expect(ids({ kind: 'category', id: 'cat-goals', parentId: 'cat-news' })).toEqual(['kinds']);
   });
 
   it('saves values as their types are read, leaves empty ones out and keeps hidden ones', () => {

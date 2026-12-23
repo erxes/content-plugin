@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { FIELD_TYPES, WATERMARK_POSITIONS } from '../enums.ts';
+import { FIELD_TYPES, RULE_OPERATORS, RULE_PARAMS, WATERMARK_POSITIONS } from '../enums.ts';
 
 /** A file core stores, as the UI's upload returns it. */
 export const Attachment = z.object({
@@ -68,6 +68,29 @@ export const Field = z.object({
 });
 
 export type Field = z.infer<typeof Field>;
+
+/** One condition on where a field group shows: `{ param: 'postType', operator: 'is', value: 'post' }`. */
+export const FieldGroupRule = z.object({
+  param: z.enum(RULE_PARAMS),
+  operator: z.enum(RULE_OPERATORS),
+  value: z.string().trim().min(1).max(100),
+});
+
+export type FieldGroupRule = z.infer<typeof FieldGroupRule>;
+
+/**
+ * Rule groups a field group holds. Migration 0043 made one per post type, page and post the old
+ * lists named, and two per category, from lists of up to 500 ids each: 2,500 at most.
+ */
+export const MAX_RULE_GROUPS = 2500;
+
+/**
+ * Where a field group shows: it shows on a record when every rule of any one group matches it
+ * (the groups are OR, the rules in a group AND). No groups: it shows nowhere.
+ */
+export const FieldGroupRules = z.array(z.array(FieldGroupRule).min(1).max(20)).max(MAX_RULE_GROUPS);
+
+export type FieldGroupRules = z.infer<typeof FieldGroupRules>;
 
 /** A block on a page; the website decides how each `type` renders. */
 export const PageItem = z.object({

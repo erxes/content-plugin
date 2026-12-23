@@ -1,10 +1,9 @@
-import { IconCode, IconLetterCase, IconListCheck, IconTrash } from '@tabler/icons-react';
+import { IconCode, IconLetterCase, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Input, type TRecordDraftProps, type TRecordSlotProps } from 'erxes-ui';
 import { useState } from 'react';
 import { FormRow, FormSection } from '~/components/FormRow.tsx';
 import { MoreMenu, type RowAction } from '~/components/list/RowMenu.tsx';
-import { CheckList } from '~/components/CheckList.tsx';
 import {
   DetailForm,
   draftWebsiteId,
@@ -17,11 +16,11 @@ import { RecordForm } from '~/components/RecordForm.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { useAccess } from '~/lib/access.tsx';
 import { type FieldGroup, groupDraftOf, groupFieldsOf } from '~/lib/fieldGroups.ts';
-import { useTerms } from '~/lib/terms.ts';
 import { FIELD_GROUP_TYPE } from '~/lib/records.ts';
 import { savingOf, useCrud, useRemoveOptions } from '~/lib/useCrud.ts';
 import { orpc } from '~/orpc.ts';
 import { FieldsEditor } from './FieldsEditor.tsx';
+import { LocationRules } from './LocationRules.tsx';
 
 /** The group the panel shows; its slots share this one query. */
 const useGroup = (id: string) => useQuery(orpc.fieldGroups.get.queryOptions({ input: { id } }));
@@ -40,7 +39,6 @@ const GroupForm = ({
 }) => {
   const t = useT();
   const { can } = useAccess();
-  const { types } = useTerms(websiteId);
   const crud = useCrud(orpc.fieldGroups.key());
   const [draft, setDraft] = useState(() => groupDraftOf(group));
 
@@ -48,13 +46,6 @@ const GroupForm = ({
 
   const create = useMutation(orpc.fieldGroups.create.mutationOptions(done));
   const update = useMutation(orpc.fieldGroups.update.mutationOptions(done));
-
-  const places = [
-    { value: 'post', label: t('Posts') },
-    { value: 'page', label: t('Pages') },
-    { value: 'category', label: t('Categories') },
-    ...types.map((type) => ({ value: type.id, label: type.pluralLabel || type.label })),
-  ];
 
   return (
     <RecordForm
@@ -90,16 +81,12 @@ const GroupForm = ({
             onChange={(event) => setDraft({ ...draft, code: event.target.value })}
           />
         </FormRow>
-        <FormRow id="group-places" label="Shows on" icon={IconListCheck}>
-          <CheckList
-            id="group-places"
-            label={t('Shows on')}
-            items={places}
-            value={draft.postTypeIds}
-            onChange={(postTypeIds) => setDraft({ ...draft, postTypeIds })}
-          />
-        </FormRow>
       </FormSection>
+      <LocationRules
+        websiteId={websiteId}
+        groups={draft.rules}
+        onChange={(rules) => setDraft({ ...draft, rules })}
+      />
       <FieldsEditor fields={draft.fields} onChange={(fields) => setDraft({ ...draft, fields })} />
     </RecordForm>
   );
