@@ -66,7 +66,7 @@ describe('custom fields on the website API', () => {
       websiteId: site.id,
       label: 'Event',
       code: 'event',
-      postTypeIds: [type.id],
+      rules: [[{ param: 'postType', operator: 'is', value: type.id }]],
       fields: [
         { label: 'Starts at', code: 'starts_at', type: 'datetime' },
         { label: 'Day', code: 'day', type: 'date' },

@@ -20,7 +20,12 @@ export const usePageForm = () => {
 
   const page = loaded.data?.page;
   const groups = useFieldGroups(websiteId);
-  const customGroups = groupsFor(groups.data ?? [], { kind: 'page', id: page?.id });
+
+  const customGroups = groupsFor(groups.data ?? [], {
+    kind: 'page',
+    id: page?.id,
+    parentId: page?.parentId ?? null,
+  });
 
   /** The page's fields and its custom values, those of groups no longer shown kept. */
   const fieldsOf = (draft: PageDraft) => ({

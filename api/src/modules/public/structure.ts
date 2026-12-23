@@ -2,8 +2,10 @@ import { ORPCError } from '@orpc/server';
 import { and, asc, desc, eq, or } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
+import type { RuleParam } from '#/db/enums.ts';
 import { menuItems, pages } from '#/db/schema/pages.ts';
 import { categories, postTypes, tags } from '#/db/schema/posts.ts';
+import type { FieldGroupRules } from '#/db/schema/shapes.ts';
 import type { Website } from '../access.ts';
 import { Category, categoryColumns } from '../categories/categories.ts';
 import { FieldGroup } from '../field-groups/field-groups.ts';
@@ -43,7 +45,11 @@ const site = siteReads
   .handler(({ context: { website } }) => withPublicSiteImages(website.orgId, website));
 
 const withFields = async <
-  T extends { id: string; customFieldsData: { field: string; value: unknown }[] },
+  T extends {
+    id: string;
+    parentId: string | null;
+    customFieldsData: { field: string; value: unknown }[];
+  },
 >(
   tx: Tx,
   website: Website,
@@ -57,7 +63,7 @@ const withFields = async <
     customFieldsMap: customFieldsMap(
       website.orgId,
       groups,
-      { id: row.id, kind },
+      { kind, id: row.id, parentId: row.parentId },
       row.customFieldsData,
     ),
   }));
@@ -233,6 +239,15 @@ const postTypeList = siteReads
       .orderBy(asc(postTypes.label)),
   );
 
+/** Whether the rules name `value` with an `is` rule on one of `params`; anything does without one. */
+const names = (rules: FieldGroupRules, params: RuleParam[], value: string | undefined) =>
+  value === undefined ||
+  rules.some((group) =>
+    group.some(
+      (rule) => rule.operator === 'is' && params.includes(rule.param) && rule.value === value,
+    ),
+  );
+
 const fieldGroupList = siteReads
   .route({ method: 'GET', path: '/field-groups', summary: 'Custom field groups' })
   .input(
@@ -259,10 +274,10 @@ const fieldGroupList = siteReads
     return groups
       .filter(
         (group) =>
-          (!typeId || group.postTypeIds.includes(typeId)) &&
-          (!input.pageId || group.pageIds.includes(input.pageId)) &&
-          (!input.categoryId || group.categoryIds.includes(input.categoryId)) &&
-          (!input.postId || group.postIds.includes(input.postId)),
+          names(group.rules, ['postType'], typeId) &&
+          names(group.rules, ['page'], input.pageId) &&
+          names(group.rules, ['postCategory', 'category'], input.categoryId) &&
+          names(group.rules, ['post'], input.postId),
       )
       .toSorted((a, b) => a.order - b.order);
   });

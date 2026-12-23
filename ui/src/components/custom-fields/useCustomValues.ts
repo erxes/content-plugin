@@ -6,9 +6,9 @@ import {
   customProblems,
   groupFields,
   groupsFor,
-  type Owner,
   valuesOf,
 } from '~/lib/customFields.ts';
+import type { Owner } from '~/lib/fieldGroupRules.ts';
 import { useFieldGroups } from '~/lib/useFieldGroups.ts';
 
 /**
