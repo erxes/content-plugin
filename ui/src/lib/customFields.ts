@@ -1,5 +1,6 @@
 import { filesOf, oneFile } from './files.ts';
 import type { FieldGroup } from './fieldGroups.ts';
+import { type Owner, rulesShowOn } from './fieldGroupRules.ts';
 import { z } from 'zod';
 import { fromLocalInput, toLocalInput } from './localTime.ts';
 import type { Outputs } from './types.ts';
@@ -12,36 +13,9 @@ export type CustomFieldValue = Outputs['posts']['get']['post']['customFieldsData
 /** A form's values by field id, as the controls hold them. */
 export type CustomValues = Record<string, unknown>;
 
-/** What a field group can show on, as the website API decides it. */
-export type Owner =
-  | { kind: 'post'; id?: string; type: string; categoryIds: string[] }
-  | { kind: 'page'; id?: string }
-  | { kind: 'category'; id?: string };
-
-const showsOn = (group: FieldGroup, owner: Owner) => {
-  switch (owner.kind) {
-    case 'post':
-      return (
-        group.postTypeIds.includes(owner.type) ||
-        (owner.id !== undefined && group.postIds.includes(owner.id)) ||
-        group.categoryIds.some((id) => owner.categoryIds.includes(id))
-      );
-    case 'page':
-      return (
-        group.postTypeIds.includes('page') ||
-        (owner.id !== undefined && group.pageIds.includes(owner.id))
-      );
-    case 'category':
-      return (
-        group.postTypeIds.includes('category') ||
-        (owner.id !== undefined && group.categoryIds.includes(owner.id))
-      );
-  }
-};
-
 /** The groups, in their order, that show on the record, each with at least one field. */
 export const groupsFor = (groups: FieldGroup[], owner: Owner) =>
-  groups.filter((group) => group.fields.length > 0 && showsOn(group, owner));
+  groups.filter((group) => group.fields.length > 0 && rulesShowOn(group.rules, owner));
 
 /** The fields of those groups. */
 export const groupFields = (groups: FieldGroup[]) => groups.flatMap((group) => group.fields);

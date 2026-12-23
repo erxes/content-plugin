@@ -173,7 +173,7 @@ describe("the lists' filter bar", () => {
       websiteId: site.id,
       label: 'Venue',
       code: 'venue',
-      postTypeIds: ['post'],
+      rules: [[{ param: 'postType', operator: 'is', value: 'post' }]],
     });
     await admin.pages.create({ websiteId: site.id, name: 'About' });
 
@@ -212,6 +212,12 @@ describe("the lists' filter bar", () => {
         filter: filter({ path: 'subject.postTypeIds', op: 'in', value: ['page'] }),
       }),
     ).resolves.toEqual([]);
+    await expect(
+      admin.fieldGroups.list({
+        ...input,
+        filter: filter({ path: 'subject.postTypeIds', op: 'in', value: ['post'] }),
+      }),
+    ).resolves.toEqual([expect.objectContaining({ label: 'Venue' })]);
     await expect(admin.pages.list({ ...input, filter: name('abo') })).resolves.toMatchObject({
       totalCount: 1,
     });

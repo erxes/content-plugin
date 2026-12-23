@@ -22,7 +22,7 @@ import {
 import { MENU_LINK_TYPES, PAGE_STATUSES } from '../enums.ts';
 import { table } from '../table.ts';
 import { mediaColumns } from './posts.ts';
-import type { Field, PageItem } from './shapes.ts';
+import type { Field, FieldGroupRules, PageItem } from './shapes.ts';
 import { websiteRef } from './website-ref.ts';
 
 export const PAGE_SLUG_INDEX = 'content_pages_website_slug_key';
@@ -149,10 +149,12 @@ export const fieldGroups = table(
     label: text().notNull(),
     code: text().notNull(),
     order: integer().notNull(),
+    /** Retired: where it showed before `rules`, which migration 0042 made from them. */
     postTypeIds: text().array().notNull().default(emptyTextArray),
     pageIds: text().array().notNull().default(emptyTextArray),
     categoryIds: text().array().notNull().default(emptyTextArray),
     postIds: text().array().notNull().default(emptyTextArray),
+    rules: jsonb().$type<FieldGroupRules>().notNull().default([]),
     fields: jsonb().$type<Field[]>().notNull().default([]),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

@@ -58,7 +58,7 @@ const CategoryForm = ({
 
   const custom = useCustomValues({
     websiteId,
-    owner: { kind: 'category', id: category?.id },
+    owner: { kind: 'category', id: category?.id, parentId: category?.parentId ?? null },
     saved: category?.customFieldsData ?? [],
   });
 
@@ -200,7 +200,7 @@ export const CategoryTranslations = ({ contentId }: TRecordSlotProps) => (
         objectId={category.id}
         websiteId={category.websiteId}
         custom={{
-          owner: { kind: 'category', id: category.id },
+          owner: { kind: 'category', id: category.id, parentId: category.parentId },
           base: category.customFieldsData,
         }}
       />

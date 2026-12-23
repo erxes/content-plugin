@@ -221,7 +221,7 @@ describe('public files', () => {
       websiteId: site.id,
       label: 'Hero',
       code: 'hero',
-      postTypeIds: ['category'],
+      rules: [[{ param: 'postType', operator: 'is', value: 'category' }]],
       fields: [{ label: 'Picture', code: 'picture', type: 'image' }],
     });
 

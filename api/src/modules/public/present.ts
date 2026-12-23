@@ -9,6 +9,7 @@ import type { Website } from '../access.ts';
 import { Category } from '../categories/categories.ts';
 import type { FieldGroup } from '../field-groups/field-groups.ts';
 import { fieldGroupColumns } from '../field-groups/field-groups.ts';
+import { type RuleTarget, showsOn } from '../field-groups/rules.ts';
 import { Post } from '../posts/query.ts';
 import { reactionsOf } from '../posts/views.ts';
 import { Tag } from '../tags/tags.ts';
@@ -52,34 +53,11 @@ export const PublicPost = Post.omit({
   seoImage: PublicAttachment.nullable(),
 });
 
-/** Where a field group shows. */
-interface Owner {
-  id: string;
-  kind: 'post' | 'page' | 'category';
-  type?: string;
-  categoryIds?: string[];
-}
-
-const showsOn = (group: Group, owner: Owner) => {
-  switch (owner.kind) {
-    case 'post':
-      return (
-        group.postTypeIds.includes(owner.type ?? 'post') ||
-        group.postIds.includes(owner.id) ||
-        group.categoryIds.some((id) => owner.categoryIds?.includes(id))
-      );
-    case 'page':
-      return group.pageIds.includes(owner.id) || group.postTypeIds.includes('page');
-    case 'category':
-      return group.categoryIds.includes(owner.id) || group.postTypeIds.includes('category');
-  }
-};
-
 /** `{ groupCode: { fieldCode: value } }` for the groups that show on the object; a missing value is null. */
 export const customFieldsMap = (
   orgId: string,
   groups: Group[],
-  owner: Owner,
+  target: RuleTarget,
   values: CustomFieldValue[],
 ) => {
   const byField = new Map(values.map((value) => [value.field, value.value]));
@@ -92,7 +70,7 @@ export const customFieldsMap = (
 
   return Object.fromEntries(
     groups
-      .filter((group) => showsOn(group, owner))
+      .filter((group) => showsOn(group.rules, target))
       .map((group) => [
         group.code,
         Object.fromEntries(group.fields.map((field) => [field.code, valueOf(field)])),
@@ -163,7 +141,7 @@ export const presentPosts = async <T extends Post>(
       customFieldsMap: customFieldsMap(
         orgId,
         groups,
-        { id: post.id, kind: 'post', type: post.type, categoryIds: post.categoryIds },
+        { kind: 'post', id: post.id, type: post.type, categoryIds: post.categoryIds },
         post.customFieldsData,
       ),
     };

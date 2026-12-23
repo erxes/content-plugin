@@ -152,7 +152,7 @@ test('custom fields filled in the editor reach the website by their codes', asyn
     websiteId: website.id,
     label: 'Event',
     code: 'event',
-    postTypeIds: ['post'],
+    rules: [[{ param: 'postType', operator: 'is', value: 'post' }]],
     fields: [
       { label: 'Venue', code: 'venue', type: 'text', isRequired: true },
       { label: 'Seats', code: 'seats', type: 'number' },
