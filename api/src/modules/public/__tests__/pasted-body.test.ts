@@ -139,6 +139,16 @@ describe('a saved body', () => {
     expect(post.content).toBe('<p>'.repeat(5));
     expect(performance.now() - started).toBeLessThan(5000);
   });
+
+  it('saves tags left open without stalling', async () => {
+    const { admin, site } = await setup();
+    const unclosed = `${'<p '.repeat(80_000)}<p>${OBJ}${'<span '.repeat(80_000)}`;
+    const started = performance.now();
+
+    await admin.posts.create({ websiteId: site.id, title: 'Unclosed', content: unclosed });
+
+    expect(performance.now() - started).toBeLessThan(5000);
+  });
 });
 
 describe('migration 0042', () => {

@@ -12,11 +12,11 @@ const BOX = '[\\uFFFC\\uFFFD\\u0001-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]
 const SPACE = '[ \\t\\n\\r\\u00A0]';
 
 /** What a blank paragraph holds besides box characters: spaces, line breaks and empty spans. */
-const GAP = `(?:${SPACE}|&nbsp;|<br${SPACE}*/?>|</?span[^>]*>)`;
+const GAP = `(?:${SPACE}|&nbsp;|<br${SPACE}*/?>|</?span[^<>]*>)`;
 
 /** A paragraph or div that holds only box characters and gaps: a blank line. */
 const BOX_BLOCK = new RegExp(
-  `(<(p|div)(?:${SPACE}[^>]*)?>)${GAP}*${BOX}(?:${GAP}|${BOX})*</\\2>`,
+  `(<(p|div)(?:${SPACE}[^<>]*)?>)${GAP}*${BOX}(?:${GAP}|${BOX})*</\\2>`,
   'giu',
 );
 
