@@ -48,9 +48,10 @@ describe('custom fields', () => {
       group('posts', { rules: [[is('postType', 'post')]] }),
       group('events', { rules: [[is('postType', 'type-event')]] }),
       group('news', { rules: [[is('postCategory', 'cat-news')], [is('category', 'cat-news')]] }),
-      group('one', { rules: [[is('post', 'p1')]] }),
       group('others', {
-        rules: [[is('postType', 'post'), { param: 'post', operator: 'isNot', value: 'p1' }]],
+        rules: [
+          [is('postType', 'post'), { param: 'postCategory', operator: 'isNot', value: 'cat-news' }],
+        ],
       }),
       group('team', { rules: [[is('pageParent', 'pg1')]] }),
       group('about', { rules: [[is('page', 'pg1')]] }),
@@ -61,10 +62,9 @@ describe('custom fields', () => {
     const ids = (owner: Parameters<typeof groupsFor>[1]) =>
       groupsFor(groups, owner).map((each) => each.id);
 
-    expect(ids({ kind: 'post', id: 'p1', type: 'post', categoryIds: ['cat-news'] })).toEqual([
+    expect(ids({ kind: 'post', type: 'post', categoryIds: ['cat-news'] })).toEqual([
       'posts',
       'news',
-      'one',
     ]);
     expect(ids({ kind: 'post', type: 'post', categoryIds: [] })).toEqual(['posts', 'others']);
     expect(ids({ kind: 'post', type: 'type-event', categoryIds: [] })).toEqual(['events']);

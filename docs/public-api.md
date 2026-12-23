@@ -106,7 +106,6 @@ A field group shows where its `rules` say, as in WordPress's ACF: on a record th
 | `param`          | `value`                                           |
 | ---------------- | ------------------------------------------------- |
 | `postType`       | `post`, `page`, `category` or a post type's id    |
-| `post`           | a post's id                                       |
 | `postCategory`   | a category's id; a post filed under it            |
 | `page`           | a page's id                                       |
 | `pageParent`     | a page's id; the pages directly under it          |
@@ -129,7 +128,7 @@ Events filed under Sports, and the pages under About:
 }
 ```
 
-`GET /field-groups?postType=&pageId=&categoryId=&postId=` lists the groups with an `is` rule naming each one given; `postType` takes a code or an id.
+`GET /field-groups?postType=&pageId=&categoryId=` lists the groups with an `is` rule naming each one given; `postType` takes a code or an id.
 
 ## Files
 

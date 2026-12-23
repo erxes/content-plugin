@@ -99,7 +99,6 @@ const list = reads(PERMISSIONS.view)
       postType: Id.optional(),
       pageId: Id.optional(),
       categoryId: Id.optional(),
-      postId: Id.optional(),
     }),
   )
   .output(z.array(FieldGroup))
@@ -120,7 +119,6 @@ const list = reads(PERMISSIONS.view)
           input.postType ? arrayContains(fieldGroups.shownPostTypes, [input.postType]) : undefined,
           namedIn(['page'], input.pageId),
           namedIn(['postCategory', 'category'], input.categoryId),
-          namedIn(['post'], input.postId),
           compileFilter(FIELD_GROUP_FIELDS, input.filter, { me: member.userId }),
         ),
       )
