@@ -85,9 +85,20 @@ export const announceBannerTimes = async (tx: Tx) => {
     ),
   );
 
-  await inOrder(changes, ({ banner, action, dedupeKey }) =>
-    publishStructureChanged(tx, null, { id: banner.websiteId, name: banner.websiteName }, [
-      { objectType: 'banner', objectId: banner.id, objectName: banner.name, action, dedupeKey },
-    ]),
+  const byWebsite = Map.groupBy(changes, ({ banner }) => banner.websiteId);
+
+  await inOrder([...byWebsite], ([id, ofWebsite]) =>
+    publishStructureChanged(
+      tx,
+      null,
+      { id, name: ofWebsite[0]?.banner.websiteName ?? '' },
+      ofWebsite.map(({ banner, action, dedupeKey }) => ({
+        objectType: 'banner' as const,
+        objectId: banner.id,
+        objectName: banner.name,
+        action,
+        dedupeKey,
+      })),
+    ),
   );
 };
