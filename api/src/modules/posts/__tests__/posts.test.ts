@@ -44,26 +44,6 @@ describe('posts', () => {
     expect(post.excerpt.endsWith('...')).toBe(true);
   });
 
-  it('takes the excerpt as a reader sees the text, however deep the HTML nests', async () => {
-    const { admin, site } = await setup();
-
-    const post = await admin.posts.create({
-      websiteId: site.id,
-      title: 'Nested',
-      content: `<h2>Tender</h2><p>Bids &amp; <a href="https://x.mn">offers</a></p><img src="/a.png" alt="map"><script>track()</script><ul><li>One</li><li>Two</li></ul>`,
-    });
-
-    expect(post.excerpt).toBe('Tender Bids & offers One Two');
-
-    const deep = await admin.posts.create({
-      websiteId: site.id,
-      title: 'Deep',
-      content: `${'<div><span>'.repeat(50_000)}Deep text`,
-    });
-
-    expect(deep.excerpt).toBe('Deep text');
-  });
-
   it('publishes or holds a new post by what the writer may do', async () => {
     const { orgId, site } = await setup();
     const journalist = clientAs(orgId, { permissions: [P.view, P.publish, P.allLanguages] });

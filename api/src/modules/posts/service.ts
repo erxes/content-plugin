@@ -1,7 +1,7 @@
 import { Body, Excerpt } from '../body.ts';
 import { ORPCError } from '@orpc/server';
 import { and, eq, inArray, max } from 'drizzle-orm';
-import { Parser } from 'htmlparser2';
+import { Tokenizer } from 'htmlparser2';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
 import { type AUTHOR_KINDS, POST_STATUSES, REACTIONS, type PostStatus } from '#/db/enums.ts';
@@ -73,10 +73,13 @@ const BREAKS = new Set([
   'aside',
   'blockquote',
   'br',
+  'caption',
   'dd',
+  'details',
   'div',
   'dl',
   'dt',
+  'fieldset',
   'figcaption',
   'figure',
   'footer',
@@ -88,13 +91,16 @@ const BREAKS = new Set([
   'h6',
   'header',
   'hr',
+  'legend',
   'li',
   'main',
   'nav',
   'ol',
+  'option',
   'p',
   'pre',
   'section',
+  'summary',
   'table',
   'td',
   'th',
@@ -105,29 +111,55 @@ const BREAKS = new Set([
 /** Tags whose text a reader never sees. */
 const HIDDEN = new Set(['script', 'style', 'template', 'noscript']);
 
+const ignore = () => undefined;
+
 /**
- * The first 100 characters of the content as plain text. The parser streams tags and text
- * without building a tree, so however deep the HTML nests, nothing recurses.
+ * The first 100 characters of the content as plain text. The tokenizer reads tags and text in
+ * one pass and keeps no tree or stack of open tags, so neither deep nesting nor stray closing
+ * tags make it slower than the length of the HTML.
  */
 export const excerptOf = (html: string) => {
   const parts: string[] = [];
   let hidden = 0;
+  const tagAt = (start: number, end: number) => html.slice(start, end).toLowerCase();
 
-  const parser = new Parser({
-    onopentagname: (name) => {
-      if (HIDDEN.has(name)) hidden += 1;
-      else if (BREAKS.has(name)) parts.push(' ');
-    },
-    onclosetag: (name) => {
-      if (HIDDEN.has(name)) hidden = Math.max(0, hidden - 1);
-      else if (BREAKS.has(name)) parts.push(' ');
-    },
-    ontext: (text) => {
-      if (hidden === 0) parts.push(text);
-    },
-  });
+  const tokenizer = new Tokenizer(
+    { decodeEntities: true },
+    {
+      onopentagname: (start, end) => {
+        const tag = tagAt(start, end);
 
-  parser.end(html);
+        if (HIDDEN.has(tag)) hidden += 1;
+        else if (BREAKS.has(tag)) parts.push(' ');
+      },
+      onclosetag: (start, end) => {
+        const tag = tagAt(start, end);
+
+        if (HIDDEN.has(tag)) hidden = Math.max(0, hidden - 1);
+        else if (BREAKS.has(tag)) parts.push(' ');
+      },
+      ontext: (start, end) => {
+        if (hidden === 0) parts.push(html.slice(start, end));
+      },
+      ontextentity: (codepoint) => {
+        if (hidden === 0) parts.push(String.fromCodePoint(codepoint));
+      },
+      onattribdata: ignore,
+      onattribentity: ignore,
+      onattribend: ignore,
+      onattribname: ignore,
+      oncdata: ignore,
+      oncomment: ignore,
+      ondeclaration: ignore,
+      onend: ignore,
+      onopentagend: ignore,
+      onprocessinginstruction: ignore,
+      onselfclosingtag: ignore,
+    },
+  );
+
+  tokenizer.write(html);
+  tokenizer.end();
 
   const text = parts.join('').replaceAll(/\s+/gu, ' ').trim();
 
