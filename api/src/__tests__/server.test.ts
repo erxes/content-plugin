@@ -6,7 +6,8 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
 import { z } from 'zod';
 import { config } from '#/config.ts';
-import { createApp } from '#/server.ts';
+import { request, Agent } from 'node:http';
+import { listen } from '#/server.ts';
 
 /** The parts of the OpenAPI document these tests read. */
 const OpenApiDoc = z.object({
@@ -20,11 +21,11 @@ const OpenApiDoc = z.object({
 const coreUiOrigin = 'https://acme.app.erxes.io';
 
 let base = '';
-let server: ReturnType<ReturnType<typeof createApp>['listen']>;
+let server: ReturnType<typeof listen>;
 
 beforeAll(async () => {
   await new Promise<void>((resolve) => {
-    server = createApp().listen(0, '127.0.0.1', () => resolve());
+    server = listen(0, () => resolve());
   });
 
   const address = server.address();
@@ -52,6 +53,27 @@ const docAt = async (path: string) => {
 describe('server', () => {
   it('answers health checks', async () => {
     expect((await fetch(`${base}/health`)).status).toBe(200);
+  });
+
+  it('answers on a connection left idle past Node’s 5 s default', { timeout: 15_000 }, async () => {
+    const agent = new Agent({ keepAlive: true, maxSockets: 1 });
+
+    const health = async () =>
+      new Promise<{ status: number | undefined; reused: boolean }>((resolve, reject) => {
+        const call = request(`${base}/health`, { agent }, (response) => {
+          response.resume();
+          response.on('end', () =>
+            resolve({ status: response.statusCode, reused: call.reusedSocket }),
+          );
+        });
+
+        call.on('error', reject).end();
+      });
+
+    expect(await health()).toEqual({ status: 200, reused: false });
+    await new Promise((resolve) => setTimeout(resolve, 6000));
+    expect(await health()).toEqual({ status: 200, reused: true });
+    agent.destroy();
   });
 
   it('refuses procedures without a valid session token', async () => {

@@ -3,7 +3,8 @@ import { OWNER_STATE, type PluginOptions } from './fixtures.ts';
 
 // The stack under test: deploy/docker-compose.yml, as CI starts it. A local run on other
 // ports sets E2E_BASE_URL and E2E_PLUGIN_URL to the stack's UI_PORT and CONTENT_PORT.
-const { CI, E2E_BASE_URL, E2E_PLUGIN_URL } = process.env;
+// E2E_NO_NETLINK is e2e/no-netlink.c built, which CI preloads into Chromium; it says why.
+const { CI, E2E_BASE_URL, E2E_PLUGIN_URL, E2E_NO_NETLINK } = process.env;
 
 const pluginURL = E2E_PLUGIN_URL ?? 'http://localhost:3399';
 
@@ -43,7 +44,10 @@ export default defineConfig<object, PluginOptions>({
         storageState: OWNER_STATE,
         // The manifest gives browsers the plugin as http://content:<port>, its name
         // on the stack's network; the stack publishes it on this host.
-        launchOptions: { args: ['--host-resolver-rules=MAP content 127.0.0.1'] },
+        launchOptions: {
+          args: ['--host-resolver-rules=MAP content 127.0.0.1'],
+          env: E2E_NO_NETLINK ? { ...process.env, LD_PRELOAD: E2E_NO_NETLINK } : undefined,
+        },
       },
     })),
   ],

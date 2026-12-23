@@ -7,6 +7,7 @@ import type { ContractRouterClient } from '@orpc/contract';
 import { OpenAPILink } from '@orpc/openapi-client/fetch';
 import { test as base, expect, type APIRequestContext, type Page } from '@playwright/test';
 import { resolve } from 'node:path';
+import { serveGoogleFonts } from './fonts.ts';
 
 export const OWNER_STATE = resolve(import.meta.dirname, 'test-results/.auth/owner.json');
 
@@ -170,7 +171,7 @@ export const portalTokenOf = async (
 };
 
 export const test = base.extend<
-  { api: ReturnType<typeof coreClient>; content: Client; errors: string[] },
+  { api: ReturnType<typeof coreClient>; content: Client; errors: string[]; fonts: void },
   PluginOptions
 >({
   pluginURL: ['http://localhost:3399', { option: true, scope: 'worker' }],
@@ -180,6 +181,14 @@ export const test = base.extend<
   content: async ({ page, baseURL, pluginURL }, use) => {
     await use(await pluginClient(page.request, baseURL, pluginURL));
   },
+  // Core's web loads its fonts from Google; the specs serve them, so no page waits on the internet.
+  fonts: [
+    async ({ context }, use) => {
+      await serveGoogleFonts(context);
+      await use();
+    },
+    { auto: true },
+  ],
   // What the browser console would show: uncaught errors, console errors and warnings (React's
   // among them) and failed calls. Every spec ends clean or fails, whether it reads them or not.
   errors: [

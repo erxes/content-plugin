@@ -156,6 +156,8 @@ test('a menu is made, and its entries link to a page or several categories', asy
   await expect(page.getByRole('textbox', { name: 'Code', exact: true })).toHaveValue('footer');
   await page.keyboard.press('Escape');
   await page.getByRole('link', { name: 'Footer', exact: true }).click();
+  // Every menu's page has New entry too, in its first menu: wait for Footer's to replace it.
+  await expect(page.getByRole('navigation', { name: 'breadcrumb' })).toContainText('Footer');
 
   await openNew(page, 'New entry', 'Create entry');
   await expect(page.getByRole('combobox', { name: /^Menu/u })).toHaveAccessibleName('Menu Footer');
