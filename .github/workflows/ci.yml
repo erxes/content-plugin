@@ -218,6 +218,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Chromium (headless shell) and its system libraries
         run: pnpm exec playwright install --with-deps --only-shell chromium
+      - name: Chromium keeps its requests when other stacks on this host change the network
+        # e2e/no-netlink.c says why; playwright.config.ts preloads it into Chromium only.
+        run: |
+          command -v cc >/dev/null || sudo apt-get install -y --no-install-recommends gcc libc6-dev
+          cc -shared -fPIC -Wall -Wextra -Werror -o "$RUNNER_TEMP/no-netlink.so" e2e/no-netlink.c -ldl
+          echo "E2E_NO_NETLINK=$RUNNER_TEMP/no-netlink.so" >> "$GITHUB_ENV"
       - name: The plugin's public address resolves on the runner
         # PUBLIC_URL is http://content:3399 (deploy/docker-compose.yml): file addresses the
         # website API hands out name the container, which the specs fetch from the runner.

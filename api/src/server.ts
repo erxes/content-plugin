@@ -129,3 +129,19 @@ export const createApp = () => {
 
   return app;
 };
+
+/**
+ * How long an idle connection stays open. A client that reuses one just as the server closes it
+ * gets ECONNRESET, so the server waits longer than its clients and proxies keep theirs (load
+ * balancers' 60 s) and they close first. Node's 5 s lost that race to the e2e specs' requests.
+ */
+const KEEP_ALIVE_MS = 65_000;
+
+/** The API on `port`, as main starts it. */
+export const listen = (port: number, onListening: () => void) => {
+  const server = createApp().listen(port, onListening);
+
+  server.keepAliveTimeout = KEEP_ALIVE_MS;
+
+  return server;
+};
