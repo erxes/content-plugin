@@ -97,11 +97,7 @@ export type MostViewedInput = z.infer<typeof MostViewedInput>;
 /** A post in "most viewed": its views in the days asked for. */
 export const ViewedPost = Post.extend({ recentViewCount: z.number(), ...Translated });
 
-/**
- * Posts in use by views over the last `days` (at most `VIEW_RETENTION_DAYS`), with
- * `recentViewCount`.
- */
-/** The most viewed posts' ids with their views in the time, best first. */
+/** How "most viewed" picks and orders posts over the last `days`, best first. */
 const ranking = async (tx: Tx, input: MostViewedInput, extra: (SQL | undefined)[]) => {
   const days = Math.min(input.days, VIEW_RETENTION_DAYS);
   const since = utcDay(new Date(Date.now() - (days - 1) * DAY));
@@ -120,6 +116,10 @@ const ranking = async (tx: Tx, input: MostViewedInput, extra: (SQL | undefined)[
   };
 };
 
+/**
+ * Posts in use by views over the last `days` (at most `VIEW_RETENTION_DAYS`), with
+ * `recentViewCount`.
+ */
 export const mostViewed = async (
   tx: Tx,
   input: MostViewedInput,
