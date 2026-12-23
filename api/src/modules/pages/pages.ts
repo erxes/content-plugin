@@ -1,3 +1,4 @@
+import { Body } from '../body.ts';
 import {
   compileFilter,
   escapeLike,
@@ -18,7 +19,7 @@ import { PageItem } from '#/db/schema/shapes.ts';
 import { reads, writes } from '#/orpc.ts';
 import { inOrder } from '#/sequence.ts';
 import { openWebsite, readingLanguage, workingLanguage, type Website } from '../access.ts';
-import { Id, Ids, Language, LongText, MediaInput, Name, Paging, SlugInput } from '../inputs.ts';
+import { Id, Ids, Language, MediaInput, Name, Paging, SlugInput } from '../inputs.ts';
 import { checkParent } from '../parents.ts';
 import { takeLanguage } from '../list-filter.ts';
 import { removeLocks, requireNotEditedByOther, withEditors } from '../locks/editors.ts';
@@ -47,7 +48,7 @@ const PageFields = MediaInput.extend({
   name: Name.optional(),
   slug: SlugInput.optional(),
   description: z.string().max(100_000).optional(),
-  content: LongText.optional(),
+  content: Body.optional(),
   layout: z.string().trim().max(200).optional(),
   status: z.enum(PAGE_STATUSES).optional(),
   coverImage: z.string().trim().max(2000).optional(),
