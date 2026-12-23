@@ -1,3 +1,4 @@
+import { Body } from '../body.ts';
 import { ORPCError } from '@orpc/server';
 import { and, eq, inArray, max } from 'drizzle-orm';
 import { convert } from 'html-to-text';
@@ -7,7 +8,7 @@ import { type AUTHOR_KINDS, POST_STATUSES, REACTIONS, type PostStatus } from '#/
 import { categories, posts, tags } from '#/db/schema/posts.ts';
 import type { Website } from '../access.ts';
 import { Attachment } from '#/db/schema/shapes.ts';
-import { Ids, LongText, MediaInput, SlugInput } from '../inputs.ts';
+import { Ids, MediaInput, SlugInput } from '../inputs.ts';
 import { createSlug, freeSlug } from '../slugs.ts';
 import {
   saveTranslations,
@@ -29,7 +30,7 @@ export const PostFields = MediaInput.extend({
   type: z.string().trim().min(1).max(100).optional(),
   title: z.string().trim().max(1000).optional(),
   slug: SlugInput.optional(),
-  content: LongText.optional(),
+  content: Body.optional(),
   excerpt: z.string().max(5000).optional(),
   status: z.enum(POST_STATUSES).optional(),
   categoryIds: Ids.optional(),

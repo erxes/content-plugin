@@ -19,8 +19,6 @@ export const Language = z
 
 export const Name = z.string().trim().min(1).max(500);
 
-export const LongText = z.string().max(2_000_000);
-
 /** A slug someone typed; the server still makes it URL-safe and unique. */
 export const SlugInput = z.string().trim().max(200);
 
