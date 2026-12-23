@@ -1,7 +1,7 @@
 import { useToast, useUpload } from 'erxes-ui';
 import { useRef } from 'react';
 import { useT } from '~/i18n/i18n.ts';
-import { accepts } from '~/lib/files.ts';
+import { accepts, type Place } from '~/lib/files.ts';
 import type { Attachment } from '~/lib/types.ts';
 
 /** The files as a `FileList`, which erxes-ui's upload takes. */
@@ -25,12 +25,14 @@ export const useAttach = ({
 }: {
   accept?: string;
   multiple?: boolean;
-  onFile: (file: Attachment) => void;
+  /** Each stored file, with where it stood among the files picked with it. */
+  onFile: (file: Attachment, place: Place) => void;
 }) => {
   const t = useT();
   const { toast } = useToast();
   const { upload, isLoading } = useUpload();
   const input = useRef<HTMLInputElement>(null);
+  const picks = useRef(0);
 
   const attach = (files: FileList | null) => {
     const all = Array.from(files ?? []);
@@ -47,11 +49,21 @@ export const useAttach = ({
 
     if (!taken.length) return;
 
-    upload({
-      files: listOf(taken),
-      afterUpload: ({ response, fileInfo }) =>
-        onFile({ url: response, name: fileInfo.name, type: fileInfo.type, size: fileInfo.size }),
-    });
+    picks.current += 1;
+
+    const pick = picks.current;
+
+    // One upload each, so a file that finishes first still knows its place in the pick.
+    for (const [index, file] of taken.entries()) {
+      upload({
+        files: listOf([file]),
+        afterUpload: ({ response, fileInfo }) =>
+          onFile({ url: response, name: fileInfo.name, type: fileInfo.type, size: fileInfo.size }, [
+            pick,
+            index,
+          ]),
+      });
+    }
   };
 
   return {

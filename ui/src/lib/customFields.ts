@@ -83,7 +83,12 @@ export const rangeOf = (value: unknown): DayRange | null => {
 };
 
 /** A phone number as stored: what was typed, without spaces, dashes or brackets. */
-const phoneOf = (text: string) => text.replaceAll(/[\s\-()]/gu, '');
+/** A phone number's `+` and digits; a lone `+`, which the picker leaves in an empty field, is none. */
+const phoneOf = (text: string) => {
+  const phone = text.replaceAll(/[\s\-()]/gu, '');
+
+  return phone === '+' ? '' : phone;
+};
 
 /** What a phone number is: 8 to 16 digits after an optional +, as core checks one. */
 const PHONE = /^\+?\d{8,16}$/u;
