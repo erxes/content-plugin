@@ -84,16 +84,28 @@ const linker = (orgId: string) => {
   return { one, maybe };
 };
 
+/** The files a list shows a row by: its picture, and whether it plays. */
+export const withPublicCover = (
+  orgId: string,
+  row: Pick<Media, 'thumbnail' | 'video' | 'audio'>,
+) => {
+  const { maybe } = linker(orgId);
+
+  return {
+    thumbnail: maybe(row.thumbnail),
+    video: maybe(row.video),
+    audio: maybe(row.audio),
+  };
+};
+
 export const withPublicMedia = <T extends Media>(orgId: string, row: T) => {
-  const { one, maybe } = linker(orgId);
+  const { one } = linker(orgId);
 
   return {
     ...row,
+    ...withPublicCover(orgId, row),
     content: withPublicLinks(orgId, row.content),
-    thumbnail: maybe(row.thumbnail),
     images: row.images.map(one),
-    video: maybe(row.video),
-    audio: maybe(row.audio),
     documents: row.documents.map(one),
     attachments: row.attachments.map(one),
     pdfAttachment: row.pdfAttachment

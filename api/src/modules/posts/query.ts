@@ -23,6 +23,19 @@ export const inTrash = isTrashed(posts);
 
 export const postColumns = columns;
 
+const {
+  content: _content,
+  customFieldsData: _customFieldsData,
+  images: _images,
+  documents: _documents,
+  attachments: _attachments,
+  pdfAttachment: _pdfAttachment,
+  ...summary
+} = columns;
+
+/** A post without its body and the other fields that grow with it, for lists that leave them out. */
+export const postSummaryColumns = summary;
+
 export const Post = createSelectSchema(posts).omit({
   orgId: true,
   searchVector: true,
@@ -152,16 +165,21 @@ const conditions = async (tx: Tx, filter: PostFilter, extra: (SQL | undefined)[]
   );
 };
 
+interface ListOptions {
+  pinned?: string[];
+  trashed?: boolean;
+}
+
 /**
  * One page of posts and the total, of the posts in use or, with `trashed`, of the Trash.
  * `pinned` posts lead the list in their order, and the rest follow in the filter's. Posts without
  * the sort's date, such as those never featured for `featuredAt`, come last either way.
  */
-export const findPosts = async (
+const listing = async (
   tx: Tx,
   filter: PostFilter,
-  extra: (SQL | undefined)[] = [],
-  { pinned = [], trashed = false }: { pinned?: string[]; trashed?: boolean } = {},
+  extra: (SQL | undefined)[],
+  { pinned = [], trashed = false }: ListOptions,
 ) => {
   const where = await conditions(tx, filter, [trashed ? inTrash : notTrashed, ...extra]);
   const direction = filter.sortDirection === 'asc' ? sql`asc` : sql`desc`;
@@ -183,16 +201,60 @@ export const findPosts = async (
     ? [sql`array_position(${sql.param(pinned)}::text[], ${posts.id}) asc nulls last`]
     : [];
 
-  const [rows, [total]] = await Promise.all([
+  return {
+    where,
+    orderBy: [...pinnedFirst, ...ordered, indexed(posts.id)],
+    limit: filter.perPage,
+    offset: (filter.page - 1) * filter.perPage,
+    total: async () => {
+      const [total] = await tx.select({ value: count() }).from(posts).where(where);
+
+      return total?.value ?? 0;
+    },
+  };
+};
+
+export const findPosts = async (
+  tx: Tx,
+  filter: PostFilter,
+  extra: (SQL | undefined)[] = [],
+  options: ListOptions = {},
+) => {
+  const page = await listing(tx, filter, extra, options);
+
+  const [rows, totalCount] = await Promise.all([
     tx
       .select(columns)
       .from(posts)
-      .where(where)
-      .orderBy(...pinnedFirst, ...ordered, indexed(posts.id))
-      .limit(filter.perPage)
-      .offset((filter.page - 1) * filter.perPage),
-    tx.select({ value: count() }).from(posts).where(where),
+      .where(page.where)
+      .orderBy(...page.orderBy)
+      .limit(page.limit)
+      .offset(page.offset),
+    page.total(),
   ]);
 
-  return { posts: rows, totalCount: total?.value ?? 0 };
+  return { posts: rows, totalCount };
+};
+
+/** `findPosts` without the heavy columns: the database never reads a body for it. */
+export const findPostSummaries = async (
+  tx: Tx,
+  filter: PostFilter,
+  extra: (SQL | undefined)[] = [],
+  options: ListOptions = {},
+) => {
+  const page = await listing(tx, filter, extra, options);
+
+  const [rows, totalCount] = await Promise.all([
+    tx
+      .select(postSummaryColumns)
+      .from(posts)
+      .where(page.where)
+      .orderBy(...page.orderBy)
+      .limit(page.limit)
+      .offset(page.offset),
+    page.total(),
+  ]);
+
+  return { posts: rows, totalCount };
 };

@@ -65,20 +65,28 @@ const translator = async (
   ids: string[],
   language: string,
   defaultLanguage: string,
+  summary = false,
 ) => {
-  const found =
-    language === defaultLanguage || !ids.length
-      ? undefined
-      : await tx
-          .select()
+  const where = and(
+    eq(translations.objectType, objectType),
+    eq(translations.language, language),
+    inArray(translations.objectId, ids),
+  );
+
+  // A summary row has no body or custom fields to overlay, so neither is read.
+  const read = (): Promise<Partial<Row>[]> =>
+    summary
+      ? tx
+          .select({
+            objectId: translations.objectId,
+            title: translations.title,
+            excerpt: translations.excerpt,
+          })
           .from(translations)
-          .where(
-            and(
-              eq(translations.objectType, objectType),
-              eq(translations.language, language),
-              inArray(translations.objectId, ids),
-            ),
-          );
+          .where(where)
+      : tx.select().from(translations).where(where);
+
+  const found = language === defaultLanguage || !ids.length ? undefined : await read();
 
   const byObject = new Map((found ?? []).map((row) => [row.objectId, row]));
 
@@ -118,6 +126,25 @@ export const inLanguage = async <T extends { id: string }>(
       rows.map((row) => row.id),
       language,
       defaultLanguage,
+    ),
+  );
+
+/** `inLanguage` for rows without a body or custom fields: it overlays only their words. */
+export const summariesInLanguage = async <T extends { id: string }>(
+  tx: Tx,
+  objectType: Translatable,
+  rows: T[],
+  language: string,
+  defaultLanguage: string,
+) =>
+  rows.map(
+    await translator(
+      tx,
+      objectType,
+      rows.map((row) => row.id),
+      language,
+      defaultLanguage,
+      true,
     ),
   );
 

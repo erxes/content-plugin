@@ -11,7 +11,7 @@ import { visibleOn } from '../post-scope.ts';
 import { Id, Language } from '../inputs.ts';
 import { Translated } from '../outputs.ts';
 import { inLanguage } from '../translations/fields.ts';
-import { notTrashed, Post, postColumns, typeIdOf } from './query.ts';
+import { notTrashed, Post, postColumns, postSummaryColumns, typeIdOf } from './query.ts';
 
 /** Daily view counts older than this are deleted; "most viewed" looks back at most this far. */
 export const VIEW_RETENTION_DAYS = 400;
@@ -101,33 +101,58 @@ export const ViewedPost = Post.extend({ recentViewCount: z.number(), ...Translat
  * Posts in use by views over the last `days` (at most `VIEW_RETENTION_DAYS`), with
  * `recentViewCount`.
  */
+/** The most viewed posts' ids with their views in the time, best first. */
+const ranking = async (tx: Tx, input: MostViewedInput, extra: (SQL | undefined)[]) => {
+  const days = Math.min(input.days, VIEW_RETENTION_DAYS);
+  const since = utcDay(new Date(Date.now() - (days - 1) * DAY));
+  const recent = sum(postViews.count).mapWith(Number);
+
+  return {
+    recent,
+    where: and(
+      eq(posts.websiteId, input.websiteId),
+      notTrashed,
+      gte(postViews.day, since),
+      input.type ? eq(posts.type, await typeIdOf(tx, input.websiteId, input.type)) : undefined,
+      ...extra,
+    ),
+    orderBy: [desc(recent), desc(posts.id)],
+  };
+};
+
 export const mostViewed = async (
   tx: Tx,
   input: MostViewedInput,
   extra: (SQL | undefined)[] = [],
 ) => {
-  const days = Math.min(input.days, VIEW_RETENTION_DAYS);
-  const since = utcDay(new Date(Date.now() - (days - 1) * DAY));
-  const recent = sum(postViews.count).mapWith(Number);
+  const { recent, where, orderBy } = await ranking(tx, input, extra);
 
-  const rows = await tx
+  return tx
     .select({ ...postColumns, recentViewCount: recent })
     .from(postViews)
     .innerJoin(posts, eq(posts.id, postViews.postId))
-    .where(
-      and(
-        eq(posts.websiteId, input.websiteId),
-        notTrashed,
-        gte(postViews.day, since),
-        input.type ? eq(posts.type, await typeIdOf(tx, input.websiteId, input.type)) : undefined,
-        ...extra,
-      ),
-    )
+    .where(where)
     .groupBy(posts.id)
-    .orderBy(desc(recent), desc(posts.id))
+    .orderBy(...orderBy)
     .limit(input.limit);
+};
 
-  return rows;
+/** `mostViewed` without the heavy columns. */
+export const mostViewedSummaries = async (
+  tx: Tx,
+  input: MostViewedInput,
+  extra: (SQL | undefined)[] = [],
+) => {
+  const { recent, where, orderBy } = await ranking(tx, input, extra);
+
+  return tx
+    .select({ ...postSummaryColumns, recentViewCount: recent })
+    .from(postViews)
+    .innerJoin(posts, eq(posts.id, postViews.postId))
+    .where(where)
+    .groupBy(posts.id)
+    .orderBy(...orderBy)
+    .limit(input.limit);
 };
 
 const mostViewedForMembers = reads(PERMISSIONS.view)
