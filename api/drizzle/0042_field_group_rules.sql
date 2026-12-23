@@ -1,5 +1,5 @@
 -- The values of a field group's `is` rules on one param, such as the post types it names; the
--- `shown_post_types` column keeps it, so the list filters by an index, not by reading every rule.
+-- `shown_post_types` column keeps it, so the list filters by post type without reading every rule.
 CREATE FUNCTION content_rule_values(rules jsonb, param text) RETURNS text[]
 LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
   SELECT coalesce(array_agg(r ->> 'value'), '{}')
@@ -8,7 +8,6 @@ LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
 $$;--> statement-breakpoint
 ALTER TABLE "content_field_groups" ADD COLUMN "rules" jsonb DEFAULT '[]'::jsonb NOT NULL;--> statement-breakpoint
 ALTER TABLE "content_field_groups" ADD COLUMN "shown_post_types" text[] GENERATED ALWAYS AS (content_rule_values(rules, 'postType')) STORED NOT NULL;--> statement-breakpoint
-CREATE INDEX "content_field_groups_post_types_idx" ON "content_field_groups" USING gin ("shown_post_types");--> statement-breakpoint
 -- Each place a group showed becomes a group of one rule. A category showed the group on itself
 -- and on the posts filed under it, so it becomes two. Forced row level security shows a migration
 -- no organisation's rows, so the owner lifts it for the update; the lock ALTER TABLE takes keeps
