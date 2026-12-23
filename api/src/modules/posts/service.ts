@@ -1,7 +1,7 @@
 import { Body, Excerpt } from '../body.ts';
 import { ORPCError } from '@orpc/server';
 import { and, eq, inArray, max } from 'drizzle-orm';
-import { convert } from 'html-to-text';
+import { Parser } from 'htmlparser2';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
 import { type AUTHOR_KINDS, POST_STATUSES, REACTIONS, type PostStatus } from '#/db/enums.ts';
@@ -66,9 +66,70 @@ export interface Author {
 
 const EXCERPT_LENGTH = 100;
 
-/** The first 100 characters of the content as plain text. */
+/** Tags that end a run of text, so the words on either side stay apart. */
+const BREAKS = new Set([
+  'address',
+  'article',
+  'aside',
+  'blockquote',
+  'br',
+  'dd',
+  'div',
+  'dl',
+  'dt',
+  'figcaption',
+  'figure',
+  'footer',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'header',
+  'hr',
+  'li',
+  'main',
+  'nav',
+  'ol',
+  'p',
+  'pre',
+  'section',
+  'table',
+  'td',
+  'th',
+  'tr',
+  'ul',
+]);
+
+/** Tags whose text a reader never sees. */
+const HIDDEN = new Set(['script', 'style', 'template', 'noscript']);
+
+/**
+ * The first 100 characters of the content as plain text. The parser streams tags and text
+ * without building a tree, so however deep the HTML nests, nothing recurses.
+ */
 export const excerptOf = (html: string) => {
-  const text = convert(html, { wordwrap: false }).replaceAll(/\s+/gu, ' ').trim();
+  const parts: string[] = [];
+  let hidden = 0;
+
+  const parser = new Parser({
+    onopentagname: (name) => {
+      if (HIDDEN.has(name)) hidden += 1;
+      else if (BREAKS.has(name)) parts.push(' ');
+    },
+    onclosetag: (name) => {
+      if (HIDDEN.has(name)) hidden = Math.max(0, hidden - 1);
+      else if (BREAKS.has(name)) parts.push(' ');
+    },
+    ontext: (text) => {
+      if (hidden === 0) parts.push(text);
+    },
+  });
+
+  parser.end(html);
+
+  const text = parts.join('').replaceAll(/\s+/gu, ' ').trim();
 
   return text.length > EXCERPT_LENGTH ? `${text.slice(0, EXCERPT_LENGTH)}...` : text;
 };
