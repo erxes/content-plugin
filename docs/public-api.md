@@ -43,6 +43,23 @@ none, are not reordered.
 `featured=true` lists only the posts editors featured, and `sortField=featuredAt` puts the most
 recently featured first. Posts never featured come last in that order.
 
+## Refreshing a prerendered site
+
+Add a webhook in erxes for `content.post.*`, `content.page.*` and `content.website.*`. Each event's payload names the `websiteId` and the record's ids.
+
+| Event                                                             | Refresh                                                                                |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `content.post.*`, when `status` or `before` is `published`        | The post `postId` and the lists it is in                                               |
+| `content.page.*`                                                  | The page `pageId`, the list of pages and menus that link it                            |
+| `content.website.changed`, `.language_added`, `.language_removed` | The whole site                                                                         |
+| `content.website.structure_changed`, by `objectType`              |                                                                                        |
+| `category` (pins included), `tag`                                 | Its list, menus and the posts that show it                                             |
+| `menu`, `menuList`                                                | Menus                                                                                  |
+| `banner`, `bannerPlacement`                                       | Pages that show banners; a banner also sends `started` and `ended` when its dates pass |
+| `postType`, `fieldGroup`                                          | Posts, pages and categories that show the type or the custom fields                    |
+
+A post or page created already published sends only its `created` event, with `status: "published"`. A restored one sends `restored`. Nothing is sent for views, reactions or imports: rebuild the site after an import.
+
 ## Previews
 
 Members preview a post, draft or not, on the site's own page. Set the page's address in the
