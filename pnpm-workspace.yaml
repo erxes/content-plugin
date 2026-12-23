@@ -15,6 +15,9 @@ minimumReleaseAgeExclude:
   - playwright@1.65.1
 overrides:
   'vite@*': 'catalog:'
+  # html-to-text 10.0.1 still asks for htmlparser2 10, whose domutils 3 has CVE-2026-145164 and
+  # CVE-2026-145165; htmlparser2 12 brings the fixed domutils 4.
+  'html-to-text>htmlparser2': '^12.0.0'
 # Install scripts nothing here needs: esbuild ships its binary as an optional
 # dependency, and the other two only print or check.
 allowBuilds:
