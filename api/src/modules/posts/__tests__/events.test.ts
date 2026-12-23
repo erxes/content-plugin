@@ -83,6 +83,19 @@ describe("a post's events", () => {
     ]);
   });
 
+  it('lists an event written in the millisecond the report ends', async () => {
+    const { admin, site } = await setup();
+
+    await admin.posts.create({ websiteId: site.id, title: 'Now' });
+
+    const [event] = (await admin.reports.get({ websiteId: site.id })).auditLog;
+
+    // The table keeps microseconds; the API gives the time to the millisecond.
+    const report = await admin.reports.get({ websiteId: site.id, to: event?.at ?? new Date(0) });
+
+    expect(report.auditLog.map((entry) => entry.postTitle)).toEqual(['Now']);
+  });
+
   it("records the schedule job's changes as no one's", async () => {
     const { orgId, admin, site, log } = await setup();
     const past = new Date(Date.now() - MINUTE);

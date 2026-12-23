@@ -1,5 +1,6 @@
 import type { PluginMember } from '@erxes/plugin-sdk';
-import { and, eq, gte, isNotNull, lte, type SQL, sql, sum } from 'drizzle-orm';
+import { and, eq, gte, isNotNull, lt, lte, type SQL, sql, sum } from 'drizzle-orm';
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
 import { postViews, posts } from '#/db/schema/posts.ts';
@@ -111,10 +112,16 @@ export const previousScope = (scope: ReportScope): ReportScope | null => {
 export const viewsComplete = (scope: ReportScope) =>
   !scope.from || scope.viewsFrom === utcDay(scope.from);
 
-const between = (
-  column: typeof posts.createdAt | typeof posts.publishedAt | typeof posts.deletedAt,
-  scope: ReportScope,
-) => and(scope.from ? gte(column, scope.from) : undefined, lte(column, scope.to));
+/**
+ * Where the range ends, exclusive. `to` counts to the millisecond and the tables to the
+ * microsecond, so the range runs to the end of `to`'s millisecond: an event written in the
+ * millisecond a report is asked for is in it.
+ */
+export const rangeEnd = (scope: ReportScope) => new Date(scope.to.getTime() + 1);
+
+/** The rows whose time falls in the range. */
+export const between = (column: AnyPgColumn<{ data: Date }>, scope: ReportScope) =>
+  and(scope.from ? gte(column, scope.from) : undefined, lt(column, rangeEnd(scope)));
 
 /** Posts that first went live in the range. */
 export const isPublishedIn = (scope: ReportScope) => between(posts.publishedAt, scope);

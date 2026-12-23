@@ -179,7 +179,7 @@ test('custom fields filled in the editor reach the website by their codes', asyn
   // The day is typed or picked; its time starts at 09:00 and is set beside it.
   await page.getByRole('textbox', { name: 'Starts at', exact: true }).fill('2026-12-31');
   await page.getByRole('textbox', { name: 'Starts at', exact: true }).press('Tab');
-  await page.getByLabel('Time', { exact: true }).fill('14:30');
+  await page.getByLabel('Starts at time', { exact: true }).fill('14:30');
 
   // A range is two clicks on the calendar, which opens on this month: the 10th to the 12th.
   const days = await page.evaluate(() => {
@@ -232,7 +232,7 @@ test('custom fields filled in the editor reach the website by their codes', asyn
   await expect(page.getByRole('textbox', { name: 'Starts at', exact: true })).toHaveValue(
     'Dec 31, 2026',
   );
-  await expect(page.getByLabel('Time', { exact: true })).toHaveValue('14:30');
+  await expect(page.getByLabel('Starts at time', { exact: true })).toHaveValue('14:30');
   expect(errors).toEqual([]);
 });
 

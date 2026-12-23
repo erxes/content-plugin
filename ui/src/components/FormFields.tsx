@@ -133,6 +133,7 @@ export const DateTimeInput = ({
   onChange,
   placeholder,
   inForm = false,
+  timeLabel,
   ...control
 }: {
   value: string;
@@ -141,6 +142,8 @@ export const DateTimeInput = ({
   placeholder?: string;
   /** In a form field, whose label names the day. */
   inForm?: boolean;
+  /** The time box's name, already translated, when "Time" alone would not say whose it is. */
+  timeLabel?: string;
   /** What a form row gives the day, so its label and its error name it. */
   id?: string;
   'aria-describedby'?: string;
@@ -164,7 +167,7 @@ export const DateTimeInput = ({
     <div className="flex gap-2">
       <div className="min-w-0 flex-1">{inForm ? <Form.Control>{day}</Form.Control> : day}</div>
       <TimeField
-        aria-label={t('Time')}
+        aria-label={timeLabel ?? t('Time')}
         className="w-28"
         value={timeOf(value)}
         disabled={!value}
