@@ -79,7 +79,7 @@ export const FieldGroupRule = z.object({
 export type FieldGroupRule = z.infer<typeof FieldGroupRule>;
 
 /**
- * Rule groups a field group holds. Migration 0042 made one per post type, page and post the old
+ * Rule groups a field group holds. Migration 0043 made one per post type, page and post the old
  * lists named, and two per category, from lists of up to 500 ids each: 2,500 at most.
  */
 export const MAX_RULE_GROUPS = 2500;

@@ -299,8 +299,15 @@
     {
       "idx": 42,
       "version": "7",
-      "when": 1798016295095,
-      "tag": "0042_field_group_rules",
+      "when": 1798014521998,
+      "tag": "0042_clean_box_characters",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1798020793997,
+      "tag": "0043_field_group_rules",
       "breakpoints": true
     }
   ]

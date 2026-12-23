@@ -149,14 +149,14 @@ export const fieldGroups = table(
     label: text().notNull(),
     code: text().notNull(),
     order: integer().notNull(),
-    /** Retired: where it showed before `rules`, which migration 0042 made from them. */
+    /** Retired: where it showed before `rules`, which migration 0043 made from them. */
     postTypeIds: text().array().notNull().default(emptyTextArray),
     pageIds: text().array().notNull().default(emptyTextArray),
     categoryIds: text().array().notNull().default(emptyTextArray),
     postIds: text().array().notNull().default(emptyTextArray),
     rules: jsonb().$type<FieldGroupRules>().notNull().default([]),
     /**
-     * The post types its `is` rules name, kept by Postgres from `rules` (migration 0042's
+     * The post types its `is` rules name, kept by Postgres from `rules` (migration 0043's
      * `content_rule_values`), so the list filters by post type without reading every rule.
      */
     shownPostTypes: text()

@@ -1,3 +1,4 @@
+import { Body, Excerpt } from '../body.ts';
 import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
@@ -41,8 +42,8 @@ export const CustomFieldsData = z
 export const TranslationInput = z.object({
   language: z.string().trim().min(2).max(20),
   title: z.string().max(1000).optional(),
-  content: z.string().max(2_000_000).optional(),
-  excerpt: z.string().max(5000).optional(),
+  content: Body.optional(),
+  excerpt: Excerpt.optional(),
   customFieldsData: CustomFieldsData.optional(),
 });
 
