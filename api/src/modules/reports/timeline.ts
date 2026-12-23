@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { POST_STATUSES } from '#/db/enums.ts';
 import { posts } from '#/db/schema/posts.ts';
 import { bucketFor } from '../overview/views.ts';
-import { isPublishedIn, onWebsite, type ReportScope } from './scope.ts';
+import { isPublishedIn, onWebsite, rangeEnd, type ReportScope } from './scope.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -61,7 +61,7 @@ export const activityReport = async (
   const { rows } = await scope.tx.execute<{ from: string; created: number; published: number }>(
     sql`with created as (
         select ${barOf(posts.createdAt)} as at, count(*) as n from ${posts}
-        where ${onWebsite(scope)} and ${posts.createdAt} >= ${start} and ${posts.createdAt} <= ${scope.to}
+        where ${onWebsite(scope)} and ${posts.createdAt} >= ${start} and ${posts.createdAt} < ${rangeEnd(scope)}
         group by 1
       ), published as (
         select ${barOf(posts.publishedAt)} as at, count(*) as n from ${posts}

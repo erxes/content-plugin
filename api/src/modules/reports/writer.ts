@@ -5,7 +5,7 @@ import { postEvents } from '#/db/schema/post-events.ts';
 import { postRevisions } from '#/db/schema/post-revisions.ts';
 import { posts } from '#/db/schema/posts.ts';
 import { eventsIn } from './audit.ts';
-import { averageWords, isPublishedIn, onWebsite, type ReportScope } from './scope.ts';
+import { averageWords, between, isPublishedIn, onWebsite, type ReportScope } from './scope.ts';
 
 /** Entries the writer's history and open drafts list. */
 const LISTED = 15;
@@ -70,8 +70,7 @@ export const historyReport = async (
         and(
           onWebsite({ ...scope, author: null }),
           eq(postRevisions.userId, scope.author),
-          scope.from ? sql`${postRevisions.createdAt} >= ${scope.from}` : undefined,
-          sql`${postRevisions.createdAt} <= ${scope.to}`,
+          between(postRevisions.createdAt, scope),
         ),
       )
       .orderBy(desc(postRevisions.createdAt))

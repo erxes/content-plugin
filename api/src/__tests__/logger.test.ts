@@ -23,7 +23,7 @@ const logOf = async (headers: Record<string, string>) => {
       res.cookie('session', 'cookie-secret').send('pong');
     });
 
-  const server = app.listen(0);
+  const server = app.listen(0, '127.0.0.1');
 
   await once(server, 'listening');
 

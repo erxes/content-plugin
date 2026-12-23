@@ -1,4 +1,4 @@
-import { and, count, desc, eq, exists, gte, lte, not, notExists, sql } from 'drizzle-orm';
+import { and, count, desc, eq, exists, not, notExists, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { postEvents } from '#/db/schema/post-events.ts';
@@ -6,7 +6,7 @@ import { posts } from '#/db/schema/posts.ts';
 import type { SQL } from 'drizzle-orm';
 import type { Paging } from '../inputs.ts';
 import { columnsOf } from '../outputs.ts';
-import type { ReportScope } from './scope.ts';
+import { between, type ReportScope } from './scope.ts';
 
 /** Entries the website report's audit log lists. */
 const LOGGED = 20;
@@ -40,8 +40,7 @@ const visibleEvents = (scope: ReportScope, visible: SQL) => {
 export const eventsIn = (scope: ReportScope) =>
   and(
     eq(postEvents.websiteId, scope.websiteId),
-    scope.from ? gte(postEvents.at, scope.from) : undefined,
-    lte(postEvents.at, scope.to),
+    between(postEvents.at, scope),
     scope.author ? eq(postEvents.userId, scope.author) : undefined,
     scope.author || !scope.visible ? undefined : visibleEvents(scope, scope.visible),
   );
