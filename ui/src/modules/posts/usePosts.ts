@@ -5,6 +5,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import { useListLanguage } from '~/components/list/LanguagePicker.tsx';
 import { usePageParam } from '~/components/list/ListPager.tsx';
 import { nextPage } from '~/components/list/ListTable.tsx';
 import { useListEditors } from '~/components/locks/useEditLock.ts';
@@ -51,12 +52,24 @@ export const usePosts = (
   { type, inReview, trashed, paging = 'scroll', pageSize = PER_SCROLL, sort }: PostList = {},
 ) => {
   const { filter, search } = useListFilterParams();
+  const { language } = useListLanguage();
   const paged = paging === 'pages';
   const order = sort === undefined ? {} : postSortInput(sort);
   // Another filter, search or order starts again at the first page.
-  const { page, setPage } = usePageParam(JSON.stringify([filter, search, order]));
+  const { page, setPage } = usePageParam(JSON.stringify([filter, search, order, language]));
   const perPage = paged ? pageSize : PER_SCROLL;
-  const input = { websiteId, type, inReview, trashed, perPage, search, filter, ...order };
+
+  const input = {
+    websiteId,
+    type,
+    inReview,
+    trashed,
+    perPage,
+    search,
+    filter,
+    language,
+    ...order,
+  };
 
   const scrolled = useInfiniteQuery({
     ...orpc.posts.list.infiniteOptions({

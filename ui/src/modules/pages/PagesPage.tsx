@@ -15,7 +15,7 @@ import { Button, RecordTable, type RecordTableColumnDef, RecordTableInlineCell }
 import { Link, useNavigate } from 'react-router-dom';
 import { ContentPage } from '~/components/ContentPage.tsx';
 import { CodeCell, DateCell, head, NameCell } from '~/components/list/cells.tsx';
-import { languageField, ListBar, type ListField } from '~/components/list/ListBar.tsx';
+import { ListBar, type ListField } from '~/components/list/ListBar.tsx';
 import { ListTable } from '~/components/list/ListTable.tsx';
 import { EditingBy } from '~/components/locks/EditingBy.tsx';
 import { type Menu, MORE_COLUMN, type RowAction } from '~/components/list/RowMenu.tsx';
@@ -23,7 +23,7 @@ import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { humanize } from '~/lib/format.ts';
 import { PAGE_STATUSES } from '~/lib/pages.ts';
-import type { Website, Outputs } from '~/lib/types.ts';
+import type { Outputs } from '~/lib/types.ts';
 import { useT } from '~/i18n/i18n.ts';
 import { useCrud } from '~/lib/useCrud.ts';
 import { useWebsite, websitePath } from '~/lib/website.ts';
@@ -33,8 +33,8 @@ import { usePages } from './usePages.ts';
 
 type PageRow = Outputs['pages']['list']['pages'][number];
 
-/** What the bar narrows pages by, the API applying each (`pages.list`), and the language read. */
-const fieldsOf = (website: Website | undefined): ListField[] => [
+/** What the bar narrows pages by, the API applying each (`pages.list`). */
+const fieldsOf = (): ListField[] => [
   { path: 'subject.name', label: 'Name', type: 'text', icon: IconLetterCase },
   { path: 'subject.slug', label: 'Address', type: 'text', icon: IconLink },
   {
@@ -46,7 +46,6 @@ const fieldsOf = (website: Website | undefined): ListField[] => [
   },
   { path: 'subject.createdBy', label: 'Created by', type: 'member', icon: IconUser },
   { path: 'subject.updatedAt', label: 'Updated', type: 'date', icon: IconCalendar },
-  ...languageField(website),
 ];
 
 const usePageColumns = (): {
@@ -146,7 +145,13 @@ export const PagesPage = () => {
         { label: 'Pages' },
       ]}
       filters={
-        <ListBar id="pages" allLabel="All pages" fields={fieldsOf(website)} total={list.total} />
+        <ListBar
+          id="pages"
+          allLabel="All pages"
+          fields={fieldsOf()}
+          total={list.total}
+          language={{ website, shown: list.language }}
+        />
       }
       actions={
         can('website.manage') && (

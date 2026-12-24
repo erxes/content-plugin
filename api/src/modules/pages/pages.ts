@@ -93,6 +93,8 @@ const list = reads(PERMISSIONS.view)
     z.object({
       pages: z.array(Page.extend({ ...Translated, ...EditingBy })),
       totalCount: z.number(),
+      /** The language the pages are read in. */
+      language: z.string(),
     }),
   )
   .handler(async ({ input, context: { tx, member } }) => {
@@ -121,7 +123,7 @@ const list = reads(PERMISSIONS.view)
 
     const read = await inLanguage(tx, 'page', rows, language, website.language);
 
-    return { pages: await withEditors(tx, 'page', read), totalCount: total?.value ?? 0 };
+    return { pages: await withEditors(tx, 'page', read), totalCount: total?.value ?? 0, language };
   });
 
 export const openPage = async (tx: Tx, id: string) => {
