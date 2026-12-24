@@ -40,6 +40,13 @@ A list of one category (`categoryIds=` with a single id) starts with the posts e
 that category, in their order; the rest follow by `sortField`. Lists of several categories, or of
 none, are not reordered.
 
+`summary=true` on `GET /posts` and `GET /posts/most-viewed` makes a list lighter, for a home page,
+category, related or search page that shows titles and pictures. Each post comes without `content`,
+`customFieldsData`, `customFieldsMap`, `images`, `documents`, `attachments` and `pdfAttachment`;
+everything else is as in the full list, `excerpt` and `thumbnail` included. Get the rest from
+`GET /posts/{key}`. A list that shows custom fields or a gallery needs the full posts. Without
+`summary=true`, lists return whole posts.
+
 `featured=true` lists only the posts editors featured, and `sortField=featuredAt` puts the most
 recently featured first. Posts never featured come last in that order.
 

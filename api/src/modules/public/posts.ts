@@ -7,13 +7,27 @@ import type { Tx } from '#/db/client.ts';
 import type { Website } from '../access.ts';
 import { Language } from '../inputs.ts';
 import { Translated } from '../outputs.ts';
-import { findPosts, notTrashed, Post, PostFilter, postColumns, typeIdOf } from '../posts/query.ts';
+import {
+  findPosts,
+  findPostSummaries,
+  notTrashed,
+  Post,
+  PostFilter,
+  postColumns,
+  typeIdOf,
+} from '../posts/query.ts';
 import { publishPostCreated } from '../posts/activity.ts';
 import { createdEvents, recordPostEvents } from '../posts/events.ts';
 import { createPost, PostFields } from '../posts/service.ts';
-import { countView, mostViewed, MostViewedInput, react } from '../posts/views.ts';
-import { inLanguage, inLanguageOne } from '../translations/fields.ts';
-import { presentPosts, PublicPost } from './present.ts';
+import {
+  countView,
+  mostViewed,
+  MostViewedInput,
+  mostViewedSummaries,
+  react,
+} from '../posts/views.ts';
+import { inLanguage, inLanguageOne, summariesInLanguage } from '../translations/fields.ts';
+import { presentPosts, presentSummaries, PublicPost, PublicPostSummary } from './present.ts';
 import { siteReads, siteWrites } from './site.ts';
 import { live } from '../trash/live.ts';
 
@@ -43,6 +57,11 @@ export const siteLanguage = (website: Website, asked?: string) => {
 
 const published = eq(posts.status, 'published');
 
+/** A list's `summary=true`: each post without its body and the other fields that grow with it. */
+const Summary = Flag.optional().describe(
+  'true leaves content, customFieldsData, customFieldsMap, images, documents, attachments and pdfAttachment out of each post',
+);
+
 /** The posts pinned to the top of a list of one category; a list of several has none. */
 const pinsOf = async (tx: Tx, website: Website, categoryIds: string[] | undefined) => {
   const [only, ...more] = categoryIds ?? [];
@@ -66,11 +85,15 @@ const list = siteReads
       featured: Flag.optional(),
       categoryIds: IdList.optional(),
       tagIds: IdList.optional(),
+      summary: Summary,
     }),
   )
   .output(
     z.object({
-      posts: z.array(PublicPost.extend(Translated)),
+      // The whole post first: a summary lacks its fields, so it only matches the second.
+      posts: z.array(
+        z.union([PublicPost.extend(Translated), PublicPostSummary.extend(Translated)]),
+      ),
       totalCount: z.number(),
       language: z.string(),
     }),
@@ -81,19 +104,25 @@ const list = siteReads
     // The default language is the post itself: no translation to search.
     const searchLanguage = language === website.language ? undefined : language;
 
-    const found = await findPosts(
-      tx,
-      { ...input, websiteId: website.id, language: searchLanguage },
-      [published],
-      {
-        pinned: await pinsOf(tx, website, input.categoryIds),
-      },
-    );
+    const filter = { ...input, websiteId: website.id, language: searchLanguage };
+    const options = { pinned: await pinsOf(tx, website, input.categoryIds) };
 
-    const translated = await inLanguage(tx, 'post', found.posts, language, website.language);
+    if (input.summary) {
+      const found = await findPostSummaries(tx, filter, [published], options);
+      const rows = await summariesInLanguage(tx, 'post', found.posts, language, website.language);
+
+      return {
+        posts: await presentSummaries(tx, website, rows),
+        totalCount: found.totalCount,
+        language,
+      };
+    }
+
+    const found = await findPosts(tx, filter, [published], options);
+    const rows = await inLanguage(tx, 'post', found.posts, language, website.language);
 
     return {
-      posts: await presentPosts(tx, website, translated),
+      posts: await presentPosts(tx, website, rows),
       totalCount: found.totalCount,
       language,
     };
@@ -102,15 +131,35 @@ const list = siteReads
 const MostViewed = MostViewedInput.omit({ websiteId: true }).extend({
   days: z.coerce.number().int().min(1).default(7),
   limit: z.coerce.number().int().min(1).max(100).default(10),
+  summary: Summary,
 });
 
 const mostViewedPosts = siteReads
   .route({ method: 'GET', path: '/posts/most-viewed', summary: 'Most viewed published posts' })
   .input(MostViewed)
-  .output(z.array(PublicPost.extend({ recentViewCount: z.number(), ...Translated })))
+  .output(
+    z.array(
+      z.union([
+        PublicPost.extend({ recentViewCount: z.number(), ...Translated }),
+        PublicPostSummary.extend({ recentViewCount: z.number(), ...Translated }),
+      ]),
+    ),
+  )
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
-    const rows = await mostViewed(tx, { ...input, websiteId: website.id }, [published]);
+    const query = { ...input, websiteId: website.id };
+
+    if (input.summary) {
+      const found = await mostViewedSummaries(tx, query, [published]);
+
+      return presentSummaries(
+        tx,
+        website,
+        await summariesInLanguage(tx, 'post', found, language, website.language),
+      );
+    }
+
+    const rows = await mostViewed(tx, query, [published]);
 
     return presentPosts(
       tx,

@@ -2,6 +2,7 @@ import type * as Sdk from '@erxes/plugin-sdk';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { z } from 'zod';
 import type * as CoreModule from '#/core.ts';
+import { config } from '#/config.ts';
 import { createApp } from '#/server.ts';
 import { clientAs, newOrg, portalTokenOf } from '#/test/clients.ts';
 
@@ -128,5 +129,74 @@ describe('custom fields on the website API', () => {
     expect(
       shown.customFieldsMap.event.photos.map((photo) => new URL(photo.publicUrl).pathname),
     ).toEqual([`/public/files/${orgId}/fileB`, `/public/files/${orgId}/fileA`]);
+  });
+
+  it('leaves the body, custom fields and files out of a summary list, and only of that', async () => {
+    const orgId = newOrg();
+    const admin = clientAs(orgId);
+    const site = await admin.websites.create({ name: 'News', languages: ['en', 'mn'] });
+    const token = await portalTokenOf(orgId, site.id);
+
+    const post = await admin.posts.create({
+      websiteId: site.id,
+      title: 'Roads',
+      excerpt: 'Repairs start',
+      content: '<p>The whole article</p>',
+      status: 'published',
+      thumbnail: image('cover'),
+      images: [image('photo')],
+      attachments: [image('report')],
+      translations: [{ language: 'mn', title: 'Зам', content: '<p>Бүтэн нийтлэл</p>' }],
+    });
+
+    await fetch(`${base}/posts/${post.id}/views`, {
+      method: 'POST',
+      headers: { 'x-portal-token': token },
+    });
+
+    const List = z.array(z.record(z.string(), z.unknown()));
+
+    const listed = async (query: string) =>
+      z.object({ posts: List }).parse(await read(token, `/posts${query}`)).posts;
+
+    const [full] = await listed('');
+    const [off] = await listed('?summary=false');
+    const [summary] = await listed('?summary=true');
+    const [translated] = await listed('?summary=true&language=mn');
+    const [viewed] = List.parse(await read(token, '/posts/most-viewed?summary=true'));
+
+    expect(full).toMatchObject({
+      content: '<p>The whole article</p>',
+      customFieldsData: [],
+      customFieldsMap: {},
+      images: [{ name: 'photo.webp' }],
+      attachments: [{ name: 'report.webp' }],
+    });
+    expect(off).toEqual(full);
+    expect(translated).toMatchObject({ title: 'Зам', excerpt: 'Repairs start', translated: true });
+    expect(viewed).toMatchObject({ id: post.id, recentViewCount: 1 });
+
+    for (const each of [summary, translated, viewed]) {
+      expect(each).toMatchObject({
+        excerpt: 'Repairs start',
+        seoDescription: 'Repairs start',
+      });
+      expect(each).toHaveProperty(
+        'thumbnail.publicUrl',
+        `${config.publicUrl}/public/files/${orgId}/cover`,
+      );
+
+      for (const heavy of [
+        'content',
+        'customFieldsData',
+        'customFieldsMap',
+        'images',
+        'documents',
+        'attachments',
+        'pdfAttachment',
+      ]) {
+        expect(each).not.toHaveProperty(heavy);
+      }
+    }
   });
 });

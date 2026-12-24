@@ -99,6 +99,15 @@ describe('server', () => {
 
     expect(doc.servers).toEqual([{ url: config.publicUrl }]);
     expect(Object.keys(doc.paths)).toContain('/portal/v1/posts');
+
+    for (const path of ['/portal/v1/posts', '/portal/v1/posts/most-viewed']) {
+      const { get } = z
+        .object({ get: z.object({ parameters: z.array(z.object({ name: z.string() })) }) })
+        .parse(doc.paths[path]);
+
+      expect(get.parameters.map((parameter) => parameter.name)).toContain('summary');
+    }
+
     expect(Object.keys(doc.paths).some((path) => path.startsWith('/public/v1'))).toBe(false);
     expect(doc.paths['/public/files/{orgId}/{fileId}']).toMatchObject({ get: { security: [] } });
     expect(doc.security).toEqual([
