@@ -135,7 +135,7 @@ const CategoriesCell = ({ names }: { names: string[] }) => (
 );
 
 /**
- * Each published post's Open on site button, beside its menu. One object, as `MORE_COLUMN` is, so
+ * Each published post's Open on site button, just before its title. One object, as `MORE_COLUMN` is, so
  * the table keeps its cells across refreshes.
  */
 const OpenLabel = () => <span className="sr-only">{useT()('Open on the website')}</span>;
@@ -165,8 +165,8 @@ export const usePostColumns = (
     rowMenu: (post) => ({ name: post.title, actions: rowActions(post) }),
     columns: [
       RecordTable.checkboxColumnOf<PostRow>(),
-      OPEN_COLUMN,
       MORE_COLUMN,
+      OPEN_COLUMN,
       {
         id: 'title',
         header: head(IconLetterCase, 'Title'),

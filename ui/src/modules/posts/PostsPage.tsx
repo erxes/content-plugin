@@ -209,7 +209,7 @@ export const PostsPage = ({ review = false }: { review?: boolean }) => {
         onFetchMore={list.fetchMore}
         pager={list.pager && { ...list.pager, total: list.total ?? 0 }}
         sorting={order.sorting}
-        stickyColumns={['checkbox', 'more', 'title']}
+        stickyColumns={['checkbox', 'more', 'open', 'title']}
         empty={{
           icon: IconNews,
           title: text.emptyTitle,
