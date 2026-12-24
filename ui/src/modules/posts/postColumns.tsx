@@ -35,6 +35,7 @@ import { POST_TYPE } from '~/lib/records.ts';
 import type { Outputs } from '~/lib/types.ts';
 import { useNewsroom, websitePath } from '~/lib/website.ts';
 import { StageBadge } from '@/reviews/StageBadge.tsx';
+import { PostPublicUrlButton } from './PostPublicUrlButton.tsx';
 import type { usePostActions } from './usePostActions.ts';
 
 export type PostRow = Outputs['posts']['list']['posts'][number];
@@ -133,6 +134,23 @@ const CategoriesCell = ({ names }: { names: string[] }) => (
   </span>
 );
 
+/**
+ * Each published post's Open on site button, beside its menu. One object, as `MORE_COLUMN` is, so
+ * the table keeps its cells across refreshes.
+ */
+const OpenHead = () => <span className="sr-only">{useT()('Open on the website')}</span>;
+
+const OPEN_COLUMN: RecordTableColumnDef<PostRow> = {
+  id: 'open',
+  header: OpenHead,
+  size: 33,
+  cell: ({ row }) => (
+    <div className="flex justify-center">
+      <PostPublicUrlButton url={row.original.publicUrl} postId={row.original.id} compact />
+    </div>
+  ),
+};
+
 /** The posts table: select, actions, title, status, categories, author, views and dates. */
 export const usePostColumns = (
   actions: ReturnType<typeof usePostActions>,
@@ -146,6 +164,7 @@ export const usePostColumns = (
     rowMenu: (post) => ({ name: post.title, actions: rowActions(post) }),
     columns: [
       RecordTable.checkboxColumnOf<PostRow>(),
+      OPEN_COLUMN,
       MORE_COLUMN,
       {
         id: 'title',

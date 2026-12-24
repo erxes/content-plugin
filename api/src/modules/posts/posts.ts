@@ -113,7 +113,14 @@ const list = reads(PERMISSIONS.view)
   )
   .output(
     z.object({
-      posts: z.array(Post.extend({ ...Translated, ...EditingBy })),
+      posts: z.array(
+        Post.extend({
+          ...Translated,
+          ...EditingBy,
+          /** Where the website shows the post while it is published; null otherwise. */
+          publicUrl: z.string().nullable(),
+        }),
+      ),
       totalCount: z.number(),
       language: z.string(),
     }),
@@ -138,7 +145,21 @@ const list = reads(PERMISSIONS.view)
 
     const read = await inLanguage(tx, 'post', found.posts, language, website.language);
 
-    return { ...found, language, posts: await withEditors(tx, 'post', read) };
+    // The address comes from the post itself, as `get` gives it, not from a translation.
+    const urls = new Map(
+      found.posts.map((post) => [
+        post.id,
+        post.status === 'published' ? postUrl(website, post) : null,
+      ]),
+    );
+
+    const edited = await withEditors(tx, 'post', read);
+
+    return {
+      ...found,
+      language,
+      posts: edited.map((post) => ({ ...post, publicUrl: urls.get(post.id) ?? null })),
+    };
   });
 
 /** One post in a language, with every translation the member may work in. */

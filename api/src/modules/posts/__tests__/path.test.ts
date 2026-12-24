@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { clientAs, newOrg } from '#/test/clients.ts';
 
-describe('posts.get publicUrl', () => {
+describe('posts publicUrl', () => {
   it("is the published post's address on the website, by its URL settings", async () => {
     const admin = clientAs(newOrg(), { userId: 'admin' });
     const site = await admin.websites.create({ name: 'News', languages: ['en'] });
@@ -29,5 +29,9 @@ describe('posts.get publicUrl', () => {
     expect((await admin.posts.get({ id: post.id })).publicUrl).toBe(
       'https://news.mn/blog/opening-hours',
     );
+    // The list gives each row the same address, for its Open on site button.
+    expect((await admin.posts.list({ websiteId: site.id })).posts).toMatchObject([
+      { id: post.id, publicUrl: 'https://news.mn/blog/opening-hours' },
+    ]);
   });
 });
