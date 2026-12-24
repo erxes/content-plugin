@@ -260,7 +260,6 @@ const fieldGroupList = siteReads
       postType: z.string().max(100).optional(),
       pageId: z.string().max(100).optional(),
       categoryId: z.string().max(100).optional(),
-      postId: z.string().max(100).optional(),
     }),
   )
   .output(z.array(FieldGroup))
@@ -281,8 +280,7 @@ const fieldGroupList = siteReads
         (group) =>
           names(group.rules, ['postType'], typeId) &&
           names(group.rules, ['page'], input.pageId) &&
-          names(group.rules, ['postCategory', 'category'], input.categoryId) &&
-          names(group.rules, ['post'], input.postId),
+          names(group.rules, ['postCategory', 'category'], input.categoryId),
       )
       .toSorted((a, b) => a.order - b.order);
   });

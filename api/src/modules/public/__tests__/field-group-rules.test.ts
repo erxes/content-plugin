@@ -105,13 +105,13 @@ describe('field group rules on the website API', () => {
     await group('team', [[is('pageParent', about.id)]]);
     await group('kinds', [[is('categoryParent', sports.id)], [is('category', music.id)]]);
     await group('news', [
-      [is('postType', 'post'), { param: 'post', operator: 'isNot', value: left.id }],
+      [is('postType', 'post'), { param: 'postCategory', operator: 'isNot', value: sports.id }],
     ]);
 
     await expect(groupsOn(token, `/posts/${match.id}?by=id`)).resolves.toEqual(['match']);
     await expect(groupsOn(token, `/posts/${elsewhere.id}?by=id`)).resolves.toEqual([]);
-    await expect(groupsOn(token, `/posts/${plain.id}?by=id`)).resolves.toEqual(['news']);
-    await expect(groupsOn(token, `/posts/${left.id}?by=id`)).resolves.toEqual([]);
+    await expect(groupsOn(token, `/posts/${plain.id}?by=id`)).resolves.toEqual([]);
+    await expect(groupsOn(token, `/posts/${left.id}?by=id`)).resolves.toEqual(['news']);
     await expect(groupsOn(token, `/pages/${team.id}`)).resolves.toEqual(['team']);
     await expect(groupsOn(token, `/pages/${about.id}`)).resolves.toEqual([]);
     await expect(groupsOn(token, `/categories/${football.id}`)).resolves.toEqual(['kinds']);
@@ -152,6 +152,24 @@ describe('field group rules on the website API', () => {
     await expect(admin.fieldGroups.list({ websiteId, pageId: about.id })).resolves.toEqual([
       expect.objectContaining({ code: 'about', rules: [[is('page', about.id)]] }),
     ]);
+  });
+
+  it('refuses a rule that names one post', async () => {
+    const orgId = newOrg();
+    const site = await clientAs(orgId).websites.create({ name: 'News', portalAccess: 'write' });
+    const token = await portalTokenOf(orgId, site.id);
+
+    const add = (code: string, rule: { param: string; operator: string; value: string }) =>
+      fetch(`${base}/field-groups`, {
+        method: 'POST',
+        headers: { 'x-portal-token': token, 'content-type': 'application/json' },
+        body: JSON.stringify({ label: code, code, rules: [[rule]] }),
+      });
+
+    expect((await add('one', { param: 'post', operator: 'is', value: 'a-post' })).status).toBe(400);
+    expect((await add('posts', { param: 'postType', operator: 'is', value: 'post' })).ok).toBe(
+      true,
+    );
   });
 
   it('keeps as many rule groups as the old lists could make', async () => {

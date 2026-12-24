@@ -38,7 +38,6 @@ export const usePostCustomFields = ({
   const groupsOf = (draft: Pick<PostDraft, 'type' | 'categoryIds'>) =>
     groupsFor(groups.data ?? [], {
       kind: 'post',
-      id: post?.id,
       type: types.find((type) => type.code === draft.type)?.id ?? draft.type,
       categoryIds: draft.categoryIds,
     });

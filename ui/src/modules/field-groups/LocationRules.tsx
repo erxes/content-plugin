@@ -17,7 +17,6 @@ import { useTerms } from '~/lib/terms.ts';
 const PARAMS: Choice<RuleParam>[] = [
   { value: 'postType', label: 'Post type' },
   { value: 'postCategory', label: 'Post category' },
-  { value: 'post', label: 'Post' },
   { value: 'page', label: 'Page' },
   { value: 'pageParent', label: 'Parent page' },
   { value: 'category', label: 'Category' },
@@ -31,7 +30,6 @@ const OPERATORS: Choice<Rule['operator']>[] = [
 
 /** What a rule's value picks, for the params that name a record. */
 const KIND_OF: Record<Exclude<RuleParam, 'postType'>, TermKind> = {
-  post: 'post',
   postCategory: 'category',
   page: 'page',
   pageParent: 'page',

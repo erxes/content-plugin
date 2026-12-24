@@ -5,7 +5,7 @@ import type { FieldGroupRule, FieldGroupRules } from '#/db/schema/shapes.ts';
 
 /** A record a field group may show on, with what its rules look at. */
 export type RuleTarget =
-  | { kind: 'post'; id: string; type: string; categoryIds: string[] }
+  | { kind: 'post'; type: string; categoryIds: string[] }
   | { kind: 'page'; id: string; parentId: string | null }
   | { kind: 'category'; id: string; parentId: string | null };
 
@@ -13,8 +13,6 @@ const hits = ({ param, value }: FieldGroupRule, target: RuleTarget) => {
   switch (param) {
     case 'postType':
       return (target.kind === 'post' ? target.type : target.kind) === value;
-    case 'post':
-      return target.kind === 'post' && target.id === value;
     case 'postCategory':
       return target.kind === 'post' && target.categoryIds.includes(value);
     case 'page':

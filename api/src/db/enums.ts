@@ -134,12 +134,12 @@ export type FieldType = (typeof FIELD_TYPES)[number];
 
 /**
  * What a field group's rule looks at, as in WordPress's ACF: the record's post type (`post`,
- * `page`, `category` or a post type's id), the post itself, a category the post is filed under,
- * the page itself or its parent page, the category itself or its parent category.
+ * `page`, `category` or a post type's id), a category the post is filed under, the page itself or
+ * its parent page, the category itself or its parent category. No rule names one post: a news
+ * site has too many to pick from.
  */
 export const RULE_PARAMS = [
   'postType',
-  'post',
   'postCategory',
   'page',
   'pageParent',

@@ -130,18 +130,23 @@ describe('members', () => {
 });
 
 describe("a member's rights", () => {
-  it('lets a new core admin view content after the team is made, until assigned a role', async () => {
+  it('makes a new core admin a content Admin after the team is made, until given a role', async () => {
     const orgId = newOrg();
     const owner = clientAs(orgId, { role: 'owner' });
     const { id } = await owner.websites.create({ name: 'News' });
-    const { roles } = await owner.roles.list({});
-    const admin = memberOf(orgId, 'chief', { role: 'admin', permissions: ALL_PERMISSIONS });
-    const viewer = clientAs(orgId, await withContentRights(admin));
+    const { roles, actions } = await owner.roles.list({});
+    // Core's checkboxes don't count: an admin with none of them still runs content.
+    const admin = memberOf(orgId, 'chief', { role: 'admin' });
+    const chief = clientAs(orgId, await withContentRights(admin));
 
-    await expect(viewer.me()).resolves.toMatchObject({ permissions: [P.view, P.allLanguages] });
-    await expect(viewer.websites.list()).resolves.toMatchObject([{ id, canOpen: true }]);
-    await expect(viewer.posts.list({ websiteId: id })).resolves.toMatchObject({ posts: [] });
-    await expect(viewer.websites.create({ name: 'Other' })).rejects.toMatchObject({ status: 403 });
+    const { permissions } = await chief.me();
+
+    expect(permissions.toSorted()).toEqual([...actions, P.allLanguages].toSorted());
+    await expect(chief.websites.list()).resolves.toMatchObject([{ id, canOpen: true }]);
+    await expect(chief.websites.create({ name: 'Other' })).resolves.toMatchObject({
+      name: 'Other',
+    });
+    await expect(chief.team.list({})).resolves.toEqual([]);
 
     const writer = roles.find((role) => role.key === 'writer_review');
 
@@ -151,27 +156,12 @@ describe("a member's rights", () => {
     });
   });
 
-  it('limits unassigned admins to view and language permissions from their session', async () => {
+  it("gives a member without a content role nothing, whatever core's role grants", async () => {
     const orgId = newOrg();
+    const session = memberOf(orgId, 'ann', { permissions: ALL_PERMISSIONS });
+    const member = clientAs(orgId, await withContentRights(session));
 
-    const asAdmin = async (permissions: string[]) => {
-      const session = memberOf(orgId, 'chief', { role: 'admin', permissions });
-
-      return clientAs(orgId, await withContentRights(session));
-    };
-
-    const viewer = await asAdmin([P.view, 'content.language.mn', P.manage]);
-
-    await expect(viewer.me()).resolves.toMatchObject({
-      permissions: [P.view, 'content.language.mn'],
-    });
-    await expect((await asAdmin([P.manage])).websites.list()).rejects.toMatchObject({
-      status: 403,
-    });
-
-    const demoted = memberOf(orgId, 'chief', { permissions: ALL_PERMISSIONS });
-    const member = clientAs(orgId, await withContentRights(demoted));
-
+    await expect(member.me()).resolves.toMatchObject({ permissions: [] });
     await expect(member.websites.list()).rejects.toMatchObject({ status: 403 });
   });
 

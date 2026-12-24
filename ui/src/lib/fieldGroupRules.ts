@@ -9,7 +9,7 @@ export type RuleParam = Rule['param'];
 
 /** What a field group can show on, as the website API decides it; a new record has no id yet. */
 export type Owner =
-  | { kind: 'post'; id?: string; type: string; categoryIds: string[] }
+  | { kind: 'post'; type: string; categoryIds: string[] }
   | { kind: 'page'; id?: string; parentId: string | null }
   | { kind: 'category'; id?: string; parentId: string | null };
 
@@ -17,8 +17,6 @@ const hits = ({ param, value }: Rule, owner: Owner) => {
   switch (param) {
     case 'postType':
       return (owner.kind === 'post' ? owner.type : owner.kind) === value;
-    case 'post':
-      return owner.kind === 'post' && owner.id === value;
     case 'postCategory':
       return owner.kind === 'post' && owner.categoryIds.includes(value);
     case 'page':
