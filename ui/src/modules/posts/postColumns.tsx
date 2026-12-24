@@ -15,6 +15,7 @@ import {
   IconTrash,
   IconUser,
 } from '@tabler/icons-react';
+import { NotTranslated } from '~/components/list/NotTranslated.tsx';
 import {
   Badge,
   Button,
@@ -114,10 +115,8 @@ const TitleCell = ({ post }: { post: PostRow }) => {
       }
     >
       {post.featured && <IconStarFilled className="text-warning" />}
-      <span className="truncate">{post.title || t('Untitled')}</span>
-      {!post.translated && (
-        <span className="text-xs text-muted-foreground">{t('not translated')}</span>
-      )}
+      <span className="min-w-0 truncate">{post.title || t('Untitled')}</span>
+      {!post.translated && <NotTranslated />}
       <EditingBy userId={post.editingBy} />
     </Button>
   );
@@ -154,21 +153,28 @@ const openColumn = (language: string | undefined): RecordTableColumnDef<PostRow>
   ),
 });
 
-/** Select, the row's menu and its Open on site button, before the title. */
-const leadColumns = (language: string | undefined): RecordTableColumnDef<PostRow>[] => [
+/** The rows' language, and the website's addresses, if it has any yet, to open them at. */
+type PostSite = {
+  language: string | undefined;
+  website: { publicUrl: string; previewUrl: string } | undefined;
+};
+
+/** Select, the row's menu and, when the website has an address, its Open on site button. */
+const leadColumns = ({ language, website }: PostSite): RecordTableColumnDef<PostRow>[] => [
   RecordTable.checkboxColumnOf<PostRow>(),
   MORE_COLUMN,
-  openColumn(language),
+  ...(website?.publicUrl.trim() || website?.previewUrl.trim() ? [openColumn(language)] : []),
 ];
 
 /**
- * The posts table: select, actions, the post on the website (in `language`, the one the rows are
- * read in), title, status, categories, author, views and dates.
+ * The posts table: select, actions, the post on the website (in `site.language`, the one the rows
+ * are read in, and only when the website has an address), title, status, categories, author, views
+ * and dates.
  */
 export const usePostColumns = (
   actions: ReturnType<typeof usePostActions>,
   categoryNames: Map<string, string>,
-  language: string | undefined,
+  site: PostSite,
 ): { columns: RecordTableColumnDef<PostRow>[]; rowMenu: (row: PostRow) => Menu } => {
   const format = useFormat();
   const newsroom = useNewsroom();
@@ -177,7 +183,7 @@ export const usePostColumns = (
   return {
     rowMenu: (post) => ({ name: post.title, actions: rowActions(post) }),
     columns: [
-      ...leadColumns(language),
+      ...leadColumns(site),
       {
         id: 'title',
         header: head(IconLetterCase, 'Title'),

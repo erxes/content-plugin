@@ -93,3 +93,29 @@ test('the post list shows the newest written first, sorts by a header click, and
   await expect(published).toHaveAttribute('aria-sort', 'descending');
   await expect(titles).toHaveText(['Written early', 'Apple story', 'Banana story']);
 });
+
+test('published posts open on the website only once it has an address', async ({
+  page,
+  content,
+}) => {
+  const { website } = await newWebsite(content, 'Addressless');
+
+  const post = await content.posts.create({
+    websiteId: website.id,
+    title: 'Live story',
+    status: 'published',
+  });
+
+  const open = page.getByRole('link', { name: 'Open on the website', exact: true });
+
+  // No address yet: no button, and no empty column for it.
+  await page.goto(`/content/cms/${website.id}/posts`);
+  await expect(page.getByRole('link', { name: 'Live story' })).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'Open on the website' })).toHaveCount(0);
+  await expect(open).toHaveCount(0);
+
+  await content.websites.update({ id: website.id, publicUrl: 'https://news.example.test' });
+  await page.reload();
+  await expect(open).toHaveAttribute('href', `https://news.example.test/posts/${post.id}`);
+  await expectAccessible(page);
+});

@@ -10,6 +10,7 @@ import {
   IconTrash,
   IconUser,
 } from '@tabler/icons-react';
+import { NotTranslated } from '~/components/list/NotTranslated.tsx';
 import { useMutation } from '@tanstack/react-query';
 import { Button, RecordTable, type RecordTableColumnDef, RecordTableInlineCell } from 'erxes-ui';
 import { Link, useNavigate } from 'react-router-dom';
@@ -52,7 +53,6 @@ const usePageColumns = (): {
   columns: RecordTableColumnDef<PageRow>[];
   rowMenu: (row: PageRow) => Menu;
 } => {
-  const t = useT();
   const navigate = useNavigate();
   const { can } = useAccess();
   const crud = useCrud(orpc.pages.key());
@@ -94,10 +94,8 @@ const usePageColumns = (): {
         size: 320,
         cell: ({ row }) => (
           <NameCell to={editorOf(row.original)}>
-            <span className="truncate">{row.original.name}</span>
-            {!row.original.translated && (
-              <span className="text-xs text-muted-foreground">{t('not translated')}</span>
-            )}
+            <span className="min-w-0 truncate">{row.original.name}</span>
+            {!row.original.translated && <NotTranslated />}
             <EditingBy userId={row.original.editingBy} />
           </NameCell>
         ),
