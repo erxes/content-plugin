@@ -141,7 +141,7 @@ export const presentPosts = async <T extends Post>(
       customFieldsMap: customFieldsMap(
         orgId,
         groups,
-        { kind: 'post', id: post.id, type: post.type, categoryIds: post.categoryIds },
+        { kind: 'post', type: post.type, categoryIds: post.categoryIds },
         post.customFieldsData,
       ),
     };

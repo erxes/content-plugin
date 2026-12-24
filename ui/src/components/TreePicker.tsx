@@ -15,7 +15,9 @@ const TreeName = ({ row }: { row: TreeRow }) => (
     {row.depth > 0 && (
       <IconCornerDownRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
     )}
-    <span className="truncate">{row.name}</span>
+    <span className="truncate" title={row.name}>
+      {row.name}
+    </span>
   </span>
 );
 

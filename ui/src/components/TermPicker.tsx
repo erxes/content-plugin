@@ -146,6 +146,11 @@ export const TermList = ({
     <EntityPicker
       items={options.filter((option) => !exclude?.includes(option.value))}
       itemKey={(option) => ({ id: option.value, label: option.label })}
+      renderItem={(option) => (
+        <span className="min-w-0 flex-1 truncate" title={option.label}>
+          {option.label}
+        </span>
+      )}
       onSearchChange={onSearchChange}
       searchPlaceholder={t('Search')}
       noneLabel={noneLabel && t(noneLabel)}
