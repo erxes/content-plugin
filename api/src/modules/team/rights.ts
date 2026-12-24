@@ -154,20 +154,17 @@ export const actionsOf = (place: {
     : [PERMISSIONS.allLanguages]),
 ];
 
-/** Admins added after the initial import can still view content in their permitted languages. */
-const withoutRole = (member: PluginMember) => {
-  if (member.role !== 'admin' || !member.can(PERMISSIONS.view)) return [];
-
-  const languages = member.can(PERMISSIONS.allLanguages)
-    ? [PERMISSIONS.allLanguages]
-    : LANGUAGE_ACTIONS.filter((action) => member.can(action));
-
-  return [PERMISSIONS.view, ...languages];
-};
+/**
+ * A core admin without a content role holds what the Admin role does, in every language, as the
+ * first import seats them; anyone else without one holds nothing. Core's own checkboxes don't count.
+ */
+const withoutRole = (member: PluginMember) =>
+  member.role === 'admin' ? actionsOf({ key: ADMIN, permissions: [], languages: [] }) : [];
 
 /**
- * An assigned content role takes precedence. Owners keep all rights, and their first request
- * also imports the team. While the import is unavailable, core's rights stand in.
+ * An assigned content role takes precedence; a core admin without one is an Admin. Owners keep all
+ * rights, and their first request also imports the team. While the import is unavailable, core's
+ * rights stand in.
  */
 export const withContentRights = async (member: PluginMember): Promise<PluginMember> => {
   if (!(await makeTeam(member.orgId)) || isOwner(member)) return member;
