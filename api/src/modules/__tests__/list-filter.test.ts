@@ -116,6 +116,37 @@ describe("the lists' filter bar", () => {
     expect(list).toMatchObject({ language: 'mn', posts: [{ title: 'Сайн уу' }] });
   });
 
+  it("reads them in the one language the filter menu's 'is any of' picks", async () => {
+    const { admin, site } = await setup(['en', 'mn']);
+
+    await admin.posts.create({
+      websiteId: site.id,
+      title: 'Hello',
+      translations: [{ language: 'mn', title: 'Сайн уу' }],
+    });
+
+    // The filter menu's select starts a rule as "is any of", so picking English sends this.
+    await expect(
+      admin.posts.list({
+        websiteId: site.id,
+        filter: filter({ path: 'subject.language', op: 'in', value: ['en'] }),
+      }),
+    ).resolves.toMatchObject({ language: 'en', posts: [{ title: 'Hello' }] });
+    await expect(
+      admin.pages.list({
+        websiteId: site.id,
+        filter: filter({ path: 'subject.language', op: 'in', value: ['mn'] }),
+      }),
+    ).resolves.toMatchObject({ pages: [] });
+    // Two languages at once is no one reading language.
+    await expect(
+      admin.posts.list({
+        websiteId: site.id,
+        filter: filter({ path: 'subject.language', op: 'in', value: ['en', 'mn'] }),
+      }),
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
   it('refuses a field the list has none for, and a malformed filter', async () => {
     const { admin, site } = await setup();
 

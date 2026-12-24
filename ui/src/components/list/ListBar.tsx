@@ -1,9 +1,9 @@
 import { memberQueries } from '@erxes/core-contract/client';
-import { type Icon, IconLanguage } from '@tabler/icons-react';
+import type { Icon } from '@tabler/icons-react';
 import { ListFilter, type TListFilterField, ViewBar } from 'erxes-ui';
 import { useT } from '~/i18n/i18n.ts';
-import { languageName } from '~/lib/format.ts';
 import type { Website } from '~/lib/types.ts';
+import { LanguagePicker } from './LanguagePicker.tsx';
 
 /** A field a list narrows by, labels in English source text; the list's API applies its rules. */
 export interface ListField {
@@ -13,23 +13,6 @@ export interface ListField {
   icon?: Icon;
   options?: { value: string; label: string }[];
 }
-
-/**
- * The website's languages as a field, or none for a single-language website: the list reads
- * its rows in the language picked.
- */
-export const languageField = (website: Website | undefined): ListField[] =>
-  website && website.languages.length > 1
-    ? [
-        {
-          path: 'subject.language',
-          label: 'Language',
-          type: 'select',
-          icon: IconLanguage,
-          options: website.languages.map((code) => ({ value: code, label: languageName(code) })),
-        },
-      ]
-    : [];
 
 /** Each list's saved views are kept under its record type in core. */
 const LISTS = {
@@ -56,6 +39,7 @@ export const ListBar = ({
   fields,
   total,
   capped = false,
+  language,
 }: {
   id: keyof typeof LISTS;
   /** English source text. */
@@ -65,6 +49,8 @@ export const ListBar = ({
   total?: number;
   /** More rows than are loaded. */
   capped?: boolean;
+  /** A list read in one of the website's languages: its picker, and the language the rows came in. */
+  language?: { website: Website | undefined; shown?: string };
 }) => {
   const t = useT();
   const recordType = LISTS[id];
@@ -82,7 +68,11 @@ export const ListBar = ({
         members={memberQueries}
         totalCount={total}
         totalCapped={capped}
-      />
+      >
+        {language?.website && language.website.languages.length > 1 && (
+          <LanguagePicker website={language.website} shown={language.shown} />
+        )}
+      </ListFilter>
     </ViewBar>
   );
 };

@@ -154,7 +154,15 @@ export const TrashPage = () => {
         { label: 'Trash', to: websitePath(websiteId, 'trash/posts') },
         { label: 'Posts' },
       ]}
-      filters={<ListBar id="posts" allLabel="Trash" fields={fields} total={list.total} />}
+      filters={
+        <ListBar
+          id="posts"
+          allLabel="Trash"
+          fields={fields}
+          total={list.total}
+          language={{ website, shown: list.language }}
+        />
+      }
     >
       <ListTable
         tableId="posts-trash"

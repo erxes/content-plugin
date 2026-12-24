@@ -196,6 +196,7 @@ export const PostsPage = ({ review = false }: { review?: boolean }) => {
           allLabel={listType.type || review ? text.name : 'All posts'}
           fields={fields}
           total={list.total}
+          language={{ website, shown: list.language }}
         />
       }
     >

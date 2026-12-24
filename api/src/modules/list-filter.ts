@@ -1,10 +1,22 @@
 import type { ConditionGroup, ConditionRule } from '@erxes/core-contract';
 import { text } from '@erxes/plugin-sdk/filter';
 
+/** The one language a rule names: "is" it, or "is any of" a list holding only it. */
+const oneLanguage = (rule: ConditionRule) => {
+  if (rule.op === 'eq') return text(rule.value);
+
+  if (rule.op === 'in' && Array.isArray(rule.value) && rule.value.length === 1) {
+    return text(rule.value[0]);
+  }
+
+  return undefined;
+};
+
 /**
  * The reading language a list's filter picks (`subject.language` is), and the rest of its
- * rules. It is no column: the list shows its rows' text in that language. Only a top-level
- * "is" rule of an all-of filter picks it; anywhere else the path is refused like any unknown one.
+ * rules. It is no column: the list shows its rows' text in that language. Only a top-level rule
+ * of an all-of filter naming one language picks it, "is" or the filter menu's own "is any of";
+ * anywhere else the path is refused like any unknown one.
  */
 export const takeLanguage = (
   group: ConditionGroup | undefined,
@@ -13,14 +25,14 @@ export const takeLanguage = (
 
   const rule = group.rules.find(
     (part): part is ConditionRule =>
-      !('rules' in part) && part.path === 'subject.language' && part.op === 'eq',
+      !('rules' in part) && part.path === 'subject.language' && oneLanguage(part) !== undefined,
   );
 
   if (!rule) return { rest: group };
 
   const rules = group.rules.filter((part) => part !== rule);
 
-  return { language: text(rule.value), rest: rules.length ? { ...group, rules } : undefined };
+  return { language: oneLanguage(rule), rest: rules.length ? { ...group, rules } : undefined };
 };
 
 /**

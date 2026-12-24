@@ -11,7 +11,7 @@ import {
   IconUser,
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { languageField, type ListField } from '~/components/list/ListBar.tsx';
+import type { ListField } from '~/components/list/ListBar.tsx';
 import { humanize } from '~/lib/format.ts';
 import { POST_STAGES, POST_STATUSES } from '~/lib/posts.ts';
 import { STAGE_TEXT } from '@/reviews/StageBadge.tsx';
@@ -83,6 +83,5 @@ export const usePostFields = (websiteId: string, website: Website | undefined): 
     { path: 'subject.featured', label: 'Featured', type: 'boolean', icon: IconStar },
     { path: 'subject.publishedAt', label: 'Published', type: 'date', icon: IconCalendarCheck },
     { path: 'subject.updatedAt', label: 'Updated', type: 'date', icon: IconCalendar },
-    ...languageField(website),
   ];
 };
