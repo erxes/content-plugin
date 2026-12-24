@@ -1,0 +1,1 @@
+ALTER TABLE "content_websites" ADD COLUMN "language_paths" jsonb DEFAULT '{}'::jsonb NOT NULL;

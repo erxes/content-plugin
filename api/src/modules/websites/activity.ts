@@ -57,6 +57,7 @@ const FIELDS: readonly TrackedField<keyof WebsiteRow>[] = [
   { key: 'language', label: 'default language' },
   { key: 'postUrlField', label: 'post address field' },
   { key: 'postUrlPrefix', label: 'post address prefix' },
+  { key: 'languagePaths', label: 'languages in post addresses', values: false },
   { key: 'categoryUrl', label: 'category addresses' },
   { key: 'accessPolicy', label: 'access' },
   { key: 'memberIds', label: 'members' },

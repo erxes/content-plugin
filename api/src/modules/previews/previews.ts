@@ -56,7 +56,7 @@ const get = reads(PERMISSIONS.view)
       'token',
       signPreview({ orgId: website.orgId, websiteId: website.id, postId: post.id, language }),
     );
-    page.searchParams.set('path', postPath(website, post));
+    page.searchParams.set('path', postPath(website, post, language));
     page.searchParams.set('language', language);
     page.searchParams.set('editor', editorOf(member, website));
 
@@ -73,7 +73,7 @@ const open = reads(PERMISSIONS.view)
     summary:
       "Gives a link that opens a published post on the website through its preview page, which then shows the member's Edit links; null without one",
   })
-  .input(z.object({ id: Id }))
+  .input(z.object({ id: Id, language: Language.optional() }))
   .output(z.object({ url: z.string().nullable() }))
   .handler(async ({ input, context: { tx, member } }) => {
     const { post, website } = await openPost(tx, member, input.id);
@@ -81,7 +81,9 @@ const open = reads(PERMISSIONS.view)
 
     if (!page || post.status !== 'published') return { url: null };
 
-    page.searchParams.set('path', postPath(website, post));
+    const language = readingLanguage(member, website, input.language);
+
+    page.searchParams.set('path', postPath(website, post, language));
     page.searchParams.set('editor', editorOf(member, website));
 
     return { url: page.href };

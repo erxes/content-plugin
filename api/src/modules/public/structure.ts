@@ -225,7 +225,12 @@ const menuList = siteReads
       )
       .orderBy(asc(menuItems.order), asc(menuItems.createdAt));
 
-    return withLinks(tx, website, await inLanguage(tx, 'menu', rows, language, website.language));
+    return withLinks(
+      tx,
+      website,
+      await inLanguage(tx, 'menu', rows, language, website.language),
+      language,
+    );
   });
 
 const postTypeList = siteReads

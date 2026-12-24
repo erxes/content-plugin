@@ -40,7 +40,10 @@ import {
 const columns = columnsOf(websites);
 
 // `origins` and `portalShared` are retired columns: no answer carries them.
-export const WebsiteRow = createSelectSchema(websites, { watermark: Watermark.nullable() }).omit({
+export const WebsiteRow = createSelectSchema(websites, {
+  watermark: Watermark.nullable(),
+  languagePaths: z.record(z.string(), z.string()),
+}).omit({
   orgId: true,
   origins: true,
   portalShared: true,
@@ -73,6 +76,21 @@ const PostUrlPrefix = z
   .max(200)
   .transform((value) => `/${value.replaceAll(/^\/+|\/+$/gu, '')}`)
   .transform((value) => (value === '/' ? '/posts' : value));
+
+/**
+ * Each language's name in post addresses where it isn't its code (`zh_cn` → `cn`); one left empty
+ * uses the code.
+ */
+const LanguagePaths = z
+  .record(
+    Language,
+    z
+      .string()
+      .trim()
+      .max(20)
+      .regex(/^[\w-]*$/u, 'Use letters, digits, - or _'),
+  )
+  .transform((paths) => Object.fromEntries(Object.entries(paths).filter(([, path]) => path)));
 
 const WebsiteFields = z.object({
   name: Name,
@@ -108,6 +126,7 @@ const WebsiteFields = z.object({
   languages: z.array(Language).max(50),
   postUrlField: z.enum(POST_URL_FIELDS),
   postUrlPrefix: PostUrlPrefix,
+  languagePaths: LanguagePaths,
   categoryUrl: CategoryUrl,
   accessPolicy: z.enum(ACCESS_POLICIES),
   memberIds: z.array(Id).max(1000),

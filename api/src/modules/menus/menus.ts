@@ -70,7 +70,12 @@ const list = reads(PERMISSIONS.view)
       )
       .orderBy(asc(menuItems.order), asc(menuItems.createdAt));
 
-    return withLinks(tx, website, await inLanguage(tx, 'menu', rows, language, website.language));
+    return withLinks(
+      tx,
+      website,
+      await inLanguage(tx, 'menu', rows, language, website.language),
+      language,
+    );
   });
 
 const get = reads(PERMISSIONS.view)
@@ -86,6 +91,7 @@ const get = reads(PERMISSIONS.view)
       tx,
       website,
       await inLanguageOne(tx, 'menu', found, language, website.language),
+      language,
     );
 
     return { item, language, translations: await translationsOf(tx, 'menu', found.id) };

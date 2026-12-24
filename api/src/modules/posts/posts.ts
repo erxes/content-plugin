@@ -113,7 +113,14 @@ const list = reads(PERMISSIONS.view)
   )
   .output(
     z.object({
-      posts: z.array(Post.extend({ ...Translated, ...EditingBy })),
+      posts: z.array(
+        Post.extend({
+          ...Translated,
+          ...EditingBy,
+          /** Where the website shows the post while it is published; null otherwise. */
+          publicUrl: z.string().nullable(),
+        }),
+      ),
       totalCount: z.number(),
       language: z.string(),
     }),
@@ -138,7 +145,21 @@ const list = reads(PERMISSIONS.view)
 
     const read = await inLanguage(tx, 'post', found.posts, language, website.language);
 
-    return { ...found, language, posts: await withEditors(tx, 'post', read) };
+    // The slug is the post's own: a translation has none.
+    const urls = new Map(
+      found.posts.map((post) => [
+        post.id,
+        post.status === 'published' ? postUrl(website, post, language) : null,
+      ]),
+    );
+
+    const edited = await withEditors(tx, 'post', read);
+
+    return {
+      ...found,
+      language,
+      posts: edited.map((post) => ({ ...post, publicUrl: urls.get(post.id) ?? null })),
+    };
   });
 
 /** One post in a language, with every translation the member may work in. */
@@ -165,7 +186,7 @@ const get = reads(PERMISSIONS.view)
       post,
       language,
       translations: translations.filter((t) => canWriteIn(member, t.language)),
-      publicUrl: found.status === 'published' ? postUrl(website, found) : null,
+      publicUrl: found.status === 'published' ? postUrl(website, found, language) : null,
     };
   });
 

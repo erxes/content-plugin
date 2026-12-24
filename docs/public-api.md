@@ -75,7 +75,7 @@ the button elsewhere. erxes still decides what the member may open.
 
 ## The site as returned
 
-`GET /site` gives the website's `name`, `shortTitle` (a short name, for a browser tab or an app's name), its search engine text `metaTitle`, `metaDescription` and `metaKeywords` (a list of keywords), its `metaImage`, `siteLogo` and `favicon`, its `language` and `languages`, and how post addresses are made: `publicUrl`, `postUrlField` and `postUrlPrefix`. Members edit them in the website's Settings.
+`GET /site` gives the website's `name`, `shortTitle` (a short name, for a browser tab or an app's name), its search engine text `metaTitle`, `metaDescription` and `metaKeywords` (a list of keywords), its `metaImage`, `siteLogo` and `favicon`, its `language` and `languages`, and how post addresses are made: `publicUrl`, `postUrlField` and `postUrlPrefix` (a `{language}` in it stands for the language the post is read in, as in `/{language}/article`), and `languagePaths`, the site's name for a language where it isn't the code (`{ "zh-cn": "cn" }` gives `/cn/article`). Members edit them in the website's Settings.
 
 ## Posts as returned
 

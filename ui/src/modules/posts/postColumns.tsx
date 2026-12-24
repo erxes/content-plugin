@@ -35,6 +35,7 @@ import { POST_TYPE } from '~/lib/records.ts';
 import type { Outputs } from '~/lib/types.ts';
 import { useNewsroom, websitePath } from '~/lib/website.ts';
 import { StageBadge } from '@/reviews/StageBadge.tsx';
+import { PostPublicUrlButton } from './PostPublicUrlButton.tsx';
 import type { usePostActions } from './usePostActions.ts';
 
 export type PostRow = Outputs['posts']['list']['posts'][number];
@@ -133,10 +134,41 @@ const CategoriesCell = ({ names }: { names: string[] }) => (
   </span>
 );
 
-/** The posts table: select, actions, title, status, categories, author, views and dates. */
+const OpenLabel = () => <span className="sr-only">{useT()('Open on the website')}</span>;
+
+/** Each published post's Open on site button, just before its title, for the address in `language`. */
+const openColumn = (language: string | undefined): RecordTableColumnDef<PostRow> => ({
+  id: 'open',
+  // The table calls a header as a function, so its hooks live in a component of their own.
+  header: () => <OpenLabel />,
+  size: 33,
+  cell: ({ row }) => (
+    <div className="flex justify-center">
+      <PostPublicUrlButton
+        url={row.original.publicUrl}
+        postId={row.original.id}
+        language={language}
+        compact
+      />
+    </div>
+  ),
+});
+
+/** Select, the row's menu and its Open on site button, before the title. */
+const leadColumns = (language: string | undefined): RecordTableColumnDef<PostRow>[] => [
+  RecordTable.checkboxColumnOf<PostRow>(),
+  MORE_COLUMN,
+  openColumn(language),
+];
+
+/**
+ * The posts table: select, actions, the post on the website (in `language`, the one the rows are
+ * read in), title, status, categories, author, views and dates.
+ */
 export const usePostColumns = (
   actions: ReturnType<typeof usePostActions>,
   categoryNames: Map<string, string>,
+  language: string | undefined,
 ): { columns: RecordTableColumnDef<PostRow>[]; rowMenu: (row: PostRow) => Menu } => {
   const format = useFormat();
   const newsroom = useNewsroom();
@@ -145,8 +177,7 @@ export const usePostColumns = (
   return {
     rowMenu: (post) => ({ name: post.title, actions: rowActions(post) }),
     columns: [
-      RecordTable.checkboxColumnOf<PostRow>(),
-      MORE_COLUMN,
+      ...leadColumns(language),
       {
         id: 'title',
         header: head(IconLetterCase, 'Title'),

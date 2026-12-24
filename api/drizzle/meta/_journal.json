@@ -316,6 +316,13 @@
       "when": 1798050350124,
       "tag": "0044_no_post_rule",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1798093801729,
+      "tag": "0045_language_paths",
+      "breakpoints": true
     }
   ]
 }

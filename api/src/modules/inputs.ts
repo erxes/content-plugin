@@ -11,11 +11,12 @@ export const Ids = z.array(Id).max(500);
 /** The records one call changes together, all or none. */
 export const BatchIds = z.array(Id).min(1).max(500);
 
+/** A language code such as `mn`, `zh-cn`, or `zh_cn` as older websites store it. */
 export const Language = z
   .string()
   .trim()
   .toLowerCase()
-  .regex(/^[a-z]{2,3}(-[a-z0-9]{2,8})?$/u, 'A language code such as mn or en');
+  .regex(/^[a-z]{2,3}([-_][a-z0-9]{2,8})?$/u, 'A language code such as mn or en');
 
 export const Name = z.string().trim().min(1).max(500);
 

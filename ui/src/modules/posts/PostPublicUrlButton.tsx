@@ -9,9 +9,20 @@ import { client } from '~/orpc.ts';
 /**
  * The published post on the website, in a new tab; nothing while it has no address there. With a
  * preview page the tab goes through it, so the site learns who opened it and shows their Edit
- * links; without one it opens the post's address.
+ * links; without one it opens the post's address. `compact` is the icon alone, for a list row.
  */
-export const PostPublicUrlButton = ({ url, postId }: { url: string | null; postId?: string }) => {
+export const PostPublicUrlButton = ({
+  url,
+  postId,
+  language,
+  compact = false,
+}: {
+  url: string | null;
+  postId?: string;
+  /** The language shown, for the post's address in it. */
+  language?: string;
+  compact?: boolean;
+}) => {
   const t = useT();
   const onError = useErrorToast();
   const { website } = useWebsite();
@@ -19,28 +30,39 @@ export const PostPublicUrlButton = ({ url, postId }: { url: string | null; postI
 
   if (!url) return null;
 
+  const look = compact
+    ? ({ variant: 'ghost', size: 'icon', title: label, 'aria-label': label } as const)
+    : ({ variant: 'outline' } as const);
+
+  const content = (
+    <>
+      <IconExternalLink />
+      {!compact && label}
+    </>
+  );
+
   if (!postId || !website?.previewUrl) {
     return (
       <Button
-        variant="outline"
+        {...look}
         render={<a href={url} target="_blank" rel="noopener noreferrer" aria-label={label} />}
       >
-        <IconExternalLink />
-        {label}
+        {content}
       </Button>
     );
   }
 
   return (
     <Button
+      {...look}
       type="button"
-      variant="outline"
       onClick={() => {
-        openTab(async () => (await client.previews.open({ id: postId })).url ?? url).catch(onError);
+        openTab(
+          async () => (await client.previews.open({ id: postId, language })).url ?? url,
+        ).catch(onError);
       }}
     >
-      <IconExternalLink />
-      {label}
+      {content}
     </Button>
   );
 };
