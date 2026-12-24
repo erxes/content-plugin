@@ -15,6 +15,7 @@ import {
   IconTrash,
   IconUser,
 } from '@tabler/icons-react';
+import { NotTranslated } from '~/components/list/NotTranslated.tsx';
 import {
   Badge,
   Button,
@@ -114,10 +115,8 @@ const TitleCell = ({ post }: { post: PostRow }) => {
       }
     >
       {post.featured && <IconStarFilled className="text-warning" />}
-      <span className="truncate">{post.title || t('Untitled')}</span>
-      {!post.translated && (
-        <span className="text-xs text-muted-foreground">{t('not translated')}</span>
-      )}
+      <span className="min-w-0 truncate">{post.title || t('Untitled')}</span>
+      {!post.translated && <NotTranslated />}
       <EditingBy userId={post.editingBy} />
     </Button>
   );
