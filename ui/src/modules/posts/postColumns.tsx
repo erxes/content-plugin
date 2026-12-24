@@ -138,11 +138,12 @@ const CategoriesCell = ({ names }: { names: string[] }) => (
  * Each published post's Open on site button, beside its menu. One object, as `MORE_COLUMN` is, so
  * the table keeps its cells across refreshes.
  */
-const OpenHead = () => <span className="sr-only">{useT()('Open on the website')}</span>;
+const OpenLabel = () => <span className="sr-only">{useT()('Open on the website')}</span>;
 
 const OPEN_COLUMN: RecordTableColumnDef<PostRow> = {
   id: 'open',
-  header: OpenHead,
+  // The table calls a header as a function, so its hooks live in a component of their own.
+  header: () => <OpenLabel />,
   size: 33,
   cell: ({ row }) => (
     <div className="flex justify-center">
