@@ -85,14 +85,22 @@ export const WebsiteSettings = z
     postReactions: z.array(z.enum(REACTIONS)),
     postUrlField: z.enum(POST_URL_FIELDS),
     postUrlPrefix: z.string().trim().max(200, 'Too long'),
-    languagePaths: z.record(
-      z.string(),
-      z
-        .string()
-        .trim()
-        .max(20, 'Too long')
-        .regex(/^[\w-]*$/u, 'Use letters, digits, - or _'),
-    ),
+    // A box never typed in has no value yet: like an empty one, it leaves the language its code.
+    languagePaths: z
+      .record(
+        z.string(),
+        z
+          .string()
+          .trim()
+          .max(20, 'Too long')
+          .regex(/^[\w-]*$/u, 'Use letters, digits, - or _')
+          .optional(),
+      )
+      .transform((paths) =>
+        Object.fromEntries(
+          Object.entries(paths).flatMap(([code, path]) => (path ? [[code, path]] : [])),
+        ),
+      ),
     categoryUrl: z
       .string()
       .trim()
