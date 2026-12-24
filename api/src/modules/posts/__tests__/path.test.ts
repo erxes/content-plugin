@@ -67,4 +67,44 @@ describe('posts publicUrl', () => {
       { id: post.id, publicUrl: 'https://news.mn/en/article/opening-hours' },
     ]);
   });
+
+  it("uses the website's own name for a language where it has one", async () => {
+    const admin = clientAs(newOrg(), { userId: 'admin' });
+
+    const site = await admin.websites.create({
+      name: 'News',
+      language: 'mn',
+      languages: ['mn', 'en', 'zh-cn', 'zh_cn'],
+    });
+
+    // An empty name is dropped, so English keeps its code.
+    const updated = await admin.websites.update({
+      id: site.id,
+      publicUrl: 'https://news.mn',
+      postUrlPrefix: '/{language}/article',
+      postUrlField: 'slug',
+      languagePaths: { 'zh-cn': 'cn', zh_cn: 'cn', en: ' ' },
+    });
+
+    expect(updated.languagePaths).toEqual({ 'zh-cn': 'cn', zh_cn: 'cn' });
+
+    const post = await admin.posts.create({
+      websiteId: site.id,
+      title: 'Opening hours',
+      status: 'published',
+    });
+
+    expect((await admin.posts.get({ id: post.id, language: 'zh-cn' })).publicUrl).toBe(
+      'https://news.mn/cn/article/opening-hours',
+    );
+    expect((await admin.posts.get({ id: post.id, language: 'zh_cn' })).publicUrl).toBe(
+      'https://news.mn/cn/article/opening-hours',
+    );
+    expect((await admin.posts.get({ id: post.id, language: 'en' })).publicUrl).toBe(
+      'https://news.mn/en/article/opening-hours',
+    );
+    await expect(
+      admin.websites.update({ id: site.id, languagePaths: { en: 'e/n' } }),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+  });
 });

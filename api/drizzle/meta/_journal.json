@@ -309,6 +309,13 @@
       "when": 1798020793997,
       "tag": "0043_field_group_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798088648412,
+      "tag": "0044_language_paths",
+      "breakpoints": true
     }
   ]
 }

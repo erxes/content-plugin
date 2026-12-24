@@ -1,12 +1,15 @@
 import type { Website } from '../access.ts';
 
-type PathSettings = Pick<Website, 'postUrlField' | 'postUrlPrefix' | 'language'>;
+type PathSettings = Pick<Website, 'postUrlField' | 'postUrlPrefix' | 'language' | 'languagePaths'>;
 
 type UrlSettings = PathSettings & Pick<Website, 'publicUrl'>;
 
 type PostRef = { id: string; number?: number; slug: string };
 
-/** Where a post address names its language: `/{language}/article` gives `/en/article/…`. */
+/**
+ * Where a post address names its language: `/{language}/article` gives `/en/article/…`, or the
+ * website's own name for the language (`languagePaths`, `zh_cn` → `/cn/article/…`).
+ */
 const LANGUAGE_PLACEHOLDER = '{language}';
 
 /**
@@ -14,7 +17,10 @@ const LANGUAGE_PLACEHOLDER = '{language}';
  * `language` (the website's own by default) where the prefix has `{language}`.
  */
 export const postPath = (website: PathSettings, post: PostRef, language = website.language) =>
-  `${website.postUrlPrefix.replaceAll(LANGUAGE_PLACEHOLDER, language)}/${String(post[website.postUrlField] ?? post.id)}`;
+  `${website.postUrlPrefix.replaceAll(
+    LANGUAGE_PLACEHOLDER,
+    website.languagePaths[language] ?? language,
+  )}/${String(post[website.postUrlField] ?? post.id)}`;
 
 /**
  * The post's full address on the website (`https://news.mn/blog/opening-hours`), or null while

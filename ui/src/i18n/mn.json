@@ -250,6 +250,7 @@
   "Plural name": "Олон тооны нэр",
   "Post": "Нийтлэл",
   "Post address prefix": "Нийтлэлийн хаягийн угтвар",
+  "In post addresses: what {language} in the post address prefix becomes. Empty uses the code shown.": "Нийтлэлийн хаягт: нийтлэлийн хаягийн угтвар дахь {language} юу болохыг. Хоосон бол харуулсан кодыг ашиглана.",
   "Post addresses use": "Нийтлэлийн хаягт ашиглах",
   "Post category": "Нийтлэлийн ангилал",
   "Post type": "Нийтлэлийн төрөл",

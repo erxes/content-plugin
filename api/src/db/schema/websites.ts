@@ -68,6 +68,11 @@ export const websites = table(
     postUrlField: text({ enum: POST_URL_FIELDS }).notNull().default('id'),
     postUrlPrefix: text().notNull().default('/posts'),
     /**
+     * A language's name in post addresses where it isn't its code, for `{language}` in
+     * `postUrlPrefix`: `{ zh_cn: 'cn', ko: 'kr' }` gives `/cn/article/…` and `/kr/article/…`.
+     */
+    languagePaths: jsonb().$type<Record<string, string>>().notNull().default({}),
+    /**
      * A category's address on the website: `{id}` or `{slug}` is the category's. A menu entry
      * linking to several categories repeats a query parameter that holds one, as
      * `/news?categoryId={id}` gives `/news?categoryId=a&categoryId=b`.
