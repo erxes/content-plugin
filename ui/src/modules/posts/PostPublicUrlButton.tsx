@@ -14,10 +14,13 @@ import { client } from '~/orpc.ts';
 export const PostPublicUrlButton = ({
   url,
   postId,
+  language,
   compact = false,
 }: {
   url: string | null;
   postId?: string;
+  /** The language shown, for the post's address in it. */
+  language?: string;
   compact?: boolean;
 }) => {
   const t = useT();
@@ -54,7 +57,9 @@ export const PostPublicUrlButton = ({
       {...look}
       type="button"
       onClick={() => {
-        openTab(async () => (await client.previews.open({ id: postId })).url ?? url).catch(onError);
+        openTab(
+          async () => (await client.previews.open({ id: postId, language })).url ?? url,
+        ).catch(onError);
       }}
     >
       {content}

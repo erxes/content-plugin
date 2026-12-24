@@ -108,6 +108,7 @@ const categoryAddress = (pattern: string, [first, ...rest]: [Target, ...Target[]
 
 const addressOf = (
   website: Website,
+  language: string,
   linkType: LinkTarget,
   [first, ...rest]: [Target, ...Target[]],
 ) => {
@@ -115,7 +116,7 @@ const addressOf = (
     case 'page':
       return `/${first.slug}`;
     case 'post':
-      return postPath(website, first);
+      return postPath(website, first, language);
     case 'category':
       return categoryAddress(website.categoryUrl, [first, ...rest]);
     case 'tag':
@@ -130,7 +131,7 @@ type MenuItem = Omit<typeof menuItems.$inferSelect, 'orgId' | 'retiredTargetId'>
  * each target) for the UI. Targets deleted or in the Trash drop out; with none left, the entry has
  * no address.
  */
-const targetsOf = async (tx: Tx, website: Website, items: MenuItem[]) => {
+const targetsOf = async (tx: Tx, website: Website, items: MenuItem[], language: string) => {
   // One query per kind of target, whatever the number of entries.
   const found = await Promise.all(
     LINK_TARGETS.map(async (linkType) => {
@@ -153,15 +154,23 @@ const targetsOf = async (tx: Tx, website: Website, items: MenuItem[]) => {
 
     return {
       ...item,
-      url: addressOf(website, item.linkType, [first, ...rest]),
+      url: addressOf(website, language, item.linkType, [first, ...rest]),
       linked: [first, ...rest].map(({ id, title, slug }) => ({ id, title, slug })),
     };
   };
 };
 
-export const withLinks = async <T extends MenuItem>(tx: Tx, website: Website, items: T[]) =>
-  items.map(await targetsOf(tx, website, items));
+export const withLinks = async <T extends MenuItem>(
+  tx: Tx,
+  website: Website,
+  items: T[],
+  language = website.language,
+) => items.map(await targetsOf(tx, website, items, language));
 
 /** One entry with its address, as `withLinks` gives it. */
-export const withLink = async <T extends MenuItem>(tx: Tx, website: Website, item: T) =>
-  (await targetsOf(tx, website, [item]))(item);
+export const withLink = async <T extends MenuItem>(
+  tx: Tx,
+  website: Website,
+  item: T,
+  language = website.language,
+) => (await targetsOf(tx, website, [item], language))(item);

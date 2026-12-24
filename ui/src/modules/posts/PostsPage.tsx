@@ -167,6 +167,7 @@ export const PostsPage = ({ review = false }: { review?: boolean }) => {
   const { columns, rowMenu } = usePostColumns(
     actions,
     new Map(categories.map((item) => [item.id, item.name])),
+    list.language,
   );
 
   const navigate = useNavigate();

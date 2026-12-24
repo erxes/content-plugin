@@ -313,7 +313,7 @@
   "Status of new posts": "Шинэ нийтлэлийн төлөв",
   "Status, categories and media are the same in every language.": "Төлөв, ангилал, медиа бүх хэлэнд ижил.",
   "Subscribers": "Дагагчид",
-  "Such as /posts or /news.": "Жишээ нь /posts эсвэл /news.",
+  "Such as /posts, or /{language}/article for a language in the address.": "Жишээ нь /posts, эсвэл хаягт хэлийг оруулах бол /{language}/article.",
   "Such as Events.": "Жишээ нь Арга хэмжээнүүд.",
   "Such as hero": "Жишээ нь hero",
   "Such as main or footer.": "Жишээ нь main эсвэл footer.",

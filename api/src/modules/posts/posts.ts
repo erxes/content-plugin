@@ -145,11 +145,11 @@ const list = reads(PERMISSIONS.view)
 
     const read = await inLanguage(tx, 'post', found.posts, language, website.language);
 
-    // The address comes from the post itself, as `get` gives it, not from a translation.
+    // The slug is the post's own: a translation has none.
     const urls = new Map(
       found.posts.map((post) => [
         post.id,
-        post.status === 'published' ? postUrl(website, post) : null,
+        post.status === 'published' ? postUrl(website, post, language) : null,
       ]),
     );
 
@@ -186,7 +186,7 @@ const get = reads(PERMISSIONS.view)
       post,
       language,
       translations: translations.filter((t) => canWriteIn(member, t.language)),
-      publicUrl: found.status === 'published' ? postUrl(website, found) : null,
+      publicUrl: found.status === 'published' ? postUrl(website, found, language) : null,
     };
   });
 

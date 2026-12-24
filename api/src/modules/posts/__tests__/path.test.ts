@@ -34,4 +34,37 @@ describe('posts publicUrl', () => {
       { id: post.id, publicUrl: 'https://news.mn/blog/opening-hours' },
     ]);
   });
+
+  it('puts the language read in where the prefix has {language}', async () => {
+    const admin = clientAs(newOrg(), { userId: 'admin' });
+
+    const site = await admin.websites.create({
+      name: 'News',
+      language: 'mn',
+      languages: ['mn', 'en'],
+    });
+
+    await admin.websites.update({
+      id: site.id,
+      publicUrl: 'https://news.mn',
+      postUrlPrefix: '/{language}/article',
+      postUrlField: 'slug',
+    });
+
+    const post = await admin.posts.create({
+      websiteId: site.id,
+      title: 'Opening hours',
+      status: 'published',
+    });
+
+    expect((await admin.posts.get({ id: post.id })).publicUrl).toBe(
+      'https://news.mn/mn/article/opening-hours',
+    );
+    expect((await admin.posts.get({ id: post.id, language: 'en' })).publicUrl).toBe(
+      'https://news.mn/en/article/opening-hours',
+    );
+    expect((await admin.posts.list({ websiteId: site.id, language: 'en' })).posts).toMatchObject([
+      { id: post.id, publicUrl: 'https://news.mn/en/article/opening-hours' },
+    ]);
+  });
 });

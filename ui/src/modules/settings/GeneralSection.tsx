@@ -116,7 +116,7 @@ export const PostsSection = () => {
         <TextInputField
           name="postUrlPrefix"
           label="Post address prefix"
-          hint="Such as /posts or /news."
+          hint="Such as /posts, or /{language}/article for a language in the address."
         />
       </FormGrid>
       <SwitchField
