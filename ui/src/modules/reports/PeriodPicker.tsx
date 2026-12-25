@@ -116,17 +116,23 @@ const shownDays = (state: PeriodState) => {
   return { from: calendarDay(state.range.from), to: calendarDay(state.range.to ?? new Date()) };
 };
 
-/** Core's range calendar, showing the period's first and last day. */
+/**
+ * Core's range calendar, showing the period's first and last day: as wide as its dates, which are
+ * long in Mongolian, and on two lines where they don't fit.
+ */
 const PeriodDays = ({ state }: { state: PeriodState }) => {
   const t = useT();
 
   return (
-    <DatePicker
-      mode="range"
-      aria-label={t('Custom range')}
-      value={shownDays(state)}
-      onChange={(value) => state.setPicked(pickedOf(value))}
-    />
+    <div className="w-max max-w-full">
+      <DatePicker
+        mode="range"
+        aria-label={t('Custom range')}
+        value={shownDays(state)}
+        onChange={(value) => state.setPicked(pickedOf(value))}
+        className="h-auto min-h-7 whitespace-normal"
+      />
+    </div>
   );
 };
 
@@ -159,12 +165,7 @@ export const CardPeriodPicker = ({
 
   return (
     <>
-      {state.own && state.period === 'custom' && (
-        // The calendar's field fills what holds it.
-        <div className="w-56">
-          <PeriodDays state={state} />
-        </div>
-      )}
+      {state.own && state.period === 'custom' && <PeriodDays state={state} />}
       <Select
         value={state.own ? state.period : AS_PAGE}
         onValueChange={(value: string) =>
@@ -195,9 +196,9 @@ export const PeriodPicker = ({ state }: { state: ReturnType<typeof usePeriod> })
   const t = useT();
 
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2">
+    <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
       {/* On a phone, only a custom range shows its days: the period's name says the rest. */}
-      <div className={state.period === 'custom' ? undefined : 'hidden md:block'}>
+      <div className={state.period === 'custom' ? 'max-w-full' : 'hidden md:block'}>
         <PeriodDays state={state} />
       </div>
       <Select
@@ -206,7 +207,7 @@ export const PeriodPicker = ({ state }: { state: ReturnType<typeof usePeriod> })
           state.setPeriod(PERIODS.find((period) => period === value) ?? '30d')
         }
       >
-        <Select.Trigger aria-label={t('Date range')} className="w-40">
+        <Select.Trigger aria-label={t('Date range')} className="w-auto">
           <IconCalendar />
           <Select.Value />
         </Select.Trigger>

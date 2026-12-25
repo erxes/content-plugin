@@ -26,7 +26,7 @@ export const DashboardCard = ({
     <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b px-4 py-3">
       <h2 className="text-sm font-semibold">{title}</h2>
       {(actions || exportAs) && (
-        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
           {actions}
           {exportAs && (
             <ExportButton title={title} card={title} workbook={() => exportAs} range={range} />

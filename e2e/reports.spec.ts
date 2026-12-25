@@ -74,7 +74,12 @@ test('a report card keeps dates of its own, and its chart opens the posts behind
 
   // From a writer's report, it is their posts in the category.
   await page.getByRole('link', { name: 'Olivia Owner' }).first().click();
-  await page.getByRole('link', { name: 'Politics', exact: true }).click();
+  // In the card, which only their report has: the page being left names the category in its crumbs.
+  await page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name: 'Categories', exact: true }) })
+    .getByRole('link', { name: 'Politics', exact: true })
+    .click();
   await expect(page).toHaveURL(/reports\/writers\/[^/]+\/categories\//);
   await expect(posts.getByRole('link', { name: 'Budget passed', exact: true })).toBeVisible();
   await expect(page.getByRole('columnheader', { name: 'Edited' })).toHaveCount(0);
@@ -106,4 +111,42 @@ test("a company website's category opens its posts, without the writers", async 
   await expect(page.getByRole('heading', { name: 'Writers' })).toHaveCount(0);
   await expectAccessible(page);
   expect(errors).toEqual([]);
+});
+
+test('picked days fit their field in Mongolian, on a phone too', async ({ page, content }) => {
+  const { website } = await newWebsite(content, 'Огноо', { kind: 'news' });
+
+  await page.addInitScript(() => {
+    localStorage.setItem('erxes:ui:language', JSON.stringify('mn'));
+  });
+
+  for (const width of [1280, 375]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(
+      `/content/cms/${website.id}/reports?period=custom&from=2026-11-26&to=2026-12-25&views=custom&views-from=2026-11-26&views-to=2026-12-25`,
+    );
+
+    // The page's dates, and the Views card's own.
+    const fields = page.getByRole('button', { name: /11-р сарын 26.*12-р сарын 25/u });
+
+    await expect(fields).toHaveCount(2);
+
+    for (const field of await fields.all()) {
+      const spill = await field.evaluate((element) => {
+        const text = document.createRange();
+
+        text.selectNodeContents(element);
+
+        const [words, box] = [text.getBoundingClientRect(), element.getBoundingClientRect()];
+
+        return Math.max(
+          words.right - box.right,
+          words.bottom - box.bottom,
+          box.right - document.documentElement.clientWidth,
+        );
+      });
+
+      expect(spill).toBeLessThanOrEqual(0);
+    }
+  }
 });
