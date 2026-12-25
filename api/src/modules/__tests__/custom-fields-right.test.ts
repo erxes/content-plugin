@@ -205,13 +205,13 @@ it('every ready-made role starts with the right, and an admin takes it away', as
   expect(saved.permissions).not.toContain(P.customFields);
 });
 
-it('migration 0047 gives the right to every role that views posts, once', async () => {
+it('migration 0048 gives the right to every role that views posts, once', async () => {
   const admin = clientAs(newOrg());
   const desk = await admin.roles.create({ name: 'Desk', permissions: [P.view, P.edit] });
   const ads = await admin.roles.create({ name: 'Ads', permissions: [P.banners] });
 
   const migration = readFileSync(
-    new URL('../../../drizzle/0047_custom_fields_right.sql', import.meta.url),
+    new URL('../../../drizzle/0048_custom_fields_right.sql', import.meta.url),
     'utf8',
   );
 

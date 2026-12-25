@@ -1,5 +1,5 @@
 {
-  "id": "e1444b5f-8a43-454b-abcd-2c99aa5e155e",
+  "id": "3dd4b5dc-6140-4d28-a237-2d1251af27a6",
   "prevId": "7f64dddc-39b1-4720-b9d0-f66e9fd53285",
   "version": "7",
   "dialect": "postgresql",
@@ -83,29 +83,29 @@
         "content_banner_placements_website_fkey": {
           "name": "content_banner_placements_website_fkey",
           "tableFrom": "content_banner_placements",
+          "tableTo": "content_websites",
           "columnsFrom": [
             "org_id",
             "website_id"
           ],
-          "tableTo": "content_websites",
           "columnsTo": [
             "org_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "content_banner_placements_code_key": {
           "name": "content_banner_placements_code_key",
+          "nullsNotDistinct": false,
           "columns": [
             "org_id",
             "website_id",
             "code"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {},
@@ -167,26 +167,26 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "content_banner_stats_banner_fkey": {
           "name": "content_banner_stats_banner_fkey",
           "tableFrom": "content_banner_stats",
+          "tableTo": "content_banners",
           "columnsFrom": [
             "org_id",
             "banner_id"
           ],
-          "tableTo": "content_banners",
           "columnsTo": [
             "org_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -384,37 +384,37 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "content_banners_website_fkey": {
           "name": "content_banners_website_fkey",
           "tableFrom": "content_banners",
+          "tableTo": "content_websites",
           "columnsFrom": [
             "org_id",
             "website_id"
           ],
-          "tableTo": "content_websites",
           "columnsTo": [
             "org_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "content_banners_org_id_key": {
           "name": "content_banners_org_id_key",
+          "nullsNotDistinct": false,
           "columns": [
             "org_id",
             "id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {},
@@ -469,29 +469,29 @@
         "content_category_access_website_fkey": {
           "name": "content_category_access_website_fkey",
           "tableFrom": "content_category_access",
+          "tableTo": "content_websites",
           "columnsFrom": [
             "org_id",
             "website_id"
           ],
-          "tableTo": "content_websites",
           "columnsTo": [
             "org_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "content_category_access_key": {
           "name": "content_category_access_key",
+          "nullsNotDistinct": false,
           "columns": [
             "org_id",
             "website_id",
             "user_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {},
@@ -545,17 +545,17 @@
         "content_edit_locks_website_fkey": {
           "name": "content_edit_locks_website_fkey",
           "tableFrom": "content_edit_locks",
+          "tableTo": "content_websites",
           "columnsFrom": [
             "org_id",
             "website_id"
           ],
-          "tableTo": "content_websites",
           "columnsTo": [
             "org_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -660,8 +660,8 @@
           "primaryKey": false,
           "notNull": true,
           "generated": {
-            "type": "stored",
-            "as": "content_rule_values(rules, 'postType')"
+            "as": "content_rule_values(rules, 'postType')",
+            "type": "stored"
           }
         },
         "fields": {
@@ -710,26 +710,26 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "content_field_groups_website_fkey": {
           "name": "content_field_groups_website_fkey",
           "tableFrom": "content_field_groups",
+          "tableTo": "content_websites",
           "columnsFrom": [
             "org_id",
             "website_id"
           ],
-          "tableTo": "content_websites",
           "columnsTo": [
             "org_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -876,10 +876,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"content_menu_items\".\"deleted_at\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "content_menu_items_website_kind_idx": {
           "name": "content_menu_items_website_kind_idx",
@@ -910,56 +910,56 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "content_menu_items_website_fkey": {
           "name": "content_menu_items_website_fkey",
           "tableFrom": "content_menu_items",
+          "tableTo": "content_websites",
           "columnsFrom": [
             "org_id",
             "website_id"
           ],
-          "tableTo": "content_websites",
           "columnsTo": [
             "org_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "content_menu_items_menu_fkey": {
           "name": "content_menu_items_menu_fkey",
           "tableFrom": "content_menu_items",
+          "tableTo": "content_menus",
           "columnsFrom": [
             "org_id",
             "website_id",
             "kind"
           ],
-          "tableTo": "content_menus",
           "columnsTo": [
             "org_id",
             "website_id",
             "code"
           ],
-          "onUpdate": "cascade",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
         },
         "content_menu_items_parent_fkey": {
           "name": "content_menu_items_parent_fkey",
           "tableFrom": "content_menu_items",
+          "tableTo": "content_menu_items",
           "columnsFrom": [
             "parent_id"
           ],
-          "tableTo": "content_menu_items",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1047,26 +1047,26 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "content_menus_website_fkey": {
           "name": "content_menus_website_fkey",
           "tableFrom": "content_menus",
+          "tableTo": "content_websites",
           "columnsFrom": [
             "org_id",
             "website_id"
           ],
-          "tableTo": "content_websites",
           "columnsTo": [
             "org_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1273,10 +1273,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"content_pages\".\"deleted_at\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "content_pages_website_slug_key": {
           "name": "content_pages_website_slug_key",
@@ -1301,39 +1301,39 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "content_pages_website_fkey": {
           "name": "content_pages_website_fkey",
           "tableFrom": "content_pages",
+          "tableTo": "content_websites",
           "columnsFrom": [
             "org_id",
             "website_id"
           ],
-          "tableTo": "content_websites",
           "columnsTo": [
             "org_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "content_pages_parent_fkey": {
           "name": "content_pages_parent_fkey",
           "tableFrom": "content_pages",
+          "tableTo": "content_pages",
           "columnsFrom": [
             "parent_id"
           ],
-          "tableTo": "content_pages",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1432,9 +1432,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "content_post_events_post_at_idx": {
           "name": "content_post_events_post_at_idx",
@@ -1459,26 +1459,26 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "content_post_events_website_fkey": {
           "name": "content_post_events_website_fkey",
           "tableFrom": "content_post_events",
+          "tableTo": "content_websites",
           "columnsFrom": [
             "org_id",
             "website_id"
           ],
-          "tableTo": "content_websites",
           "columnsTo": [
             "org_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1601,26 +1601,26 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "content_post_revisions_post_fkey": {
           "name": "content_post_revisions_post_fkey",
           "tableFrom": "content_post_revisions",
+          "tableTo": "content_posts",
           "columnsFrom": [
             "org_id",
             "post_id"
           ],
-          "tableTo": "content_posts",
           "columnsTo": [
             "org_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1677,29 +1677,29 @@
         "content_post_type_access_website_fkey": {
           "name": "content_post_type_access_website_fkey",
           "tableFrom": "content_post_type_access",
+          "tableTo": "content_websites",
           "columnsFrom": [
             "org_id",
             "website_id"
           ],
-          "tableTo": "content_websites",
           "columnsTo": [
             "org_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "content_post_type_access_key": {
           "name": "content_post_type_access_key",
+          "nullsNotDistinct": false,
           "columns": [
             "org_id",
             "website_id",
             "user_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {},
@@ -1825,10 +1825,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"content_categories\".\"deleted_at\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "content_categories_website_slug_key": {
           "name": "content_categories_website_slug_key",
@@ -1853,39 +1853,39 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "content_categories_website_fkey": {
           "name": "content_categories_website_fkey",
           "tableFrom": "content_categories",
+          "tableTo": "content_websites",
           "columnsFrom": [
             "org_id",
             "website_id"
           ],
-          "tableTo": "content_websites",
           "columnsTo": [
             "org_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "content_categories_parent_fkey": {
           "name": "content_categories_parent_fkey",
           "tableFrom": "content_categories",
+          "tableTo": "content_categories",
           "columnsFrom": [
             "parent_id"
           ],
-          "tableTo": "content_categories",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1987,26 +1987,26 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "content_post_types_website_fkey": {
           "name": "content_post_types_website_fkey",
           "tableFrom": "content_post_types",
+          "tableTo": "content_websites",
           "columnsFrom": [
             "org_id",
             "website_id"
           ],
-          "tableTo": "content_websites",
           "columnsTo": [
             "org_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2068,26 +2068,26 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "content_post_views_post_fkey": {
           "name": "content_post_views_post_fkey",
           "tableFrom": "content_post_views",
+          "tableTo": "content_posts",
           "columnsFrom": [
             "org_id",
             "post_id"
           ],
-          "tableTo": "content_posts",
           "columnsTo": [
             "org_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -2432,8 +2432,8 @@
           "primaryKey": false,
           "notNull": false,
           "generated": {
-            "type": "stored",
-            "as": "to_tsvector('simple'::regconfig, coalesce(title, '') || ' ' || coalesce(slug, '') || ' ' || coalesce(excerpt, '') || ' ' || left(regexp_replace(coalesce(content, ''), '<[^>]*>', ' ', 'g'), 500000))"
+            "as": "to_tsvector('simple'::regconfig, coalesce(title, '') || ' ' || coalesce(slug, '') || ' ' || coalesce(excerpt, '') || ' ' || left(regexp_replace(coalesce(content, ''), '<[^>]*>', ' ', 'g'), 500000))",
+            "type": "stored"
           }
         },
         "stage": {
@@ -2442,8 +2442,8 @@
           "primaryKey": false,
           "notNull": false,
           "generated": {
-            "type": "stored",
-            "as": "case\n        when deleted_at is not null then 'deleted'\n        when status <> 'draft' then status\n        when review_accepted_at is not null then 'accepted'\n        when review_requested_at is not null then 'sent'\n        when published_at is null and first_sent_at is null then 'new'\n        else 'unpublished'\n      end"
+            "as": "case\n        when deleted_at is not null then 'deleted'\n        when status <> 'draft' then status\n        when review_accepted_at is not null then 'accepted'\n        when review_requested_at is not null then 'sent'\n        when published_at is null and first_sent_at is null then 'new'\n        else 'unpublished'\n      end",
+            "type": "stored"
           }
         },
         "created_at": {
@@ -2479,9 +2479,9 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "content_posts_website_slug_key": {
           "name": "content_posts_website_slug_key",
@@ -2506,9 +2506,9 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "content_posts_website_number_key": {
           "name": "content_posts_website_number_key",
@@ -2533,9 +2533,9 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "content_posts_pub_idx": {
           "name": "content_posts_pub_idx",
@@ -2572,10 +2572,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"content_posts\".\"deleted_at\" is null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "content_posts_website_published_idx": {
           "name": "content_posts_website_published_idx",
@@ -2612,10 +2612,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"content_posts\".\"deleted_at\" is null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "content_posts_website_created_idx": {
           "name": "content_posts_website_created_idx",
@@ -2646,9 +2646,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "content_posts_author_idx": {
           "name": "content_posts_author_idx",
@@ -2679,9 +2679,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "content_posts_categories_idx": {
           "name": "content_posts_categories_idx",
@@ -2694,9 +2694,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "gin",
-          "concurrently": false
+          "with": {}
         },
         "content_posts_tags_idx": {
           "name": "content_posts_tags_idx",
@@ -2709,9 +2709,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "gin",
-          "concurrently": false
+          "with": {}
         },
         "content_posts_search_idx": {
           "name": "content_posts_search_idx",
@@ -2724,9 +2724,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "gin",
-          "concurrently": false
+          "with": {}
         },
         "content_posts_title_trgm_idx": {
           "name": "content_posts_title_trgm_idx",
@@ -2740,9 +2740,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "gin",
-          "concurrently": false
+          "with": {}
         },
         "content_posts_slug_trgm_idx": {
           "name": "content_posts_slug_trgm_idx",
@@ -2756,9 +2756,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "gin",
-          "concurrently": false
+          "with": {}
         },
         "content_posts_excerpt_trgm_idx": {
           "name": "content_posts_excerpt_trgm_idx",
@@ -2772,9 +2772,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "gin",
-          "concurrently": false
+          "with": {}
         },
         "content_posts_content_trgm_idx": {
           "name": "content_posts_content_trgm_idx",
@@ -2788,25 +2788,25 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "gin",
-          "concurrently": false
+          "with": {}
         },
         "content_posts_files_idx": {
           "name": "content_posts_files_idx",
           "columns": [
             {
               "expression": "(coalesce(\"thumbnail\"::text, '') || ' ' || coalesce(\"images\"::text, '') || ' ' || coalesce(\"video\"::text, '') || ' ' || coalesce(\"audio\"::text, '') || ' ' || coalesce(\"documents\"::text, '') || ' ' || coalesce(\"attachments\"::text, '') || ' ' || coalesce(\"pdf_attachment\"::text, '') || ' ' || coalesce(\"seo_image\"::text, '') || ' ' || coalesce(\"custom_fields_data\"::text, '') || ' ' || coalesce(\"video_url\"::text, '')) gin_trgm_ops",
-              "isExpression": true,
               "asc": true,
+              "isExpression": true,
               "nulls": "last"
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "gin",
           "where": "(coalesce(\"content_posts\".\"thumbnail\"::text, '') || ' ' || coalesce(\"content_posts\".\"images\"::text, '') || ' ' || coalesce(\"content_posts\".\"video\"::text, '') || ' ' || coalesce(\"content_posts\".\"audio\"::text, '') || ' ' || coalesce(\"content_posts\".\"documents\"::text, '') || ' ' || coalesce(\"content_posts\".\"attachments\"::text, '') || ' ' || coalesce(\"content_posts\".\"pdf_attachment\"::text, '') || ' ' || coalesce(\"content_posts\".\"seo_image\"::text, '') || ' ' || coalesce(\"content_posts\".\"custom_fields_data\"::text, '') || ' ' || coalesce(\"content_posts\".\"video_url\"::text, '')) like '%/files/%/download%'",
-          "concurrently": false
+          "concurrently": false,
+          "method": "gin",
+          "with": {}
         },
         "content_posts_due_idx": {
           "name": "content_posts_due_idx",
@@ -2825,10 +2825,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"content_posts\".\"status\" = 'scheduled' or \"content_posts\".\"archive_at\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "content_posts_review_idx": {
           "name": "content_posts_review_idx",
@@ -2853,10 +2853,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"content_posts\".\"review_requested_at\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "content_posts_trash_idx": {
           "name": "content_posts_trash_idx",
@@ -2881,27 +2881,27 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"content_posts\".\"deleted_at\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "content_posts_website_fkey": {
           "name": "content_posts_website_fkey",
           "tableFrom": "content_posts",
+          "tableTo": "content_websites",
           "columnsFrom": [
             "org_id",
             "website_id"
           ],
-          "tableTo": "content_websites",
           "columnsTo": [
             "org_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3019,10 +3019,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"content_tags\".\"deleted_at\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "content_tags_website_slug_key": {
           "name": "content_tags_website_slug_key",
@@ -3047,39 +3047,39 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "content_tags_website_fkey": {
           "name": "content_tags_website_fkey",
           "tableFrom": "content_tags",
+          "tableTo": "content_websites",
           "columnsFrom": [
             "org_id",
             "website_id"
           ],
-          "tableTo": "content_websites",
           "columnsTo": [
             "org_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "content_tags_parent_fkey": {
           "name": "content_tags_parent_fkey",
           "tableFrom": "content_tags",
+          "tableTo": "content_tags",
           "columnsFrom": [
             "parent_id"
           ],
-          "tableTo": "content_tags",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3135,29 +3135,29 @@
         "content_spelling_words_website_fkey": {
           "name": "content_spelling_words_website_fkey",
           "tableFrom": "content_spelling_words",
+          "tableTo": "content_websites",
           "columnsFrom": [
             "org_id",
             "website_id"
           ],
-          "tableTo": "content_websites",
           "columnsTo": [
             "org_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "content_spelling_words_key": {
           "name": "content_spelling_words_key",
+          "nullsNotDistinct": false,
           "columns": [
             "org_id",
             "website_id",
             "word"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {},
@@ -3231,52 +3231,52 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "content_subscriptions_website_fkey": {
           "name": "content_subscriptions_website_fkey",
           "tableFrom": "content_subscriptions",
+          "tableTo": "content_websites",
           "columnsFrom": [
             "org_id",
             "website_id"
           ],
-          "tableTo": "content_websites",
           "columnsTo": [
             "org_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "content_subscriptions_category_fkey": {
           "name": "content_subscriptions_category_fkey",
           "tableFrom": "content_subscriptions",
+          "tableTo": "content_categories",
           "columnsFrom": [
             "category_id"
           ],
-          "tableTo": "content_categories",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "content_subscriptions_key": {
           "name": "content_subscriptions_key",
+          "nullsNotDistinct": true,
           "columns": [
             "org_id",
             "website_id",
             "customer_id",
             "category_id"
-          ],
-          "nullsNotDistinct": true
+          ]
         }
       },
       "policies": {},
@@ -3353,19 +3353,19 @@
       "uniqueConstraints": {
         "content_roles_org_id_key": {
           "name": "content_roles_org_id_key",
+          "nullsNotDistinct": false,
           "columns": [
             "org_id",
             "id"
-          ],
-          "nullsNotDistinct": false
+          ]
         },
         "content_roles_org_key_key": {
           "name": "content_roles_org_key_key",
+          "nullsNotDistinct": false,
           "columns": [
             "org_id",
             "key"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {},
@@ -3414,17 +3414,17 @@
         "content_team_members_role_fkey": {
           "name": "content_team_members_role_fkey",
           "tableFrom": "content_team_members",
+          "tableTo": "content_roles",
           "columnsFrom": [
             "org_id",
             "role_id"
           ],
-          "tableTo": "content_roles",
           "columnsTo": [
             "org_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -3554,42 +3554,42 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "content_translations_files_idx": {
           "name": "content_translations_files_idx",
           "columns": [
             {
               "expression": "(coalesce(\"content\"::text, '') || ' ' || coalesce(\"custom_fields_data\"::text, '')) gin_trgm_ops",
-              "isExpression": true,
               "asc": true,
+              "isExpression": true,
               "nulls": "last"
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "gin",
           "where": "(coalesce(\"content_translations\".\"content\"::text, '') || ' ' || coalesce(\"content_translations\".\"custom_fields_data\"::text, '')) like '%/files/%/download%'",
-          "concurrently": false
+          "concurrently": false,
+          "method": "gin",
+          "with": {}
         }
       },
       "foreignKeys": {
         "content_translations_website_fkey": {
           "name": "content_translations_website_fkey",
           "tableFrom": "content_translations",
+          "tableTo": "content_websites",
           "columnsFrom": [
             "org_id",
             "website_id"
           ],
-          "tableTo": "content_websites",
           "columnsTo": [
             "org_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3639,17 +3639,17 @@
         "content_watermarked_files_website_fkey": {
           "name": "content_watermarked_files_website_fkey",
           "tableFrom": "content_watermarked_files",
+          "tableTo": "content_websites",
           "columnsFrom": [
             "org_id",
             "website_id"
           ],
-          "tableTo": "content_websites",
           "columnsTo": [
             "org_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -3816,6 +3816,13 @@
           "notNull": true,
           "default": false
         },
+        "spell_check": {
+          "name": "spell_check",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
         "post_list_paging": {
           "name": "post_list_paging",
           "type": "text",
@@ -3980,9 +3987,9 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "content_websites_portal_id_key": {
           "name": "content_websites_portal_id_key",
@@ -4001,9 +4008,9 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {},
@@ -4021,10 +4028,10 @@
   },
   "enums": {},
   "schemas": {},
-  "views": {},
   "sequences": {},
   "roles": {},
   "policies": {},
+  "views": {},
   "_meta": {
     "columns": {},
     "schemas": {},

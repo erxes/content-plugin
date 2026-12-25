@@ -1,0 +1,1 @@
+ALTER TABLE "content_websites" ADD COLUMN "spell_check" boolean DEFAULT true NOT NULL;
