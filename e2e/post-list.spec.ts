@@ -119,3 +119,32 @@ test('published posts open on the website only once it has an address', async ({
   await expect(open).toHaveAttribute('href', `https://news.example.test/posts/${post.id}`);
   await expectAccessible(page);
 });
+
+test('a long name in the trash is cut off at its own column', async ({ page, content }) => {
+  const { website } = await newWebsite(content, 'Long names');
+  const websiteId = website.id;
+  const name = 'A headline far too long for the column it is shown in '.repeat(4).trim();
+  const post = await content.posts.create({ websiteId, title: name });
+  const category = await content.categories.create({ websiteId, name });
+
+  await content.posts.remove({ id: post.id });
+  await content.categories.remove({ id: category.id });
+
+  for (const list of ['posts', 'categories']) {
+    await page.goto(`/content/cms/${websiteId}/trash/${list}`);
+
+    const text = page.getByTitle(name, { exact: true });
+
+    await expect(text).toBeVisible();
+
+    const overflow = await text.evaluate((element) => {
+      const cell = element.closest('td');
+
+      if (!cell) throw new Error('The name is not in a table cell');
+
+      return element.getBoundingClientRect().right - cell.getBoundingClientRect().right;
+    });
+
+    expect(overflow).toBeLessThanOrEqual(0);
+  }
+});

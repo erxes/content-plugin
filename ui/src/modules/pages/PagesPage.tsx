@@ -104,7 +104,7 @@ const usePageColumns = (): {
         id: 'slug',
         header: head(IconLink, 'Address'),
         size: 240,
-        cell: ({ row }) => <CodeCell>/{row.original.slug}</CodeCell>,
+        cell: ({ row }) => <CodeCell>{`/${row.original.slug}`}</CodeCell>,
       },
       {
         id: 'status',

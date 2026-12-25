@@ -18,7 +18,7 @@ import {
   useToast,
 } from 'erxes-ui';
 import { ContentPage } from '~/components/ContentPage.tsx';
-import { DateCell, head } from '~/components/list/cells.tsx';
+import { DateCell, head, TextCell } from '~/components/list/cells.tsx';
 import { ListBar } from '~/components/list/ListBar.tsx';
 import { ListTable, nextPage, useSelectedRows } from '~/components/list/ListTable.tsx';
 import { type Menu, MORE_COLUMN } from '~/components/list/RowMenu.tsx';
@@ -115,7 +115,7 @@ const useColumns = (actions: Actions) => ({
       id: 'name',
       header: head(IconLetterCase, 'Name'),
       size: 360,
-      cell: ({ row }) => <span className="truncate px-2">{row.original.name}</span>,
+      cell: ({ row }) => <TextCell>{row.original.name}</TextCell>,
     },
     {
       id: 'deletedAt',
