@@ -10,9 +10,10 @@ import { ComingUp, NeedsAttention } from './AttentionCards.tsx';
 import { AuditLogCard } from './AuditLogCard.tsx';
 import { ExportButton, ExportTitle } from './ExportButton.tsx';
 import { HealthCard } from './HealthCard.tsx';
-import { PeriodPicker } from './PeriodPicker.tsx';
+import { ViewsSince } from './PeriodCard.tsx';
+import { PeriodPicker, useReportPeriod } from './PeriodPicker.tsx';
 import type { AuditEntry, Reports } from './reportSheets.ts';
-import { ActivityCards, TimingCards, useReportPeriod, ViewsSince } from './SharedCards.tsx';
+import { ActivityCards, TimingCards } from './SharedCards.tsx';
 import { SummaryStats } from './SummaryStats.tsx';
 import { TopPostsCard } from './TopPostsCard.tsx';
 import {
@@ -41,11 +42,14 @@ const useExportTitle = (name = 'Overview') => {
 const ReportPage = ({
   name,
   actions,
+  now = false,
   children,
 }: {
   /** English source text; none for the overview. */
   name?: string;
   actions?: ReactNode;
+  /** Whether it shows how things are now, whatever the period: then it has no dates to pick. */
+  now?: boolean;
   children: ReactNode;
 }) => {
   const { websiteId, website } = useWebsite();
@@ -64,7 +68,7 @@ const ReportPage = ({
         actions={
           <>
             {actions}
-            <PeriodPicker state={period} />
+            {!now && <PeriodPicker state={period} />}
           </>
         }
       >
@@ -80,10 +84,12 @@ const ReportPage = ({
  */
 const WebsiteReport = ({
   name,
+  now = false,
   workbook,
   children,
 }: {
   name?: string;
+  now?: boolean;
   /** What the page exports: what it shows, as sheets. */
   workbook: (data: Reports, websiteId: string) => Workbook | Promise<Workbook>;
   children: (data: Reports, websiteId: string) => ReactNode;
@@ -97,11 +103,12 @@ const WebsiteReport = ({
   return (
     <ReportPage
       name={name}
+      now={now}
       actions={data && <ExportButton title={title} workbook={() => workbook(data, websiteId)} />}
     >
       {data ? (
         <div className="relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
-          <ViewsSince since={data.viewsSince} />
+          {!now && <ViewsSince since={data.viewsSince} />}
           {children(data, websiteId)}
         </div>
       ) : (
@@ -163,8 +170,8 @@ export const ReportsPage = () => {
     >
       {(data, websiteId) => (
         <>
-          <SummaryStats websiteId={websiteId} data={data} />
-          <ActivityCards websiteId={websiteId} data={data} />
+          <SummaryStats source={{ websiteId }} data={data} />
+          <ActivityCards source={{ websiteId }} statuses={data.statuses} />
           <WaitingCards websiteId={websiteId} />
         </>
       )}
@@ -175,10 +182,10 @@ export const ReportsPage = () => {
 /** `reports/posts`: the most read posts, when posts go live, and each category's posts and views. */
 export const ReportPostsPage = () => (
   <WebsiteReport name="Posts" workbook={postsWorkbook}>
-    {(data, websiteId) => (
+    {(_data, websiteId) => (
       <>
-        <TopPostsCard websiteId={websiteId} posts={data.topPosts} />
-        <TimingCards data={data} />
+        <TopPostsCard source={{ websiteId }} />
+        <TimingCards source={{ websiteId }} />
       </>
     )}
   </WebsiteReport>
@@ -193,7 +200,7 @@ export const ReportWritersPage = () => (
 
 /** `reports/health`: the published posts missing something, and the drafts left untouched. */
 export const ReportHealthPage = () => (
-  <WebsiteReport name="Content health" workbook={healthWorkbook}>
+  <WebsiteReport name="Content health" now workbook={healthWorkbook}>
     {(data, websiteId) => (
       <HealthCard
         websiteId={websiteId}

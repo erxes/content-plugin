@@ -220,6 +220,9 @@ importers:
       read-excel-file:
         specifier: ^9.3.20
         version: 9.3.20
+      recharts:
+        specifier: 3.10.1
+        version: 3.10.1(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react-is@17.0.2)(react@19.3.1)(redux@5.0.1)
       write-excel-file:
         specifier: 4.1.1
         version: 4.1.1

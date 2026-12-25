@@ -6,6 +6,7 @@ import { languageName } from '~/lib/format.ts';
 import type { Outputs } from '~/lib/types.ts';
 import { websitePath } from '~/lib/website.ts';
 import { CardEmpty, DashboardCard } from './DashboardCard.tsx';
+import { NO_CATEGORY, type ReportSource } from './PeriodCard.tsx';
 import { attentionSheet, cardBook, upcomingSheet } from './workbooks.ts';
 
 type Overview = Outputs['overview']['get'];
@@ -22,6 +23,15 @@ export const filteredList = (websiteId: string, list: string, rules: Record<stri
       })),
     }),
   )}`;
+
+/** The list's rules for a report of one writer or one category; the list has none for no category. */
+export const ownRules = ({
+  authorId,
+  categoryId,
+}: Pick<ReportSource, 'authorId' | 'categoryId'>): Record<string, string> => ({
+  ...(authorId && { authorId }),
+  ...(categoryId && categoryId !== NO_CATEGORY && { categoryIds: categoryId }),
+});
 
 /** A row that opens what it counts or names. */
 const Row = ({ to, children }: { to: string; children: React.ReactNode }) => (

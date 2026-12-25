@@ -62,6 +62,27 @@ export const daysOf = (range: { from?: Date; to?: Date }, now = new Date()) => (
 /** The period a report's address names, kept as `?period=` and its days. */
 const PERIOD_KEYS = ['period', 'from', 'to'];
 
+/** The address part that opens a report on the same days as a card's. */
+export const searchOf = ({
+  period,
+  picked,
+}: {
+  period: Period;
+  picked: { from: Date | null; to: Date | null };
+}) => {
+  const params = new URLSearchParams({ period });
+
+  if (period === 'custom') {
+    for (const key of ['from', 'to'] as const) {
+      const day = picked[key];
+
+      if (day) params.set(key, day.toISOString().slice(0, 10));
+    }
+  }
+
+  return `?${params.toString()}`;
+};
+
 /** The period part of an address, so the next report covers the same days; empty without one. */
 export const periodSearch = (search: string) => {
   const params = new URLSearchParams(search);

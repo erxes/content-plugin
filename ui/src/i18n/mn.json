@@ -454,7 +454,6 @@
   "Date range": "Хугацаа",
   "{{day}}: {{views}} views": "{{day}}: {{views}} үзэлт",
   "Not on the website yet": "Вэбсайтад хараахан гараагүй",
-  "Busiest day: {{views}} views": "Хамгийн их үзэлттэй өдөр: {{views}} үзэлт",
   "Last 7 days": "Сүүлийн 7 хоног",
   "Last 30 days": "Сүүлийн 30 хоног",
   "Last 90 days": "Сүүлийн 90 хоног",
@@ -468,8 +467,6 @@
   "Same as the period before": "Өмнөх хугацаатай ижил",
   "{{arrow}} {{change}}% vs the period before": "Өмнөх хугацаанаас {{arrow}} {{change}}%",
   "Week of {{day}}": "{{day}}-ний долоо хоног",
-  "Busiest week: {{views}} views": "Хамгийн их үзэлттэй долоо хоног: {{views}} үзэлт",
-  "Busiest month: {{views}} views": "Хамгийн их үзэлттэй сар: {{views}} үзэлт",
   "Expand": "Дэлгэх",
   "Collapse": "Хураах",
   "Spreadsheet": "Хүснэгт",
@@ -1043,5 +1040,11 @@
   "No suggestions": "Санал алга",
   "Add to dictionary": "Толинд нэмэх",
   "Added “{{word}}” to the dictionary": "“{{word}}” үгийг толинд нэмлээ",
-  "Spelling of “{{word}}”": "“{{word}}” үгийн бичлэг"
+  "Spelling of “{{word}}”": "“{{word}}” үгийн бичлэг",
+  "Dates of {{card}}": "{{card}}: хугацаа",
+  "Same as the page": "Хуудасныхтай ижил",
+  "Click a bar to see its posts.": "Баганан дээр дарж нийтлэлүүдийг нь харна уу.",
+  "No posts here.": "Энд нийтлэл алга.",
+  "{{posts}} posts": "{{posts}} нийтлэл",
+  "Edited": "Зассан"
 }

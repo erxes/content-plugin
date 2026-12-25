@@ -6,6 +6,7 @@ import { openWebsite, seesReports } from '../access.ts';
 import { Paging } from '../inputs.ts';
 import { AuditEntry, auditLogReport, auditPage } from './audit.ts';
 import { HealthReport, healthReport } from './health.ts';
+import { postsBehindProcedure } from './posts-behind.ts';
 import { reportScope } from './scope.ts';
 import { ReportInput, SharedReports, sharedReports } from './shared.ts';
 import { writerProcedure } from './writer-report.ts';
@@ -34,7 +35,7 @@ const requireReports = (member: Parameters<typeof seesReports>[0]) => {
 const get = reads(PERMISSIONS.view)
   .route({
     summary:
-      "Reports on a website between `from` and `to` (ISO date-times; all time without `from`), with weeks and hours in `timeZone` (IANA, default UTC): posts written and published against the range before, drafts and scheduled posts, views per day, posts per day, week or month, posts by status, the most read posts with their last 14 days, each author's and category's figures, posts published by weekday and hour, the published posts missing a thumbnail, category, excerpt, description, author or translation, posts moved to the Trash, restored and deleted forever, and the latest 20 things members and jobs did to posts. Needs `reports.view`",
+      "Reports on a website between `from` and `to` (ISO date-times; all time without `from`), with weeks and hours in `timeZone` (IANA, default UTC): posts written and published against the range before, drafts and scheduled posts, views per day, posts per day, week or month, posts by status, the most read posts with their last 14 days, each author's and category's figures, posts published by weekday and hour, the published posts missing a thumbnail, category, excerpt, description, author or translation, posts moved to the Trash, restored and deleted forever, and the latest 20 things members and jobs did to posts. With `categoryId`, of that category's posts alone (`none` for posts in no category), without those deleted forever. Needs `reports.view`",
   })
   .input(ReportInput)
   .output(Reports)
@@ -70,4 +71,9 @@ const audit = reads(PERMISSIONS.view)
     return auditPage(await reportScope(tx, member, website.id, input), input);
   });
 
-export const reportProcedures = { get, audit: { list: audit }, writers: { get: writerProcedure } };
+export const reportProcedures = {
+  get,
+  audit: { list: audit },
+  posts: { list: postsBehindProcedure },
+  writers: { get: writerProcedure },
+};

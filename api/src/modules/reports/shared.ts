@@ -15,11 +15,12 @@ import {
 } from './timeline.ts';
 import { TopPost, topPostsReport } from './top-posts.ts';
 
-/** A report's input: the website and its range. */
-export const ReportInput = ReportRange.extend({ websiteId: Id }).refine(
-  ({ from, to }) => !from || !to || from <= to,
-  'The range ends before it starts',
-);
+/** A report's input: the website, its range, and one category for a report of its posts alone. */
+export const ReportInput = ReportRange.extend({
+  websiteId: Id,
+  /** A category's id, or `none` for the posts in no category. */
+  categoryId: Id.optional(),
+}).refine(({ from, to }) => !from || !to || from <= to, 'The range ends before it starts');
 
 /** What a website report and a writer's both show. */
 export const SharedReports = z.object({

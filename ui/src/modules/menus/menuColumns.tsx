@@ -6,7 +6,7 @@ import {
   IconPencil,
 } from '@tabler/icons-react';
 import { Badge, type RecordTableColumnDef, RecordTableInlineCell, useOpenRecord } from 'erxes-ui';
-import { CodeCell, head, NameCell } from '~/components/list/cells.tsx';
+import { CodeCell, head, NameCell, TextCell } from '~/components/list/cells.tsx';
 import { type Menu, MORE_COLUMN } from '~/components/list/RowMenu.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { MENU_TYPE } from '~/lib/records.ts';
@@ -36,7 +36,7 @@ const LinkCell = ({ item }: { item: MenuItem }) => {
   const kind = item.linked.length > 1 ? 'Categories' : linkLabel(item.linkType);
 
   return (
-    <span className="truncate px-2" title={item.url}>
+    <span className="block truncate px-2 leading-normal" title={item.url}>
       <span className="text-muted-foreground">{t(kind)} · </span>
       {item.linked.map((target) => target.title).join(', ')}
     </span>
@@ -91,9 +91,7 @@ export const useMenuColumns = (
               header: head(IconMenu2, 'Menu'),
               size: 140,
               cell: ({ row }: { row: { original: MenuRow } }) => (
-                <span className="truncate px-2">
-                  {menuName.get(row.original.kind) ?? row.original.kind}
-                </span>
+                <TextCell>{menuName.get(row.original.kind) ?? row.original.kind}</TextCell>
               ),
             },
           ]
