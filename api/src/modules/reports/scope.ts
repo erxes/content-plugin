@@ -1,5 +1,5 @@
 import type { PluginMember } from '@erxes/plugin-sdk';
-import { and, eq, gte, isNotNull, lt, lte, type SQL, sql, sum } from 'drizzle-orm';
+import { and, arrayContains, eq, gte, isNotNull, lt, lte, type SQL, sql, sum } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
@@ -51,6 +51,8 @@ export interface ReportScope {
    * review: everyone's posts, of every type and in every category.
    */
   everyPost: boolean;
+  /** One category's posts only, or `none` for the posts in no category; null for all. */
+  category: string | null;
   /** One member's posts only, for their own report; null for everyone's. */
   author: string | null;
   /**
@@ -72,7 +74,7 @@ export const reportScope = async (
   tx: Tx,
   member: PluginMember,
   websiteId: string,
-  range: z.infer<typeof ReportRange>,
+  range: z.infer<typeof ReportRange> & { categoryId?: string },
 ): Promise<ReportScope> => {
   const now = new Date();
   const from = range.from ?? null;
@@ -93,6 +95,7 @@ export const reportScope = async (
     everyPost: everyone && !scopes.categories.has(websiteId) && !scopes.types.has(websiteId),
     viewsFrom: viewsFromOf(from, now),
     viewsTo: utcDay(to),
+    category: range.categoryId ?? null,
     author: null,
     members: false,
   };
@@ -163,11 +166,18 @@ export const postViewsIn = (scope: ReportScope) => {
   return { join, views: sql<number>`coalesce(${join.views}, 0)` };
 };
 
+/** The posts in a category, or in none. */
+export const inCategory = (category: string) =>
+  category === 'none'
+    ? sql`cardinality(${posts.categoryIds}) = 0`
+    : arrayContains(posts.categoryIds, [category]);
+
 /** {@link onWebsite}'s posts, those in the Trash too. */
 export const ofWebsite = (scope: ReportScope) =>
   and(
     eq(posts.websiteId, scope.websiteId),
     scope.visible,
+    scope.category ? inCategory(scope.category) : undefined,
     scope.author
       ? and(eq(posts.authorKind, 'member'), eq(posts.authorId, scope.author))
       : undefined,

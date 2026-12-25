@@ -43,8 +43,10 @@ export const startOf = async (scope: ReportScope) => {
 };
 
 /** A timestamp column as the member's wall clock shows it. */
-const local = (column: typeof posts.createdAt | typeof posts.publishedAt, scope: ReportScope) =>
-  sql`(${column} at time zone ${scope.timeZone})`;
+export const localTime = (
+  column: typeof posts.createdAt | typeof posts.publishedAt,
+  scope: ReportScope,
+) => sql`(${column} at time zone ${scope.timeZone})`;
 
 /** Posts written and going live in each day, week or month of the range, in its time zone. */
 export const activityReport = async (
@@ -54,7 +56,7 @@ export const activityReport = async (
   const bucket = bucketFor(Math.round((scope.to.getTime() - start.getTime()) / DAY) + 1);
 
   const barOf = (column: typeof posts.createdAt | typeof posts.publishedAt) =>
-    sql`date_trunc(${bucket}, ${local(column, scope)})`;
+    sql`date_trunc(${bucket}, ${localTime(column, scope)})`;
 
   // Each column is counted once and grouped by its bar: a count per bar read the website's
   // posts twice for every day of the range.
@@ -85,8 +87,8 @@ export const activityReport = async (
 
 /** How many posts went live in each weekday's hour of the range, in its time zone. */
 export const heatmapReport = async (scope: ReportScope) => {
-  const weekday = sql<number>`extract(isodow from ${local(posts.publishedAt, scope)})::int`;
-  const hour = sql<number>`extract(hour from ${local(posts.publishedAt, scope)})::int`;
+  const weekday = sql<number>`extract(isodow from ${localTime(posts.publishedAt, scope)})::int`;
+  const hour = sql<number>`extract(hour from ${localTime(posts.publishedAt, scope)})::int`;
 
   return (
     scope.tx

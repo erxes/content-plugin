@@ -14,7 +14,8 @@ import { useAccess } from '~/lib/access.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import type { Outputs } from '~/lib/types.ts';
 import { websitePath } from '~/lib/website.ts';
-import { filteredList } from './AttentionCards.tsx';
+import { filteredList, ownRules } from './AttentionCards.tsx';
+import type { ReportSource } from './PeriodCard.tsx';
 import { StatCard } from './StatCard.tsx';
 import { useChange } from './useChange.ts';
 
@@ -45,13 +46,15 @@ const useFigures = (summary: Summary, viewsSince: string | null) => {
       { allTime, since: viewsSince },
     ),
     deleted: change(
-      { current: summary.deleted, previous: summary.previous?.deleted ?? null },
+      { current: summary.deleted ?? 0, previous: summary.previous?.deleted ?? null },
       { allTime },
     ),
     hours: (hours: number | null) =>
       hours === null ? '–' : t('{{hours}} h', { hours: format.number(hours) }),
   };
 };
+
+const perPost = (views: number, posts: number) => (posts ? Math.round(views / posts) : 0);
 
 /** Posts moved to the trash in the period, how many came back, and those deleted forever. */
 const TrashStats = ({
@@ -78,30 +81,34 @@ const TrashStats = ({
         tone="warning"
         to={can('post.delete') ? websitePath(websiteId, 'trash/posts') : undefined}
       />
-      <StatCard
-        label={t('Deleted forever')}
-        value={format.number(summary.deleted)}
-        hint={deleted}
-        icon={IconTrashX}
-      />
+      {summary.deleted !== null && (
+        <StatCard
+          label={t('Deleted forever')}
+          value={format.number(summary.deleted)}
+          hint={deleted}
+          icon={IconTrashX}
+        />
+      )}
     </>
   );
 };
 
 /**
  * The website report's figures: output, drafts and scheduled posts, views, time to go live, and
- * the posts moved to the trash and deleted forever.
+ * the posts moved to the trash and deleted forever; a category's, views per post instead of the
+ * deleted, which leave no trace of their categories.
  */
 export const SummaryStats = ({
-  websiteId,
+  source,
   data,
 }: {
-  websiteId: string;
+  source: ReportSource;
   data: Pick<Shared, 'summary' | 'viewsSince'>;
 }) => {
   const t = useT();
   const format = useFormat();
   const { summary } = data;
+  const { websiteId } = source;
   const figures = useFigures(summary, data.viewsSince);
 
   return (
@@ -125,7 +132,7 @@ export const SummaryStats = ({
         hint={t('{{posts}} untouched for 30 days', { posts: format.number(summary.staleDrafts) })}
         icon={IconPencil}
         tone="warning"
-        to={filteredList(websiteId, 'posts', { status: 'draft' })}
+        to={filteredList(websiteId, 'posts', { status: 'draft', ...ownRules(source) })}
       />
       <StatCard
         label={t('Scheduled')}
@@ -137,7 +144,7 @@ export const SummaryStats = ({
         }
         icon={IconClock}
         tone="info"
-        to={filteredList(websiteId, 'posts', { status: 'scheduled' })}
+        to={filteredList(websiteId, 'posts', { status: 'scheduled', ...ownRules(source) })}
       />
       <StatCard
         label={t('Views')}
@@ -158,12 +165,17 @@ export const SummaryStats = ({
         }
         icon={IconHourglass}
       />
+      {summary.deleted === null && (
+        <StatCard
+          label={t('Views per post')}
+          value={format.number(perPost(summary.views, summary.published))}
+          icon={IconEye}
+        />
+      )}
       <TrashStats websiteId={websiteId} summary={summary} deleted={figures.deleted} />
     </div>
   );
 };
-
-const perPost = (views: number, posts: number) => (posts ? Math.round(views / posts) : 0);
 
 /**
  * A writer's figures, against the range before and what the website's writers average, and the

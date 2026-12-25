@@ -119,7 +119,15 @@ export const summarySheet = (
     { label: t('Next scheduled'), current: summary.nextScheduledAt },
     { label: t('Moved to trash'), current: summary.trashed, previous: previous?.trashed },
     { label: t('Restored'), current: summary.restored, previous: previous?.restored },
-    { label: t('Deleted forever'), current: summary.deleted, previous: previous?.deleted },
+    ...(summary.deleted === null
+      ? []
+      : [
+          {
+            label: t('Deleted forever'),
+            current: summary.deleted,
+            previous: previous?.deleted,
+          },
+        ]),
     ...extra,
   ];
 

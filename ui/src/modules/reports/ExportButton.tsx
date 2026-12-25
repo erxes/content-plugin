@@ -34,11 +34,13 @@ const FORMATS = ['excel', 'pdf', 'copy'] as const;
 
 type Format = (typeof FORMATS)[number];
 
-/** The days the report's period covers, as its heading and file name say them. */
-const usePeriodText = () => {
+type Range = Parameters<typeof daysOf>[0];
+
+/** The days the report's period, or a card's `own`, covers, as its heading and file name say them. */
+const usePeriodText = (own?: Range) => {
   const t = useT();
-  const { range } = usePeriod();
-  const { from, to } = daysOf(range);
+  const page = usePeriod();
+  const { from, to } = daysOf(own ?? page.range);
 
   return from ? `${from} – ${to}` : t('All time, up to {{day}}', { day: to });
 };
@@ -131,6 +133,7 @@ export const ExportButton = ({
   workbook,
   disabled = false,
   card,
+  range,
 }: {
   /** The website and the report, as the file's name and its heading start. */
   title: string;
@@ -138,12 +141,19 @@ export const ExportButton = ({
   disabled?: boolean;
   /** A card's name: its export is an icon in its header, titled after the page's and the card. */
   card?: string;
+  /** The days a card covers, when they are its own; else the page's. */
+  range?: Range;
 }) => {
   const t = useT();
   const page = use(ExportTitle);
   const onError = useErrorToast();
   const sheetsOf = useSheetsOf(workbook);
-  const heading: Heading = { title: card ? `${page} - ${card}` : title, period: usePeriodText() };
+
+  const heading: Heading = {
+    title: card ? `${page} - ${card}` : title,
+    period: usePeriodText(range),
+  };
+
   const fileName = `${heading.title} ${heading.period}`;
 
   const run = useMutation({

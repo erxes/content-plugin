@@ -45,7 +45,7 @@ const WriterReport = SharedReports.extend({
 export const writerProcedure = reads(PERMISSIONS.view)
   .route({
     summary:
-      "One member's report as a writer on a website between `from` and `to` (as `reports.get`): their posts written and published against the range before, views and their rank, posts per day, week or month against the writers' average, by status and category, most read, by weekday and hour, how complete they are against the average, what they saved and published, and their open drafts. A member's own, or anyone's with `reports.view`",
+      "One member's report as a writer on a website between `from` and `to` (as `reports.get`): their posts written and published against the range before, views and their rank, posts per day, week or month against the writers' average, by status and category, most read, by weekday and hour, how complete they are against the average, what they saved and published, and their open drafts; with `categoryId`, in that category alone. A member's own, or anyone's with `reports.view`",
   })
   .input(ReportInput.and(z.object({ authorId: Id })))
   .output(WriterReport)
