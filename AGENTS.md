@@ -81,7 +81,7 @@ without line-by-line review.
   everyday words it lacks (`starter-words.ts`) and each website's own words
   (`content_spelling_words`). Browsers check other languages.
   `ui/src/components/SpellCheck.tsx` underlines them in the rich text editors with the CSS Custom
-  Highlight API, so neither the text nor core's `Editor` changes.
+  Highlight API, so neither the text nor core's `Editor` changes. A website's `spellCheck` turns it off.
 - Skills in `.agents/skills/`: `endpoint` for a procedure, `schema-change` for a
   table or column, `ui-patterns` for any page (lists, filters, forms, settings)
   so it reads as core's own, `verify` before calling a change done.

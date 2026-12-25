@@ -49,6 +49,7 @@ const FIELDS: readonly TrackedField<keyof WebsiteRow>[] = [
   { key: 'customScripts', label: 'custom scripts', values: false },
   { key: 'defaultPostStatus', label: 'default post status' },
   { key: 'allowComments', label: 'comments' },
+  { key: 'spellCheck', label: 'spell check' },
   { key: 'postListPaging', label: 'post list paging' },
   { key: 'postListPerPage', label: 'posts per page' },
   { key: 'postDateline', label: 'dateline' },

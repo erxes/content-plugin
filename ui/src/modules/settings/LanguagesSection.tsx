@@ -1,5 +1,5 @@
 import { useWatch } from 'react-hook-form';
-import { ChoiceField, TextInputField } from '~/components/FormFields.tsx';
+import { ChoiceField, SwitchField, TextInputField } from '~/components/FormFields.tsx';
 import { PickField } from '~/components/ListFields.tsx';
 import { FormGrid, FormCard } from '~/components/FormPage.tsx';
 import { LANGUAGE_NAMES, languageName } from '~/lib/format.ts';
@@ -67,6 +67,13 @@ export const LanguagesSection = () => {
           shown={(value) => withDefault(language, value)}
         />
       </FormGrid>
+      {withDefault(language, languages).includes('mn') && (
+        <SwitchField
+          name="spellCheck"
+          label="Mongolian spell check"
+          hint="Underlines misspelled words in posts and pages. Off, only the browser checks them."
+        />
+      )}
       <AddressCodes languages={withDefault(language, languages)} />
     </FormCard>
   );

@@ -44,6 +44,22 @@ describe('websites', () => {
     await expect(client.websites.list()).resolves.toEqual([]);
   });
 
+  it('checks Mongolian spelling until it is turned off, for that website alone', async () => {
+    const client = clientAs(newOrg());
+    const site = await client.websites.create({ name: 'News' });
+    const other = await client.websites.create({ name: 'Sport' });
+
+    expect(site.spellCheck).toBe(true);
+    await client.websites.update({ id: site.id, spellCheck: false });
+
+    await expect(client.websites.get({ id: site.id })).resolves.toMatchObject({
+      spellCheck: false,
+    });
+    await expect(client.websites.get({ id: other.id })).resolves.toMatchObject({
+      spellCheck: true,
+    });
+  });
+
   it('keeps the short title and the SEO keywords', async () => {
     const client = clientAs(newOrg());
     const site = await client.websites.create({ name: 'News' });

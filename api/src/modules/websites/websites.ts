@@ -115,6 +115,8 @@ const WebsiteFields = z.object({
   customScripts: z.array(z.string().max(100_000)).max(50),
   defaultPostStatus: z.enum(POST_STATUSES),
   allowComments: z.boolean(),
+  /** Off: the editors don't underline Mongolian misspellings. */
+  spellCheck: z.boolean(),
   postListPaging: z.enum(POST_LIST_PAGING),
   /** Posts on a page of the post list, when it loads a page at a time. */
   postListPerPage: z.number().int().min(10).max(100),

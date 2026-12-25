@@ -52,3 +52,34 @@ test('a misspelled Mongolian word is underlined, corrected from its menu or adde
   expect(words.map(({ word }) => word)).toEqual(['Эрксэс']);
   expect(errors).toEqual([]);
 });
+
+test('a website turns the Mongolian spell check off in its settings', async ({
+  page,
+  errors,
+  content,
+}) => {
+  const website = await content.websites.create({
+    name: `Spelling off ${crypto.randomUUID()}`,
+    language: 'mn',
+    languages: ['mn'],
+  });
+
+  const body = page.getByRole('textbox', { name: 'Content', exact: true });
+
+  await page.goto(`/content/cms/${website.id}/settings/languages`);
+
+  const on = page.getByRole('switch', { name: 'Mongolian spell check' });
+
+  await expect(on).toBeChecked();
+  await expectAccessible(page);
+  await on.click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+
+  await page.goto(`/content/cms/${website.id}/posts/add`);
+  await body.fill('Нилээд урт түвшин.');
+  // The browser's own check is back, which the plugin's turns off when it starts.
+  await expect(body).not.toHaveAttribute('spellcheck', 'false');
+  await expect.poll(() => underlined(page)).toEqual([]);
+  expect(errors).toEqual([]);
+});
