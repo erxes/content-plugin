@@ -41,7 +41,7 @@ export const ContentPage = ({
             }))}
           />
         </PageHeader.Start>
-        <PageHeader.End>
+        <PageHeader.End className="min-w-0">
           {/* Its own row of actions, which wraps on a phone instead of running off the screen. */}
           {actions && (
             <div className="flex min-w-0 flex-wrap items-center justify-end gap-3">{actions}</div>
