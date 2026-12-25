@@ -74,7 +74,12 @@ test('a report card keeps dates of its own, and its chart opens the posts behind
 
   // From a writer's report, it is their posts in the category.
   await page.getByRole('link', { name: 'Olivia Owner' }).first().click();
-  await page.getByRole('link', { name: 'Politics', exact: true }).click();
+  // In the card, which only their report has: the page being left names the category in its crumbs.
+  await page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name: 'Categories', exact: true }) })
+    .getByRole('link', { name: 'Politics', exact: true })
+    .click();
   await expect(page).toHaveURL(/reports\/writers\/[^/]+\/categories\//);
   await expect(posts.getByRole('link', { name: 'Budget passed', exact: true })).toBeVisible();
   await expect(page.getByRole('columnheader', { name: 'Edited' })).toHaveCount(0);
