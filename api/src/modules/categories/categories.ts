@@ -15,6 +15,7 @@ import { categories } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, readingLanguage, workingLanguage, type Website } from '../access.ts';
 import type { Actor } from '../activity.ts';
+import { allowedFields } from '../custom-fields.ts';
 import { allowedCategories } from '../post-scope.ts';
 import { Id, Language, Name, Paging, SlugInput } from '../inputs.ts';
 import { checkParent } from '../parents.ts';
@@ -183,7 +184,12 @@ const create = writes(PERMISSIONS.manage)
   .input(NewCategory.extend({ websiteId: Id }))
   .output(Category)
   .handler(async ({ input: { websiteId, ...fields }, context: { tx, member } }) =>
-    createCategory(tx, await openWebsite(tx, member, websiteId, { lock: true }), fields, member),
+    createCategory(
+      tx,
+      await openWebsite(tx, member, websiteId, { lock: true }),
+      allowedFields(member, fields),
+      member,
+    ),
   );
 
 /** Renaming in the default language renames the slug too, unless a slug is given. */
@@ -194,55 +200,51 @@ const update = writes(PERMISSIONS.manage)
   })
   .input(CategoryFields.extend({ id: Id, language: Language.optional() }))
   .output(Category)
-  .handler(
-    async ({
-      input: { id, language: asked, translations, ...fields },
-      context: { tx, member },
-    }) => {
-      const existing = await openCategory(tx, id);
-      const website = await openWebsite(tx, member, existing.websiteId, { lock: true });
-      const language = workingLanguage(member, website, asked);
+  .handler(async ({ input: { id, language: asked, ...asGiven }, context: { tx, member } }) => {
+    const { translations, ...fields } = allowedFields(member, asGiven);
+    const existing = await openCategory(tx, id);
+    const website = await openWebsite(tx, member, existing.websiteId, { lock: true });
+    const language = workingLanguage(member, website, asked);
 
-      const target = {
-        orgId: member.orgId,
-        websiteId: website.id,
-        objectType: 'category' as const,
-        objectId: id,
-      };
+    const target = {
+      orgId: member.orgId,
+      websiteId: website.id,
+      objectType: 'category' as const,
+      objectId: id,
+    };
 
-      const { base, translated } = splitChange('category', fields, language, website.language);
+    const { base, translated } = splitChange('category', fields, language, website.language);
 
-      if (base.parentId) await checkParent(tx, categories, website.id, base.parentId, id);
+    if (base.parentId) await checkParent(tx, categories, website.id, base.parentId, id);
 
-      if (translated) await upsertTranslation(tx, target, { language, ...translated });
+    if (translated) await upsertTranslation(tx, target, { language, ...translated });
 
-      const slugFrom = base.slug || base.name;
+    const slugFrom = base.slug || base.name;
 
-      const slug = slugFrom
-        ? await freeSlug(tx, categories, website.id, createSlug(slugFrom), id)
-        : undefined;
+    const slug = slugFrom
+      ? await freeSlug(tx, categories, website.id, createSlug(slugFrom), id)
+      : undefined;
 
-      const [category] = await tx
-        .update(categories)
-        .set({ ...base, ...(slug ? { slug } : {}), updatedAt: new Date() })
-        .where(eq(categories.id, id))
-        .returning(columns);
+    const [category] = await tx
+      .update(categories)
+      .set({ ...base, ...(slug ? { slug } : {}), updatedAt: new Date() })
+      .where(eq(categories.id, id))
+      .returning(columns);
 
-      if (!category) throw new ORPCError('NOT_FOUND', { message: 'No such category' });
+    if (!category) throw new ORPCError('NOT_FOUND', { message: 'No such category' });
 
-      await saveTranslations(
-        tx,
-        target,
-        (translations ?? []).filter((t) => t.language !== language),
-        website.language,
-      );
-      await publishStructureChanged(tx, member, website, [
-        { objectType: 'category', objectId: id, objectName: category.name, action: 'changed' },
-      ]);
+    await saveTranslations(
+      tx,
+      target,
+      (translations ?? []).filter((t) => t.language !== language),
+      website.language,
+    );
+    await publishStructureChanged(tx, member, website, [
+      { objectType: 'category', objectId: id, objectName: category.name, action: 'changed' },
+    ]);
 
-      return category;
-    },
-  );
+    return category;
+  });
 
 const toggleStatus = writes(PERMISSIONS.manage)
   .route({ summary: 'Switches a category between active and inactive' })

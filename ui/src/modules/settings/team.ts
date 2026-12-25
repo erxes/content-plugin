@@ -15,6 +15,11 @@ const ACTION_TEXT: Record<string, { label: string; description?: string }> = {
     label: "See and work on everyone's posts",
     description: 'Off: they see and change only the posts they wrote.',
   },
+  'content.post.custom_fields': {
+    label: 'See and fill in custom fields',
+    description:
+      'On posts, pages and categories. Off: they do not see them, and saving keeps them.',
+  },
   'content.post.delete': { label: 'Delete posts' },
   'content.website.manage': { label: 'Website settings, pages, menus, categories and tags' },
   'content.banner.manage': { label: 'Banners and their report' },
@@ -35,6 +40,7 @@ const ACTION_GROUPS: { name: string; actions: string[] }[] = [
       'content.post.submit',
       'content.post.publish',
       'content.post.edit',
+      'content.post.custom_fields',
     ],
   },
   { name: 'Editing and approval', actions: ['content.post.approve'] },

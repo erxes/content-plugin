@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
-import { customFieldsDataOf, groupFields, groupsFor } from '~/lib/customFields.ts';
+import { customChange, groupFields, groupsFor } from '~/lib/customFields.ts';
 import { useFieldGroups } from '~/lib/useFieldGroups.ts';
 import { emptyPage, type PageDraft, pageDraftOf, pageFieldsOf, pageValuesOf } from '~/lib/pages.ts';
 import { useWebsite, websitePath } from '~/lib/website.ts';
@@ -19,9 +19,9 @@ export const usePageForm = () => {
   });
 
   const page = loaded.data?.page;
-  const groups = useFieldGroups(websiteId);
+  const fieldGroups = useFieldGroups(websiteId);
 
-  const customGroups = groupsFor(groups.data ?? [], {
+  const customGroups = groupsFor(fieldGroups.groups, {
     kind: 'page',
     id: page?.id,
     parentId: page?.parentId ?? null,
@@ -30,11 +30,7 @@ export const usePageForm = () => {
   /** The page's fields and its custom values, those of groups no longer shown kept. */
   const fieldsOf = (draft: PageDraft) => ({
     ...pageFieldsOf(draft),
-    customFieldsData: customFieldsDataOf(
-      page?.customFieldsData ?? [],
-      groupFields(customGroups),
-      draft.custom,
-    ),
+    ...customChange(page?.customFieldsData ?? [], groupFields(customGroups), draft.custom),
   });
 
   const create = useMutation(orpc.pages.create.mutationOptions());
@@ -58,7 +54,7 @@ export const usePageForm = () => {
     websiteId,
     website,
     page,
-    loading: groups.isPending || (Boolean(pageId) && loaded.isPending),
+    loading: fieldGroups.loading || (Boolean(pageId) && loaded.isPending),
     notFound: Boolean(pageId) && loaded.isError,
     /** Where the form starts, and where Discard returns. */
     saved: pageValuesOf(page ? pageDraftOf(page) : emptyPage()),

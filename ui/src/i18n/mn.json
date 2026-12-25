@@ -934,6 +934,8 @@
   "Leave": "Гарах",
   "Stay": "Үлдэх",
   "{{count}} events": "{{count}} үйлдэл",
+  "See and fill in custom fields": "Нэмэлт талбарыг харах, бөглөх",
+  "On posts, pages and categories. Off: they do not see them, and saving keeps them.": "Нийтлэл, хуудас, ангилал дээр. Унтраалттай бол тэд нэмэлт талбарыг харахгүй, хадгалахад утга нь хэвээр үлдэнэ.",
   "View all reports": "Бүх тайланг харах",
   "The website's reports and every writer's. Off: only their own report.": "Сайтын тайлан болон бүх зохиогчийн тайлан. Унтраалттай бол зөвхөн өөрийн тайлан.",
   "Check": "Шалгуур",

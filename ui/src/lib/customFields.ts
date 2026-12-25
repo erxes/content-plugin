@@ -171,6 +171,14 @@ export const customFieldsDataOf = (
   return [...saved.filter((entry) => !shownIds.has(entry.field)), ...changed];
 };
 
+/** What a save sends of a record's custom values: nothing when none show, so the saved ones stay. */
+export const customChange = (
+  saved: CustomFieldValue[],
+  shown: Field[],
+  values: CustomValues,
+): { customFieldsData?: CustomFieldValue[] } =>
+  shown.length ? { customFieldsData: customFieldsDataOf(saved, shown, values) } : {};
+
 /** Whether the shown fields hold what `start` held: nothing to save when they do. */
 export const sameValues = (shown: Field[], values: CustomValues, start: CustomValues) =>
   shown.every(

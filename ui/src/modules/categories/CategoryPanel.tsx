@@ -63,9 +63,9 @@ const CategoryForm = ({
   });
 
   const save = (form: FormData) => {
-    const customFieldsData = custom.check();
+    const customChange = custom.check();
 
-    if (!customFieldsData) return;
+    if (!customChange) return;
 
     const slug = textOf(form.get('slug')).trim();
 
@@ -74,7 +74,7 @@ const CategoryForm = ({
       description: textOf(form.get('description')),
       parentId: parentOf(form),
       ...(slug ? { slug } : {}),
-      customFieldsData,
+      ...customChange,
     };
 
     if (category) update.mutate({ id: category.id, ...fields });
