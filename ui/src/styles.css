@@ -6,3 +6,11 @@
 @import 'erxes-ui/theme.css' theme(inline);
 @import 'tailwindcss/utilities.css' layer(utilities) source(none);
 @source '.';
+
+/* The words `lib/spellChecker.ts` marks as misspelled. In this layer, as addPluginStyles keeps no other rule. */
+@layer utilities {
+  ::highlight(content-spelling) {
+    text-decoration: underline wavy var(--destructive) 1px;
+    text-decoration-skip-ink: none;
+  }
+}

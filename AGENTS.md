@@ -79,8 +79,9 @@ without line-by-line review.
   cron catches any a lost job left.
 - Mongolian spell check runs on the API (`spelling/`): `dictionary-mn` in a worker thread, the
   everyday words it lacks (`starter-words.ts`) and each website's own words
-  (`content_spelling_words`). Browsers check other languages. The editor doesn't call it yet:
-  underlines need core's `Editor` to take them.
+  (`content_spelling_words`). Browsers check other languages.
+  `ui/src/components/SpellCheck.tsx` underlines them in the rich text editors with the CSS Custom
+  Highlight API, so neither the text nor core's `Editor` changes.
 - Skills in `.agents/skills/`: `endpoint` for a procedure, `schema-change` for a
   table or column, `ui-patterns` for any page (lists, filters, forms, settings)
   so it reads as core's own, `verify` before calling a change done.
