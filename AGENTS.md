@@ -77,6 +77,10 @@ without line-by-line review.
   (`translations/rehome.ts`). Reads never write: a core job publishes scheduled
   posts and archives expired ones at their time (`posts/schedule.ts`), and its
   cron catches any a lost job left.
+- Mongolian spell check runs on the API (`spelling/`): `dictionary-mn` in a worker thread, the
+  everyday words it lacks (`starter-words.ts`) and each website's own words
+  (`content_spelling_words`). Browsers check other languages. The editor doesn't call it yet:
+  underlines need core's `Editor` to take them.
 - Skills in `.agents/skills/`: `endpoint` for a procedure, `schema-change` for a
   table or column, `ui-patterns` for any page (lists, filters, forms, settings)
   so it reads as core's own, `verify` before calling a change done.
