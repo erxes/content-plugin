@@ -63,6 +63,11 @@ export const PERMISSIONS = {
   delete: 'content.post.delete',
   /** Work on everyone's posts; without it a member sees and changes only their own. */
   allAuthors: 'content.post.all_authors',
+  /**
+   * See and fill in custom fields on posts, pages and categories. Without it their values are
+   * never sent to the member, and what they save leaves them as they were.
+   */
+  customFields: 'content.post.custom_fields',
   /** Websites and their settings, pages, menus, categories, tags, types and fields. */
   manage: 'content.website.manage',
   /** Write in every language; otherwise only the languages below. */
@@ -219,6 +224,13 @@ export const manifest = {
       action: PERMISSIONS.allAuthors,
       label: "See and work on everyone's posts",
       description: 'Without it, a member sees and changes only the posts they wrote.',
+      group: 'Content',
+    },
+    {
+      action: PERMISSIONS.customFields,
+      label: 'See and fill in custom fields',
+      description:
+        'On posts, pages and categories. Without it, a member neither sees nor changes their values.',
       group: 'Content',
     },
     {

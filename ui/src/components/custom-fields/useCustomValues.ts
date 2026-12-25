@@ -2,7 +2,7 @@ import { useState } from 'react';
 import {
   type CustomFieldValue,
   type CustomValues,
-  customFieldsDataOf,
+  customChange,
   customProblems,
   groupFields,
   groupsFor,
@@ -13,7 +13,7 @@ import { useFieldGroups } from '~/lib/useFieldGroups.ts';
 
 /**
  * A side panel form's custom values: the groups that show on the record, what each field holds
- * and what Save found wrong with it. `check` gives the values to save, or null once it has shown
+ * and what Save found wrong with it. `check` gives the change to save, or null once it has shown
  * what is wrong.
  */
 export const useCustomValues = ({
@@ -25,7 +25,7 @@ export const useCustomValues = ({
   owner: Owner;
   saved: CustomFieldValue[];
 }) => {
-  const groups = groupsFor(useFieldGroups(websiteId).data ?? [], owner);
+  const groups = groupsFor(useFieldGroups(websiteId).groups, owner);
   const shown = groupFields(groups);
   const [values, setValues] = useState<CustomValues>(() => valuesOf(saved));
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -43,7 +43,7 @@ export const useCustomValues = ({
 
       setErrors(problems);
 
-      return Object.keys(problems).length ? null : customFieldsDataOf(saved, shown, values);
+      return Object.keys(problems).length ? null : customChange(saved, shown, values);
     },
   };
 };

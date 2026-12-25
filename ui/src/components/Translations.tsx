@@ -124,7 +124,7 @@ const TranslationsForm = ({
   custom?: CustomOf;
 }) => {
   const { writesIn, can } = useAccess();
-  const fieldGroups = useFieldGroups(website.id).data ?? [];
+  const { groups: fieldGroups } = useFieldGroups(website.id);
   const groups = custom ? groupsFor(fieldGroups, custom.owner) : [];
 
   const translations = useTranslations(objectType, objectId, {

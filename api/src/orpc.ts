@@ -2,6 +2,7 @@ import type { PluginMember } from '@erxes/plugin-sdk';
 import { checksPermission } from '@erxes/plugin-sdk/openapi';
 import { ORPCError, os } from '@orpc/server';
 import { withOrg } from '#/db/client.ts';
+import { seesCustomFields, withoutCustomValues } from '#/modules/custom-fields.ts';
 
 /** server.ts has verified the session token: `context.member` is the signed-in member. */
 const base = os.$context<{ member: PluginMember }>();
@@ -15,6 +16,15 @@ const allowed = (member: PluginMember, action: string, change: boolean) => {
     throw new ORPCError('FORBIDDEN', { message: 'Read-only: this plugin left your plan' });
   }
 };
+
+/** Answers without custom values for a member who may not see them, whatever the procedure. */
+const hidesCustomFields = base.middleware(async ({ context: { member }, next }) => {
+  const result = await next();
+
+  return seesCustomFields(member)
+    ? result
+    : { ...result, output: withoutCustomValues(result.output) };
+});
 
 const inOrg = (action: string, change: boolean) =>
   checksPermission(
@@ -37,13 +47,13 @@ export const signedIn = base.use(
 );
 
 /** A read: the member holds `action`; `context.tx` is their organisation's transaction. */
-export const reads = (action: string) => base.use(inOrg(action, false));
+export const reads = (action: string) => base.use(hidesCustomFields).use(inOrg(action, false));
 
 /** A change: like `reads`, and refused while the organisation is read-only. */
-export const writes = (action: string) => base.use(inOrg(action, true));
+export const writes = (action: string) => base.use(hidesCustomFields).use(inOrg(action, true));
 
 const outsideTx = (action: string, change: boolean) =>
-  base.use(
+  base.use(hidesCustomFields).use(
     checksPermission(
       base.middleware(({ context: { member }, next }) => {
         allowed(member, action, change);

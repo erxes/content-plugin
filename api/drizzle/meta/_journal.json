@@ -337,6 +337,13 @@
       "when": 1798190409167,
       "tag": "0047_website_spell_check",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1798192398868,
+      "tag": "0048_custom_fields_right",
+      "breakpoints": true
     }
   ]
 }

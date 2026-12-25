@@ -14,6 +14,7 @@ import {
   workingLanguage,
   type Website,
 } from '../access.ts';
+import { allowedFields } from '../custom-fields.ts';
 import { postScopes, requireType, scopedCategories, visibleOn } from '../post-scope.ts';
 import { Id, Language } from '../inputs.ts';
 import { asksOnly, takeLanguage } from '../list-filter.ts';
@@ -210,9 +211,11 @@ const create = writes(PERMISSIONS.view)
   .output(Post)
   .handler(
     async ({
-      input: { websiteId, language: asked, authorId, ...fields },
+      input: { websiteId, language: asked, authorId, ...asGiven },
       context: { tx, member },
     }) => {
+      const fields = allowedFields(member, asGiven);
+
       requireAny(member, PERMISSIONS.publish, PERMISSIONS.submit);
       requireAuthorChoice(member, authorId, member.userId);
 
@@ -267,7 +270,8 @@ const update = writes(PERMISSIONS.view)
   })
   .input(PostFields.extend({ id: Id, language: Language.optional(), authorId: AuthorId }))
   .output(Post)
-  .handler(async ({ input: { id, language: asked, ...fields }, context: { tx, member } }) => {
+  .handler(async ({ input: { id, language: asked, ...asGiven }, context: { tx, member } }) => {
+    const fields = allowedFields(member, asGiven);
     const { post, website, allowed, scopes } = await openPost(tx, member, id, { lock: true });
     const categoryIds = scopedCategories(allowed, fields.categoryIds, post.categoryIds);
 

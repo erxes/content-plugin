@@ -152,7 +152,7 @@ describe("a member's rights", () => {
 
     await owner.team.set({ userId: 'chief', roleId: writer?.id ?? '', languages: ['mn'] });
     await expect(clientAs(orgId, await withContentRights(admin)).me()).resolves.toMatchObject({
-      permissions: [P.view, P.submit, P.edit, 'content.language.mn'],
+      permissions: [P.view, P.submit, P.edit, P.customFields, 'content.language.mn'],
     });
   });
 

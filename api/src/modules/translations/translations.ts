@@ -9,6 +9,7 @@ import { posts } from '#/db/schema/posts.ts';
 import { translations } from '#/db/schema/translations.ts';
 import { reads, writes } from '#/orpc.ts';
 import { canWriteIn, openWebsite, requireAny, requireLanguage } from '../access.ts';
+import { allowedFields, seesCustomFields } from '../custom-fields.ts';
 import { postScopes, requirePostAccess } from '../post-scope.ts';
 import { Id } from '../inputs.ts';
 import { Removed, Translation } from '../outputs.ts';
@@ -105,13 +106,16 @@ const upsert = writes(PERMISSIONS.view)
       upsertTranslation(
         tx,
         { orgId: member.orgId, websiteId: website.id, objectType, objectId },
-        translation,
+        allowedFields(member, translation),
       ),
     );
   });
 
 const remove = writes(PERMISSIONS.view)
-  .route({ summary: 'Deletes one translation by its id' })
+  .route({
+    summary:
+      "Deletes one translation by its id; custom values the member can't see stay, without its text",
+  })
   .input(z.object({ id: Id }))
   .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {
@@ -121,7 +125,16 @@ const remove = writes(PERMISSIONS.view)
 
     await openObject(tx, member, row.objectType, row.objectId, true);
     requireLanguage(member, row.language);
-    await tx.delete(translations).where(eq(translations.id, input.id));
+
+    // Values the member doesn't see outlive the text they delete.
+    if (row.customFieldsData.length && !seesCustomFields(member)) {
+      await tx
+        .update(translations)
+        .set({ title: '', content: '', excerpt: '', updatedAt: new Date() })
+        .where(eq(translations.id, input.id));
+    } else {
+      await tx.delete(translations).where(eq(translations.id, input.id));
+    }
 
     return { id: input.id };
   });

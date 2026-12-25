@@ -19,6 +19,7 @@ import { PageItem } from '#/db/schema/shapes.ts';
 import { reads, writes } from '#/orpc.ts';
 import { inOrder } from '#/sequence.ts';
 import { openWebsite, readingLanguage, workingLanguage, type Website } from '../access.ts';
+import { allowedFields } from '../custom-fields.ts';
 import { Id, Ids, Language, MediaInput, Name, Paging, SlugInput } from '../inputs.ts';
 import { checkParent } from '../parents.ts';
 import { takeLanguage } from '../list-filter.ts';
@@ -191,7 +192,12 @@ const create = writes(PERMISSIONS.manage)
   .input(NewPage.extend({ websiteId: Id }))
   .output(Page)
   .handler(async ({ input: { websiteId, ...fields }, context: { tx, member } }) =>
-    createPage(tx, await openWebsite(tx, member, websiteId, { lock: true }), fields, member),
+    createPage(
+      tx,
+      await openWebsite(tx, member, websiteId, { lock: true }),
+      allowedFields(member, fields),
+      member,
+    ),
   );
 
 /** A page keeps its address when renamed; only a new slug changes it. */
@@ -202,55 +208,51 @@ const update = writes(PERMISSIONS.manage)
   })
   .input(PageFields.extend({ id: Id, language: Language.optional() }))
   .output(Page)
-  .handler(
-    async ({
-      input: { id, language: asked, translations, ...fields },
-      context: { tx, member },
-    }) => {
-      const existing = await openPage(tx, id);
-      const website = await openWebsite(tx, member, existing.websiteId, { lock: true });
+  .handler(async ({ input: { id, language: asked, ...asGiven }, context: { tx, member } }) => {
+    const { translations, ...fields } = allowedFields(member, asGiven);
+    const existing = await openPage(tx, id);
+    const website = await openWebsite(tx, member, existing.websiteId, { lock: true });
 
-      await requireNotEditedByOther(tx, member, 'page', [id]);
+    await requireNotEditedByOther(tx, member, 'page', [id]);
 
-      const language = workingLanguage(member, website, asked);
+    const language = workingLanguage(member, website, asked);
 
-      const target = {
-        orgId: member.orgId,
-        websiteId: website.id,
-        objectType: 'page' as const,
-        objectId: id,
-      };
+    const target = {
+      orgId: member.orgId,
+      websiteId: website.id,
+      objectType: 'page' as const,
+      objectId: id,
+    };
 
-      const { base, translated } = splitChange('page', fields, language, website.language);
-      const watched = await watchTranslations(tx, 'page', id);
+    const { base, translated } = splitChange('page', fields, language, website.language);
+    const watched = await watchTranslations(tx, 'page', id);
 
-      if (base.parentId) await checkParent(tx, pages, website.id, base.parentId, id);
+    if (base.parentId) await checkParent(tx, pages, website.id, base.parentId, id);
 
-      if (translated) await upsertTranslation(tx, target, { language, ...translated });
+    if (translated) await upsertTranslation(tx, target, { language, ...translated });
 
-      const slug = base.slug
-        ? await freeSlug(tx, pages, website.id, createSlug(base.slug), id)
-        : undefined;
+    const slug = base.slug
+      ? await freeSlug(tx, pages, website.id, createSlug(base.slug), id)
+      : undefined;
 
-      const [page] = await tx
-        .update(pages)
-        .set({ ...base, slug, updatedAt: new Date() })
-        .where(eq(pages.id, id))
-        .returning(columns);
+    const [page] = await tx
+      .update(pages)
+      .set({ ...base, slug, updatedAt: new Date() })
+      .where(eq(pages.id, id))
+      .returning(columns);
 
-      if (!page) throw new ORPCError('NOT_FOUND', { message: 'No such page' });
+    if (!page) throw new ORPCError('NOT_FOUND', { message: 'No such page' });
 
-      await saveTranslations(
-        tx,
-        target,
-        (translations ?? []).filter((t) => t.language !== language),
-        website.language,
-      );
-      await publishPageChanged(tx, member, existing, page, await watched.changed());
+    await saveTranslations(
+      tx,
+      target,
+      (translations ?? []).filter((t) => t.language !== language),
+      website.language,
+    );
+    await publishPageChanged(tx, member, existing, page, await watched.changed());
 
-      return page;
-    },
-  );
+    return page;
+  });
 
 /**
  * Moves the pages to the Trash as the member did: they keep their translations there, and the

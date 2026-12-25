@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
+  customChange,
   customFieldsDataOf,
   customProblems,
   type Field,
@@ -43,6 +44,15 @@ const is = (param: RuleParam, value: string) => ({ param, operator: 'is' as cons
 const image = (name: string) => ({ url: `/core/v1/files/${name}/download`, name, type: '' });
 
 describe('custom fields', () => {
+  it('sends no values when no field shows, so a save keeps the ones the member may not see', () => {
+    const saved = [{ field: 'venue', value: 'Main hall' }];
+
+    expect(customChange(saved, [], {})).toEqual({});
+    expect(customChange(saved, [field('venue', 'text')], { venue: '' })).toEqual({
+      customFieldsData: [],
+    });
+  });
+
   it('shows a group where the website API does', () => {
     const groups = [
       group('posts', { rules: [[is('postType', 'post')]] }),

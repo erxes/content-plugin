@@ -1,6 +1,6 @@
 import {
   type CustomValues,
-  customFieldsDataOf,
+  customChange,
   groupFields,
   groupsFor,
   sameValues,
@@ -32,11 +32,11 @@ export const usePostCustomFields = ({
   saved: CustomValues;
   translation: Translation | undefined;
 }) => {
-  const groups = useFieldGroups(websiteId);
+  const { groups, loading } = useFieldGroups(websiteId);
 
   /** The field groups that show on the post as the draft has its type and categories. */
   const groupsOf = (draft: Pick<PostDraft, 'type' | 'categoryIds'>) =>
-    groupsFor(groups.data ?? [], {
+    groupsFor(groups, {
       kind: 'post',
       type: types.find((type) => type.code === draft.type)?.id ?? draft.type,
       categoryIds: draft.categoryIds,
@@ -46,23 +46,15 @@ export const usePostCustomFields = ({
     const shown = groupFields(groupsOf(draft));
 
     if (isDefault || !post) {
-      return {
-        customFieldsData: customFieldsDataOf(post?.customFieldsData ?? [], shown, draft.custom),
-      };
+      return customChange(post?.customFieldsData ?? [], shown, draft.custom);
     }
 
     if (sameValues(shown, draft.custom, saved)) return {};
 
     const own = translation?.customFieldsData ?? [];
 
-    return {
-      customFieldsData: customFieldsDataOf(
-        own.length ? own : post.customFieldsData,
-        shown,
-        draft.custom,
-      ),
-    };
+    return customChange(own.length ? own : post.customFieldsData, shown, draft.custom);
   };
 
-  return { loading: groups.isPending, groupsFor: groupsOf, dataOf };
+  return { loading, groupsFor: groupsOf, dataOf };
 };
