@@ -35,6 +35,16 @@ const bucketStart = (day: string, bucket: Bucket) => {
   return addDays(day, -weekday);
 };
 
+/** The last day of a bar of `bucket` that starts on `day`. */
+export const bucketEnd = (day: string, bucket: Bucket) => {
+  if (bucket === 'day') return day;
+
+  if (bucket === 'week') return addDays(day, 6);
+
+  // A month and a few days on is in the next month, whatever the month's length.
+  return addDays(`${addDays(day, 31).slice(0, 7)}-01`, -1);
+};
+
 export interface ViewScope {
   tx: Tx;
   /** The website's posts this member may see. */

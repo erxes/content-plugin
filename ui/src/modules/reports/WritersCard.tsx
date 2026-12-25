@@ -99,6 +99,7 @@ const LeaderboardHead = () => {
         <Table.Head className="w-72">{t('Writer')}</Table.Head>
         {[
           t('Written'),
+          t('Edited'),
           t('In review'),
           t('Scheduled'),
           t('Published'),
@@ -118,11 +119,11 @@ const LeaderboardHead = () => {
 };
 
 /**
- * Each writer's posts written, in review, scheduled, going live, open and moved to the Trash, views
+ * Each writer's posts written, edited, in review, scheduled, going live, open and moved to the Trash, views
  * beside the top writer's, views per post and words in the period, with their most read post; a
  * member's name opens their report.
  */
-export const WritersCard = ({
+export const WritersTable = ({
   websiteId,
   writers,
 }: {
@@ -148,49 +149,53 @@ export const WritersCard = ({
     return writer.authorName ?? t(writer.authorKind === 'customer' ? 'Customer' : 'Website');
   };
 
+  if (!writers.length) return <CardEmpty>{t('No posts in this period.')}</CardEmpty>;
+
+  return (
+    <div className="overflow-x-auto">
+      <Table className="min-w-6xl">
+        <LeaderboardHead />
+        <Table.Body>
+          {writers.map((writer, index) => (
+            <Table.Row key={rowKey(writer)}>
+              <Table.Cell className="text-right">
+                <span className="block px-2 text-muted-foreground tabular-nums">{index + 1}</span>
+              </Table.Cell>
+              <Table.Cell className="max-w-0">
+                <WriterCell
+                  websiteId={websiteId}
+                  writer={writer}
+                  name={nameOf(writer)}
+                  avatarUrl={
+                    (writer.authorId && members.get(writer.authorId)?.avatarUrl) || undefined
+                  }
+                />
+              </Table.Cell>
+              <Figure value={writer.created} />
+              <Figure value={writer.edited} />
+              <Figure value={writer.inReview} />
+              <Figure value={writer.scheduled} />
+              <Figure value={writer.published} />
+              <Figure value={writer.drafts} />
+              <Figure value={writer.trashed} />
+              <ViewsCell views={writer.views} most={most} />
+              <Figure value={writer.published ? Math.round(writer.views / writer.published) : 0} />
+              <Figure value={writer.averageWords} />
+            </Table.Row>
+          ))}
+        </Table.Body>
+      </Table>
+    </div>
+  );
+};
+
+/** The website's writers in the period, the most read first. */
+export const WritersCard = (props: Parameters<typeof WritersTable>[0]) => {
+  const t = useT();
+
   return (
     <DashboardCard title={t('Writer leaderboard')}>
-      {writers.length ? (
-        <div className="overflow-x-auto">
-          <Table className="min-w-6xl">
-            <LeaderboardHead />
-            <Table.Body>
-              {writers.map((writer, index) => (
-                <Table.Row key={rowKey(writer)}>
-                  <Table.Cell className="text-right">
-                    <span className="block px-2 text-muted-foreground tabular-nums">
-                      {index + 1}
-                    </span>
-                  </Table.Cell>
-                  <Table.Cell className="max-w-0">
-                    <WriterCell
-                      websiteId={websiteId}
-                      writer={writer}
-                      name={nameOf(writer)}
-                      avatarUrl={
-                        (writer.authorId && members.get(writer.authorId)?.avatarUrl) || undefined
-                      }
-                    />
-                  </Table.Cell>
-                  <Figure value={writer.created} />
-                  <Figure value={writer.inReview} />
-                  <Figure value={writer.scheduled} />
-                  <Figure value={writer.published} />
-                  <Figure value={writer.drafts} />
-                  <Figure value={writer.trashed} />
-                  <ViewsCell views={writer.views} most={most} />
-                  <Figure
-                    value={writer.published ? Math.round(writer.views / writer.published) : 0}
-                  />
-                  <Figure value={writer.averageWords} />
-                </Table.Row>
-              ))}
-            </Table.Body>
-          </Table>
-        </div>
-      ) : (
-        <CardEmpty>{t('No posts in this period.')}</CardEmpty>
-      )}
+      <WritersTable {...props} />
     </DashboardCard>
   );
 };

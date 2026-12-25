@@ -9,8 +9,9 @@ import { useAccess } from '~/lib/access.tsx';
 import { useWebsite, websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
 import { ExportButton, ExportTitle } from './ExportButton.tsx';
-import { PeriodPicker } from './PeriodPicker.tsx';
-import { SharedCards, useReportPeriod, ViewsSince } from './SharedCards.tsx';
+import { ViewsSince } from './PeriodCard.tsx';
+import { PeriodPicker, useReportPeriod } from './PeriodPicker.tsx';
+import { ActivityCards, TimingCards } from './SharedCards.tsx';
 import { WriterStats } from './SummaryStats.tsx';
 import { TopPostsCard } from './TopPostsCard.tsx';
 import { writerWorkbook } from './workbooks.ts';
@@ -25,6 +26,7 @@ export const WriterReportPage = () => {
   const { authorId = '' } = useParams();
   const { websiteId, website } = useWebsite();
   const { can } = useAccess();
+  const source = { websiteId, authorId };
   const { period, input } = useReportPeriod();
   const t = useT();
   const member = useMembersById([authorId], memberQueries).get(authorId);
@@ -67,18 +69,14 @@ export const WriterReportPage = () => {
             </div>
             <ViewsSince since={data.viewsSince} />
             <WriterStats websiteId={websiteId} authorId={authorId} data={data} />
-            <SharedCards
-              websiteId={websiteId}
-              data={data}
-              authorId={authorId}
-              desk={data.deskPublished}
-            />
+            <ActivityCards source={source} statuses={data.statuses} />
+            <TimingCards source={source} />
             <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-              <QualityCard quality={data.quality} />
+              <QualityCard source={source} />
               <OpenDraftsCard websiteId={websiteId} drafts={data.openDrafts} />
             </div>
-            <TopPostsCard websiteId={websiteId} posts={data.topPosts} showAuthor={false} />
-            <HistoryCard websiteId={websiteId} history={data.history} />
+            <TopPostsCard source={source} showAuthor={false} />
+            <HistoryCard source={source} />
           </div>
         ) : (
           <div className="flex flex-1 items-center justify-center">

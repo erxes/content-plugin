@@ -73,6 +73,7 @@ const data: Reports = {
       authorId: 'u1',
       authorName: null,
       created: 3,
+      edited: 2,
       published: 2,
       drafts: 1,
       inReview: 1,
@@ -87,6 +88,7 @@ const data: Reports = {
       authorId: null,
       authorName: 'Old desk',
       created: 0,
+      edited: 0,
       published: 0,
       drafts: 3,
       inReview: 0,
@@ -181,8 +183,8 @@ describe('report workbooks', () => {
     const sheets = writersWorkbook(data).sheets(text);
 
     expect(sheets[0]?.data.slice(1)).toEqual([
-      [1, 'Bold Bat', 3, 1, 0, 2, 1, 2, 30, 15, 640, 'Election', 20],
-      [2, 'Old desk', 0, 0, 1, 0, 3, 0, 0, 0, 0, null, null],
+      [1, 'Bold Bat', 3, 2, 1, 0, 2, 1, 2, 30, 15, 640, 'Election', 20],
+      [2, 'Old desk', 0, 0, 0, 1, 0, 3, 0, 0, 0, 0, null, null],
     ]);
   });
 

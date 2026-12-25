@@ -10,6 +10,7 @@ export const DashboardCard = ({
   children,
   className,
   exportAs,
+  range,
 }: {
   /** Already translated. */
   title: string;
@@ -18,14 +19,18 @@ export const DashboardCard = ({
   className?: string;
   /** What the card's own export writes: its sheet. */
   exportAs?: Workbook;
+  /** The days the card covers, for its export's heading, when they are its own. */
+  range?: { from?: Date; to?: Date };
 }) => (
   <section className={cn('rounded-lg border bg-background', className)}>
-    <header className="flex items-center justify-between gap-3 border-b px-4 py-3">
+    <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b px-4 py-3">
       <h2 className="text-sm font-semibold">{title}</h2>
       {(actions || exportAs) && (
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           {actions}
-          {exportAs && <ExportButton title={title} card={title} workbook={() => exportAs} />}
+          {exportAs && (
+            <ExportButton title={title} card={title} workbook={() => exportAs} range={range} />
+          )}
         </div>
       )}
     </header>

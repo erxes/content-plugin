@@ -1,5 +1,6 @@
 import { languageName } from '~/lib/format.ts';
 import type { Outputs } from '~/lib/types.ts';
+import type { CardReport } from './PeriodCard.tsx';
 import {
   activitySheet,
   auditSheet,
@@ -154,43 +155,67 @@ export const postsWorkbook = (data: Reports): Workbook => ({
   ],
 });
 
-/** `reports/writers`: the leaderboard, as the page ranks it. */
-export const writersWorkbook = (data: Reports): Workbook => ({
-  members: membersOf(data.writers),
-  sheets: ({ t, writerName }) => [
-    sheet(
-      t('Writers'),
-      [
-        ['#', 6],
-        [t('Writer'), 28],
-        [t('Written'), 12],
-        [t('In review'), 12],
-        [t('Scheduled'), 12],
-        [t('Published'), 12],
-        [t('Drafts'), 12],
-        [t('Trashed'), 12],
-        [t('Views'), 12],
-        [t('Per post'), 12],
-        [t('Average words'), 14],
-        [t('Most read'), 56],
-        [t('Its views'), 12],
-      ],
-      data.writers.map((writer, index) => [
-        index + 1,
-        writerName(writer),
-        writer.created,
-        writer.inReview,
-        writer.scheduled,
-        writer.published,
-        writer.drafts,
-        writer.trashed,
-        writer.views,
-        writer.published ? Math.round(writer.views / writer.published) : 0,
-        writer.averageWords,
-        writer.topPost ? writer.topPost.title || t('Untitled') : null,
-        writer.topPost?.views ?? null,
-      ]),
-    ),
+/** Each writer's figures, as the leaderboard ranks them. */
+const writersSheet = (writers: Reports['writers'], { t, writerName }: SheetText) =>
+  sheet(
+    t('Writers'),
+    [
+      ['#', 6],
+      [t('Writer'), 28],
+      [t('Written'), 12],
+      [t('Edited'), 12],
+      [t('In review'), 12],
+      [t('Scheduled'), 12],
+      [t('Published'), 12],
+      [t('Drafts'), 12],
+      [t('Trashed'), 12],
+      [t('Views'), 12],
+      [t('Per post'), 12],
+      [t('Average words'), 14],
+      [t('Most read'), 56],
+      [t('Its views'), 12],
+    ],
+    writers.map((writer, index) => [
+      index + 1,
+      writerName(writer),
+      writer.created,
+      writer.edited,
+      writer.inReview,
+      writer.scheduled,
+      writer.published,
+      writer.drafts,
+      writer.trashed,
+      writer.views,
+      writer.published ? Math.round(writer.views / writer.published) : 0,
+      writer.averageWords,
+      writer.topPost ? writer.topPost.title || t('Untitled') : null,
+      writer.topPost?.views ?? null,
+    ]),
+  );
+
+/** `reports/writers`: the leaderboard. */
+export const writersWorkbook = ({ writers }: Pick<Reports, 'writers'>): Workbook => ({
+  members: membersOf(writers),
+  sheets: (text) => [writersSheet(writers, text)],
+});
+
+/**
+ * One category's report: its figures, charts and most read posts, and its writers unless the
+ * report is one writer's.
+ */
+export const categoryWorkbook = (
+  data: CardReport['data'],
+  writers: Reports['writers'] = [],
+): Workbook => ({
+  members: membersOf([...writers, ...data.topPosts]),
+  sheets: (text) => [
+    summarySheet(data.summary, text),
+    activitySheet(data.activity, text),
+    viewsSheet(data.viewsSeries, text),
+    statusesSheet(data.statuses, text),
+    ...(writers.length ? [writersSheet(writers, text)] : []),
+    topPostsSheet(data.topPosts, text),
+    heatmapSheet(data.heatmap, text),
   ],
 });
 

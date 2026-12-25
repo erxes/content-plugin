@@ -37,6 +37,12 @@ const ReportPostsPage = page(reportsPage, 'ReportPostsPage');
 const ReportWritersPage = page(reportsPage, 'ReportWritersPage');
 const ReportHealthPage = page(reportsPage, 'ReportHealthPage');
 const ReportAuditPage = page(reportsPage, 'ReportAuditPage');
+
+const CategoryReportPage = page(
+  () => import('@/reports/CategoryReportPage.tsx'),
+  'CategoryReportPage',
+);
+
 const WriterReportPage = page(() => import('@/reports/WriterReportPage.tsx'), 'WriterReportPage');
 const BannersPage = page(() => import('@/banners/BannersPage.tsx'), 'BannersPage');
 const BannerFormPage = page(() => import('@/banners/BannerFormPage.tsx'), 'BannerFormPage');
@@ -116,6 +122,18 @@ const WEBSITE_ROUTES: {
   {
     path: 'reports/writers/:authorId',
     Component: WriterReportPage,
+    action: 'post.view',
+    newsroom: 'reports',
+  },
+  // One category's posts: everyone's, or one writer's from their report.
+  {
+    path: 'reports/posts/categories/:categoryId',
+    Component: CategoryReportPage,
+    action: 'reports.view',
+  },
+  {
+    path: 'reports/writers/:authorId/categories/:categoryId',
+    Component: CategoryReportPage,
     action: 'post.view',
     newsroom: 'reports',
   },

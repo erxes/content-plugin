@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { periodSearch, rangeOf } from '@/reports/period.ts';
+import { periodSearch, rangeOf, searchOf } from '@/reports/period.ts';
 
 const now = new Date(Date.UTC(2026, 10, 23, 15, 30));
 const none = { from: null, to: null };
@@ -37,5 +37,16 @@ describe('periodSearch', () => {
     expect(periodSearch('?period=7d')).toBe('?period=7d');
     expect(periodSearch('?advanced=x')).toBe('');
     expect(periodSearch('')).toBe('');
+  });
+});
+
+describe('searchOf', () => {
+  it("opens a report on a card's days, picked ones only for a custom range", () => {
+    const picked = { from: utc(2026, 9, 1), to: utc(2026, 9, 31) };
+
+    expect(searchOf({ period: 'custom', picked })).toBe(
+      '?period=custom&from=2026-10-01&to=2026-10-31',
+    );
+    expect(searchOf({ period: '7d', picked })).toBe('?period=7d');
   });
 });
