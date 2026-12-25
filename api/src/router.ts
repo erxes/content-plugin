@@ -27,6 +27,8 @@ import { previewProcedures } from '#/modules/previews/previews.ts';
 import { reportProcedures } from '#/modules/reports/reports.ts';
 import { reviewProcedures } from '#/modules/reviews/reviews.ts';
 import { revisionProcedures } from '#/modules/revisions/revisions.ts';
+import { spellingProcedures } from '#/modules/spelling/spelling.ts';
+import { spellingWordProcedures } from '#/modules/spelling/words.ts';
 import { subscriptionProcedures } from '#/modules/subscriptions/subscriptions.ts';
 import { tagProcedures } from '#/modules/tags/tags.ts';
 import { roleProcedures, teamProcedures } from '#/modules/team/team.ts';
@@ -70,6 +72,8 @@ export const router = {
   team: teamProcedures,
   roles: roleProcedures,
   subscriptions: subscriptionProcedures,
+  spelling: spellingProcedures,
+  spellingWords: spellingWordProcedures,
   banners: bannerProcedures,
   bannerReports: bannerReportProcedures,
   bannerPlacements: placementProcedures,

@@ -55,7 +55,7 @@ const outsideTx = (action: string, change: boolean) =>
     ),
   );
 
-/** A read that calls core, so it runs outside a transaction: it opens its own with `withOrg`. */
+/** A read that calls core or waits on slow work, so it runs outside a transaction: it opens its own with `withOrg`. */
 export const readsCore = (action: string) => outsideTx(action, false);
 
 /** A change that calls core, so it runs outside a transaction: it opens its own with `withOrg`. */
