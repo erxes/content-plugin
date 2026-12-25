@@ -14,6 +14,7 @@ import {
 import { EditLockDialog } from '~/components/locks/EditLockDialog.tsx';
 import { ImageUrlField } from '~/components/media/ImageFields.tsx';
 import { FilesCard } from '~/components/media/MediaCards.tsx';
+import { WritingContext } from '~/components/SpellCheck.tsx';
 import { EmptyState } from '~/components/States.tsx';
 import { TermPickField } from '~/components/TermPicker.tsx';
 import { Translations } from '~/components/Translations.tsx';
@@ -145,7 +146,13 @@ export const PageFormPage = () => {
           backTo={websitePath(form.websiteId, 'pages')}
         />
       )}
-      {ready && <PageEditor key={form.page?.id ?? 'new'} form={form} />}
+      {ready && (
+        <WritingContext
+          value={{ websiteId: form.websiteId, language: form.website?.language ?? '' }}
+        >
+          <PageEditor key={form.page?.id ?? 'new'} form={form} />
+        </WritingContext>
+      )}
       {ready && form.page && (form.website?.languages.length ?? 0) > 1 && (
         // Its own form, saved apart from the page's: the page's Save is for the page.
         <FormCard

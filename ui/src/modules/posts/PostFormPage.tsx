@@ -15,6 +15,7 @@ import {
 import { LanguageSelect } from '~/components/LanguageSelect.tsx';
 import { EditLockDialog } from '~/components/locks/EditLockDialog.tsx';
 import { FilesCard } from '~/components/media/MediaCards.tsx';
+import { WritingContext } from '~/components/SpellCheck.tsx';
 import { EmptyState } from '~/components/States.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { useT } from '~/i18n/i18n.ts';
@@ -255,7 +256,13 @@ export const PostFormPage = () => {
           backTo={websitePath(form.websiteId, form.list.path)}
         />
       )}
-      <PostEditor key={`${form.post?.id ?? 'new'}-${form.language}`} form={form} crumbs={crumbs} />
+      <WritingContext value={{ websiteId: form.websiteId, language: form.language }}>
+        <PostEditor
+          key={`${form.post?.id ?? 'new'}-${form.language}`}
+          form={form}
+          crumbs={crumbs}
+        />
+      </WritingContext>
     </>
   );
 };
