@@ -18,7 +18,7 @@ import {
 import { ContentPage } from '~/components/ContentPage.tsx';
 import { ListBar, type ListField } from '~/components/list/ListBar.tsx';
 import { ListTable, useSelectedRows } from '~/components/list/ListTable.tsx';
-import { DateCell, head } from '~/components/list/cells.tsx';
+import { DateCell, head, TextCell } from '~/components/list/cells.tsx';
 import { type Menu, MORE_COLUMN } from '~/components/list/RowMenu.tsx';
 import { type BulkAction, SelectionBar } from '~/components/list/SelectionBar.tsx';
 import { PostAuthor } from '~/components/PostAuthor.tsx';
@@ -42,7 +42,7 @@ const TitleCell = ({ post }: { post: PostRow }) => {
   const t = useT();
 
   // A post in the Trash has no editor to open: it comes back to be edited.
-  return <span className="truncate px-2">{post.title || t('Untitled')}</span>;
+  return <TextCell>{post.title || t('Untitled')}</TextCell>;
 };
 
 /** The Trash's table: select, actions, title, status, author, and when and by whom it was moved. */

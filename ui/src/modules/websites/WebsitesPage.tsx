@@ -19,7 +19,7 @@ import {
   useListFilterParams,
 } from 'erxes-ui';
 import { ContentPage } from '~/components/ContentPage.tsx';
-import { head, NameCell } from '~/components/list/cells.tsx';
+import { head, NameCell, TextCell } from '~/components/list/cells.tsx';
 import { ListBar, type ListField } from '~/components/list/ListBar.tsx';
 import { ListTable } from '~/components/list/ListTable.tsx';
 import { type Menu, MORE_COLUMN } from '~/components/list/RowMenu.tsx';
@@ -112,9 +112,7 @@ const useWebsiteColumns = (): {
         id: 'domain',
         header: head(IconWorldWww, 'Domain'),
         size: 240,
-        cell: ({ row }) => (
-          <span className="truncate px-2">{row.original.domain || t('No domain')}</span>
-        ),
+        cell: ({ row }) => <TextCell>{row.original.domain || t('No domain')}</TextCell>,
       },
       {
         id: 'languages',

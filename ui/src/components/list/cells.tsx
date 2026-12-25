@@ -93,16 +93,27 @@ export const NameCell = ({
   );
 };
 
+/**
+ * Plain text, cut off with an ellipsis where its column ends; hovering shows it whole. A block,
+ * because an inline span ignores `truncate` and runs over the columns beside it, with a line height
+ * of its own, because the table's is 0 and would cut the whole text off.
+ */
+export const TextCell = ({ className, children }: { className?: string; children: string }) => (
+  <span className={cn('block truncate px-2 leading-normal', className)} title={children}>
+    {children}
+  </span>
+);
+
 /** A time as members read it, or nothing. */
 export const DateCell = ({ value }: { value: Date | string | null }) => {
   const format = useFormat();
 
-  return <span className="truncate px-2">{value ? format.dateTime(value) : ''}</span>;
+  return <TextCell>{value ? format.dateTime(value) : ''}</TextCell>;
 };
 
 /** A slug, code or address. */
-export const CodeCell = ({ children }: { children: ReactNode }) => (
-  <span className="truncate px-2 font-mono text-xs">{children}</span>
+export const CodeCell = ({ children }: { children: string }) => (
+  <TextCell className="font-mono text-xs">{children}</TextCell>
 );
 
 /** A figure, set to the right so its digits line up down the column. */

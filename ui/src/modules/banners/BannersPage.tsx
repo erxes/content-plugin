@@ -17,7 +17,7 @@ import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import { Button, type RecordTableColumnDef, useFormat, useListFilterParams } from 'erxes-ui';
 import { Link, useNavigate } from 'react-router-dom';
 import { ContentPage } from '~/components/ContentPage.tsx';
-import { DateCell, FigureCell, head, NameCell } from '~/components/list/cells.tsx';
+import { DateCell, FigureCell, head, NameCell, TextCell } from '~/components/list/cells.tsx';
 import { ListBar, type ListField } from '~/components/list/ListBar.tsx';
 import { ListTable, nextPage } from '~/components/list/ListTable.tsx';
 import { type Menu, MORE_COLUMN } from '~/components/list/RowMenu.tsx';
@@ -97,9 +97,9 @@ const useColumns = (websiteId: string): RecordTableColumnDef<Row>[] => {
       header: head(IconLayoutBoard, 'Placements'),
       size: 200,
       cell: ({ row }) => (
-        <span className="truncate px-2">
+        <TextCell>
           {row.original.placementIds.flatMap((id) => nameOf.get(id) ?? []).join(', ')}
-        </span>
+        </TextCell>
       ),
     },
     {
