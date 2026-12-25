@@ -1046,5 +1046,7 @@
   "Click a bar to see its posts.": "Баганан дээр дарж нийтлэлүүдийг нь харна уу.",
   "No posts here.": "Энд нийтлэл алга.",
   "{{posts}} posts": "{{posts}} нийтлэл",
-  "Edited": "Зассан"
+  "Edited": "Зассан",
+  "Mongolian spell check": "Монгол хэлний алдаа шалгагч",
+  "Underlines misspelled words in posts and pages. Off, only the browser checks them.": "Нийтлэл, хуудасны буруу бичсэн үгийн доогуур зурна. Унтраавал зөвхөн хөтөч шалгана."
 }

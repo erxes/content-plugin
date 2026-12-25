@@ -5,6 +5,7 @@ import { useT } from '~/i18n/i18n.ts';
 import { useErrorToast } from '~/lib/errors.ts';
 import { canUnderline, createSpellChecker, type SpellChecker } from '~/lib/spellChecker.ts';
 import { liveRange, type PlacedWord, replaceWord } from '~/lib/spelling.ts';
+import { useWebsiteQuery } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
 
 /**
@@ -166,12 +167,15 @@ const Underlines = ({
   );
 };
 
-/** The spell check of the rich text in `host`, when it is written in Mongolian. */
+/** The spell check of the rich text in `host`, when it is Mongolian and the website's is on. */
 export const SpellCheck = ({ host }: { host: RefObject<HTMLElement | null> }) => {
   const writing = use(WritingContext);
+  const website = useWebsiteQuery(writing?.websiteId ?? '');
 
   // Browsers check the other languages; none ships a Mongolian dictionary.
   if (!writing || !/^mn\b/u.test(writing.language) || !canUnderline()) return null;
+
+  if (!website?.spellCheck) return null;
 
   return <Underlines host={host} websiteId={writing.websiteId} />;
 };

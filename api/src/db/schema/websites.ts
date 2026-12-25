@@ -48,6 +48,8 @@ export const websites = table(
     customScripts: text().array().notNull().default(emptyTextArray),
     defaultPostStatus: text({ enum: POST_STATUSES }).notNull().default('draft'),
     allowComments: boolean().notNull().default(false),
+    /** Off: the editors don't underline Mongolian misspellings. */
+    spellCheck: boolean().notNull().default(true),
     /** How the post list loads for members: as they scroll, or a page at a time. */
     postListPaging: text({ enum: POST_LIST_PAGING }).notNull().default('scroll'),
     /** Posts on a page of the post list, when it loads a page at a time. */
