@@ -5,19 +5,17 @@ import type { ReactNode } from 'react';
 import { ContentPage } from '~/components/ContentPage.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { useNewsroom, useWebsite, websitePath } from '~/lib/website.ts';
-import { client, orpc } from '~/orpc.ts';
+import { orpc } from '~/orpc.ts';
 import { ComingUp, NeedsAttention } from './AttentionCards.tsx';
-import { AuditLogCard } from './AuditLogCard.tsx';
 import { ExportButton, ExportTitle } from './ExportButton.tsx';
 import { HealthCard } from './HealthCard.tsx';
 import { ViewsSince } from './PeriodCard.tsx';
 import { PeriodPicker, useReportPeriod } from './PeriodPicker.tsx';
-import type { AuditEntry, Reports } from './reportSheets.ts';
+import type { Reports } from './reportSheets.ts';
 import { ActivityCards, TimingCards } from './SharedCards.tsx';
 import { SummaryStats } from './SummaryStats.tsx';
 import { TopPostsCard } from './TopPostsCard.tsx';
 import {
-  auditWorkbook,
   healthWorkbook,
   overviewWorkbook,
   postsWorkbook,
@@ -120,9 +118,6 @@ const WebsiteReport = ({
   );
 };
 
-/** The most events an export of the audit log holds; a busy year has more. */
-const AUDIT_EXPORT_LIMIT = 10_000;
-
 /** What goes live or leaves this week, and what waits on someone, whatever the period. */
 const WaitingCards = ({ websiteId }: { websiteId: string }) => {
   const { period } = useReportPeriod();
@@ -210,36 +205,3 @@ export const ReportHealthPage = () => (
     )}
   </WebsiteReport>
 );
-
-/** `reports/audit`: everything members and jobs did to posts in the period, newest first. */
-export const ReportAuditPage = () => {
-  const { websiteId } = useWebsite();
-  const { input } = useReportPeriod();
-  const title = useExportTitle('Audit log');
-
-  /** Every event of the period, a page of 200 at a time, up to `AUDIT_EXPORT_LIMIT`. */
-  const everyEvent = async () => {
-    const entries: AuditEntry[] = [];
-    let totalCount = 0;
-
-    for (let page = 1; entries.length < AUDIT_EXPORT_LIMIT; page += 1) {
-      // Each page waits on the one before, to know when the log ends.
-      const result = await client.reports.audit.list({ websiteId, ...input, page, perPage: 200 });
-
-      entries.push(...result.items);
-      totalCount = result.totalCount;
-
-      if (!result.items.length || entries.length >= totalCount) break;
-    }
-
-    return auditWorkbook(entries, { more: totalCount - entries.length });
-  };
-
-  return (
-    <ReportPage name="Audit log" actions={<ExportButton title={title} workbook={everyEvent} />}>
-      <div className="relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
-        <AuditLogCard websiteId={websiteId} range={input} />
-      </div>
-    </ReportPage>
-  );
-};

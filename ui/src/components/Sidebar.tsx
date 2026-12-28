@@ -3,6 +3,7 @@ import {
   IconChartBar,
   IconChevronLeft,
   IconFileText,
+  IconHistory,
   IconLayoutGrid,
   IconMenu2,
   IconNews,
@@ -38,6 +39,7 @@ const WEBSITE_NAV = [
   // Only while the website has banners on (settings › Banners).
   { name: 'Banners', path: 'banners', action: 'banner.manage', icon: IconAd2 },
   { name: 'Reports', path: 'reports', action: 'post.view', icon: IconChartBar },
+  { name: 'Activity log', path: 'activity', action: 'activity.view', icon: IconHistory },
 ];
 
 type NavItem = (typeof WEBSITE_NAV)[number];

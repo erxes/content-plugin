@@ -6,7 +6,7 @@ import type { Tx } from '#/db/client.ts';
 import { MENU_LINK_TYPES } from '#/db/enums.ts';
 import { menuItems, menus } from '#/db/schema/pages.ts';
 import type { Website } from '../access.ts';
-import type { Actor } from '../activity.ts';
+import { type Actor, changedFields, trackFields, watchTranslations } from '../activity.ts';
 import { Id, Name } from '../inputs.ts';
 import { columnsOf } from '../outputs.ts';
 import { createSlug } from '../slugs.ts';
@@ -168,6 +168,19 @@ export const createMenuItem = async (
   return withLink(tx, website, item);
 };
 
+/** The fields the activity log keeps the changes of. */
+const TRACKED = trackFields<keyof Awaited<ReturnType<typeof openMenuItem>>>([
+  'label',
+  'kind',
+  'parentId',
+  'linkType',
+  'url',
+  'targetIds',
+  'icon',
+  'order',
+  'openInNewTab',
+]);
+
 /** Changes an entry in `language`: its label goes to that translation outside the default language. */
 export const updateMenuItem = async (
   tx: Tx,
@@ -190,6 +203,8 @@ export const updateMenuItem = async (
     throw new ORPCError('BAD_REQUEST', { message: 'An entry cannot sit under itself' });
   }
 
+  const texts = await watchTranslations(tx, 'menu', existing.id);
+
   if (translated) await upsertTranslation(tx, target, { language, ...translated });
 
   const [item] = await tx
@@ -207,7 +222,16 @@ export const updateMenuItem = async (
     website.language,
   );
   await publishStructureChanged(tx, actor, website, [
-    { objectType: 'menu', objectId: item.id, objectName: item.label, action: 'changed' },
+    {
+      objectType: 'menu',
+      objectId: item.id,
+      objectName: item.label,
+      action: 'changed',
+      edit: {
+        changes: changedFields(existing, item, TRACKED),
+        translated: await texts.changed(),
+      },
+    },
   ]);
 
   return withLink(tx, website, item);

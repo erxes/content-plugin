@@ -1,10 +1,10 @@
 import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { POST_EVENT_KINDS } from '#/db/enums.ts';
-import { postEvents } from '#/db/schema/post-events.ts';
+import { activity } from '#/db/schema/activity.ts';
 import { postRevisions } from '#/db/schema/post-revisions.ts';
 import { posts } from '#/db/schema/posts.ts';
-import { eventsIn } from './audit.ts';
+import { auditColumns, eventsIn } from './audit.ts';
 import { averageWords, between, isPublishedIn, onWebsite, type ReportScope } from './scope.ts';
 
 /** Entries the writer's history and open drafts list. */
@@ -77,14 +77,14 @@ export const historyReport = async (
       .limit(LISTED),
     scope.tx
       .select({
-        postId: postEvents.postId,
-        title: postEvents.postTitle,
-        at: postEvents.at,
-        kind: postEvents.kind,
+        postId: auditColumns.postId,
+        title: auditColumns.postTitle,
+        at: auditColumns.at,
+        kind: auditColumns.kind,
       })
-      .from(postEvents)
+      .from(activity)
       .where(eventsIn(scope))
-      .orderBy(desc(postEvents.at), desc(postEvents.id))
+      .orderBy(desc(activity.at), desc(activity.id))
       .limit(LISTED),
   ]);
 

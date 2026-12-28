@@ -124,7 +124,7 @@ test('every page reads in Mongolian', async ({ page, content }) => {
     ['reports/posts', null],
     ['reports/writers', null],
     ['reports/health', null],
-    ['reports/audit', null],
+    ['activity', null],
     ['posts', 'Шинэ нийтлэл'],
     ['pages', 'Шинэ хуудас'],
     ['categories', 'Шинэ ангилал'],

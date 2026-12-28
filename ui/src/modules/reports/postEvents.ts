@@ -19,8 +19,14 @@ import type { Outputs } from '~/lib/types.ts';
 /** What happened to a post, and a version a writer saved, as their history lists it. */
 export type PostEventKind = Outputs['reports']['writers']['get']['history'][number]['kind'];
 
+/** An event's icon, and its colour when it has one. */
+export interface EventStyle {
+  icon: Icon;
+  tone?: string;
+}
+
 /** Each kind's line, as English source text with the post's `{{title}}`, its icon and colour. */
-export const POST_EVENTS: Record<PostEventKind, { text: string; icon: Icon; tone?: string }> = {
+export const POST_EVENTS: Record<PostEventKind, EventStyle & { text: string }> = {
   saved: { text: 'Saved “{{title}}”', icon: IconDeviceFloppy },
   created: { text: 'Created “{{title}}”', icon: IconFilePlus },
   published: { text: 'Published “{{title}}”', icon: IconSend, tone: 'text-success-text' },

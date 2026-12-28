@@ -32,9 +32,9 @@ export const POST_STAGES = [
 export type PostStage = (typeof POST_STAGES)[number];
 
 /**
- * What happened to a post, as `content_post_events` keeps it: written, its status moved (back to
- * draft is `unpublished`), moved to the Trash and back, deleted forever, its address changed, or
- * its review asked for, taken back, accepted or sent back by an editor.
+ * What happened to a post, in a writer's history and the reports' figures: written, its status
+ * moved (back to draft is `unpublished`), moved to the Trash and back, deleted forever, its
+ * address changed, or its review asked for, taken back, accepted or sent back by an editor.
  */
 export const POST_EVENT_KINDS = [
   'created',
@@ -53,6 +53,40 @@ export const POST_EVENT_KINDS = [
 ] as const;
 
 export type PostEventKind = (typeof POST_EVENT_KINDS)[number];
+
+/**
+ * What the activity log says happened: a post's kinds, which pages, categories and the rest share
+ * where they apply, a field changed, a language's text saved, a language the website gained or
+ * lost, and a post sent to its subscribers.
+ */
+export const ACTIVITY_ACTIONS = [
+  ...POST_EVENT_KINDS,
+  'changed',
+  'translated',
+  'language_added',
+  'language_removed',
+  'notified',
+] as const;
+
+export type ActivityAction = (typeof ACTIVITY_ACTIONS)[number];
+
+/** What the activity log's entries are about; a `member` is one of the team, by user id. */
+export const ACTIVITY_OBJECTS = [
+  'post',
+  'page',
+  'category',
+  'tag',
+  'menu',
+  'menuList',
+  'website',
+  'banner',
+  'bannerPlacement',
+  'postType',
+  'fieldGroup',
+  'spellingWord',
+  'role',
+  'member',
+] as const;
 
 /** Who wrote a post: a team member, a signed-in customer, or the website's server through its portal's token. */
 export const AUTHOR_KINDS = ['member', 'customer', 'website'] as const;

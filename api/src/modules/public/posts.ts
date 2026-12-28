@@ -9,7 +9,6 @@ import { Language } from '../inputs.ts';
 import { Translated } from '../outputs.ts';
 import { findPosts, notTrashed, Post, PostFilter, postColumns, typeIdOf } from '../posts/query.ts';
 import { publishPostCreated } from '../posts/activity.ts';
-import { createdEvents, recordPostEvents } from '../posts/events.ts';
 import { createPost, PostFields } from '../posts/service.ts';
 import { countView, mostViewed, MostViewedInput, react } from '../posts/views.ts';
 import { inLanguage, inLanguageOne } from '../translations/fields.ts';
@@ -217,7 +216,6 @@ const create = siteWrites
     );
 
     await publishPostCreated(tx, null, post);
-    await recordPostEvents(tx, website.orgId, null, createdEvents(post));
 
     const [presented] = await presentPosts(tx, website, [post]);
 

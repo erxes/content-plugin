@@ -6,6 +6,8 @@ import type { Tx } from '#/db/client.ts';
 import { roles, teamMembers } from '#/db/schema/team.ts';
 import { reads, writes } from '#/orpc.ts';
 import { isOwner } from '../access.ts';
+import { trackFields } from '../activity.ts';
+import { memberObject, recordActivity, recordChanges } from '../activity-log/record.ts';
 import { Id, Language } from '../inputs.ts';
 import { actionsOf } from './rights.ts';
 import { ADMIN, grantsOf, ROLE_ACTIONS, rolesOf } from './roles.ts';
@@ -74,6 +76,14 @@ const RoleFields = {
   permissions: z.array(z.enum(ROLE_ACTIONS)).max(ROLE_ACTIONS.length),
 };
 
+/** A role as the activity log names it: every website shares it. */
+const objectOf = ({ id, name }: { id: string; name: string }) => ({
+  websiteId: null,
+  objectType: 'role' as const,
+  objectId: id,
+  objectName: name,
+});
+
 /** A new role, on the right, as an admin builds it: often a copy of another, changed. */
 const create = writes(PERMISSIONS.team)
   .route({ summary: 'Adds a content role with the actions it grants on every website' })
@@ -97,6 +107,8 @@ const create = writes(PERMISSIONS.team)
 
     if (!role) throw new Error('The role was not saved');
 
+    await recordActivity(tx, member, [{ ...objectOf(role), action: 'created' }]);
+
     return { ...role, members: 0 };
   });
 
@@ -111,7 +123,7 @@ const update = writes(PERMISSIONS.team)
   })
   .input(z.object({ id: Id, ...RoleFields, name: RoleFields.name.optional() }))
   .output(Role)
-  .handler(async ({ input, context: { tx } }) => {
+  .handler(async ({ input, context: { tx, member } }) => {
     const role = await roleById(tx, input.id);
 
     if (role.key === ADMIN) {
@@ -131,6 +143,14 @@ const update = writes(PERMISSIONS.team)
 
     if (!saved) throw new Error('The role was not saved');
 
+    await recordChanges(
+      tx,
+      member,
+      objectOf(saved),
+      { before: role, after: saved },
+      trackFields(['name', 'description', 'permissions']),
+    );
+
     const [held] = await tx
       .select({ total: count() })
       .from(teamMembers)
@@ -144,7 +164,7 @@ const remove = writes(PERMISSIONS.team)
   .route({ summary: 'Removes a content role an admin added, once no member has it' })
   .input(z.object({ id: Id }))
   .output(z.object({ id: z.string() }))
-  .handler(async ({ input, context: { tx } }) => {
+  .handler(async ({ input, context: { tx, member } }) => {
     const role = await roleById(tx, input.id);
 
     if (role.key !== null) {
@@ -161,6 +181,7 @@ const remove = writes(PERMISSIONS.team)
     }
 
     await tx.delete(roles).where(eq(roles.id, role.id));
+    await recordActivity(tx, member, [{ ...objectOf(role), action: 'deleted' }]);
 
     return { id: role.id };
   });
@@ -214,13 +235,31 @@ const setMember = writes(PERMISSIONS.team)
       });
     }
 
+    const languages = [...new Set(input.languages)];
+
+    const [current] = await tx
+      .select({ role: roles.name, languages: teamMembers.languages })
+      .from(teamMembers)
+      .innerJoin(roles, eq(roles.id, teamMembers.roleId))
+      .where(eq(teamMembers.userId, input.userId));
+
+    // The role by its name, which the log keeps as it was.
+    await recordChanges(
+      tx,
+      member,
+      memberObject(null, input.userId),
+      {
+        before: { role: current?.role, languages: current?.languages ?? [] },
+        after: { role: role?.name, languages: role ? languages : [] },
+      },
+      trackFields(['role', 'languages']),
+    );
+
     if (!role) {
       await tx.delete(teamMembers).where(eq(teamMembers.userId, input.userId));
 
       return null;
     }
-
-    const languages = [...new Set(input.languages)];
 
     const [saved] = await tx
       .insert(teamMembers)

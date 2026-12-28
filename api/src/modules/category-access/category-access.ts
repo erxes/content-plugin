@@ -6,6 +6,8 @@ import { categoryAccess } from '#/db/schema/category-access.ts';
 import { categories } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite } from '../access.ts';
+import { trackFields } from '../activity.ts';
+import { memberObject, recordChanges } from '../activity-log/record.ts';
 import { Id, Ids } from '../inputs.ts';
 import { live } from '../trash/live.ts';
 
@@ -47,6 +49,19 @@ const set = writes(PERMISSIONS.manage)
     const where = and(
       eq(categoryAccess.websiteId, website.id),
       eq(categoryAccess.userId, input.userId),
+    );
+
+    const [current] = await tx
+      .select({ categoryIds: categoryAccess.categoryIds })
+      .from(categoryAccess)
+      .where(where);
+
+    await recordChanges(
+      tx,
+      member,
+      memberObject(website.id, input.userId),
+      { before: { categoryIds: current?.categoryIds ?? [] }, after: { categoryIds } },
+      trackFields(['categoryIds']),
     );
 
     if (!categoryIds.length) {

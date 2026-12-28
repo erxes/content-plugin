@@ -75,13 +75,13 @@ export const reportScope = async (
   member: PluginMember,
   websiteId: string,
   range: z.infer<typeof ReportRange> & { categoryId?: string },
+  // Reading reports is seeing everyone's figures, as everyone's posts would show them.
+  everyone = seesReports(member) || seesAllAuthors(member),
 ): Promise<ReportScope> => {
   const now = new Date();
   const from = range.from ?? null;
   const to = range.to ?? now;
   const scopes = await postScopes(tx, member, [websiteId]);
-  // Reading reports is seeing everyone's figures, as everyone's posts would show them.
-  const everyone = seesReports(member) || seesAllAuthors(member);
 
   return {
     tx,

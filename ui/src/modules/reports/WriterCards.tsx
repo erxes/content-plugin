@@ -5,7 +5,7 @@ import type { Outputs } from '~/lib/types.ts';
 import { websitePath } from '~/lib/website.ts';
 import { CardEmpty, DashboardCard } from './DashboardCard.tsx';
 import { PeriodCard, type ReportSource } from './PeriodCard.tsx';
-import { EventIcon } from './AuditLogCard.tsx';
+import { EventIcon } from './EventIcon.tsx';
 import { POST_EVENTS, type PostEventKind } from './postEvents.ts';
 import type { SheetText, Sheets } from './reportSheets.ts';
 import { cardBook, historySheet, openDraftsSheet, qualitySheet } from './workbooks.ts';
@@ -84,7 +84,7 @@ const History = ({ websiteId, history }: { websiteId: string; history: Writer['h
       {history.map((entry) => {
         const line = (
           <>
-            <EventIcon kind={entry.kind} />
+            <EventIcon event={POST_EVENTS[entry.kind]} />
             <span className="min-w-0 flex-1 truncate">
               {t(POST_EVENTS[entry.kind].text, { title: entry.title || t('Untitled') })}
             </span>

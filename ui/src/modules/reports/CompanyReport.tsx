@@ -56,7 +56,7 @@ export const CompanyStats = ({
 /**
  * A company website's report over the period: what went live, how much it was read, what waits,
  * the views day by day, the most read posts and each category's. A newsroom's report adds the
- * writers, the review step, content health and the audit log.
+ * writers, the review step and content health.
  */
 export const CompanyReport = ({ websiteId, data }: { websiteId: string; data: Reports }) => (
   <>

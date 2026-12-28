@@ -86,6 +86,8 @@ export const PERMISSIONS = {
    * member sees only their own report.
    */
   reports: 'content.reports.view',
+  /** The website's activity log: what everyone did on it, read only. */
+  activity: 'content.activity.view',
 } as const;
 
 /** One permission per language a member can be limited to, besides `content.language.all`. */
@@ -255,6 +257,12 @@ export const manifest = {
       label: 'View all reports',
       description:
         "The website's reports and every writer's. Without it, a member sees only their own report.",
+      group: 'Content',
+    },
+    {
+      action: PERMISSIONS.activity,
+      label: 'View the activity log',
+      description: 'What everyone did on the website, and when.',
       group: 'Content',
     },
     ...Object.entries(LANGUAGES).map(([code, name]) => ({
