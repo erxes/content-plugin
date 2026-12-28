@@ -97,7 +97,7 @@ test('every page reads in Mongolian', async ({ page, content }) => {
 
   // The owner shows as each record's author and on Members by name and email, and other specs'
   // websites in the sidebar: data. Those specs run alongside and add websites, so their names
-  // are read again on each page.
+  // are read again on each page, those already deleted from the activity log.
   const data = new Set(
     wordsOf([...records.map((r) => r.slug), OWNER.firstName, OWNER.lastName, OWNER.email]),
   );
@@ -108,7 +108,14 @@ test('every page reads in Mongolian', async ({ page, content }) => {
     // Lists and forms load their rows and labels after the frame.
     await atRest(page);
 
-    const websites = new Set(wordsOf((await content.websites.list()).map((item) => item.name)));
+    const logged = await content.activity.list({ websiteId: website.id, perPage: 200 });
+
+    const websites = new Set(
+      wordsOf([
+        ...(await content.websites.list()).map((item) => item.name),
+        ...logged.items.map((entry) => entry.objectName),
+      ]),
+    );
 
     const words = (await englishIn(page)).filter((word) => !data.has(word) && !websites.has(word));
 
