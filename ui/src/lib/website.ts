@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { stored } from 'erxes-ui';
+import { createContext, use } from 'react';
 import { useParams } from 'react-router-dom';
 import { z } from 'zod';
 import { useAccess } from './access.tsx';
@@ -11,6 +12,17 @@ export const websitePath = (websiteId: string, path = '') =>
 
 /** The website in the address; every page under `cms/:websiteId` has one. */
 export const useWebsiteId = () => useParams<{ websiteId: string }>().websiteId ?? '';
+
+/** The website whose record a form in core's side panel changes, where the address names none. */
+export const FieldsWebsite = createContext('');
+
+/** The website a form's fields are for: they pick its posts and pages, and files of its library. */
+export const useFieldsWebsiteId = () => {
+  const given = use(FieldsWebsite);
+  const open = useWebsiteId();
+
+  return given || open;
+};
 
 /** The website in the address, with its languages and post address settings. */
 export const useWebsite = () => {
@@ -62,7 +74,17 @@ export const useWebsites = () => {
 };
 
 /** The pages every website has; a post type's own list, a record or a form is the website's. */
-const SECTIONS = ['posts', 'pages', 'categories', 'tags', 'menus', 'review', 'banners', 'activity'];
+const SECTIONS = [
+  'posts',
+  'pages',
+  'categories',
+  'tags',
+  'media',
+  'menus',
+  'review',
+  'banners',
+  'activity',
+];
 
 /**
  * The page of a website the address is on, without a record (`tags`, `settings/permissions`),

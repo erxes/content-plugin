@@ -9,6 +9,7 @@ import {
   IconMessage,
   IconNews,
   IconNotes,
+  IconPhoto,
   IconSettings,
   IconWorld,
 } from '@tabler/icons-react';
@@ -22,6 +23,7 @@ import { isNewsroom, useWebsiteQuery, useWebsites } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
 import { WebsiteSwitcher, WebsiteSwitcherItem } from './WebsiteSwitcher.tsx';
 import { CommentsNav } from '@/comments/CommentsNav.tsx';
+import { MediaNav } from '@/media/MediaNav.tsx';
 import { MenusNav } from '@/menus/MenusNav.tsx';
 import { PostsNav } from '@/posts/PostLists.tsx';
 import { ReportsNav } from '@/reports/ReportsNav.tsx';
@@ -37,6 +39,7 @@ import { TrashNav } from '@/trash/TrashLists.tsx';
 const WEBSITE_NAV = [
   { name: 'Posts', path: 'posts', action: 'post.view', icon: IconNews },
   { name: 'Pages', path: 'pages', action: 'post.view', icon: IconFileText },
+  { name: 'Media', path: 'media', action: 'post.view', icon: IconPhoto },
   { name: 'Menus', path: 'menus', action: 'post.view', icon: IconMenu2 },
   // Only while the website takes comments (settings › Posts).
   { name: 'Comments', path: 'comments', action: 'comment.moderate', icon: IconMessage },
@@ -149,6 +152,8 @@ const WebsiteNav = ({ websiteId }: { websiteId: string }) => {
                 <PostsNav key={path} websiteId={websiteId} />
               ) : path === 'menus' ? (
                 <MenusNav key={path} websiteId={websiteId} />
+              ) : path === 'media' ? (
+                <MediaNav key={path} websiteId={websiteId} />
               ) : path === 'comments' ? (
                 <CommentsNav key={path} websiteId={websiteId} />
               ) : path === 'reports' ? (

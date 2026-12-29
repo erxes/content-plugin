@@ -18,7 +18,8 @@ const OPEN = new Set(['me']);
  * What a read-only organisation (one whose plan dropped the plugin) may still call. `signIn`
  * only reads the website's portal id: it no longer makes a portal. `editors` lists who reviews,
  * `copies` which of a post's images are watermarked, `mine` the member's own post types,
- * `check` and `suggest` read the spelling dictionary, and `pending` counts comments to moderate.
+ * `check` and `suggest` read the spelling dictionary, `pending` counts comments to moderate,
+ * and `uses` and `usage` say what holds a file.
  */
 const READS = new Set([
   'list',
@@ -36,6 +37,8 @@ const READS = new Set([
   'check',
   'suggest',
   'pending',
+  'uses',
+  'usage',
 ]);
 
 const memberOf = (permissions: string[], canChange = true): PluginMember => ({

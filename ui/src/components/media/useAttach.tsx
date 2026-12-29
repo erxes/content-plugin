@@ -1,8 +1,11 @@
 import { useToast, useUpload } from 'erxes-ui';
-import { useRef } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { useT } from '~/i18n/i18n.ts';
 import { accepts, type Place } from '~/lib/files.ts';
-import type { Attachment } from '~/lib/types.ts';
+import type { Attachment, LibraryFile } from '~/lib/types.ts';
+import { useFieldsWebsiteId } from '~/lib/website.ts';
+import { attachmentOf, kindsOf, useAddToLibrary } from '@/media/files.ts';
+import { LibraryButton } from '@/media/LibraryButton.tsx';
 
 /** The files as a `FileList`, which erxes-ui's upload takes. */
 const listOf = (files: File[]) => {
@@ -13,10 +16,19 @@ const listOf = (files: File[]) => {
   return list.files;
 };
 
+/** What a field takes files with: dropped ones, and the browser's file window. */
+export interface Uploader {
+  attach: (files: FileList | null) => void;
+  uploading: boolean;
+  choose: () => void;
+  input: ReactNode;
+}
+
 /**
  * Uploads chosen or dropped files to core, through the host's file storage, and
  * hands each one over as an attachment once it is stored. Files the field doesn't
- * take are refused with a toast; a field of one file takes the first.
+ * take are refused with a toast; a field of one file takes the first. What it uploads joins the
+ * website's media library, and `library` is the button that picks from it.
  */
 export const useAttach = ({
   accept,
@@ -33,6 +45,8 @@ export const useAttach = ({
   const { upload, isLoading } = useUpload();
   const input = useRef<HTMLInputElement>(null);
   const picks = useRef(0);
+  const websiteId = useFieldsWebsiteId();
+  const addToLibrary = useAddToLibrary(websiteId);
 
   const attach = (files: FileList | null) => {
     const all = Array.from(files ?? []);
@@ -57,17 +71,36 @@ export const useAttach = ({
     for (const [index, file] of taken.entries()) {
       upload({
         files: listOf([file]),
-        afterUpload: ({ response, fileInfo }) =>
+        afterUpload: ({ response, fileInfo }) => {
           onFile({ url: response, name: fileInfo.name, type: fileInfo.type, size: fileInfo.size }, [
             pick,
             index,
-          ]),
+          ]);
+          addToLibrary([response]);
+        },
       });
+    }
+  };
+
+  const fromLibrary = (files: LibraryFile[]) => {
+    picks.current += 1;
+
+    for (const [index, file] of files.entries()) {
+      onFile(attachmentOf(file), [picks.current, index]);
     }
   };
 
   return {
     attach,
+    /** The button that picks from the website's library; null where no website is known. */
+    library: websiteId ? (
+      <LibraryButton
+        websiteId={websiteId}
+        kinds={kindsOf(accept)}
+        multiple={multiple}
+        onPick={fromLibrary}
+      />
+    ) : null,
     uploading: isLoading,
     /** Opens the browser's file picker. */
     choose: () => input.current?.click(),
@@ -88,5 +121,3 @@ export const useAttach = ({
     ),
   };
 };
-
-export type Attacher = ReturnType<typeof useAttach>;

@@ -32,6 +32,7 @@ const MenusPage = page(() => import('@/menus/MenusPage.tsx'), 'MenusPage');
 const PostTypesPage = page(() => import('@/post-types/PostTypesPage.tsx'), 'PostTypesPage');
 const RedirectsPage = page(() => import('@/redirects/RedirectsPage.tsx'), 'RedirectsPage');
 const CommentsPage = page(() => import('@/comments/CommentsPage.tsx'), 'CommentsPage');
+const MediaPage = page(() => import('@/media/MediaPage.tsx'), 'MediaPage');
 const FieldGroupsPage = page(() => import('@/field-groups/FieldGroupsPage.tsx'), 'FieldGroupsPage');
 const reportsPage = () => import('@/reports/ReportsPage.tsx');
 const ReportsPage = page(reportsPage, 'ReportsPage');
@@ -147,8 +148,8 @@ const WEBSITE_ROUTES: {
   { path: 'categories', Component: CategoriesPage, action: 'post.view' },
   { path: 'tags', Component: TagsPage, action: 'post.view' },
   { path: 'comments', Component: CommentsPage, action: 'comment.moderate' },
-  { path: 'menus', Component: MenusPage, action: 'post.view' },
-  { path: 'menus/:menuId', Component: MenusPage, action: 'post.view' },
+  { path: 'media/:folderId?', Component: MediaPage, action: 'post.view' },
+  { path: 'menus/:menuId?', Component: MenusPage, action: 'post.view' },
   { path: 'banners', Component: BannersPage, action: 'banner.manage', newsroom: 'posts' },
   {
     path: 'banners/report',

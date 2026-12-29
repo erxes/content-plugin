@@ -88,6 +88,8 @@ export const ACTIVITY_OBJECTS = [
   'spellingWord',
   'redirect',
   'comment',
+  'file',
+  'fileFolder',
   'role',
   'member',
 ] as const;
@@ -219,5 +221,32 @@ export type CommentStatus = (typeof COMMENT_STATUSES)[number];
 
 /** Who wrote a comment: a signed-in customer, a visitor who gave a name, or a team member. */
 export const COMMENTER_KINDS = ['customer', 'guest', 'member'] as const;
+
+/** What a library file is, by its type: how the library shows it and what a field takes. */
+export const FILE_KINDS = ['image', 'video', 'audio', 'document', 'other'] as const;
+
+/** What uses files (`content_file_uses`): the objects that hold a file's address. */
+export const FILE_HOLDERS = [
+  'post',
+  'page',
+  'category',
+  'tag',
+  'menu',
+  'banner',
+  'website',
+] as const;
+
+/** The tables whose rows hold files' addresses, without their `content_`. */
+export const FILE_SOURCES = [
+  'websites',
+  'pages',
+  'categories',
+  'menu_items',
+  'banners',
+  'posts',
+  'translations',
+] as const;
+
+export type FileHolder = (typeof FILE_HOLDERS)[number];
 
 export const BANNER_DEVICES = ['desktop', 'mobile'] as const;

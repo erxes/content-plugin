@@ -177,7 +177,9 @@ Files are core's, and `url` (`/core/v1/files/<file id>/download`) opens only for
 
 `https://<plugin address>/public/files/<org id>/<file id>`
 
-An image's `alt` says what it shows, when a member wrote it: use it as the `<img>`'s `alt`. Images inside `content` carry theirs already.
+An image's `alt` says what it shows, when a member wrote it: use it as the `<img>`'s `alt`. Images inside `content` carry theirs already. `caption` and `credit` (who made it) come with a file picked from the website's media library, when a member wrote them there.
+
+Add `?w=<pixels>` to an image's `publicUrl` for a smaller one, from 16 to 4096 wide: `<img src="…?w=800" srcset="…?w=400 400w, …?w=800 800w">`. It works where the organisation stores images in Cloudflare Images with flexible variants on; elsewhere the address opens the full image.
 
 A post's or a page's `pdfAttachment` is `{ pdf, pages }` or `null`: the PDF, and an image of each of its pages in order (up to 100), so a site shows the PDF as `<img>`s with no PDF viewer.
 

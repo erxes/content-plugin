@@ -51,6 +51,10 @@ const FIELDS: Record<string, LoggedField> = {
   // A redirect's.
   fromPath: { label: 'Old address' },
   toUrl: { label: 'Opens' },
+  // A library file's.
+  alt: { label: 'Alt text' },
+  caption: { label: 'Caption' },
+  credit: { label: 'Credit' },
   reactions: { label: 'Reactions', kind: 'choice' },
   thumbnail: { label: 'Thumbnail' },
   coverImage: { label: 'Cover image', kind: 'hidden' },

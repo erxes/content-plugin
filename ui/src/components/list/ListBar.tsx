@@ -27,6 +27,7 @@ const LISTS = {
   banners: 'content:banners',
   comments: 'content:comments',
   redirects: 'content:redirects',
+  media: 'content:media',
   trash: 'content:trash',
   activity: 'content:activity',
 } as const;
