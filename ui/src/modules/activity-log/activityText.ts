@@ -1,5 +1,7 @@
 import {
+  IconAlertOctagon,
   IconBell,
+  IconCheck,
   IconEdit,
   IconLanguage,
   IconLanguageOff,
@@ -25,6 +27,8 @@ export const ACTION_STYLES: Record<Action, EventStyle> = {
   language_added: { icon: IconLanguage },
   language_removed: { icon: IconLanguageOff },
   notified: { icon: IconBell },
+  approved: { icon: IconCheck, tone: 'text-success-text' },
+  marked_spam: { icon: IconAlertOctagon, tone: 'text-warning-text' },
 };
 
 /** What happened, as English source text. */
@@ -47,6 +51,8 @@ export const ACTION_LABELS: Record<Action, string> = {
   language_added: 'Language added',
   language_removed: 'Language removed',
   notified: 'Sent to subscribers',
+  approved: 'Approved',
+  marked_spam: 'Marked as spam',
 };
 
 /** What each entry can be about, as English source text. */
@@ -65,6 +71,8 @@ export const OBJECT_LABELS: Record<ActivityRow['objectType'], string> = {
   spellingWord: 'Dictionary word',
   role: 'Role',
   member: 'Member',
+  redirect: 'Redirect',
+  comment: 'Comment',
 };
 
 /** What the log's lines are worded with. */

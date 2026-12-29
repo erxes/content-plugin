@@ -2,15 +2,20 @@ import {
   IconAlignLeft,
   IconLetterCase,
   IconLink,
+  IconPhoto,
+  IconSearch,
+  IconTags,
   IconToggleLeft,
   IconTrash,
 } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Input, Textarea, type TRecordDraftProps, type TRecordSlotProps } from 'erxes-ui';
+import { useState } from 'react';
 import { CustomFieldRows } from '~/components/custom-fields/CustomFieldRows.tsx';
 import { useCustomValues } from '~/components/custom-fields/useCustomValues.ts';
-import { FormRow } from '~/components/FormRow.tsx';
+import { FormRow, FormSection } from '~/components/FormRow.tsx';
 import { MoreMenu } from '~/components/list/RowMenu.tsx';
+import { ImagePicker } from '~/components/media/ImageFields.tsx';
 import { ParentRow, parentOf } from '~/components/ParentRow.tsx';
 import {
   draftWebsiteId,
@@ -22,10 +27,12 @@ import {
 } from '~/components/Panel.tsx';
 import { RecordForm } from '~/components/RecordForm.tsx';
 import { Translations } from '~/components/Translations.tsx';
+import { useT } from '~/i18n/i18n.ts';
 import { useAccess } from '~/lib/access.tsx';
 import { textOf } from '~/lib/format.ts';
+import { keywordsOf } from '~/lib/seo.ts';
 import { useTerms } from '~/lib/terms.ts';
-import type { Outputs } from '~/lib/types.ts';
+import type { Attachment, Outputs } from '~/lib/types.ts';
 import { savingOf, useCrud } from '~/lib/useCrud.ts';
 import { orpc } from '~/orpc.ts';
 import { useCategoryDelete } from './CategoryDelete.tsx';
@@ -34,6 +41,60 @@ export type Category = Outputs['categories']['get']['category'];
 
 /** The category the panel shows; its slots share this one query. */
 const useCategory = (id: string) => useQuery(orpc.categories.get.queryOptions({ input: { id } }));
+
+/** What search results and shares show of the category's page, under a heading of their own. */
+const SeoRows = ({
+  category,
+  image,
+  onImage,
+}: {
+  category?: Category;
+  image: Attachment | null;
+  onImage: (image: Attachment | null) => void;
+}) => {
+  const t = useT();
+
+  return (
+    <FormSection title={t('Search and sharing')}>
+      <FormRow
+        id="category-seo-title"
+        label="SEO title"
+        icon={IconSearch}
+        hint="Left empty, it is the name."
+      >
+        <Input id="category-seo-title" name="seoTitle" defaultValue={category?.seoTitle} />
+      </FormRow>
+      <FormRow
+        id="category-seo-description"
+        label="SEO description"
+        icon={IconAlignLeft}
+        hint="Left empty, it is the description."
+      >
+        <Textarea
+          id="category-seo-description"
+          name="seoDescription"
+          rows={2}
+          defaultValue={category?.seoDescription}
+        />
+      </FormRow>
+      <FormRow
+        id="category-seo-keywords"
+        label="Keywords"
+        icon={IconTags}
+        hint="What it is about, separated by commas."
+      >
+        <Input
+          id="category-seo-keywords"
+          name="seoKeywords"
+          defaultValue={category?.seoKeywords.join(', ')}
+        />
+      </FormRow>
+      <FormRow label="SEO image" icon={IconPhoto}>
+        <ImagePicker label="SEO image" value={image} withAlt onChange={onImage} />
+      </FormRow>
+    </FormSection>
+  );
+};
 
 /** A new category (`category` undefined) or a change to one, in core's form rows. */
 const CategoryForm = ({
@@ -49,6 +110,7 @@ const CategoryForm = ({
 }) => {
   const { can } = useAccess();
   const crud = useCrud(orpc.categories.key());
+  const [seoImage, setSeoImage] = useState(category?.seoImage ?? null);
   const { categories } = useTerms(websiteId);
 
   const done = crud.saveOptions(onSaved);
@@ -74,6 +136,10 @@ const CategoryForm = ({
       description: textOf(form.get('description')),
       parentId: parentOf(form),
       ...(slug ? { slug } : {}),
+      seoTitle: textOf(form.get('seoTitle')).trim(),
+      seoDescription: textOf(form.get('seoDescription')).trim(),
+      seoKeywords: keywordsOf(textOf(form.get('seoKeywords'))),
+      seoImage,
       ...customChange,
     };
 
@@ -109,6 +175,7 @@ const CategoryForm = ({
           defaultValue={category?.description}
         />
       </FormRow>
+      <SeoRows category={category} image={seoImage} onImage={setSeoImage} />
       <CustomFieldRows {...custom} />
     </RecordForm>
   );

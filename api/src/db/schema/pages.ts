@@ -21,7 +21,7 @@ import {
 } from '../columns.ts';
 import { MENU_LINK_TYPES, PAGE_STATUSES } from '../enums.ts';
 import { table } from '../table.ts';
-import { mediaColumns } from './posts.ts';
+import { mediaColumns, seoColumns } from './posts.ts';
 import type { Field, FieldGroupRules, PageItem } from './shapes.ts';
 import { websiteRef } from './website-ref.ts';
 
@@ -43,6 +43,7 @@ export const pages = table(
     coverImage: text().notNull().default(''),
     pageItems: jsonb().$type<PageItem[]>().notNull().default([]),
     ...mediaColumns(),
+    ...seoColumns(),
     createdBy: text(),
     ...trashColumns(),
     createdAt: createdAt(),
@@ -50,6 +51,7 @@ export const pages = table(
   },
   (t) => [
     websiteRef('content_pages_website_fkey', t),
+    uniqueIndex('content_pages_org_id_key').on(t.orgId, t.id),
     trashIndex('content_pages_trash_idx', t),
     foreignKey({
       name: 'content_pages_parent_fkey',

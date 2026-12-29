@@ -1,6 +1,6 @@
 import { DatePicker, toIsoDay, useFormat } from 'erxes-ui';
 import { DateTimeInput } from '~/components/FormFields.tsx';
-import { controlValue, type Field, pickedDays } from '~/lib/customFields.ts';
+import { type AnyField, controlValue, pickedDays } from '~/lib/customFields.ts';
 import { useT } from '~/i18n/i18n.ts';
 import { fromLocalInput, offsetAt } from '~/lib/localTime.ts';
 
@@ -55,7 +55,7 @@ export const Dates = ({
   onChange,
   control,
 }: {
-  field: Field;
+  field: AnyField;
   value: unknown;
   onChange: (value: unknown) => void;
   control: ControlProps;

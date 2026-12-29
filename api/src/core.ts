@@ -79,6 +79,8 @@ export const PERMISSIONS = {
   import: 'content.post.import',
   /** Banners, their placements and their report, on websites that have banners on. */
   banners: 'content.banner.manage',
+  /** Approve, answer and delete visitors' comments on the posts the member may see. */
+  comments: 'content.comment.moderate',
   /** Content's members and roles: who may do what, in which languages and categories. */
   team: 'content.team.manage',
   /**
@@ -109,6 +111,7 @@ export const EVENTS = {
   postRestored: 'content.post.restored',
   postDeleted: 'content.post.deleted',
   postNotified: 'content.post.notified',
+  postCommented: 'content.post.commented',
   pageCreated: 'content.page.created',
   pageChanged: 'content.page.changed',
   pagePublished: 'content.page.published',
@@ -162,7 +165,8 @@ export const manifest = {
     ],
   },
   // notifications:write: a post that goes live reaches its subscribers (`posts/notify.ts`).
-  // customers:read: core sends customer merges and deletions (`subscriptions/customers.ts`).
+  // customers:read: core sends customer merges and deletions (`customer-events.ts`), and the name
+  // a customer's comment is signed with (`public/comments.ts`).
   // portals:write: a website joins the portal customers sign in to (`websites/sign-in.ts`).
   // products:read: a products custom field's products, for websites (`/portal/v1/products`).
   // files:write: a post's watermarked images are stored as files of their own (`watermarks/`).
@@ -251,6 +255,12 @@ export const manifest = {
       label: 'Manage banners and see their report',
       group: 'Content',
     },
+    {
+      action: PERMISSIONS.comments,
+      label: 'Moderate comments',
+      description: "Approve, answer and delete visitors' comments on the posts they can see.",
+      group: 'Content',
+    },
     { action: PERMISSIONS.team, label: 'Manage members and roles', group: 'Content' },
     {
       action: PERMISSIONS.reports,
@@ -299,6 +309,7 @@ export const manifest = {
     { type: EVENTS.postRestored, label: 'Post restored', icon: 'IconFileText', color: GREEN },
     { type: EVENTS.postDeleted, label: 'Post deleted', icon: 'IconFileText', color: RED },
     { type: EVENTS.postNotified, label: 'Sent to subscribers', icon: 'IconBell', color: GREEN },
+    { type: EVENTS.postCommented, label: 'New comment', icon: 'IconMessage', color: BLUE },
     { type: EVENTS.pageCreated, label: 'Page created', icon: 'IconFileText', color: BLUE },
     { type: EVENTS.pageChanged, label: 'Page edited', icon: 'IconFileText', color: GREY },
     { type: EVENTS.pagePublished, label: 'Page published', icon: 'IconFileText', color: GREEN },
@@ -345,6 +356,7 @@ export const manifest = {
     { type: EVENTS.postRestored, label: 'Post restored from the Trash', subject: 'customer' },
     { type: EVENTS.postDeleted, label: 'Post deleted', subject: 'customer' },
     { type: EVENTS.postNotified, label: 'Post sent to subscribers' },
+    { type: EVENTS.postCommented, label: 'Comment shown on a post' },
     { type: EVENTS.pageCreated, label: 'Page created' },
     { type: EVENTS.pageChanged, label: 'Page field changed' },
     { type: EVENTS.pagePublished, label: 'Page published' },

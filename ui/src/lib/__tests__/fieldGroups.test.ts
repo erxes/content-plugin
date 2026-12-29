@@ -12,28 +12,37 @@ describe('field groups', () => {
       ...groupDraftOf(),
       label: 'Event info',
       fields: [
-        { label: 'Venue', code: '', type: 'text', isRequired: true, options: 'ignored' },
+        {
+          label: 'Venue',
+          code: '',
+          type: 'text',
+          isRequired: true,
+          options: 'ignored',
+          fields: [],
+        },
         {
           label: 'Kind',
           code: 'kind',
           type: 'select',
           isRequired: false,
           options: 'Talk\nWorkshop\nTalk',
+          fields: [],
         },
-        { label: ' ', code: '', type: 'text', isRequired: false, options: '' },
+        { label: ' ', code: '', type: 'text', isRequired: false, options: '', fields: [] },
       ],
     });
 
     expect(fields.code).toBe('event_info');
     expect(fields.rules).toEqual([[{ param: 'postType', operator: 'is', value: 'post' }]]);
     expect(fields.fields).toEqual([
-      { label: 'Venue', code: 'venue', type: 'text', isRequired: true, options: [] },
+      { label: 'Venue', code: 'venue', type: 'text', isRequired: true, options: [], fields: [] },
       {
         label: 'Kind',
         code: 'kind',
         type: 'select',
         isRequired: false,
         options: ['Talk', 'Workshop'],
+        fields: [],
       },
     ]);
   });

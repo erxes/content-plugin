@@ -1,5 +1,6 @@
 import { useConfirm } from 'erxes-ui';
 import { useRef } from 'react';
+import { useAutosave, useKeepForm } from '~/components/autosave/useAutosave.ts';
 import { useT } from '~/i18n/i18n.ts';
 import { customProblems, groupFields } from '~/lib/customFields.ts';
 import { ANY_EDITOR, type PostDraft, PostDraftSchema } from '~/lib/posts.ts';
@@ -8,6 +9,16 @@ import { useReviewActions } from '@/reviews/useReviews.ts';
 import type { PostForm } from './usePostForm.ts';
 
 const LIVE: ReadonlySet<PostDraft['status']> = new Set(['published', 'scheduled']);
+
+/** Custom values are checked against the groups that show on the post as it is being saved. */
+const schemaOf = (form: PostForm) =>
+  PostDraftSchema.superRefine((draft, ctx) => {
+    const problems = customProblems(groupFields(form.customGroupsFor(draft)), draft.custom);
+
+    for (const [id, message] of Object.entries(problems)) {
+      ctx.addIssue({ code: 'custom', path: ['custom', id], message });
+    }
+  });
 
 /**
  * One language's form and its ways to save: as its status, after a confirmation when a post with
@@ -22,17 +33,19 @@ export const usePostSave = (form: PostForm) => {
   const { request } = useReviewActions();
   const { post } = form;
 
-  // Custom values are checked against the groups that show on the post as it is being saved.
-  const schema = PostDraftSchema.superRefine((draft, ctx) => {
-    const problems = customProblems(groupFields(form.customGroupsFor(draft)), draft.custom);
-
-    for (const [id, message] of Object.entries(problems)) {
-      ctx.addIssue({ code: 'custom', path: ['custom', id], message });
-    }
-  });
+  // Changes left on another visit to this language are in the form already: no copy to offer.
+  const autosave = useAutosave(
+    {
+      websiteId: form.websiteId,
+      objectType: 'post',
+      objectId: post?.id ?? null,
+      language: form.language,
+    },
+    !form.stashed,
+  );
 
   const saving = useSaveForm({
-    schema,
+    schema: schemaOf(form),
     defaults: form.saved,
     changes: form.stashed,
     // Sent for review, it saves as a draft, then asks the editors.
@@ -45,6 +58,8 @@ export const usePostSave = (form: PostForm) => {
 
       const written = await form.save(review || stay ? { ...draft, status: 'draft' } : draft, stay);
 
+      await autosave.forget();
+
       if (review) {
         await request.mutateAsync({
           id: written.id,
@@ -55,6 +70,8 @@ export const usePostSave = (form: PostForm) => {
       return written;
     },
   });
+
+  useKeepForm(saving.form, autosave);
 
   // A customer's post, or an old site's byline, has an author without a member.
   const unsigned = (draft: PostDraft) =>
@@ -105,5 +122,5 @@ export const usePostSave = (form: PostForm) => {
       )();
     });
 
-  return { form: saving.form, saving: saving.saving, onSubmit, sendForReview, saveDraft };
+  return { form: saving.form, saving: saving.saving, autosave, onSubmit, sendForReview, saveDraft };
 };

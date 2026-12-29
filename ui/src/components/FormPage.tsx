@@ -234,6 +234,7 @@ export const PageForm = <V extends FieldValues, O>({
   onSubmit,
   saving,
   unsaved = false,
+  note,
   children,
 }: {
   /** An editor's form, saved by buttons in its header (`form={id}`): no bar. */
@@ -243,6 +244,8 @@ export const PageForm = <V extends FieldValues, O>({
   saving: boolean;
   /** Changes kept outside the form, such as another language's, that leaving would lose too. */
   unsaved?: boolean;
+  /** In the bar, before its buttons. */
+  note?: ReactNode;
   children: ReactNode;
 }) => (
   <Form {...form}>
@@ -255,7 +258,8 @@ export const PageForm = <V extends FieldValues, O>({
     >
       {children}
       {!id && (
-        <div className="sticky bottom-0 flex justify-end gap-2 border-t bg-background/95 py-3 backdrop-blur">
+        <div className="sticky bottom-0 flex items-center justify-end gap-2 border-t bg-background/95 py-3 backdrop-blur">
+          {note}
           <SaveButtons form={form} saving={saving} />
         </div>
       )}

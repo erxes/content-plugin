@@ -11,9 +11,11 @@ import { websites } from '#/db/schema/websites.ts';
 import { logger } from '#/logger.ts';
 import { publicSubscriptions } from '../subscriptions/subscriptions.ts';
 import { publicBanners } from './banners.ts';
+import { publicComments } from './comments.ts';
 import { publicPosts } from './posts.ts';
 import { publicPreview } from './preview.ts';
 import { publicProducts } from './products.ts';
+import { publicRedirects } from './redirects.ts';
 import type { Site } from './site.ts';
 import { portalRead } from './read-limit.ts';
 import { publicStructure } from './structure.ts';
@@ -23,6 +25,8 @@ export const websiteRouter = {
   ...publicPosts,
   ...publicPreview,
   ...publicBanners,
+  ...publicComments,
+  ...publicRedirects,
   ...publicProducts,
   ...publicStructure,
   ...publicWrites,
@@ -139,7 +143,7 @@ const limit = (perMinute: number) =>
   });
 
 /** One set of limits for `/portal/v1` and its old address. */
-const limits = { all: limit(1200), changes: limit(120) };
+const limits = { all: limit(1200), changes: limit(120), comments: limit(20) };
 
 const ADDS = ['/posts', '/categories', '/tags', '/pages', '/menus', '/post-types', '/field-groups'];
 
@@ -167,6 +171,7 @@ export const websiteApi = (prefix: '/portal/v1' | '/public/v1') => {
   router.use(portalCall);
   router.use(limits.all);
   router.post(ADDS, limits.changes);
+  router.post('/posts/:id/comments', limits.comments);
   router.patch('/*splat', limits.changes);
   router.put('/*splat', limits.changes);
   router.delete('/*splat', limits.changes);

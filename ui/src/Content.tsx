@@ -30,6 +30,8 @@ const CategoriesPage = page(() => import('@/categories/CategoriesPage.tsx'), 'Ca
 const TagsPage = page(() => import('@/tags/TagsPage.tsx'), 'TagsPage');
 const MenusPage = page(() => import('@/menus/MenusPage.tsx'), 'MenusPage');
 const PostTypesPage = page(() => import('@/post-types/PostTypesPage.tsx'), 'PostTypesPage');
+const RedirectsPage = page(() => import('@/redirects/RedirectsPage.tsx'), 'RedirectsPage');
+const CommentsPage = page(() => import('@/comments/CommentsPage.tsx'), 'CommentsPage');
 const FieldGroupsPage = page(() => import('@/field-groups/FieldGroupsPage.tsx'), 'FieldGroupsPage');
 const reportsPage = () => import('@/reports/ReportsPage.tsx');
 const ReportsPage = page(reportsPage, 'ReportsPage');
@@ -144,6 +146,7 @@ const WEBSITE_ROUTES: {
   { path: 'pages/detail/:pageId', Component: PageFormPage, action: 'post.view' },
   { path: 'categories', Component: CategoriesPage, action: 'post.view' },
   { path: 'tags', Component: TagsPage, action: 'post.view' },
+  { path: 'comments', Component: CommentsPage, action: 'comment.moderate' },
   { path: 'menus', Component: MenusPage, action: 'post.view' },
   { path: 'menus/:menuId', Component: MenusPage, action: 'post.view' },
   { path: 'banners', Component: BannersPage, action: 'banner.manage', newsroom: 'posts' },
@@ -171,6 +174,7 @@ const SETTINGS_ROUTES: Record<SectionId, ComponentType> = {
   'post-types': PostTypesPage,
   'custom-fields': FieldGroupsPage,
   search: page(settingsPage, 'SearchSettingsPage'),
+  redirects: RedirectsPage,
   banners: page(settingsPage, 'BannersSettingsPage'),
   members: page(settingsPage, 'MembersSettingsPage'),
   roles: page(settingsPage, 'RolesSettingsPage'),

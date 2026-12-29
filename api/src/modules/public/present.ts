@@ -4,7 +4,7 @@ import type { Tx } from '#/db/client.ts';
 import { REACTIONS } from '#/db/enums.ts';
 import { fieldGroups } from '#/db/schema/pages.ts';
 import { categories, postTypes, tags } from '#/db/schema/posts.ts';
-import type { CustomFieldValue } from '#/db/schema/shapes.ts';
+import type { CustomFieldValue, RowField } from '#/db/schema/shapes.ts';
 import type { Website } from '../access.ts';
 import { Category } from '../categories/categories.ts';
 import type { FieldGroup } from '../field-groups/field-groups.ts';
@@ -13,6 +13,7 @@ import { type RuleTarget, showsOn } from '../field-groups/rules.ts';
 import { Post } from '../posts/query.ts';
 import { reactionsOf } from '../posts/views.ts';
 import { Tag } from '../tags/tags.ts';
+import { approvedCounts } from '../comments/counts.ts';
 import { live } from '../trash/live.ts';
 import { memberBylines } from './authors.ts';
 import {
@@ -27,6 +28,9 @@ import {
 type Group = z.infer<typeof FieldGroup>;
 
 const FILE_FIELDS = new Set(['file', 'image', 'gallery']);
+
+/** A repeater's rows, each its fields' values by field id. */
+const Rows = z.array(z.record(z.string(), z.unknown()));
 
 /** `{ groupCode: { fieldCode: value } }`, from `customFieldsMap`. */
 export const CustomFieldsMap = z.record(z.string(), z.record(z.string(), z.unknown()));
@@ -48,12 +52,19 @@ export const PublicPost = Post.omit({
   customFieldsMap: CustomFieldsMap,
   /** The writer's profile photo, for a member's post. */
   authorAvatarUrl: z.string().nullable(),
+  /** Whether visitors may comment on it now: the website takes comments and the post does too. */
+  commentsOpen: z.boolean(),
+  /** Its approved comments, replies included; 0 while the website takes none. */
+  commentCount: z.number(),
   ...PublicMedia,
   /** The picture a share shows: the SEO image, or the thumbnail without one. */
   seoImage: PublicAttachment.nullable(),
 });
 
-/** `{ groupCode: { fieldCode: value } }` for the groups that show on the object; a missing value is null. */
+/**
+ * `{ groupCode: { fieldCode: value } }` for the groups that show on the object; a missing value is
+ * null, and a repeater's a list of `{ fieldCode: value }` rows.
+ */
 export const customFieldsMap = (
   orgId: string,
   groups: Group[],
@@ -62,11 +73,20 @@ export const customFieldsMap = (
 ) => {
   const byField = new Map(values.map((value) => [value.field, value.value]));
 
-  const valueOf = (field: Group['fields'][number]) => {
-    const value = byField.get(field.id) ?? null;
+  const presented = (field: Group['fields'][number] | RowField, value: unknown): unknown => {
+    if (field.type === 'repeater' && 'fields' in field) {
+      return (Rows.safeParse(value).data ?? []).map((row) =>
+        Object.fromEntries(
+          field.fields.map((inner) => [inner.code, presented(inner, row[inner.id] ?? null)]),
+        ),
+      );
+    }
 
     return FILE_FIELDS.has(field.type) ? withPublicUrls(orgId, value) : value;
   };
+
+  const valueOf = (field: Group['fields'][number]) =>
+    presented(field, byField.get(field.id) ?? null);
 
   return Object.fromEntries(
     groups
@@ -88,7 +108,7 @@ export const websiteFieldGroups = (tx: Tx, websiteId: string) =>
  */
 export const presentPosts = async <T extends Post>(
   tx: Tx,
-  website: Pick<Website, 'id' | 'orgId' | 'postReactions'>,
+  website: Pick<Website, 'id' | 'orgId' | 'postReactions' | 'allowComments'>,
   rows: T[],
 ) => {
   const { id: websiteId, orgId } = website;
@@ -99,7 +119,7 @@ export const presentPosts = async <T extends Post>(
     row.authorKind === 'member' && row.authorId && !row.authorName ? [row.authorId] : [],
   );
 
-  const [groups, categoryRows, tagRows, typeRows, bylines] = await Promise.all([
+  const [groups, categoryRows, tagRows, typeRows, bylines, commentCounts] = await Promise.all([
     websiteFieldGroups(tx, websiteId),
     categoryIds.length
       ? tx
@@ -118,6 +138,12 @@ export const presentPosts = async <T extends Post>(
       .from(postTypes)
       .where(eq(postTypes.websiteId, websiteId)),
     memberBylines(orgId, memberIds),
+    website.allowComments
+      ? approvedCounts(
+          tx,
+          rows.map((row) => row.id),
+        )
+      : new Map<string, number>(),
   ]);
 
   const categoryById = new Map(categoryRows.map((row) => [row.id, row]));
@@ -135,6 +161,8 @@ export const presentPosts = async <T extends Post>(
       seoTitle: post.seoTitle || post.title,
       seoDescription: post.seoDescription || post.excerpt,
       reactions: reactionsOf(post, website),
+      commentsOpen: website.allowComments && post.commentsOpen,
+      commentCount: commentCounts.get(post.id) ?? 0,
       seoImage: withPublicFile(orgId, post.seoImage ?? post.thumbnail),
       categories: post.categoryIds.flatMap((id) => categoryById.get(id) ?? []),
       tags: post.tagIds.flatMap((id) => tagById.get(id) ?? []),

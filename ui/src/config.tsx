@@ -7,6 +7,7 @@ import {
   IconMenu2,
   IconNews,
   IconPin,
+  IconRoute,
   IconShieldLock,
   IconTags,
   IconWorld,
@@ -20,6 +21,7 @@ import {
   MENU_LIST_TYPE,
   MENU_TYPE,
   PLACEMENT_TYPE,
+  REDIRECT_TYPE,
   ROLE_TYPE,
   POST_KIND_TYPE,
   POST_TIMELINE,
@@ -49,6 +51,7 @@ getI18n().addResourceBundle(
     Website: 'Вэбсайт',
     Translations: 'Орчуулга',
     'Banner placement': 'Баннерын байршил',
+    Redirect: 'Шилжүүлэг',
   },
   true,
   true,
@@ -63,6 +66,7 @@ type Slot = TRecordSlotProps;
 type Draft = TRecordDraftProps;
 
 const postPanel = () => import('@/posts/PostPanel.tsx');
+const redirectPanel = () => import('@/redirects/RedirectPanel.tsx');
 const tagPanel = () => import('@/tags/TagPanel.tsx');
 const categoryPanel = () => import('@/categories/CategoryPanel.tsx');
 const menuPanel = () => import('@/menus/MenuPanel.tsx');
@@ -195,6 +199,16 @@ export const CONFIG: IUIConfig = {
       Actions: later<Slot, 'PlacementActions'>(placementPanel, 'PlacementActions'),
       Detail: later<Slot, 'PlacementDetail'>(placementPanel, 'PlacementDetail'),
       New: later<Draft, 'PlacementNew'>(placementPanel, 'PlacementNew'),
+    },
+    {
+      contentType: REDIRECT_TYPE,
+      title: 'Redirect',
+      icon: IconRoute,
+      detailPath: recordPath('redirect'),
+      Title: later<Slot, 'RedirectTitle'>(redirectPanel, 'RedirectTitle'),
+      Actions: later<Slot, 'RedirectActions'>(redirectPanel, 'RedirectActions'),
+      Detail: later<Slot, 'RedirectDetail'>(redirectPanel, 'RedirectDetail'),
+      New: later<Draft, 'RedirectNew'>(redirectPanel, 'RedirectNew'),
     },
     {
       contentType: ROLE_TYPE,

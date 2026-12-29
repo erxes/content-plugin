@@ -15,26 +15,30 @@ Errors are `{ "code", "status", "message" }`. Limits are per visitor of each web
 
 Add `?language=mn` to any read to get the content in another of the website's languages. A field with no translation keeps the default language's text, and each post says whether it was `translated`.
 
-| Group     | Route                                                                           | Purpose                                                                               |
-| --------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Site      | `GET /site`                                                                     | Name, SEO, languages, post address settings                                           |
-| Posts     | `GET /posts?page=&perPage=&search=&type=&categoryIds=…&authorId=`               | Published posts; `categoryIds` and `tagIds` take `a,b`; `authorId` gives one author's |
-| Posts     | `GET /posts/{key}?by=id\|slug\|number`                                          | One post; `by` defaults to the website's post address field                           |
-| Posts     | `GET /posts/most-viewed?days=7&limit=10`                                        | Most viewed in the last days                                                          |
-| Posts     | `POST /posts/{id}/views`                                                        | Count one visit (call once per page view)                                             |
-| Posts     | `POST /posts/{id}/reactions`                                                    | `{ "reaction": "like", "action": "add" \| "remove" }`                                 |
-| Structure | `GET /categories`, `GET /categories/{id or slug}`                               | Active categories; `parentId` builds the tree                                         |
-| Structure | `GET /tags`, `GET /pages`, `GET /pages/{id or slug}`                            | Tags and published pages; a tag's `parentId` builds its tree                          |
-| Structure | `GET /menus?kind=main`                                                          | Menu entries in order, each with its `url`; `parentId` for submenus                   |
-| Structure | `GET /post-types`, `GET /field-groups?postType=`                                | Post types and custom field definitions                                               |
-| Structure | `GET /products?ids=a,b`                                                         | Products a `products` custom field picked; see Custom fields below                    |
-| Banners   | `GET /banners?placement=&category=&language=&device=`                           | A placement's banners showing now; see Banners below                                  |
-| Banners   | `POST /banners/views`                                                           | `{ "ids": [...] }`: count the banners a page showed                                   |
-| Customer  | `GET`, `PUT` and `DELETE /subscriptions`                                        | What the signed-in customer follows; see Customers below                              |
-| Write     | `POST /posts`                                                                   | Add a post; with a customer token it is theirs                                        |
-| Write     | `POST /categories`, `/tags`, `/pages`, `/post-types`, `/field-groups`, `/menus` | Add structure; a page is a draft unless `status` is `published`                       |
-| Write     | `PATCH` and `DELETE /menus/{id}`                                                | Change a menu entry, or move it to the Trash                                          |
-| Write     | `PUT /translations`                                                             | `{ objectType, objectId, language, title, content, excerpt }`                         |
+| Group     | Route                                                                           | Purpose                                                                                       |
+| --------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Site      | `GET /site`                                                                     | Name, SEO, languages, post address settings                                                   |
+| Posts     | `GET /posts?page=&perPage=&search=&type=&categoryIds=…&authorId=`               | Published posts; `categoryIds` and `tagIds` take `a,b`; `authorId` gives one author's         |
+| Posts     | `GET /posts/{key}?by=id\|slug\|number`                                          | One post; `by` defaults to the website's post address field                                   |
+| Posts     | `GET /posts/most-viewed?days=7&limit=10`                                        | Most viewed in the last days                                                                  |
+| Posts     | `POST /posts/{id}/views`                                                        | Count one visit (call once per page view)                                                     |
+| Posts     | `POST /posts/{id}/reactions`                                                    | `{ "reaction": "like", "action": "add" \| "remove" }`                                         |
+| Posts     | `GET /posts?ids=a,b`, `GET /posts?fields[group][code]=value`                    | Posts by id, in the order asked, or by a custom field; see Custom fields below                |
+| Posts     | `GET` and `POST /posts/{id}/comments`                                           | A post's comments, and a new one; see Comments below                                          |
+| Structure | `GET /categories`, `GET /categories/{id or slug}`                               | Active categories; `parentId` builds the tree                                                 |
+| Structure | `GET /tags`, `GET /pages`, `GET /pages/{id or slug}`                            | Tags and published pages; a tag's `parentId` builds its tree                                  |
+| Structure | `GET /pages?ids=a,b`                                                            | Pages by id, in the order asked                                                               |
+| Structure | `GET /redirects?path=`                                                          | Where an old address goes now; see Addresses below                                            |
+| Structure | `GET /menus?kind=main`                                                          | Menu entries in order, each with its `url`; `parentId` for submenus                           |
+| Structure | `GET /post-types`, `GET /field-groups?postType=`                                | Post types and custom field definitions                                                       |
+| Structure | `GET /products?ids=a,b`                                                         | Products a `products` custom field picked; see Custom fields below                            |
+| Banners   | `GET /banners?placement=&category=&language=&device=`                           | A placement's banners showing now; see Banners below                                          |
+| Banners   | `POST /banners/views`                                                           | `{ "ids": [...] }`: count the banners a page showed                                           |
+| Customer  | `GET`, `PUT` and `DELETE /subscriptions`                                        | What the signed-in customer follows; see Customers below                                      |
+| Write     | `POST /posts`                                                                   | Add a post; with a customer token it is theirs                                                |
+| Write     | `POST /categories`, `/tags`, `/pages`, `/post-types`, `/field-groups`, `/menus` | Add structure; a page is a draft unless `status` is `published`                               |
+| Write     | `PATCH` and `DELETE /menus/{id}`                                                | Change a menu entry, or move it to the Trash                                                  |
+| Write     | `PUT /translations`                                                             | `{ objectType, objectId, language, title, content, excerpt, slug, seoTitle, seoDescription }` |
 
 A list of one category (`categoryIds=` with a single id) starts with the posts editors pinned to
 that category, in their order; the rest follow by `sortField`. Lists of several categories, or of
@@ -79,9 +83,38 @@ the button elsewhere. erxes still decides what the member may open.
 
 ## Posts as returned
 
-Each post has its `type` code, `categories` and `tags` (`id`, `name`, `slug`), `authorKind` (`member`, `customer` or `website`) and `authorId` (null for the website), `authorName` (a member's post: the name on their profile; an imported post: the old site's byline) and `authorAvatarUrl` (the member's profile photo, which opens with no token; null when they have none), and `customFieldsMap`: `{ groupCode: { fieldCode: value } }` for the field groups that show on it. `seoTitle` and `seoDescription` fall back to the title and excerpt. `reactions` lists what `POST /posts/{id}/reactions` takes for the post: its own, or the website's Settings › Posts › Reactions on posts when it sets none; an empty list means none, so hide the buttons.
+Each post has its `type` code, `categories` and `tags` (`id`, `name`, `slug`), `authorKind` (`member`, `customer` or `website`) and `authorId` (null for the website), `authorName` (a member's post: the name on their profile; an imported post: the old site's byline) and `authorAvatarUrl` (the member's profile photo, which opens with no token; null when they have none), and `customFieldsMap`: `{ groupCode: { fieldCode: value } }` for the field groups that show on it. `seoTitle` and `seoDescription` fall back to the title and excerpt, and `seoImage` to the thumbnail; `seoKeywords` is a list. Pages and categories have the same four, falling back to the name and description. `commentsOpen` says whether the post takes comments now, and `commentCount` how many it shows. `reactions` lists what `POST /posts/{id}/reactions` takes for the post: its own, or the website's Settings › Posts › Reactions on posts when it sets none; an empty list means none, so hide the buttons.
 
 Scheduled posts appear at their time, and posts with an archive time leave when it passes: core runs the plugin's schedule job then, usually within seconds. Reads never change a post, so answers can be cached.
+
+## Addresses
+
+A post, page, category or tag may have its own `slug` in each language; without one, the default
+language's opens it. `GET /posts/{slug}?by=slug`, `/pages/{slug}` and `/categories/{slug}` take the
+slug of any language, and slugs the object had before. The answer's `slug` is the one for the
+language read: when it isn't the one in the address, send the visitor there with a 308.
+
+Members keep a list of other old addresses, such as an old site's, in Settings › Redirects. Before a
+404, ask `GET /redirects?path=/2019/about`: a match gives `[{ "fromPath", "toUrl" }]`, `toUrl` a path
+on the site or a full address. Without `path` it gives every redirect, to build into a site.
+
+## Comments
+
+A website takes comments once **Allow comments** is on in its Settings › Posts; until then these
+calls answer 403. A post can close its own (`commentsOpen`); the comments it has still show.
+
+`GET /posts/{id}/comments?page=&perPage=` gives `comments`, newest first, `totalCount`, and
+`replies`: every answer to the comments on that page, oldest first, each naming its comment in
+`parentId`. `authorKind` is `customer`, `guest` or `member` (the team, with an `authorAvatarUrl`).
+`authorName` is empty once a customer is deleted. `content` is plain text: escape it.
+
+`POST /posts/{id}/comments` takes `{ "content", "parentId"?, "name"?, "email"? }`. With a signed-in
+customer's token the comment is theirs. Without one it needs a `name`, and **Comment without signing
+in** must be on. Only moderators see the `email`. The answer's `status` is `approved` (it shows now)
+or `pending` (it waits for a moderator). The same words twice on a post within ten minutes answer 409.
+
+Each person may send 5 a minute. A server with a secret key must name its visitor in `X-Visitor-Ip`:
+without it, all its visitors share 20 a minute.
 
 ## Menus
 
@@ -98,6 +131,14 @@ A value has the shape of its field's `type`: text for most, a number, `true`, a 
 - `gallery`: images in the editor's order, each a file like an `image` value, with its `publicUrl`.
 - `spreadsheet`: rows of text cells, `[["Size", "Price"], ["S", "10"]]`. The first row is the heading.
 - `products`: core product ids, `["…", "…"]`. `GET /products?ids=` (up to 50) gives each one's `id`, `kind`, `name`, `code`, `description`, `unit`, `price` and `currency`, in the order asked. It leaves out archived products and any that no published content names. Prices are integers in the currency's smallest unit. Until the organisation's owner approves the plugin reading products in core, it answers 503.
+
+- `posts` and `pages`: ids of the website's posts or pages, in the order picked. `GET /posts?ids=` and `GET /pages?ids=` give them, leaving out any not published.
+- `repeater`: rows in the editor's order, each `{ fieldCode: value }` for the row's own fields: `[{ "name": "Saraa", "photo": { … } }]`.
+
+`GET /posts?fields[job][city]=Darkhan` lists the posts whose field `city`, in the group `job`, holds
+that value. `fields[job][city][]=Darkhan&fields[job][city][]=Erdenet` takes either, and up to 10
+fields must all match. A list matches when the value is in it. Date ranges, files, images, rich text,
+spreadsheets and repeaters can't be asked for: those, and codes the website doesn't have, answer 400.
 
 ## Field groups
 
@@ -135,6 +176,8 @@ Events filed under Sports, and the pages under About:
 Files are core's, and `url` (`/core/v1/files/<file id>/download`) opens only for a signed-in member. Each file in a post, a page, the site's `metaImage`, `siteLogo` and `favicon`, and each `image`, `file` or `gallery` custom field file also has `publicUrl`, which opens with no token, so it works in `<img src>`:
 
 `https://<plugin address>/public/files/<org id>/<file id>`
+
+An image's `alt` says what it shows, when a member wrote it: use it as the `<img>`'s `alt`. Images inside `content` carry theirs already.
 
 A post's or a page's `pdfAttachment` is `{ pdf, pages }` or `null`: the PDF, and an image of each of its pages in order (up to 100), so a site shows the PDF as `<img>`s with no PDF viewer.
 

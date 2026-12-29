@@ -35,6 +35,18 @@ import { joinedText, namesFiles } from './references.ts';
 import type { Attachment, CustomFieldValue, PdfAttachment } from './shapes.ts';
 import { websiteRef } from './website-ref.ts';
 
+/** What search engines and shares read of a post, page or category. */
+export const seoColumns = () => ({
+  /** Empty: search engines and shares read the title. */
+  seoTitle: text().notNull().default(''),
+  /** Empty: they read the excerpt or description. */
+  seoDescription: text().notNull().default(''),
+  /** The words it is about, for search engines; none leaves the keywords out. */
+  seoKeywords: text().array().notNull().default(emptyTextArray),
+  /** The picture a share shows; null: the thumbnail. */
+  seoImage: jsonb().$type<Attachment>(),
+});
+
 /** Media columns shared by posts and pages. */
 export const mediaColumns = () => ({
   thumbnail: jsonb().$type<Attachment>(),
@@ -127,14 +139,9 @@ export const posts = table(
     firstSentAt: timestamp({ withTimezone: true }),
     /** What the editor asked to change when sending the draft back; empty otherwise. */
     reviewNote: text().notNull().default(''),
-    /** Empty: search engines and shares read the title. */
-    seoTitle: text().notNull().default(''),
-    /** Empty: they read the excerpt. */
-    seoDescription: text().notNull().default(''),
-    /** The words the post is about, for search engines; none leaves the keywords out. */
-    seoKeywords: text().array().notNull().default(emptyTextArray),
-    /** The picture a share shows; null: the thumbnail. */
-    seoImage: jsonb().$type<Attachment>(),
+    ...seoColumns(),
+    /** Off: visitors can't add comments to it; the ones it has stay. */
+    commentsOpen: boolean().notNull().default(true),
     viewCount: integer().notNull().default(0),
     /**
      * The reactions visitors may leave: null takes the website's `postReactions`, an empty list
@@ -240,6 +247,7 @@ export const categories = table(
     slug: text().notNull(),
     description: text().notNull().default(''),
     status: text({ enum: CATEGORY_STATUSES }).notNull().default('active'),
+    ...seoColumns(),
     customFieldsData: jsonb().$type<CustomFieldValue[]>().notNull().default([]),
     /**
      * Posts pinned to the top of the category, in order; the rest follow by date. A pinned post

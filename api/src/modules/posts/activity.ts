@@ -67,6 +67,7 @@ const FIELDS: readonly TrackedField<keyof PostRow>[] = [
   { key: 'seoKeywords', label: 'SEO keywords' },
   { key: 'seoImage', label: 'SEO image', values: false },
   { key: 'reactions', label: 'reactions' },
+  { key: 'commentsOpen', label: 'comments' },
   { key: 'thumbnail', label: 'thumbnail', values: false },
   { key: 'images', label: 'images', values: false },
   { key: 'video', label: 'video', values: false },
@@ -191,6 +192,28 @@ const postTranslated = (actor: Actor, post: PostRef, languages: string[]) =>
 
 export const publishPostTranslated = (tx: Tx, actor: Actor, post: PostRef, languages: string[]) =>
   publishEvents(tx, postTranslated(actor, post, languages));
+
+/** Comments that readers now see on the posts, so a website's server refreshes them. */
+export const publishPostsCommented = (
+  tx: Tx,
+  actor: Actor,
+  shown: { id: string; websiteId: string; postId: string; postTitle: string; authorName: string }[],
+) =>
+  publishEvents(
+    tx,
+    shown.map(({ id, websiteId, postId, postTitle, authorName }) =>
+      about(
+        actor,
+        { type: TIMELINES.post, id: postId, link: postLink(postId) },
+        { postId, websiteId, title: postTitle },
+        {
+          type: EVENTS.postCommented,
+          summary: `New comment on ${named(postTitle)}`,
+          payload: { commentId: id, authorName },
+        },
+      ),
+    ),
+  );
 
 /** The post went to its subscribers when it went live; `created` is how many got it. */
 export const publishPostNotified = (tx: Tx, actor: Actor, post: PostRef, created: number) =>

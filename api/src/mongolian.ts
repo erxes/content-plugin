@@ -27,6 +27,7 @@ export const MONGOLIAN = {
   'Post restored': 'Нийтлэлийг сэргээсэн',
   'Post deleted': 'Нийтлэл устгасан',
   'Sent to subscribers': 'Дагагчдад илгээсэн',
+  'New comment': 'Шинэ сэтгэгдэл',
   'Post waiting for review': 'Хянуулахаар хүлээж буй нийтлэл',
   'A writer asked editors to review and publish a draft.':
     'Сурвалжлагч ноорог нийтлэлээ хянаж нийтлэхийг редакторуудаас хүссэн.',

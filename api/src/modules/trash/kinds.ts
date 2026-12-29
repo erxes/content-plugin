@@ -11,6 +11,7 @@ import type { Actor } from '../activity.ts';
 import { recordActivity } from '../activity-log/record.ts';
 import { removeLocks } from '../locks/editors.ts';
 import { removeTranslations } from '../translations/fields.ts';
+import { removeFormerSlugs } from '../slugs.ts';
 import { publishStructureChanged } from '../websites/activity.ts';
 import { isTrashed } from './live.ts';
 
@@ -186,6 +187,7 @@ export const destroyRows = async (tx: Tx, actor: Actor, kind: TrashKind, ids: st
     );
   } else {
     await removeTranslations(tx, translatable, ids);
+    await removeFormerSlugs(tx, kind, ids);
   }
 
   if (kind === 'page') await removeLocks(tx, 'page', ids);

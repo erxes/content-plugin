@@ -25,6 +25,8 @@ const LISTS = {
   'post-types': 'content:post_types',
   'field-groups': 'content:field_groups',
   banners: 'content:banners',
+  comments: 'content:comments',
+  redirects: 'content:redirects',
   trash: 'content:trash',
   activity: 'content:activity',
 } as const;

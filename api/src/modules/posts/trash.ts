@@ -13,6 +13,7 @@ import { Removed } from '../outputs.ts';
 import { removeLocks } from '../locks/editors.ts';
 import { reviewsTopic } from '../reviews/notices.ts';
 import { removeTranslations } from '../translations/fields.ts';
+import { removeFormerSlugs } from '../slugs.ts';
 import { overdue } from '../trash/live.ts';
 import { queueWatermark } from '../watermarks/job.ts';
 import { publishPostsDeleted, publishPostsTrashed } from './activity.ts';
@@ -57,6 +58,7 @@ const destroy = async (tx: Tx, orgId: string, actor: Actor, gone: Gone[]) => {
   const ids = gone.map((post) => post.id);
 
   await removeTranslations(tx, 'post', ids);
+  await removeFormerSlugs(tx, 'post', ids);
   await removeLocks(tx, 'post', ids);
   await tx.delete(posts).where(inArray(posts.id, ids));
   await publishPostsDeleted(tx, actor, gone);

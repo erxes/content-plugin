@@ -4,6 +4,7 @@ import { AttachmentSchema } from './files.ts';
 import { fromLocalInput, toLocalInput } from './localTime.ts';
 import { MediaSchema, mediaOf, noMedia } from './media.ts';
 import { plainText } from './revisions.ts';
+import { keywordsOf } from './seo.ts';
 import type { Inputs, Outputs } from './types.ts';
 
 export type Post = Outputs['posts']['get']['post'];
@@ -73,6 +74,7 @@ const PostDraftFields = z.object({
   /** Off: the post takes the website's reactions, and `reactions` is not sent. */
   ownReactions: z.boolean(),
   reactions: z.array(oneOf(REACTIONS)),
+  commentsOpen: z.boolean(),
   /** The member it is credited to; empty for a customer's post or one with no author. */
   authorId: z.string(),
   /** Custom field values by field id, as their controls hold them. */
@@ -81,6 +83,10 @@ const PostDraftFields = z.object({
 });
 
 export type PostDraft = z.infer<typeof PostDraftFields>;
+
+/** `form` with a kept copy's values in it; those the editor no longer has, or can't read, stay. */
+export const withKept = (form: PostDraft, kept: Record<string, unknown>): PostDraft =>
+  PostDraftFields.safeParse({ ...form, ...kept }).data ?? form;
 
 /** A new post's draft, credited to `authorId`, the member writing it. */
 export const emptyDraft = (status: PostStatus = 'draft', authorId = ''): PostDraft => ({
@@ -107,6 +113,7 @@ export const emptyDraft = (status: PostStatus = 'draft', authorId = ''): PostDra
   seoImage: null,
   ownReactions: false,
   reactions: [],
+  commentsOpen: true,
   custom: {},
   ...noMedia,
 });
@@ -137,22 +144,13 @@ export const draftOf = (post: Post, typeCode: string): PostDraft => ({
   seoImage: post.seoImage,
   ownReactions: post.reactions !== null,
   reactions: post.reactions ?? [],
+  commentsOpen: post.commentsOpen,
   authorId: post.authorKind === 'member' ? (post.authorId ?? '') : '',
   custom: valuesOf(post.customFieldsData),
   ...mediaOf(post),
 });
 
 type Fields = Omit<Inputs['posts']['update'], 'id' | 'language'>;
-
-/** Keywords typed with commas between them, each once, without the empty ones. */
-const keywordsOf = (typed: string) => [
-  ...new Set(
-    typed
-      .split(',')
-      .map((word) => word.trim())
-      .filter(Boolean),
-  ),
-];
 
 /**
  * What the API takes for the default language, against `saved`, the draft the form started from. An
@@ -183,6 +181,7 @@ export const fieldsOf = (draft: PostDraft, saved: PostDraft): Fields & { title: 
   seoKeywords: keywordsOf(draft.seoKeywords),
   seoImage: draft.seoImage,
   reactions: draft.ownReactions ? draft.reactions : null,
+  commentsOpen: draft.commentsOpen,
   ...(draft.authorId !== saved.authorId && { authorId: draft.authorId || null }),
   ...mediaOf(draft),
 });
@@ -192,6 +191,9 @@ export const translatedFieldsOf = (draft: PostDraft) => ({
   title: draft.title.trim(),
   content: draft.content,
   excerpt: draft.excerpt.trim(),
+  slug: draft.slug.trim(),
+  seoTitle: draft.seoTitle,
+  seoDescription: draft.seoDescription,
 });
 
 /** The fields a draft can't be saved with, each with why (English source text). */

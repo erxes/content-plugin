@@ -8,6 +8,7 @@ export const AttachmentSchema: z.ZodType<Attachment, Attachment> = z.object({
   type: z.string(),
   size: z.number().optional(),
   duration: z.number().optional(),
+  alt: z.string().optional(),
 });
 
 const UNITS = ['B', 'KB', 'MB', 'GB'] as const;

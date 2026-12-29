@@ -6,28 +6,27 @@ import { useState } from 'react';
 import { FormCard } from '~/components/FormPage.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { orpc } from '~/orpc.ts';
-import { FIELD_LABELS, type RevisionText, VersionDialog } from './VersionDialog.tsx';
+import { type Labels, type RevisionText, VersionDialog } from './VersionDialog.tsx';
 
 /**
- * The post's saved versions in the language being edited, newest first: who saved each, when,
+ * A post's or page's saved versions in the language being edited, newest first: who saved each, when,
  * and what it changed. One opens to compare it with the version before and bring it back.
  */
 export const HistoryCard = ({
-  postId,
+  owner,
+  labels,
   language,
-  isDefault,
   onRestore,
 }: {
-  postId: string;
+  owner: { postId: string } | { pageId: string };
+  labels: Labels;
   language: string;
-  /** The default language's versions also keep the SEO text. */
-  isDefault: boolean;
   onRestore: (text: RevisionText) => void;
 }) => {
   const t = useT();
   const format = useFormat();
   const [open, setOpen] = useState<string | null>(null);
-  const versions = useQuery(orpc.revisions.list.queryOptions({ input: { postId, language } }));
+  const versions = useQuery(orpc.revisions.list.queryOptions({ input: { ...owner, language } }));
 
   const members = useMembersById(
     (versions.data ?? []).flatMap((version) => (version.userId ? [version.userId] : [])),
@@ -69,7 +68,7 @@ export const HistoryCard = ({
                   <span className="truncate text-xs text-muted-foreground">
                     {version.changed.length
                       ? t('Changed {{fields}}', {
-                          fields: version.changed.map((field) => t(FIELD_LABELS[field])).join(', '),
+                          fields: version.changed.map((field) => t(labels[field])).join(', '),
                         })
                       : t('First version')}
                   </span>
@@ -87,7 +86,7 @@ export const HistoryCard = ({
       {open && (
         <VersionDialog
           id={open}
-          isDefault={isDefault}
+          labels={labels}
           onClose={() => setOpen(null)}
           onRestore={(text) => {
             setOpen(null);

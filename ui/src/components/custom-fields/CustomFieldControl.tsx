@@ -4,17 +4,20 @@ import {
   IconCalendarTime,
   IconCalendarWeek,
   IconCircleDot,
+  IconFileText,
   IconHash,
   IconLetterCase,
   IconLibraryPhoto,
   IconLink,
   IconListCheck,
   IconMail,
+  IconNews,
   IconPackage,
   IconPalette,
   IconPaperclip,
   IconPhone,
   IconPhoto,
+  IconRepeat,
   IconSelector,
   IconTable,
   IconTextCaption,
@@ -25,13 +28,16 @@ import { ColorPicker, Input, PhoneInput, RadioGroup, Switch, Textarea } from 'er
 import { CheckList } from '~/components/CheckList.tsx';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
 import { RichText } from '~/components/RichTextField.tsx';
+import { createContext, use } from 'react';
+import { TermPicker } from '~/components/TermPicker.tsx';
 import { FilePicker } from '~/components/media/FileFields.tsx';
 import { GalleryPicker, ImagePicker } from '~/components/media/ImageFields.tsx';
 import { MultiPick } from '~/components/MultiPick.tsx';
-import { controlValue, type Field, listOf, tableOf } from '~/lib/customFields.ts';
+import { type AnyField, controlValue, type Field, listOf, tableOf } from '~/lib/customFields.ts';
 import { filesOf, oneFile } from '~/lib/files.ts';
 import { type ControlProps, Dates } from './DateControls.tsx';
 import { ProductPicker } from './ProductPicker.tsx';
+import { RepeaterField } from './RepeaterField.tsx';
 import { SpreadsheetEditor } from './SpreadsheetEditor.tsx';
 
 const ICONS: Record<Field['type'], Icon> = {
@@ -56,6 +62,9 @@ const ICONS: Record<Field['type'], Icon> = {
   gallery: IconLibraryPhoto,
   spreadsheet: IconTable,
   products: IconPackage,
+  posts: IconNews,
+  pages: IconFileText,
+  repeater: IconRepeat,
 };
 
 /** The icon a field's row shows, by its type. */
@@ -77,7 +86,7 @@ const Choices = ({
   onChange,
   control,
 }: {
-  field: Field;
+  field: AnyField;
   text: string;
   list: string[];
   onChange: (value: unknown) => void;
@@ -138,14 +147,41 @@ const Choices = ({
   );
 };
 
-/** A control that holds more than one text: a table, picked products, a file or images. */
+/** The website's posts or pages a field links to, picked by name, in the order picked. */
+const LinkedRecords = ({
+  id,
+  field,
+  value,
+  onChange,
+}: {
+  id?: string;
+  field: AnyField;
+  value: string[];
+  onChange: (value: string[]) => void;
+}) => {
+  const kind = field.type === 'pages' ? 'page' : 'post';
+
+  return (
+    <TermPicker
+      id={id}
+      websiteId={use(CustomFieldsWebsite)}
+      kind={kind}
+      multiple
+      value={value}
+      onChange={onChange}
+      placeholder={kind === 'page' ? 'Pick pages' : 'Pick posts'}
+    />
+  );
+};
+
+/** A control that holds more than one text: a table, picked products or records, a file or images. */
 const Collection = ({
   field,
   value,
   onChange,
   id,
 }: {
-  field: Field;
+  field: AnyField;
   value: unknown;
   onChange: (value: unknown) => void;
   id?: string;
@@ -157,6 +193,9 @@ const Collection = ({
       return (
         <ProductPicker id={id} label={field.label} value={listOf(value)} onChange={onChange} />
       );
+    case 'posts':
+    case 'pages':
+      return <LinkedRecords id={id} field={field} value={listOf(value)} onChange={onChange} />;
     case 'gallery':
       return <GalleryPicker label={field.label} value={filesOf(value)} onChange={onChange} />;
     case 'file':
@@ -169,24 +208,27 @@ const Collection = ({
         />
       );
     default:
-      return <ImagePicker label={field.label} value={oneFile(value)} onChange={onChange} />;
+      return <ImagePicker label={field.label} value={oneFile(value)} withAlt onChange={onChange} />;
   }
 };
+
+/** The website whose custom fields show, for the ones that pick its posts and pages. */
+export const CustomFieldsWebsite = createContext('');
 
 const CHOICE_TYPES = new Set<Field['type']>(['select', 'radio', 'multiselect', 'checkbox']);
 
 /**
- * A custom field's control, by its type, from erxes-ui's and this plugin's parts: text, numbers,
+ * The control of a field that isn't a repeater, by its type, from erxes-ui's and this plugin's parts: text, numbers,
  * dates, dates with a time, date ranges, phone numbers, choices, a colour, a file, an image or a gallery, rich text, a spreadsheet, products. It holds the
  * value as `controlValue` reads it; `customFieldsDataOf` turns that into what the API stores.
  */
-export const CustomFieldControl = ({
+const SingleControl = ({
   field,
   value,
   onChange,
   ...control
 }: ControlProps & {
-  field: Field;
+  field: AnyField;
   value: unknown;
   onChange: (value: unknown) => void;
 }) => {
@@ -229,6 +271,8 @@ export const CustomFieldControl = ({
       return <ColorPicker id={control.id} className="w-14" value={text} onValueChange={onChange} />;
     case 'spreadsheet':
     case 'products':
+    case 'posts':
+    case 'pages':
     case 'file':
     case 'image':
     case 'gallery':
@@ -245,3 +289,22 @@ export const CustomFieldControl = ({
       );
   }
 };
+
+/** A custom field's control: a repeater's rows, each with its own fields' controls, or one. */
+export const CustomFieldControl = ({
+  field,
+  ...control
+}: ControlProps & {
+  field: Field;
+  value: unknown;
+  onChange: (value: unknown) => void;
+}) =>
+  field.type === 'repeater' ? (
+    <RepeaterField
+      {...control}
+      field={field}
+      renderControl={(inner) => <SingleControl {...inner} />}
+    />
+  ) : (
+    <SingleControl field={field} {...control} />
+  );

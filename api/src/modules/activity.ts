@@ -80,7 +80,15 @@ export const watchTranslations = async (tx: Tx, objectType: Translatable, object
     new Map(
       (await translationsOf(tx, objectType, objectId)).map((row) => [
         row.language,
-        comparable([row.title, row.content, row.excerpt, row.customFieldsData]),
+        comparable([
+          row.title,
+          row.content,
+          row.excerpt,
+          row.slug,
+          row.seoTitle,
+          row.seoDescription,
+          row.customFieldsData,
+        ]),
       ]),
     );
 

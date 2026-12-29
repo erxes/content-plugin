@@ -1,58 +1,20 @@
 import { useWatch } from 'react-hook-form';
-import { FollowingTextField } from '~/components/FollowingTextField.tsx';
-import { SwitchField, TextInputField } from '~/components/FormFields.tsx';
+import { SwitchField } from '~/components/FormFields.tsx';
 import { PickField } from '~/components/ListFields.tsx';
 import { FormCard } from '~/components/FormPage.tsx';
 import { ImageField } from '~/components/media/ImageFields.tsx';
+import { SearchCard } from '~/components/SearchCard.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { humanize } from '~/lib/format.ts';
 import { type PostDraft, REACTIONS } from '~/lib/posts.ts';
+import { useWebsiteQuery } from '~/lib/website.ts';
 
 /** The picture that stands for the post. Its watermark switch is in the Watermark card below. */
 export const PostThumbnailPanel = () => (
   <FormCard title="Thumbnail" description="Shown in lists of posts and where the post is shared.">
-    <ImageField name="thumbnail" label="Thumbnail" hideLabel />
+    <ImageField name="thumbnail" label="Thumbnail" hideLabel withAlt />
   </FormCard>
 );
-
-/**
- * What search results and shares show. The title, description and image read the post's own
- * until changed here, as the website does.
- */
-const SearchCard = () => {
-  const [title, excerpt, thumbnail] = useWatch<PostDraft, ['title', 'excerpt', 'thumbnail']>({
-    name: ['title', 'excerpt', 'thumbnail'],
-  });
-
-  return (
-    <FormCard title="Search and sharing" description="What search results and shared links show.">
-      <FollowingTextField
-        name="seoTitle"
-        label="SEO title"
-        source={title}
-        hint="The post's title until you change it."
-      />
-      <FollowingTextField
-        name="seoDescription"
-        label="SEO description"
-        source={excerpt}
-        rows={3}
-        hint="The summary until you change it."
-      />
-      <TextInputField
-        name="seoKeywords"
-        label="Keywords"
-        hint="What the post is about, separated by commas."
-      />
-      <ImageField
-        name="seoImage"
-        label="SEO image"
-        fallback={thumbnail}
-        hint="The thumbnail until you replace it."
-      />
-    </FormCard>
-  );
-};
 
 /** The reactions readers may leave: the website's, or the post's own. */
 const ReactionsCard = () => {
@@ -79,10 +41,41 @@ const ReactionsCard = () => {
   );
 };
 
-/** The SEO tab: search and sharing, then reactions. */
-export const PostSeoPanel = () => (
+/** Whether visitors may comment on the post, while the website takes comments. */
+const CommentsCard = ({ websiteId }: { websiteId: string }) =>
+  useWebsiteQuery(websiteId)?.allowComments ? (
+    <FormCard title="Comments" description="Whether visitors may comment on the post.">
+      <SwitchField
+        name="commentsOpen"
+        label="Take comments"
+        hint="Off, the comments already there still show."
+      />
+    </FormCard>
+  ) : null;
+
+/** The SEO tab: search and sharing, then in the default language reactions and comments. */
+export const PostSeoPanel = ({
+  websiteId,
+  isDefault,
+}: {
+  websiteId: string;
+  isDefault: boolean;
+}) => (
   <>
-    <SearchCard />
-    <ReactionsCard />
+    <SearchCard
+      title="title"
+      description="excerpt"
+      hints={{
+        title: "The post's title until you change it.",
+        description: 'The summary until you change it.',
+      }}
+      isDefault={isDefault}
+    />
+    {isDefault && (
+      <>
+        <ReactionsCard />
+        <CommentsCard websiteId={websiteId} />
+      </>
+    )}
   </>
 );

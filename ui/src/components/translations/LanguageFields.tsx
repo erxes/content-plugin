@@ -1,18 +1,28 @@
-import { IconAlignLeft, IconLetterCase } from '@tabler/icons-react';
+import type { Icon } from '@tabler/icons-react';
 import { Input, Label, Textarea } from 'erxes-ui';
-import type { ReactNode } from 'react';
 import { CustomFieldRows, CustomFieldStack } from '~/components/custom-fields/CustomFieldRows.tsx';
 import { FormGrid } from '~/components/FormPage.tsx';
 import { FormRow, FormSection } from '~/components/FormRow.tsx';
 import type { FieldGroup } from '~/lib/fieldGroups.ts';
 import { languageName } from '~/lib/format.ts';
 import { useT } from '~/i18n/i18n.ts';
-import type { Text } from './useTranslations.ts';
+import type { Text, TextKey } from './useTranslations.ts';
+
+/** A text the record has per language. */
+export interface TextField {
+  key: TextKey;
+  /** English source text, as `hint`. */
+  label: string;
+  icon: Icon;
+  hint?: string;
+  /** A textarea of this many rows; an input without. */
+  rows?: number;
+}
 
 /** One language's fields, as either layout takes them. */
 export interface LanguageProps {
   language: string;
-  labels: { title: string; content?: string };
+  fields: TextField[];
   text: Text;
   onChange: (text: Text) => void;
   /** The record's custom field groups, edited per language. */
@@ -21,10 +31,31 @@ export interface LanguageProps {
   errors: Record<string, string>;
 }
 
+const TextControl = ({
+  id,
+  field: { key, rows },
+  text,
+  onChange,
+}: {
+  id: string;
+  field: TextField;
+  text: Text;
+  onChange: (text: Text) => void;
+}) => {
+  const control = {
+    id,
+    value: text[key],
+    onChange: (event: { target: { value: string } }) =>
+      onChange({ ...text, [key]: event.target.value }),
+  };
+
+  return rows ? <Textarea rows={rows} {...control} /> : <Input {...control} />;
+};
+
 /** One language in core's side panel: its name as a heading, then its rows. */
 export const LanguageFields = ({
   language,
-  labels,
+  fields,
   text,
   onChange,
   groups,
@@ -35,23 +66,17 @@ export const LanguageFields = ({
 
   return (
     <FormSection title={t(languageName(language))}>
-      <FormRow id={`${id}-title`} label={labels.title} icon={IconLetterCase}>
-        <Input
-          id={`${id}-title`}
-          value={text.title}
-          onChange={(event) => onChange({ ...text, title: event.target.value })}
-        />
-      </FormRow>
-      {labels.content && (
-        <FormRow id={`${id}-content`} label={labels.content} icon={IconAlignLeft}>
-          <Textarea
-            id={`${id}-content`}
-            rows={3}
-            value={text.content}
-            onChange={(event) => onChange({ ...text, content: event.target.value })}
-          />
+      {fields.map((field) => (
+        <FormRow
+          key={field.key}
+          id={`${id}-${field.key}`}
+          label={field.label}
+          icon={field.icon}
+          hint={field.hint}
+        >
+          <TextControl id={`${id}-${field.key}`} field={field} text={text} onChange={onChange} />
         </FormRow>
-      )}
+      ))}
       <CustomFieldRows
         groups={groups}
         values={text.custom}
@@ -65,22 +90,10 @@ export const LanguageFields = ({
   );
 };
 
-/** A field as a page draws it: its label above it. */
-const PageField = ({ id, label, children }: { id: string; label: string; children: ReactNode }) => {
-  const t = useT();
-
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={id}>{t(label)}</Label>
-      {children}
-    </div>
-  );
-};
-
 /** One language on a page: its name as a heading, then its fields with labels above them. */
 export const LanguageBox = ({
   language,
-  labels,
+  fields,
   text,
   onChange,
   groups,
@@ -89,34 +102,18 @@ export const LanguageBox = ({
   const t = useT();
   const id = `translation-${language}`;
 
-  const title = (
-    <PageField id={`${id}-title`} label={labels.title}>
-      <Input
-        id={`${id}-title`}
-        value={text.title}
-        onChange={(event) => onChange({ ...text, title: event.target.value })}
-      />
-    </PageField>
-  );
-
   return (
     <div className="space-y-4 rounded-md border p-4">
       <h3 className="text-sm font-medium">{t(languageName(language))}</h3>
-      {labels.content ? (
-        <FormGrid>
-          {title}
-          <PageField id={`${id}-content`} label={labels.content}>
-            <Textarea
-              id={`${id}-content`}
-              rows={3}
-              value={text.content}
-              onChange={(event) => onChange({ ...text, content: event.target.value })}
-            />
-          </PageField>
-        </FormGrid>
-      ) : (
-        title
-      )}
+      <FormGrid>
+        {fields.map((field) => (
+          <div key={field.key} className="space-y-2">
+            <Label htmlFor={`${id}-${field.key}`}>{t(field.label)}</Label>
+            <TextControl id={`${id}-${field.key}`} field={field} text={text} onChange={onChange} />
+            {field.hint && <p className="text-xs text-muted-foreground">{t(field.hint)}</p>}
+          </div>
+        ))}
+      </FormGrid>
       <CustomFieldStack
         groups={groups}
         values={text.custom}

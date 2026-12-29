@@ -1,5 +1,4 @@
 import type * as Sdk from '@erxes/plugin-sdk';
-import type { DeliveredEvent } from '@erxes/plugin-sdk';
 import { ORPCError } from '@orpc/server';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import type * as CoreModule from '#/core.ts';
@@ -11,6 +10,7 @@ import { notifySubscribers } from '#/modules/posts/notify.ts';
 import { createPost } from '#/modules/posts/service.ts';
 import { createApp } from '#/server.ts';
 import { clientAs, eventsOf, jobsOf, newOrg } from '#/test/clients.ts';
+import { delivered } from '#/test/delivered.ts';
 
 const core = vi.hoisted(() => ({
   sent: [] as { customerIds: string[]; channels: string[]; body?: string; dedupeKey?: string }[],
@@ -258,40 +258,6 @@ describe('a post going live', () => {
     expect(left.map((row) => row.customerId).toSorted()).toEqual(['cus-a', 'cus-b']);
   });
 });
-
-/** An event as core delivers it to `/api/events`. */
-const delivered = (
-  orgId: string,
-  type: string,
-  subjectId: string,
-  payload: Record<string, unknown> = {},
-): DeliveredEvent => {
-  const now = new Date().toISOString();
-
-  return {
-    id: `event-${type}`,
-    type,
-    organizationId: orgId,
-    createdAt: now,
-    data: {
-      id: `event-${type}`,
-      source: 'core',
-      type,
-      version: 1,
-      payload,
-      summary: null,
-      link: null,
-      occurredAt: now,
-      createdAt: now,
-      subjectType: 'customer',
-      subjectId,
-      entityType: null,
-      entityId: null,
-      actorType: 'system',
-      actorId: null,
-    },
-  };
-};
 
 describe("core's customer events", () => {
   it('moves follows on a merge, keeping one of each, and ends them on a deletion', async () => {
