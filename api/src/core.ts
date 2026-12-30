@@ -20,7 +20,7 @@ export const core = createCoreClient({
 export const JOBS = {
   /** A post went live: send it to the customers who follow its website or categories. */
   notifySubscribers: 'posts.notify-subscribers',
-  /** Scheduled posts go live and expired ones are archived (`posts/schedule.ts`). */
+  /** Scheduled posts go live, expired ones are archived, banner dates pass (`posts/schedule.ts`). */
   settleSchedule: 'posts.settle-schedule',
   /** A live post was saved: watermark its new images (`watermarks/job.ts`). */
   watermark: 'posts.watermark',
@@ -114,6 +114,7 @@ export const EVENTS = {
   pageBlocksChanged: 'content.page.blocks_changed',
   pageTranslated: 'content.page.translated',
   pageDeleted: 'content.page.deleted',
+  pageRestored: 'content.page.restored',
   websiteCreated: 'content.website.created',
   websiteChanged: 'content.website.changed',
   websiteLanguageAdded: 'content.website.language_added',
@@ -303,6 +304,7 @@ export const manifest = {
     },
     { type: EVENTS.pageTranslated, label: 'Page translated', icon: 'IconMessage', color: PURPLE },
     { type: EVENTS.pageDeleted, label: 'Page deleted', icon: 'IconFileText', color: RED },
+    { type: EVENTS.pageRestored, label: 'Page restored', icon: 'IconFileText', color: GREEN },
     { type: EVENTS.websiteCreated, label: 'Website created', icon: 'IconStar', color: BLUE },
     { type: EVENTS.websiteChanged, label: 'Settings changed', icon: 'IconChecklist', color: GREY },
     {
@@ -319,7 +321,7 @@ export const manifest = {
     },
     {
       type: EVENTS.websiteStructureChanged,
-      label: 'Categories, tags or menus changed',
+      label: 'Website structure changed',
       icon: 'IconHierarchy',
       color: GREY,
     },
@@ -344,11 +346,12 @@ export const manifest = {
     { type: EVENTS.pageBlocksChanged, label: 'Page blocks changed' },
     { type: EVENTS.pageTranslated, label: 'Page translated' },
     { type: EVENTS.pageDeleted, label: 'Page deleted' },
+    { type: EVENTS.pageRestored, label: 'Page restored from the Trash' },
     { type: EVENTS.websiteCreated, label: 'Website created' },
     { type: EVENTS.websiteChanged, label: 'Website setting changed' },
     { type: EVENTS.websiteLanguageAdded, label: 'Website language added' },
     { type: EVENTS.websiteLanguageRemoved, label: 'Website language removed' },
-    { type: EVENTS.websiteStructureChanged, label: 'Website category, tag or menu changed' },
+    { type: EVENTS.websiteStructureChanged, label: 'Website structure changed' },
   ],
   assistant: { skills: ASSISTANT_SKILLS },
 } satisfies PluginManifest;

@@ -153,3 +153,20 @@ export const publishPageDeleted = (tx: Tx, actor: Actor, page: PageRef) =>
       summary: `Deleted page ${named(page.name)}`,
     }),
   ]);
+
+/** Pages back from the Trash: a published one returns to the website. */
+export const publishPagesRestored = (
+  tx: Tx,
+  actor: Actor,
+  restored: (PageRef & Pick<PageRow, 'status'>)[],
+) =>
+  publishEvents(
+    tx,
+    restored.map((page) =>
+      aboutPage(actor, page, {
+        type: EVENTS.pageRestored,
+        summary: `Restored page ${named(page.name)} from the Trash`,
+        payload: { status: page.status },
+      }),
+    ),
+  );

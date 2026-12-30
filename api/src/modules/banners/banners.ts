@@ -19,7 +19,9 @@ import type { Website } from '../access.ts';
 import { Id, Ids, Language, Name, Paging } from '../inputs.ts';
 import { columnsOf, Removed } from '../outputs.ts';
 import { live } from '../trash/live.ts';
+import { publishStructureChanged } from '../websites/activity.ts';
 import { openBannerWebsite } from './live.ts';
+import { queueBannerTimes } from './schedule.ts';
 
 const columns = columnsOf(banners);
 
@@ -230,6 +232,11 @@ const create = writes(PERMISSIONS.banners)
 
     if (!banner) throw new ORPCError('INTERNAL_SERVER_ERROR');
 
+    await publishStructureChanged(tx, member, website, [
+      { objectType: 'banner', objectId: banner.id, objectName: banner.name, action: 'created' },
+    ]);
+    await queueBannerTimes(tx, website.orgId, banner);
+
     return banner;
   });
 
@@ -251,6 +258,11 @@ const update = writes(PERMISSIONS.banners)
 
     if (!banner) throw new ORPCError('NOT_FOUND', { message: 'No such banner' });
 
+    await publishStructureChanged(tx, member, website, [
+      { objectType: 'banner', objectId: banner.id, objectName: banner.name, action: 'changed' },
+    ]);
+    await queueBannerTimes(tx, website.orgId, banner);
+
     return banner;
   });
 
@@ -261,8 +273,12 @@ const remove = writes(PERMISSIONS.banners)
   .handler(async ({ input, context: { tx, member } }) => {
     const existing = await openBanner(tx, input.id);
 
-    await openBannerWebsite(tx, member, existing.websiteId);
+    const website = await openBannerWebsite(tx, member, existing.websiteId);
+
     await tx.delete(banners).where(eq(banners.id, input.id));
+    await publishStructureChanged(tx, member, website, [
+      { objectType: 'banner', objectId: existing.id, objectName: existing.name, action: 'deleted' },
+    ]);
 
     return { id: input.id };
   });

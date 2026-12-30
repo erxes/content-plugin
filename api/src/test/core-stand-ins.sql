@@ -20,7 +20,7 @@ END $$;
 CREATE TABLE test_core_events (
   id serial PRIMARY KEY, org_id text, type text, payload jsonb, subject_type text,
   subject_id text, summary text, link text, notify jsonb, dedupe_key text, actor_user_id text,
-  entity_type text, entity_id text
+  entity_type text, entity_id text, UNIQUE (org_id, dedupe_key)
 );
 -- Tests read it in withOrg, as the plugin reads its own tables; the function writes
 -- it as its owner, as core's does.
@@ -36,7 +36,8 @@ BEGIN
     RAISE EXCEPTION 'core_publish_event: the type must start with "%."', p_source;
   END IF;
   INSERT INTO test_core_events (org_id, type, payload, subject_type, subject_id, summary, link, notify, dedupe_key, actor_user_id, entity_type, entity_id)
-  VALUES (p_org_id, p_type, p_payload, p_subject_type, p_subject_id, p_summary, p_link, p_notify, p_dedupe_key, p_actor_user_id, p_entity_type, p_entity_id);
+  VALUES (p_org_id, p_type, p_payload, p_subject_type, p_subject_id, p_summary, p_link, p_notify, p_dedupe_key, p_actor_user_id, p_entity_type, p_entity_id)
+  ON CONFLICT (org_id, dedupe_key) DO NOTHING;
   RETURN md5(random()::text);
 END $$;
 -- Tests only: a stand-in for core's live signal, refusing what core refuses and sending nothing.

@@ -8,6 +8,7 @@ import { menuItems, pages } from '#/db/schema/pages.ts';
 import { categories, tags } from '#/db/schema/posts.ts';
 import { openWebsite } from '../access.ts';
 import { removeLocks } from '../locks/editors.ts';
+import { publishPagesRestored } from '../pages/activity.ts';
 import { removeTranslations } from '../translations/fields.ts';
 import { publishStructureChanged } from '../websites/activity.ts';
 import { isTrashed } from './live.ts';
@@ -95,6 +96,17 @@ export const restoreRows = async (tx: Tx, kind: TrashKind, asked: string[]) => {
 
   return ids;
 };
+
+/** Tells each website's server which pages came back from the Trash. */
+export const publishRestoredPages = async (tx: Tx, member: PluginMember, ids: string[]) =>
+  publishPagesRestored(
+    tx,
+    member,
+    await tx
+      .select({ id: pages.id, name: pages.name, websiteId: pages.websiteId, status: pages.status })
+      .from(pages)
+      .where(inArray(pages.id, ids)),
+  );
 
 /** What a website's structure events call each kind; pages have their own timeline. */
 const STRUCTURE = { category: 'category', tag: 'tag', menuItem: 'menu' } as const;

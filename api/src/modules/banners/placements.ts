@@ -9,6 +9,7 @@ import { bannerPlacements, banners } from '#/db/schema/banners.ts';
 import { reads, writes } from '#/orpc.ts';
 import { Id, Name } from '../inputs.ts';
 import { columnsOf, Removed } from '../outputs.ts';
+import { publishStructureChanged } from '../websites/activity.ts';
 import { openBannerWebsite } from './live.ts';
 
 const columns = columnsOf(bannerPlacements);
@@ -110,6 +111,15 @@ const create = writes(PERMISSIONS.banners)
 
     if (!placement) throw new ORPCError('INTERNAL_SERVER_ERROR');
 
+    await publishStructureChanged(tx, member, website, [
+      {
+        objectType: 'bannerPlacement',
+        objectId: placement.id,
+        objectName: placement.name,
+        action: 'created',
+      },
+    ]);
+
     return placement;
   });
 
@@ -131,6 +141,15 @@ const update = writes(PERMISSIONS.banners)
 
     if (!placement) throw new ORPCError('NOT_FOUND', { message: 'No such placement' });
 
+    await publishStructureChanged(tx, member, website, [
+      {
+        objectType: 'bannerPlacement',
+        objectId: placement.id,
+        objectName: placement.name,
+        action: 'changed',
+      },
+    ]);
+
     return placement;
   });
 
@@ -142,7 +161,8 @@ const remove = writes(PERMISSIONS.banners)
   .handler(async ({ input, context: { tx, member } }) => {
     const existing = await openPlacement(tx, input.id);
 
-    await openBannerWebsite(tx, member, existing.websiteId);
+    const website = await openBannerWebsite(tx, member, existing.websiteId);
+
     await tx
       .update(banners)
       .set({ placementIds: sql`array_remove(${banners.placementIds}, ${input.id})` })
@@ -153,6 +173,14 @@ const remove = writes(PERMISSIONS.banners)
         ),
       );
     await tx.delete(bannerPlacements).where(eq(bannerPlacements.id, input.id));
+    await publishStructureChanged(tx, member, website, [
+      {
+        objectType: 'bannerPlacement',
+        objectId: existing.id,
+        objectName: existing.name,
+        action: 'deleted',
+      },
+    ]);
 
     return { id: input.id };
   });

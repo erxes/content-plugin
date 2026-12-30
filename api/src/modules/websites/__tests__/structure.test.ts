@@ -79,4 +79,95 @@ describe("a website's structure on its timeline", () => {
       action: 'restored',
     });
   });
+
+  it('publishes pins, banners, placements, post types and field groups', async () => {
+    const { admin, site, since } = await setup();
+
+    await admin.websites.update({ id: site.id, kind: 'news' });
+    await admin.websites.update({ id: site.id, bannersEnabled: true });
+
+    expect((await since()).at(-1)).toMatchObject({
+      type: 'content.website.changed',
+      payload: { field: 'bannersEnabled', before: false, after: true },
+    });
+
+    const category = await admin.categories.create({ websiteId: site.id, name: 'Sport' });
+
+    const post = await admin.posts.create({
+      websiteId: site.id,
+      title: 'Derby',
+      categoryIds: [category.id],
+    });
+
+    const skip = (await since()).length;
+
+    await admin.categoryPins.set({ id: category.id, postIds: [post.id] });
+    // The same pins again change nothing.
+    await admin.categoryPins.set({ id: category.id, postIds: [post.id] });
+
+    const slot = await admin.bannerPlacements.create({
+      websiteId: site.id,
+      code: 'top',
+      name: 'Top',
+    });
+
+    await admin.bannerPlacements.update({ id: slot.id, width: 970 });
+
+    const banner = await admin.banners.create({
+      websiteId: site.id,
+      name: 'Sale',
+      placementIds: [slot.id],
+    });
+
+    await admin.banners.update({ id: banner.id, weight: 5 });
+    await admin.banners.remove({ id: banner.id });
+    await admin.bannerPlacements.remove({ id: slot.id });
+
+    const type = await admin.postTypes.create({
+      websiteId: site.id,
+      code: 'match',
+      label: 'Match',
+      pluralLabel: 'Matches',
+    });
+
+    await admin.postTypes.update({ id: type.id, label: 'Game' });
+    await admin.postTypes.remove({ id: type.id });
+
+    const group = await admin.fieldGroups.create({
+      websiteId: site.id,
+      code: 'score',
+      label: 'Score',
+    });
+
+    await admin.fieldGroups.update({ id: group.id, label: 'Result' });
+    await admin.fieldGroups.remove({ id: group.id });
+
+    const events = (await since()).slice(skip);
+
+    expect(events.map((event) => [event.type, event.summary])).toEqual(
+      [
+        'Changed the category "Sport"',
+        'Added the banner placement "Top"',
+        'Changed the banner placement "Top"',
+        'Added the banner "Sale"',
+        'Changed the banner "Sale"',
+        'Deleted the banner "Sale"',
+        'Deleted the banner placement "Top"',
+        'Added the post type "Match"',
+        'Changed the post type "Game"',
+        'Deleted the post type "Game"',
+        'Added the field group "Score"',
+        'Changed the field group "Result"',
+        'Deleted the field group "Result"',
+      ].map((summary) => ['content.website.structure_changed', summary]),
+    );
+    expect(events[3]?.payload).toEqual({
+      websiteId: site.id,
+      name: 'Blog',
+      objectType: 'banner',
+      objectId: banner.id,
+      objectName: 'Sale',
+      action: 'created',
+    });
+  });
 });

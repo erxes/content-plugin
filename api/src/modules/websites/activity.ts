@@ -65,6 +65,7 @@ const FIELDS: readonly TrackedField<keyof WebsiteRow>[] = [
   { key: 'portalId', label: 'portal' },
   { key: 'portalAccess', label: 'portal access' },
   { key: 'portalApiEnabled', label: 'website API' },
+  { key: 'bannersEnabled', label: 'banners' },
 ];
 
 export const publishWebsiteCreated = (tx: Tx, actor: Actor, website: WebsiteRow) =>
@@ -118,6 +119,10 @@ const STRUCTURE = {
   tag: 'tag',
   menu: 'menu entry',
   menuList: 'menu',
+  banner: 'banner',
+  bannerPlacement: 'banner placement',
+  postType: 'post type',
+  fieldGroup: 'field group',
 } as const;
 
 const STRUCTURE_ACTIONS = {
@@ -126,22 +131,27 @@ const STRUCTURE_ACTIONS = {
   deleted: 'Deleted',
   restored: 'Restored',
   translated: 'Translated',
+  started: 'Started showing',
+  ended: 'Stopped showing',
 } as const;
 
 export interface StructureChange {
   objectType: keyof typeof STRUCTURE;
   objectId: string;
-  /** The entry's name, or a menu entry's label. */
+  /** The entry's name, or its label. */
   objectName: string;
   action: keyof typeof STRUCTURE_ACTIONS;
   /** The language a translation was saved in. */
   language?: string;
+  /** Publishes the change once, however often it is sent. */
+  dedupeKey?: string;
 }
 
 /**
- * A category, tag or menu entry was added, changed, deleted, restored or translated. They have no
- * timeline, so it goes on the website's: a website's server that follows events by webhook then
- * refreshes its menus and lists.
+ * Part of a website's structure was added, changed, deleted, restored or translated: a category
+ * (its pins too), tag, menu, post type, field group, banner or placement. They have no timeline,
+ * so it goes on the website's: a website's server that follows events by webhook then refreshes
+ * what shows them.
  */
 export const publishStructureChanged = (
   tx: Tx,
@@ -151,11 +161,12 @@ export const publishStructureChanged = (
 ) =>
   publishEvents(
     tx,
-    changes.map(({ language, ...change }) =>
+    changes.map(({ language, dedupeKey, ...change }) =>
       aboutWebsite(actor, website, {
         type: EVENTS.websiteStructureChanged,
         summary: `${STRUCTURE_ACTIONS[change.action]} the ${STRUCTURE[change.objectType]} ${named(change.objectName)}${language ? ` into ${language}` : ''}`,
         payload: { ...change, ...(language ? { language } : {}) },
+        ...(dedupeKey ? { dedupeKey } : {}),
       }),
     ),
   );
