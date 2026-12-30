@@ -1,6 +1,12 @@
 import { AppLayout, Spinner } from 'erxes-ui';
 import { type ComponentType, lazy, type ReactNode, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import {
+  FieldGroupsMoved,
+  MovedToSettings,
+  OverviewMoved,
+  PostTypesMoved,
+} from '~/components/MovedPages.tsx';
 import { ContentSidebar, SettingsSidebar, WebsiteSettingsLink } from '~/components/Sidebar.tsx';
 import { InLastWebsite, WebsiteGate } from '~/components/WebsiteGate.tsx';
 import { useT } from '~/i18n/i18n.ts';
@@ -54,25 +60,6 @@ const settingsPage = () => import('@/settings/SettingsPage.tsx');
 const WebsitesPage = page(() => import('@/websites/WebsitesPage.tsx'), 'WebsitesPage');
 const RecordRoute = page(() => import('@/records/RecordRoutes.tsx'), 'RecordRoute');
 const PostRoute = page(() => import('@/records/RecordRoutes.tsx'), 'PostRoute');
-
-/** A settings page that once had its own address among the website's pages. */
-const MovedToSettings = ({ id }: { id: SectionId }) => (
-  <Navigate to={settingsPath(useWebsiteId(), id)} replace />
-);
-
-const PostTypesMoved = () => <MovedToSettings id="post-types" />;
-
-/** The overview, folded into the reports: everyone's for those who see them, else their own. */
-const OverviewMoved = () => {
-  const websiteId = useWebsiteId();
-  const { can, userId } = useAccess();
-
-  const to = can('reports.view') ? 'reports' : userId ? `reports/writers/${userId}` : 'posts';
-
-  return <Navigate to={websitePath(websiteId, to)} replace />;
-};
-
-const FieldGroupsMoved = () => <MovedToSettings id="custom-fields" />;
 
 /**
  * A website's pages under `/content/cms/:websiteId/`, at the old addresses. `action` is the
@@ -169,11 +156,11 @@ const WEBSITE_ROUTES: {
 /** Each page of `SETTINGS_SECTIONS`, under `/content/cms/:websiteId/settings/<id>`. */
 const SETTINGS_ROUTES: Record<SectionId, ComponentType> = {
   details: page(settingsPage, 'DetailsSettingsPage'),
-  appearance: page(settingsPage, 'AppearanceSettingsPage'),
   languages: page(settingsPage, 'LanguagesSettingsPage'),
   posts: page(settingsPage, 'PostsSettingsPage'),
   'post-types': PostTypesPage,
   'custom-fields': FieldGroupsPage,
+  media: page(settingsPage, 'MediaSettingsPage'),
   search: page(settingsPage, 'SearchSettingsPage'),
   redirects: RedirectsPage,
   banners: page(settingsPage, 'BannersSettingsPage'),

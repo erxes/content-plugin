@@ -19,7 +19,7 @@ import { useEffect, useRef } from 'react';
 import { Link, useLocation, useMatch } from 'react-router-dom';
 import { useAccess } from '~/lib/access.tsx';
 import { useT } from '~/i18n/i18n.ts';
-import { isNewsroom, useWebsiteQuery, useWebsites } from '~/lib/website.ts';
+import { isNewsroom, useMediaOn, useWebsiteQuery, useWebsites } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
 import { WebsiteSwitcher, WebsiteSwitcherItem } from './WebsiteSwitcher.tsx';
 import { CommentsNav } from '@/comments/CommentsNav.tsx';
@@ -39,6 +39,7 @@ import { TrashNav } from '@/trash/TrashLists.tsx';
 const WEBSITE_NAV = [
   { name: 'Posts', path: 'posts', action: 'post.view', icon: IconNews },
   { name: 'Pages', path: 'pages', action: 'post.view', icon: IconFileText },
+  // Only while the website has its library on (settings › Media).
   { name: 'Media', path: 'media', action: 'post.view', icon: IconPhoto },
   { name: 'Menus', path: 'menus', action: 'post.view', icon: IconMenu2 },
   // Only while the website takes comments (settings › Posts).
@@ -59,6 +60,7 @@ const useWebsiteNav = (websiteId: string): NavItem[] => {
   const types = useQuery(orpc.postTypes.list.queryOptions({ input: { websiteId } })).data ?? [];
 
   const website = useWebsiteQuery(websiteId);
+  const mediaOn = useMediaOn(websiteId);
   const bannersOn = website?.bannersEnabled === true && isNewsroom(website);
 
   const typeItems = types
@@ -74,6 +76,8 @@ const useWebsiteNav = (websiteId: string): NavItem[] => {
     if (item.path === 'posts') return [item, ...typeItems];
 
     if (item.path === 'banners' && !bannersOn) return [];
+
+    if (item.path === 'media' && !mediaOn) return [];
 
     if (item.path === 'comments' && !website?.allowComments) return [];
 

@@ -5,7 +5,7 @@ import {
   IconLanguage,
   IconLayoutList,
   IconNews,
-  IconPalette,
+  IconPhoto,
   IconRoute,
   IconSearch,
   IconShieldLock,
@@ -39,8 +39,9 @@ interface SettingsSection {
  */
 const SETTINGS_SECTIONS = [
   { id: 'details', group: 'General', name: 'Website details', icon: IconAppWindow, saves: 'form' },
-  { id: 'appearance', group: 'General', name: 'Appearance', icon: IconPalette, saves: 'form' },
   { id: 'languages', group: 'General', name: 'Languages', icon: IconLanguage, saves: 'form' },
+  { id: 'search', group: 'General', name: 'SEO & sharing', icon: IconSearch, saves: 'form' },
+  { id: 'redirects', group: 'General', name: 'Redirects', icon: IconRoute, saves: 'instant' },
   { id: 'posts', group: 'Content', name: 'Posts', icon: IconNews, saves: 'form' },
   // Lists of the website's structure: each entry opens in the side panel and saves there.
   {
@@ -57,8 +58,7 @@ const SETTINGS_SECTIONS = [
     icon: IconForms,
     saves: 'instant',
   },
-  { id: 'search', group: 'Content', name: 'Search engines', icon: IconSearch, saves: 'form' },
-  { id: 'redirects', group: 'Content', name: 'Redirects', icon: IconRoute, saves: 'instant' },
+  { id: 'media', group: 'Content', name: 'Media', icon: IconPhoto, saves: 'instant' },
   {
     id: 'banners',
     group: 'Content',

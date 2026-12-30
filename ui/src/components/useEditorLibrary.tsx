@@ -6,7 +6,7 @@ import { LibraryPicker } from '@/media/LibraryButton.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import type { LibraryFile } from '~/lib/types.ts';
 import { storeFile } from '~/lib/upload.ts';
-import { useFieldsWebsiteId } from '~/lib/website.ts';
+import { useFieldsWebsiteId, useMediaOn } from '~/lib/website.ts';
 
 type EditorProps = ComponentProps<typeof Editor>;
 
@@ -75,13 +75,14 @@ const insertFiles = (editor: BlockEditor, files: LibraryFile[]) => {
 };
 
 /**
- * The media library in the text editor: "/" offers it, and what is uploaded in the text joins
+ * The media library in the text editor: "/" offers it while the website has it on, and what is uploaded in the text joins
  * it. Without a website, the editor keeps its own upload.
  */
 export const useEditorLibrary = () => {
   const t = useT();
   const { toast } = useToast();
   const websiteId = useFieldsWebsiteId();
+  const mediaOn = useMediaOn(websiteId);
   const addToLibrary = useAddToLibrary(websiteId);
   const [target, setTarget] = useState<BlockEditor | null>(null);
 
@@ -115,8 +116,8 @@ export const useEditorLibrary = () => {
   };
 
   return {
-    props: { additionalSlashMenuItems: slashItems, uploadFile },
-    picker: target && (
+    props: { ...(mediaOn && { additionalSlashMenuItems: slashItems }), uploadFile },
+    picker: mediaOn && target && (
       <Suspense fallback={null}>
         <LibraryPicker
           websiteId={websiteId}

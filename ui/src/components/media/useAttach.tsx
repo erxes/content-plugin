@@ -3,7 +3,7 @@ import { type ReactNode, useRef } from 'react';
 import { useT } from '~/i18n/i18n.ts';
 import { accepts, type Place } from '~/lib/files.ts';
 import type { Attachment, LibraryFile } from '~/lib/types.ts';
-import { useFieldsWebsiteId } from '~/lib/website.ts';
+import { useFieldsWebsiteId, useMediaOn } from '~/lib/website.ts';
 import { attachmentOf, kindsOf, useAddToLibrary } from '@/media/files.ts';
 import { LibraryButton } from '@/media/LibraryButton.tsx';
 
@@ -46,6 +46,7 @@ export const useAttach = ({
   const input = useRef<HTMLInputElement>(null);
   const picks = useRef(0);
   const websiteId = useFieldsWebsiteId();
+  const mediaOn = useMediaOn(websiteId);
   const addToLibrary = useAddToLibrary(websiteId);
 
   const attach = (files: FileList | null) => {
@@ -92,15 +93,16 @@ export const useAttach = ({
 
   return {
     attach,
-    /** The button that picks from the website's library; null where no website is known. */
-    library: websiteId ? (
-      <LibraryButton
-        websiteId={websiteId}
-        kinds={kindsOf(accept)}
-        multiple={multiple}
-        onPick={fromLibrary}
-      />
-    ) : null,
+    /** The button that picks from the website's library; null with no website, or its library off. */
+    library:
+      websiteId && mediaOn ? (
+        <LibraryButton
+          websiteId={websiteId}
+          kinds={kindsOf(accept)}
+          multiple={multiple}
+          onPick={fromLibrary}
+        />
+      ) : null,
     uploading: isLoading,
     /** Opens the browser's file picker. */
     choose: () => input.current?.click(),
