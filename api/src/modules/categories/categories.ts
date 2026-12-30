@@ -14,7 +14,7 @@ import { CATEGORY_STATUSES } from '#/db/enums.ts';
 import { categories } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, readingLanguage, workingLanguage, type Website } from '../access.ts';
-import type { Actor } from '../activity.ts';
+import { type Actor, changedFields, trackFields, watchTranslations } from '../activity.ts';
 import { allowedFields } from '../custom-fields.ts';
 import { allowedCategories } from '../post-scope.ts';
 import { Id, Language, Name, Paging, SlugInput } from '../inputs.ts';
@@ -122,6 +122,12 @@ const list = reads(PERMISSIONS.view)
     };
   });
 
+/** The fields the activity log keeps the changes of. */
+const TRACKED = trackFields<keyof z.infer<typeof Category>>(
+  ['name', 'slug', 'parentId', 'status'],
+  ['description', 'customFieldsData'],
+);
+
 const openCategory = async (tx: Tx, id: string) => {
   const [category] = await tx
     .select(columns)
@@ -217,6 +223,8 @@ const update = writes(PERMISSIONS.manage)
 
     if (base.parentId) await checkParent(tx, categories, website.id, base.parentId, id);
 
+    const texts = await watchTranslations(tx, 'category', id);
+
     if (translated) await upsertTranslation(tx, target, { language, ...translated });
 
     const slugFrom = base.slug || base.name;
@@ -240,7 +248,16 @@ const update = writes(PERMISSIONS.manage)
       website.language,
     );
     await publishStructureChanged(tx, member, website, [
-      { objectType: 'category', objectId: id, objectName: category.name, action: 'changed' },
+      {
+        objectType: 'category',
+        objectId: id,
+        objectName: category.name,
+        action: 'changed',
+        edit: {
+          changes: changedFields(existing, category, TRACKED),
+          translated: await texts.changed(),
+        },
+      },
     ]);
 
     return category;
@@ -268,6 +285,7 @@ const toggleStatus = writes(PERMISSIONS.manage)
         objectId: category.id,
         objectName: category.name,
         action: 'changed',
+        edit: { changes: changedFields(existing, category, TRACKED), translated: [] },
       },
     ]);
 

@@ -3,8 +3,6 @@ import type { Outputs } from '~/lib/types.ts';
 import type { CardReport } from './PeriodCard.tsx';
 import {
   activitySheet,
-  auditSheet,
-  type AuditEntry,
   type Byline,
   categoriesSheet,
   GAP_LABELS,
@@ -253,26 +251,6 @@ export const healthWorkbook = (data: Reports): Workbook => ({
       ]),
     ),
   ],
-});
-
-/** `reports/audit`: every event of the period, and a line saying when there were more. */
-export const auditWorkbook = (log: AuditEntry[], { more }: { more: number }): Workbook => ({
-  members: log.flatMap((entry) => (entry.userId ? [entry.userId] : [])),
-  sheets: (text) => {
-    const audit = auditSheet(log, text);
-
-    return [
-      more
-        ? {
-            ...audit,
-            data: [
-              ...audit.data,
-              [null, null, text.t('{{count}} older events left out', { count: String(more) })],
-            ],
-          }
-        : audit,
-    ];
-  },
 });
 
 /** `reports/writers/:authorId`: everything the writer's report shows. */

@@ -26,6 +26,7 @@ const LISTS = {
   'field-groups': 'content:field_groups',
   banners: 'content:banners',
   trash: 'content:trash',
+  activity: 'content:activity',
 } as const;
 
 /**

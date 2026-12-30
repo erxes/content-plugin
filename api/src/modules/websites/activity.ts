@@ -1,6 +1,6 @@
 import { EVENTS, TIMELINES } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
-import { publishEvents } from '#/db/core-functions.ts';
+import { type Edit, publishEvents } from '#/db/core-functions.ts';
 import type { websites } from '#/db/schema/websites.ts';
 import {
   about,
@@ -54,6 +54,7 @@ const FIELDS: readonly TrackedField<keyof WebsiteRow>[] = [
   { key: 'postListPerPage', label: 'posts per page' },
   { key: 'postDateline', label: 'dateline' },
   { key: 'kind', label: 'website type' },
+  { key: 'bannersEnabled', label: 'banners' },
   { key: 'postReactions', label: 'post reactions' },
   { key: 'language', label: 'default language' },
   { key: 'postUrlField', label: 'post address field' },
@@ -136,6 +137,8 @@ export interface StructureChange {
   action: keyof typeof STRUCTURE_ACTIONS;
   /** The language a translation was saved in. */
   language?: string;
+  /** What a change changed, for the activity log. */
+  edit?: Edit;
 }
 
 /**
@@ -151,9 +154,10 @@ export const publishStructureChanged = (
 ) =>
   publishEvents(
     tx,
-    changes.map(({ language, ...change }) =>
+    changes.map(({ language, edit, ...change }) =>
       aboutWebsite(actor, website, {
         type: EVENTS.websiteStructureChanged,
+        edit,
         summary: `${STRUCTURE_ACTIONS[change.action]} the ${STRUCTURE[change.objectType]} ${named(change.objectName)}${language ? ` into ${language}` : ''}`,
         payload: { ...change, ...(language ? { language } : {}) },
       }),

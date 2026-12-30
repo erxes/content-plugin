@@ -36,7 +36,7 @@ const ReportsPage = page(reportsPage, 'ReportsPage');
 const ReportPostsPage = page(reportsPage, 'ReportPostsPage');
 const ReportWritersPage = page(reportsPage, 'ReportWritersPage');
 const ReportHealthPage = page(reportsPage, 'ReportHealthPage');
-const ReportAuditPage = page(reportsPage, 'ReportAuditPage');
+const ActivityPage = page(() => import('@/activity-log/ActivityPage.tsx'), 'ActivityPage');
 
 const CategoryReportPage = page(
   () => import('@/reports/CategoryReportPage.tsx'),
@@ -112,12 +112,7 @@ const WEBSITE_ROUTES: {
     action: 'reports.view',
     newsroom: 'reports',
   },
-  {
-    path: 'reports/audit',
-    Component: ReportAuditPage,
-    action: 'reports.view',
-    newsroom: 'reports',
-  },
+  { path: 'activity', Component: ActivityPage, action: 'activity.view' },
   // A writer's own report; the API opens anyone else's to those who see everyone's posts.
   {
     path: 'reports/writers/:authorId',

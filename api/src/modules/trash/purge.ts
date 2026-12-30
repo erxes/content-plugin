@@ -26,7 +26,7 @@ const purgeKind = (orgId: string, kind: TrashKind) =>
 
       const ids = due.map((row) => row.id);
 
-      if (ids.length) await destroyRows(tx, kind, ids);
+      if (ids.length) await destroyRows(tx, null, kind, ids);
 
       return ids.length === BATCH;
     }),

@@ -6,6 +6,8 @@ import { postTypeAccess } from '#/db/schema/post-type-access.ts';
 import { postTypes } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite } from '../access.ts';
+import { trackFields } from '../activity.ts';
+import { memberObject, recordChanges } from '../activity-log/record.ts';
 import { Id, Ids } from '../inputs.ts';
 import { allowedTypes } from '../post-scope.ts';
 
@@ -56,12 +58,26 @@ const set = writes(PERMISSIONS.manage)
     const website = await openWebsite(tx, member, input.websiteId);
     const typeIds = [...new Set(input.typeIds)];
 
+    const where = and(
+      eq(postTypeAccess.websiteId, website.id),
+      eq(postTypeAccess.userId, input.userId),
+    );
+
+    const [current] = await tx
+      .select({ typeIds: postTypeAccess.typeIds })
+      .from(postTypeAccess)
+      .where(where);
+
+    await recordChanges(
+      tx,
+      member,
+      memberObject(website.id, input.userId),
+      { before: { typeIds: current?.typeIds ?? [] }, after: { typeIds } },
+      trackFields(['typeIds']),
+    );
+
     if (!typeIds.length) {
-      await tx
-        .delete(postTypeAccess)
-        .where(
-          and(eq(postTypeAccess.websiteId, website.id), eq(postTypeAccess.userId, input.userId)),
-        );
+      await tx.delete(postTypeAccess).where(where);
 
       return { userId: input.userId, typeIds };
     }

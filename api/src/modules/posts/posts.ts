@@ -31,7 +31,6 @@ import { requireNotEditedByOther, withEditors } from '../locks/editors.ts';
 import { approveReviews, waitingFor } from '../reviews/notices.ts';
 import { recordRevision, textIn } from '../revisions/record.ts';
 import { watchTranslations } from '../activity.ts';
-import { createdEvents, recordPostEvents, savedEvents } from './events.ts';
 import { openPost } from './open.ts';
 import { postUrl } from './path.ts';
 import { findPosts, Post, PostFilter, typeIdOf } from './query.ts';
@@ -241,7 +240,6 @@ const create = writes(PERMISSIONS.view)
       );
 
       await publishPostCreated(tx, member, post);
-      await recordPostEvents(tx, member.orgId, member.userId, createdEvents(post));
 
       if (language !== website.language) {
         await upsertTranslation(
@@ -299,7 +297,6 @@ const update = writes(PERMISSIONS.view)
     await recordRevision(tx, { website, post: updated, language, before, userId: member.userId });
 
     await publishPostChanged(tx, member, post, updated, await translations.changed());
-    await recordPostEvents(tx, member.orgId, member.userId, savedEvents(post, updated));
     await approveReviews(tx, member, [{ before: post, status: updated.status }]);
 
     return updated;

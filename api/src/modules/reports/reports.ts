@@ -1,10 +1,8 @@
-import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { reads } from '#/orpc.ts';
-import { openWebsite, seesReports } from '../access.ts';
-import { Paging } from '../inputs.ts';
-import { AuditEntry, auditLogReport, auditPage } from './audit.ts';
+import { openWebsite, requireReports } from '../access.ts';
+import { AuditEntry, auditLogReport } from './audit.ts';
 import { HealthReport, healthReport } from './health.ts';
 import { postsBehindProcedure } from './posts-behind.ts';
 import { reportScope } from './scope.ts';
@@ -19,13 +17,6 @@ export const Reports = SharedReports.extend({
   /** The range's latest events: who did what to which post, and when. */
   auditLog: z.array(AuditEntry),
 });
-
-/** Website reports cover everyone's posts, so only members given them may read them. */
-const requireReports = (member: Parameters<typeof seesReports>[0]) => {
-  if (!seesReports(member)) {
-    throw new ORPCError('FORBIDDEN', { message: 'Reports need the reports.view permission' });
-  }
-};
 
 /**
  * The website's reports over a range, for members given reports: output, views,
@@ -55,25 +46,8 @@ const get = reads(PERMISSIONS.view)
     return { ...shared, writers, health, auditLog };
   });
 
-/** The range's audit log in full, a page at a time, for the report's Audit log page. */
-const audit = reads(PERMISSIONS.view)
-  .route({
-    summary:
-      "Everything members and jobs did to a website's posts between `from` and `to` (as `reports.get`), newest first, a page at a time: what happened to which post, who did it and when, with how many there are in all. Needs `reports.view`",
-  })
-  .input(ReportInput.and(Paging))
-  .output(z.object({ items: z.array(AuditEntry), totalCount: z.number() }))
-  .handler(async ({ input, context: { tx, member } }) => {
-    requireReports(member);
-
-    const website = await openWebsite(tx, member, input.websiteId);
-
-    return auditPage(await reportScope(tx, member, website.id, input), input);
-  });
-
 export const reportProcedures = {
   get,
-  audit: { list: audit },
   posts: { list: postsBehindProcedure },
   writers: { get: writerProcedure },
 };

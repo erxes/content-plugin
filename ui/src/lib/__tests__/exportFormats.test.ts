@@ -87,6 +87,7 @@ describe('report exports', () => {
     const text: SheetText = {
       t: (words) => words,
       writerName: () => '',
+      memberName: () => undefined,
       eventText: () => '',
       weekday: String,
     };

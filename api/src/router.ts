@@ -1,4 +1,5 @@
 import type { RouterClient } from '@orpc/server';
+import { activityProcedures } from '#/modules/activity-log/activity-log.ts';
 import { bannerProcedures } from '#/modules/banners/banners.ts';
 import { placementProcedures } from '#/modules/banners/placements.ts';
 import { bannerReportProcedures } from '#/modules/banners/report.ts';
@@ -40,6 +41,7 @@ import { websiteProcedures } from '#/modules/websites/websites.ts';
 /** Every procedure, served at `/api/rpc/<group>/<name>`. */
 export const router = {
   me,
+  activity: activityProcedures,
   overview: overviewProcedures,
   reports: reportProcedures,
   websites: websiteProcedures,

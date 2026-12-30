@@ -7,6 +7,8 @@ import { inOrder } from '#/sequence.ts';
 import { menuItems, pages } from '#/db/schema/pages.ts';
 import { categories, tags } from '#/db/schema/posts.ts';
 import { openWebsite } from '../access.ts';
+import type { Actor } from '../activity.ts';
+import { recordActivity } from '../activity-log/record.ts';
 import { removeLocks } from '../locks/editors.ts';
 import { removeTranslations } from '../translations/fields.ts';
 import { publishStructureChanged } from '../websites/activity.ts';
@@ -133,12 +135,40 @@ export const publishRestored = async (
   );
 };
 
+/** Adds what became of the rows to the activity log. */
+const recordRows = async (
+  tx: Tx,
+  actor: Actor,
+  kind: TrashKind,
+  ids: string[],
+  action: 'restored' | 'deleted',
+) => {
+  const { table, name, translatable } = KINDS[kind];
+
+  const rows = await tx
+    .select({ websiteId: table.websiteId, objectId: table.id, objectName: name })
+    .from(table)
+    .where(inArray(table.id, ids));
+
+  await recordActivity(
+    tx,
+    actor,
+    rows.map((row) => ({ ...row, objectType: translatable, action })),
+  );
+};
+
+/** Pages back from the Trash. */
+export const recordPagesRestored = (tx: Tx, actor: Actor, ids: string[]) =>
+  recordRows(tx, actor, 'page', ids, 'restored');
+
 /**
- * Deletes the rows forever with their translations; a page's edit locks go too, and a menu
- * entry's entries under it.
+ * Deletes the rows forever with their translations, as the member or core's job did; a page's
+ * edit locks go too, and a menu entry's entries under it.
  */
-export const destroyRows = async (tx: Tx, kind: TrashKind, ids: string[]) => {
+export const destroyRows = async (tx: Tx, actor: Actor, kind: TrashKind, ids: string[]) => {
   const { table, translatable } = KINDS[kind];
+
+  await recordRows(tx, actor, kind, ids, 'deleted');
 
   if (kind === 'menuItem') {
     const { rows } = await tx.execute<{ id: string }>(sql`

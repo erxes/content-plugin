@@ -37,6 +37,12 @@ export interface TrackedField<K extends string> {
   values?: boolean;
 }
 
+/** Fields tracked for the activity log alone, which names each by its key; `long` ones lose their values. */
+export const trackFields = <K extends string>(kept: K[], long: K[] = []): TrackedField<K>[] => [
+  ...kept.map((key) => ({ key, label: key })),
+  ...long.map((key) => ({ key, label: key, values: false })),
+];
+
 const comparable = (value: unknown) => JSON.stringify(value ?? null);
 
 const plain = (value: unknown) => (value instanceof Date ? value.toISOString() : (value ?? null));

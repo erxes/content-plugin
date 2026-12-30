@@ -3,32 +3,7 @@ import { useT } from '~/i18n/i18n.ts';
 import { useErrorToast } from '~/lib/errors.ts';
 import type { Inputs } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
-
-/** What each action a role grants lets a member do, as English source text, row by row. */
-const ACTION_TEXT: Record<string, { label: string; description?: string }> = {
-  'content.post.view': { label: 'See websites and posts' },
-  'content.post.submit': { label: 'Send posts to an editor' },
-  'content.post.publish': { label: 'Publish their own posts directly' },
-  'content.post.edit': { label: 'Edit posts' },
-  'content.post.approve': { label: 'Accept, return, publish and schedule posts' },
-  'content.post.all_authors': {
-    label: "See and work on everyone's posts",
-    description: 'Off: they see and change only the posts they wrote.',
-  },
-  'content.post.custom_fields': {
-    label: 'See and fill in custom fields',
-    description:
-      'On posts, pages and categories. Off: they do not see them, and saving keeps them.',
-  },
-  'content.post.delete': { label: 'Delete posts' },
-  'content.website.manage': { label: 'Website settings, pages, menus, categories and tags' },
-  'content.banner.manage': { label: 'Banners and their report' },
-  'content.team.manage': { label: 'Members and roles' },
-  'content.reports.view': {
-    label: 'View all reports',
-    description: "The website's reports and every writer's. Off: only their own report.",
-  },
-};
+import { ACTION_TEXT } from './actionText.ts';
 
 /** The Roles table's groups of rows, in order, as English source text. */
 const ACTION_GROUPS: { name: string; actions: string[] }[] = [
@@ -46,7 +21,7 @@ const ACTION_GROUPS: { name: string; actions: string[] }[] = [
   { name: 'Editing and approval', actions: ['content.post.approve'] },
   { name: 'Deleting', actions: ['content.post.delete'] },
   { name: 'Website', actions: ['content.website.manage', 'content.banner.manage'] },
-  { name: 'Reports', actions: ['content.reports.view'] },
+  { name: 'Reports', actions: ['content.reports.view', 'content.activity.view'] },
   { name: 'Team', actions: ['content.team.manage'] },
 ];
 

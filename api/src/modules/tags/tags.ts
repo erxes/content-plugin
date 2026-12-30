@@ -13,7 +13,7 @@ import type { Tx } from '#/db/client.ts';
 import { posts, tags } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, readingLanguage, workingLanguage, type Website } from '../access.ts';
-import type { Actor } from '../activity.ts';
+import { type Actor, changedFields, trackFields, watchTranslations } from '../activity.ts';
 import { Id, Ids, Language, Name, Paging, SlugInput } from '../inputs.ts';
 import { columnsOf, InLanguage, Removed, Translated } from '../outputs.ts';
 import { checkParent } from '../parents.ts';
@@ -98,6 +98,9 @@ const list = reads(PERMISSIONS.view)
       totalCount: total?.value ?? 0,
     };
   });
+
+/** The fields the activity log keeps the changes of. */
+const TRACKED = trackFields<keyof z.infer<typeof Tag>>(['name', 'slug', 'parentId', 'colorCode']);
 
 const openTag = async (tx: Tx, id: string) => {
   const [tag] = await tx
@@ -198,6 +201,8 @@ const update = writes(PERMISSIONS.manage)
 
       if (base.parentId) await checkParent(tx, tags, website.id, base.parentId, id);
 
+      const texts = await watchTranslations(tx, 'tag', id);
+
       if (translated) await upsertTranslation(tx, target, { language, ...translated });
 
       const slugFrom = base.slug || base.name;
@@ -221,7 +226,16 @@ const update = writes(PERMISSIONS.manage)
         website.language,
       );
       await publishStructureChanged(tx, member, website, [
-        { objectType: 'tag', objectId: id, objectName: tag.name, action: 'changed' },
+        {
+          objectType: 'tag',
+          objectId: id,
+          objectName: tag.name,
+          action: 'changed',
+          edit: {
+            changes: changedFields(existing, tag, TRACKED),
+            translated: await texts.changed(),
+          },
+        },
       ]);
 
       return tag;

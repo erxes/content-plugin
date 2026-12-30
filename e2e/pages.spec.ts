@@ -56,8 +56,8 @@ const WEBSITE_PAGES = [
   'reports/posts',
   'reports/writers',
   'reports/health',
-  'reports/audit',
   'reports',
+  'activity',
   'pages',
   'menus',
 ];
@@ -66,7 +66,7 @@ const WEBSITE_PAGES = [
 const UNDER_POSTS = ['review', 'categories', 'tags'];
 
 /** The report pages the sidebar shows under Reports while a report is open. */
-const UNDER_REPORTS = ['reports/posts', 'reports/writers', 'reports/health', 'reports/audit'];
+const UNDER_REPORTS = ['reports/posts', 'reports/writers', 'reports/health'];
 
 /** The website's settings, each a page of the settings sidebar, under `settings/`, in its order. */
 const SETTINGS_PAGES = [

@@ -75,6 +75,13 @@ export const seesAllAuthors = (member: PluginMember) =>
 export const seesReports = (member: PluginMember) =>
   isOwner(member) || member.can(PERMISSIONS.reports);
 
+/** Website reports cover everyone's work, so only members given them may read them. */
+export const requireReports = (member: PluginMember) => {
+  if (!seesReports(member)) {
+    throw new ORPCError('FORBIDDEN', { message: 'Reports need the reports.view permission' });
+  }
+};
+
 /** Whether the member may write content in this language. */
 export const canWriteIn = (member: PluginMember, language: string) =>
   isOwner(member) ||

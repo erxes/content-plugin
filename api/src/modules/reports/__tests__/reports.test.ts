@@ -291,18 +291,12 @@ describe('reports', () => {
 
     expect(report.summary.published).toBe(1);
     expect(report.writers.map((row) => row.authorId)).toEqual(['journalist']);
-    await expect(reader.reports.audit.list({ websiteId: site.id })).resolves.toMatchObject({
-      totalCount: 2,
-    });
     await expect(
       reader.reports.writers.get({ websiteId: site.id, authorId: 'journalist' }),
     ).resolves.toMatchObject({ summary: { published: 1 } });
 
     for (const member of [journalist, editor]) {
       await expect(member.reports.get({ websiteId: site.id })).rejects.toMatchObject({
-        status: 403,
-      });
-      await expect(member.reports.audit.list({ websiteId: site.id })).rejects.toMatchObject({
         status: 403,
       });
     }

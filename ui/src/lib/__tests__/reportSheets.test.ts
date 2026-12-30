@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { Reports, SheetText, WriterReport } from '@/reports/reportSheets.ts';
 import {
-  auditWorkbook,
   healthWorkbook,
   overviewWorkbook,
   postsWorkbook,
@@ -129,6 +128,7 @@ const text: SheetText = {
       line,
     ),
   writerName: (writer) => (writer.authorId === 'u1' ? 'Bold Bat' : (writer.authorName ?? '')),
+  memberName: (id) => (id === 'u1' ? 'Bold Bat' : undefined),
   eventText: (kind, title) => `${kind}: ${title}`,
   weekday: (day) => ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][day - 1] ?? '',
 };
@@ -198,41 +198,6 @@ describe('report workbooks', () => {
     ]);
     expect(sheets[1]?.data.slice(1)).toEqual([
       ['Untitled', shown, 'No thumbnail, No category, No MN translation'],
-    ]);
-  });
-
-  it('exports the audit log, saying how many events were left out', () => {
-    const book = auditWorkbook(
-      [
-        {
-          id: 'e1',
-          websiteId: 'w1',
-          postId: 'p1',
-          postTitle: 'Election',
-          kind: 'trashed',
-          userId: 'u1',
-          at: published,
-          details: {},
-        },
-        {
-          id: 'e2',
-          websiteId: 'w1',
-          postId: 'p3',
-          postTitle: 'Old',
-          kind: 'deleted',
-          userId: null,
-          at: published,
-          details: {},
-        },
-      ],
-      { more: 5 },
-    );
-
-    expect(book.members).toEqual(['u1']);
-    expect(book.sheets(text)[0]?.data.slice(1)).toEqual([
-      [shown, 'Bold Bat', 'trashed: Election'],
-      [shown, 'Automatic', 'deleted: Old'],
-      [null, null, '5 older events left out'],
     ]);
   });
 

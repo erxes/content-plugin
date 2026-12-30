@@ -16,6 +16,8 @@ import { Field, FieldGroupRules } from '#/db/schema/shapes.ts';
 import { reads, writes } from '#/orpc.ts';
 import { namedIn } from './rules.ts';
 import { openWebsite, type Website } from '../access.ts';
+import { type Actor, trackFields } from '../activity.ts';
+import { recordActivity, recordChanges } from '../activity-log/record.ts';
 import { Id, Name } from '../inputs.ts';
 import { columnsOf, Removed } from '../outputs.ts';
 
@@ -125,6 +127,20 @@ const list = reads(PERMISSIONS.view)
       .orderBy(asc(fieldGroups.order), asc(fieldGroups.label));
   });
 
+/** The fields the activity log keeps the changes of. */
+const TRACKED = trackFields<keyof z.infer<typeof FieldGroup>>(
+  ['label', 'code', 'parentId', 'order'],
+  ['rules', 'fields'],
+);
+
+/** The field group as the activity log names it. */
+const objectOf = (row: Pick<z.infer<typeof FieldGroup>, 'id' | 'websiteId' | 'label'>) => ({
+  websiteId: row.websiteId,
+  objectType: 'fieldGroup' as const,
+  objectId: row.id,
+  objectName: row.label,
+});
+
 const openGroup = async (tx: Tx, id: string) => {
   const [group] = await tx.select(columns).from(fieldGroups).where(eq(fieldGroups.id, id));
 
@@ -156,6 +172,7 @@ export const createFieldGroup = async (
   website: Website,
   input: z.infer<typeof NewFieldGroup>,
   taken: () => Error,
+  actor: Actor,
 ) => {
   const [last] = await tx
     .select({ order: max(fieldGroups.order) })
@@ -175,6 +192,8 @@ export const createFieldGroup = async (
 
   if (!group) throw new ORPCError('INTERNAL_SERVER_ERROR');
 
+  await recordActivity(tx, actor, [{ ...objectOf(group), action: 'created' }]);
+
   return group;
 };
 
@@ -187,8 +206,12 @@ const create = writes(PERMISSIONS.manage)
   .input(NewFieldGroup.extend({ websiteId: Id }))
   .output(FieldGroup)
   .handler(async ({ input: { websiteId, ...fields }, context: { tx, member }, errors: e }) =>
-    createFieldGroup(tx, await openWebsite(tx, member, websiteId, { lock: true }), fields, () =>
-      e.FIELD_GROUP_CODE_TAKEN(),
+    createFieldGroup(
+      tx,
+      await openWebsite(tx, member, websiteId, { lock: true }),
+      fields,
+      () => e.FIELD_GROUP_CODE_TAKEN(),
+      member,
     ),
   );
 
@@ -213,6 +236,8 @@ const update = writes(PERMISSIONS.manage)
 
     if (!group) throw new ORPCError('NOT_FOUND', { message: 'No such field group' });
 
+    await recordChanges(tx, member, objectOf(group), { before: existing, after: group }, TRACKED);
+
     return group;
   });
 
@@ -225,6 +250,7 @@ const remove = writes(PERMISSIONS.manage)
 
     await openWebsite(tx, member, existing.websiteId);
     await tx.delete(fieldGroups).where(eq(fieldGroups.id, input.id));
+    await recordActivity(tx, member, [{ ...objectOf(existing), action: 'deleted' }]);
 
     return { id: input.id };
   });

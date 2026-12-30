@@ -7,6 +7,8 @@ import type { Tx } from '#/db/client.ts';
 import { BANNER_ROTATIONS } from '#/db/enums.ts';
 import { bannerPlacements, banners } from '#/db/schema/banners.ts';
 import { reads, writes } from '#/orpc.ts';
+import { trackFields } from '../activity.ts';
+import { recordActivity, recordChanges } from '../activity-log/record.ts';
 import { Id, Name } from '../inputs.ts';
 import { columnsOf, Removed } from '../outputs.ts';
 import { openBannerWebsite } from './live.ts';
@@ -32,6 +34,24 @@ const PlacementFields = z.object({
   height: Size,
   rotation: z.enum(BANNER_ROTATIONS),
   afterParagraph: z.number().int().min(0).max(1000).nullable(),
+});
+
+/** The fields the activity log keeps the changes of. */
+const TRACKED = trackFields<keyof z.infer<typeof Placement>>([
+  'name',
+  'code',
+  'width',
+  'height',
+  'rotation',
+  'afterParagraph',
+]);
+
+/** The placement as the activity log names it. */
+const objectOf = (row: Pick<z.infer<typeof Placement>, 'id' | 'websiteId' | 'name'>) => ({
+  websiteId: row.websiteId,
+  objectType: 'bannerPlacement' as const,
+  objectId: row.id,
+  objectName: row.name,
 });
 
 const openPlacement = async (tx: Tx, id: string) => {
@@ -110,6 +130,8 @@ const create = writes(PERMISSIONS.banners)
 
     if (!placement) throw new ORPCError('INTERNAL_SERVER_ERROR');
 
+    await recordActivity(tx, member, [{ ...objectOf(placement), action: 'created' }]);
+
     return placement;
   });
 
@@ -130,6 +152,14 @@ const update = writes(PERMISSIONS.banners)
       .returning(columns);
 
     if (!placement) throw new ORPCError('NOT_FOUND', { message: 'No such placement' });
+
+    await recordChanges(
+      tx,
+      member,
+      objectOf(placement),
+      { before: existing, after: placement },
+      TRACKED,
+    );
 
     return placement;
   });
@@ -153,6 +183,7 @@ const remove = writes(PERMISSIONS.banners)
         ),
       );
     await tx.delete(bannerPlacements).where(eq(bannerPlacements.id, input.id));
+    await recordActivity(tx, member, [{ ...objectOf(existing), action: 'deleted' }]);
 
     return { id: input.id };
   });

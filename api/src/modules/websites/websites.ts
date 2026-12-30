@@ -25,6 +25,7 @@ import { withOrg } from '#/db/client.ts';
 import { logger } from '#/logger.ts';
 import { callsCore, reads, writes } from '#/orpc.ts';
 import { canOpen, openWebsite, type Website } from '../access.ts';
+import { recordActivity } from '../activity-log/record.ts';
 import { Id, Language, Name } from '../inputs.ts';
 import { columnsOf, Removed } from '../outputs.ts';
 import { rehomeContent } from '../translations/rehome.ts';
@@ -298,6 +299,16 @@ const remove = callsCore(PERMISSIONS.manage)
       const website = await openWebsite(tx, member, input.id, { lock: true });
 
       await tx.delete(websites).where(eq(websites.id, input.id));
+      // Its own log went with it, so the other websites' logs tell of it.
+      await recordActivity(tx, member, [
+        {
+          websiteId: null,
+          objectType: 'website',
+          objectId: website.id,
+          objectName: website.name,
+          action: 'deleted',
+        },
+      ]);
 
       return website;
     });
