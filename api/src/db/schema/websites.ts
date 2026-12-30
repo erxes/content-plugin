@@ -100,6 +100,8 @@ export const websites = table(
     portalApiEnabled: boolean().notNull().default(true),
     /** Off: banners are hidden in the plugin and the website API serves none. */
     bannersEnabled: boolean().notNull().default(false),
+    /** Off: the media library is hidden in the plugin; files keep joining it. */
+    mediaEnabled: boolean().notNull().default(true),
     createdBy: text().notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

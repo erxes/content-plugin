@@ -144,6 +144,8 @@ const WebsiteFields = z.object({
   portalApiEnabled: z.boolean(),
   /** Off: banners are hidden in the plugin and the website API serves none. */
   bannersEnabled: z.boolean(),
+  /** Off: the media library is hidden in the plugin; files keep joining it. */
+  mediaEnabled: z.boolean(),
 });
 
 /** The default language is always one of the website's languages, listed first. */

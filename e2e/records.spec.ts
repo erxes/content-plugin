@@ -169,10 +169,7 @@ test('a website is made, its settings saved, and deleted', async ({ page, conten
   await expect(page.getByRole('link', { name })).toHaveCount(0);
 });
 
-test('the Search engines page saves the short title and the keywords', async ({
-  page,
-  content,
-}) => {
+test('the SEO & sharing page saves the short title and the keywords', async ({ page, content }) => {
   const { website } = await newWebsite(content, 'Seo');
 
   await page.goto(`/content/cms/${website.id}/settings/search`);

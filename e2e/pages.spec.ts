@@ -72,13 +72,13 @@ const UNDER_REPORTS = ['reports/posts', 'reports/writers', 'reports/health'];
 /** The website's settings, each a page of the settings sidebar, under `settings/`, in its order. */
 const SETTINGS_PAGES = [
   'details',
-  'appearance',
   'languages',
+  'search',
+  'redirects',
   'posts',
   'post-types',
   'custom-fields',
-  'search',
-  'redirects',
+  'media',
   'banners',
   'members',
   'roles',
@@ -163,6 +163,11 @@ test('settings opens its first sidebar section and retired addresses return ther
 
   await page.goto(`${settings}/sign-in`);
   await expect(page).toHaveURL(`${settings}/details`);
+
+  // Appearance went into Website details, with the logo and the favicon.
+  await page.goto(`${settings}/appearance`);
+  await expect(page).toHaveURL(`${settings}/details`);
+  await expect(page.getByText('Favicon', { exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

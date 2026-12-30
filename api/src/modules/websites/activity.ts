@@ -57,6 +57,7 @@ const FIELDS: readonly TrackedField<keyof WebsiteRow>[] = [
   { key: 'postDateline', label: 'dateline' },
   { key: 'kind', label: 'website type' },
   { key: 'bannersEnabled', label: 'banners' },
+  { key: 'mediaEnabled', label: 'media library' },
   { key: 'postReactions', label: 'post reactions' },
   { key: 'language', label: 'default language' },
   { key: 'postUrlField', label: 'post address field' },

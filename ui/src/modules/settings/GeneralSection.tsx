@@ -62,9 +62,12 @@ export const GeneralSection = () => (
   </FormCard>
 );
 
-/** What search engines show. */
+/** What search engines and shared links show. */
 export const SearchEnginesSection = () => (
-  <FormCard title="Search engines" description="What search results show for the website.">
+  <FormCard
+    title="SEO & sharing"
+    description="What search results and shared links show for the website."
+  >
     <FormGrid>
       <TextInputField name="metaTitle" label="SEO title" />
       <TextInputField

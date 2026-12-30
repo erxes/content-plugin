@@ -134,6 +134,7 @@ const FIELDS: Record<string, LoggedField> = {
   postListPerPage: { label: 'Posts per page' },
   postDateline: { label: 'Dateline' },
   bannersEnabled: { label: 'Banners' },
+  mediaEnabled: { label: 'Media' },
   postReactions: { label: 'Reactions on posts', kind: 'choice' },
   language: { label: 'Default language', kind: 'language' },
   postUrlField: { label: 'Post addresses use', kind: 'choice' },

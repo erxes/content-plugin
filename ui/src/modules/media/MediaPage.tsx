@@ -26,6 +26,7 @@ import {
 } from 'erxes-ui';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { FeatureOff } from '~/components/FeatureOff.tsx';
 import { ContentPage } from '~/components/ContentPage.tsx';
 import { ListBar, type ListField } from '~/components/list/ListBar.tsx';
 import { MoreMenu } from '~/components/list/RowMenu.tsx';
@@ -34,7 +35,7 @@ import { useT } from '~/i18n/i18n.ts';
 import { FILE_FOLDER_TYPE, FILE_TYPE } from '~/lib/records.ts';
 import { useAccess } from '~/lib/access.tsx';
 import type { LibraryFile } from '~/lib/types.ts';
-import { useWebsite, websitePath } from '~/lib/website.ts';
+import { useMediaOn, useWebsite, useWebsiteId, websitePath } from '~/lib/website.ts';
 import { FileGrid, KIND_LABELS } from './FileGrid.tsx';
 import {
   type Folder,
@@ -269,9 +270,36 @@ const Library = ({ folderId }: { folderId?: string }) => {
   );
 };
 
+/** An old link's page while the website has its library off. */
+const LibraryOff = () => {
+  const { websiteId, website } = useWebsite();
+
+  return (
+    <ContentPage
+      icon={IconPhoto}
+      crumbs={[
+        { label: website?.name ?? 'Website', to: websitePath(websiteId, 'posts') },
+        { label: 'Media' },
+      ]}
+    >
+      <FeatureOff
+        websiteId={websiteId}
+        section="media"
+        icon={IconPhoto}
+        title="Media is off for this website"
+        link="Turn it on in the website settings"
+      />
+    </ContentPage>
+  );
+};
+
 /** `cms/:websiteId/media` and `media/:folderId`: the website's files, to find, describe and reuse. */
 export const MediaPage = () => {
   const { folderId } = useParams<{ folderId: string }>();
+
+  const mediaOn = useMediaOn(useWebsiteId());
+
+  if (!mediaOn) return <LibraryOff />;
 
   // A selection belongs to the folder it was made in.
   return <Library key={folderId ?? ''} folderId={folderId} />;
