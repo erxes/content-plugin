@@ -55,6 +55,9 @@ const FIELDS: Record<string, LoggedField> = {
   alt: { label: 'Alt text' },
   caption: { label: 'Caption' },
   credit: { label: 'Credit' },
+  folderId: { label: 'Folder', kind: 'record' },
+  // A library folder's.
+  shared: { label: 'Shared' },
   reactions: { label: 'Reactions', kind: 'choice' },
   thumbnail: { label: 'Thumbnail' },
   coverImage: { label: 'Cover image', kind: 'hidden' },

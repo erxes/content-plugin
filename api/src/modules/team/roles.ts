@@ -18,6 +18,7 @@ export const ROLE_ACTIONS = [
   PERMISSIONS.delete,
   PERMISSIONS.manage,
   PERMISSIONS.comments,
+  PERMISSIONS.allFiles,
   PERMISSIONS.files,
   PERMISSIONS.banners,
   PERMISSIONS.team,
@@ -39,7 +40,13 @@ const DEFAULT_ROLES: {
     key: 'writer_review',
     name: 'Writer · needs approval',
     description: 'Writes posts. An editor must approve them before they go live.',
-    permissions: [PERMISSIONS.view, PERMISSIONS.submit, PERMISSIONS.edit, PERMISSIONS.customFields],
+    permissions: [
+      PERMISSIONS.view,
+      PERMISSIONS.submit,
+      PERMISSIONS.edit,
+      PERMISSIONS.customFields,
+      PERMISSIONS.allFiles,
+    ],
   },
   {
     key: 'writer_direct',
@@ -50,6 +57,7 @@ const DEFAULT_ROLES: {
       PERMISSIONS.publish,
       PERMISSIONS.edit,
       PERMISSIONS.customFields,
+      PERMISSIONS.allFiles,
     ],
   },
   {
@@ -65,6 +73,7 @@ const DEFAULT_ROLES: {
       PERMISSIONS.customFields,
       PERMISSIONS.delete,
       PERMISSIONS.comments,
+      PERMISSIONS.allFiles,
       PERMISSIONS.files,
       PERMISSIONS.reports,
       PERMISSIONS.activity,
@@ -74,7 +83,12 @@ const DEFAULT_ROLES: {
     key: 'ad_manager',
     name: 'Ad manager',
     description: 'Runs banners and sends their report to advertisers.',
-    permissions: [PERMISSIONS.view, PERMISSIONS.banners, PERMISSIONS.customFields],
+    permissions: [
+      PERMISSIONS.view,
+      PERMISSIONS.banners,
+      PERMISSIONS.customFields,
+      PERMISSIONS.allFiles,
+    ],
   },
   {
     key: ADMIN,

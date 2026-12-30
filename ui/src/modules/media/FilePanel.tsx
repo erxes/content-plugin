@@ -2,11 +2,9 @@ import {
   IconAlignLeft,
   IconCalendar,
   IconCamera,
-  IconDownload,
   IconFolder,
   IconLetterCase,
   IconRulerMeasure,
-  IconTrash,
   IconUser,
   IconTextCaption,
 } from '@tabler/icons-react';
@@ -21,11 +19,11 @@ import {
   useFormat,
 } from 'erxes-ui';
 import { useState } from 'react';
-import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
 import { FormRow } from '~/components/FormRow.tsx';
 import { MoreMenu } from '~/components/list/RowMenu.tsx';
 import { Field, Loaded, PanelTitle, Section, useResetKey } from '~/components/Panel.tsx';
 import { RecordForm } from '~/components/RecordForm.tsx';
+import { TreeSelect } from '~/components/TreePicker.tsx';
 import { fileSize } from '~/lib/files.ts';
 import { textOf } from '~/lib/format.ts';
 import type { LibraryFile } from '~/lib/types.ts';
@@ -34,7 +32,7 @@ import { orpc } from '~/orpc.ts';
 import { FileThumb } from './FileGrid.tsx';
 import { useCanChange, useFolders } from './files.ts';
 import { UsedIn } from './UsedIn.tsx';
-import { useFileActions } from './useFileActions.ts';
+import { useFileMenu } from './useFileMenu.ts';
 
 /** The file the panel shows; its slots share this one query. */
 const useFile = (id: string) => useQuery(orpc.files.get.queryOptions({ input: { id } }));
@@ -45,43 +43,33 @@ export const FileTitle = ({ contentId }: TRecordSlotProps) => (
 
 export const FileActions = ({ contentId }: TRecordSlotProps) => {
   const file = useFile(contentId).data;
-  const canChange = useCanChange();
-  const { remove } = useFileActions();
+  const menu = useFileMenu();
 
-  if (!file) return null;
-
-  return (
-    <MoreMenu
-      ghost
-      actions={[
-        {
-          label: 'Download',
-          icon: IconDownload,
-          onClick: () => window.open(`${readImage(file.url)}?download=1`, '_blank', 'noopener'),
-        },
-        ...(canChange(file)
-          ? [
-              {
-                label: 'Delete',
-                icon: IconTrash,
-                destructive: true,
-                onClick: () => void remove([file]),
-              },
-            ]
-          : []),
-      ]}
-    />
-  );
+  return file ? <MoreMenu ghost actions={menu(file)} /> : null;
 };
 
-/** "No folder" in a select, which can't hold an empty value. */
-const NONE = 'none';
+/** The file's folder, sent with the form as `folderId`; empty for none. */
+const FolderRow = ({ websiteId, initial }: { websiteId: string; initial: string | null }) => {
+  const folders = useFolders(websiteId);
+  const [folderId, setFolderId] = useState(initial);
+
+  return (
+    <FormRow label="Folder" icon={IconFolder}>
+      <input type="hidden" name="folderId" value={folderId ?? ''} />
+      <TreeSelect
+        label="Folder"
+        items={folders}
+        value={folderId}
+        onChange={setFolderId}
+        noneLabel="No folder"
+      />
+    </FormRow>
+  );
+};
 
 /** What members write about the file; a field that takes it from the library starts with it. */
 const FileForm = ({ file, onReset }: { file: LibraryFile; onReset: () => void }) => {
   const queryClient = useQueryClient();
-  const folders = useFolders(file.websiteId);
-  const [folderId, setFolderId] = useState(file.folderId ?? NONE);
   const canChange = useCanChange();
   const crud = useCrud(orpc.files.key());
 
@@ -100,7 +88,7 @@ const FileForm = ({ file, onReset }: { file: LibraryFile; onReset: () => void })
       alt: textOf(form.get('alt')),
       caption: textOf(form.get('caption')),
       credit: textOf(form.get('credit')),
-      folderId: folderId === NONE ? null : folderId,
+      folderId: textOf(form.get('folderId')) || null,
     });
 
   return (
@@ -135,17 +123,7 @@ const FileForm = ({ file, onReset }: { file: LibraryFile; onReset: () => void })
       <FormRow id="file-credit" label="Credit" icon={IconCamera} hint="Who made it.">
         <Input id="file-credit" name="credit" maxLength={300} defaultValue={file.credit} />
       </FormRow>
-      <FormRow label="Folder" icon={IconFolder}>
-        <ChoiceSelect
-          label="Folder"
-          value={folderId}
-          choices={[
-            { value: NONE, label: 'No folder' },
-            ...folders.map((folder) => ({ value: folder.id, label: folder.name })),
-          ]}
-          onChange={setFolderId}
-        />
-      </FormRow>
+      <FolderRow websiteId={file.websiteId} initial={file.folderId} />
     </RecordForm>
   );
 };

@@ -34,10 +34,13 @@ export const KIND_LABELS: Record<FileKind, string> = {
 export const FileThumb = ({
   file,
   width = 320,
+  icon = 'size-10',
   className,
 }: {
   file: LibraryFile;
   width?: number;
+  /** The icon's size, for a file that isn't a picture. */
+  icon?: string;
   className?: string;
 }) => {
   const KindIcon = KIND_ICONS[file.kind];
@@ -58,7 +61,7 @@ export const FileThumb = ({
           className="size-full object-contain"
         />
       ) : (
-        <KindIcon className="size-10" stroke={1.25} aria-hidden="true" />
+        <KindIcon className={icon} stroke={1.25} aria-hidden="true" />
       )}
     </span>
   );

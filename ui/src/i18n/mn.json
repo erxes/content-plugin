@@ -1161,7 +1161,6 @@
   "Uploaded": "Байршуулсан",
   "Uploaded by": "Байршуулсан хүн",
   "Create folder": "Хавтас үүсгэх",
-  "Its files stay in the library.": "Доторх файлууд нь санд үлдэнэ.",
   "Choose from library": "Сангаас сонгох",
   "All files": "Бүх файл",
   "Search files": "Файл хайх",
@@ -1189,5 +1188,13 @@
   "Only its uploader or an admin can delete the stored file itself.": "Хадгалсан файлыг нь зөвхөн байршуулсан хүн эсвэл админ устгана.",
   "In use: {{total}}. Posts and pages that show them will have a gap. This cannot be undone.": "Ашиглаж байгаа: {{total}}. Харуулж байсан нийтлэл, хуудсанд хоосон зай үлдэнэ. Буцаах боломжгүй.",
   "Nothing uses it. This cannot be undone.": "Хаана ч ашиглаагүй. Буцаах боломжгүй.",
-  "{{total}} files": "{{total}} файл"
+  "{{total}} files": "{{total}} файл",
+  "Shared": "Нийтийн",
+  "Everyone sees the files here and in the folders in it, also members who see only their own.": "Энд болон доторх хавтсанд байгаа файлыг бүгд харна, зөвхөн өөрийнхөө файлыг хардаг гишүүн ч мөн адил.",
+  "The files and folders in it move up to where it is now.": "Доторх файл, хавтас нь энэ хавтасны байсан газар руу гарна.",
+  "New folder in this one": "Дотор нь шинэ хавтас",
+  "See everyone's files": "Бүх хүний файлыг харах",
+  "Off: in the media library they see only their own files and shared folders.": "Унтраалттай бол: медиа санд зөвхөн өөрийн файл болон нийтийн хавтсыг харна.",
+  "Folders": "Хавтас",
+  "Grid": "Зургаар"
 }

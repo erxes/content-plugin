@@ -86,6 +86,11 @@ export const PERMISSIONS = {
   comments: 'content.comment.moderate',
   /** The media library's folders, and the files others uploaded; anyone may describe their own. */
   files: 'content.file.manage',
+  /**
+   * See every file of the media library; without it, or `files`, a member sees only what they
+   * uploaded and what is in shared folders.
+   */
+  allFiles: 'content.file.all_uploaders',
   /** Content's members and roles: who may do what, in which languages and categories. */
   team: 'content.team.manage',
   /**
@@ -229,6 +234,13 @@ export const manifest = {
       label: 'Manage the media library',
       description:
         'Make folders, and change the details of files others uploaded. Without it, a member changes only their own.',
+      group: 'Content',
+    },
+    {
+      action: PERMISSIONS.allFiles,
+      label: "See everyone's files",
+      description:
+        'In the media library. Without it, a member sees only the files they uploaded and those in shared folders.',
       group: 'Content',
     },
     { action: PERMISSIONS.team, label: 'Manage members and roles', group: 'Content' },

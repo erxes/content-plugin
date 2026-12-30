@@ -4,72 +4,17 @@ import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import type * as CoreModule from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
 import { indexFiles } from '#/modules/files/index-job.ts';
-import { clientAs, jobsOf, newOrg } from '#/test/clients.ts';
+import { jobsOf } from '#/test/clients.ts';
+import { namesOf, setup } from '#/test/library.ts';
+import { store, stored } from '#/test/stored-files.ts';
 
-/** Core's files: what `files.list` answers, by id. */
-const stored = vi.hoisted(() => new Map<string, { actorId: string; contentType: string }>());
-
-vi.mock('#/core.ts', async (importOriginal) => {
-  const { portalsStandIn } = await import('#/test/portals.ts');
-
-  return {
-    ...(await importOriginal<typeof CoreModule>()),
-    core: {
-      forOrg: () => ({
-        portals: portalsStandIn,
-        files: {
-          list: async ({ ids }: { ids: string }) => ({
-            data: ids.split(',').flatMap((id) => {
-              const file = stored.get(id);
-
-              return file
-                ? [
-                    {
-                      id,
-                      name: `${id}.jpg`,
-                      contentType: file.contentType,
-                      size: 2_000_000,
-                      status: 'ready',
-                      actorType: 'user',
-                      actorId: file.actorId,
-                      createdAt: '2026-05-01T00:00:00.000Z',
-                      url: `/core/v1/files/${id}/download`,
-                    },
-                  ]
-                : [];
-            }),
-          }),
-        },
-      }),
-    },
-  };
-});
+vi.mock('#/core.ts', async (importOriginal) =>
+  (await import('#/test/stored-files.ts')).coreWithFiles(() => importOriginal<typeof CoreModule>()),
+);
 
 vi.mock('@erxes/plugin-sdk', async (importOriginal) =>
   (await import('#/test/portals.ts')).sdkStandIn(await importOriginal<typeof Sdk>()),
 );
-
-const store = (id: string, actorId = 'ann', contentType = 'image/jpeg') => {
-  stored.set(id, { actorId, contentType });
-
-  return { url: `/core/v1/files/${id}/download`, name: `${id}.jpg`, type: contentType };
-};
-
-const setup = async () => {
-  const orgId = newOrg();
-  const ann = clientAs(orgId, { userId: 'ann' });
-
-  const bob = clientAs(orgId, {
-    userId: 'bob',
-    permissions: ['content.post.view', 'content.post.submit', 'content.language.all'],
-  });
-
-  const site = await ann.websites.create({ name: 'News', languages: ['en', 'mn'] });
-
-  return { orgId, ann, bob, site };
-};
-
-const namesOf = (files: { name: string }[]) => files.map((file) => file.name).toSorted();
 
 beforeEach(() => stored.clear());
 
@@ -123,6 +68,39 @@ describe('media library', () => {
     await expect(found({})).resolves.toHaveLength(3);
   });
 
+  it('logs each file that changes folder, by the names of its folders', async () => {
+    const { ann, site } = await setup();
+    const websiteId = site.id;
+
+    store('one');
+    store('two');
+
+    const [one, two] = await ann.files.add({ websiteId, fileIds: ['one', 'two'] });
+    const folder = await ann.fileFolders.create({ websiteId, name: 'Naadam' });
+
+    if (!one || !two) throw new Error('not added');
+
+    // Put in from its panel, then together with one that isn't in it yet, then taken out.
+    await ann.files.update({ id: one.id, folderId: folder.id });
+    await ann.files.move({ ids: [one.id, two.id], folderId: folder.id });
+    await ann.files.move({ ids: [one.id], folderId: null });
+
+    const { items, names } = await ann.activity.list({ websiteId, perPage: 200 });
+
+    const moves = items
+      .toReversed()
+      .flatMap(({ field, objectType, objectName, before, after }) =>
+        field === 'folderId' ? [{ objectType, objectName, before, after }] : [],
+      );
+
+    expect(moves).toEqual([
+      { objectType: 'file', objectName: one.name, before: null, after: folder.id },
+      { objectType: 'file', objectName: two.name, before: null, after: folder.id },
+      { objectType: 'file', objectName: one.name, before: folder.id, after: null },
+    ]);
+    expect(names).toMatchObject({ [folder.id]: 'Naadam' });
+  });
+
   it('lets a member change only their own files unless they manage the library', async () => {
     const { ann, bob, site } = await setup();
     const websiteId = site.id;
@@ -168,25 +146,6 @@ describe('media library', () => {
     await expect(outsider.files.uses({ id: one.id })).rejects.toMatchObject(gone);
     await expect(outsider.files.remove({ ids: [one.id] })).rejects.toMatchObject(gone);
     await expect(outsider.fileFolders.remove({ id: folder.id })).rejects.toMatchObject(gone);
-  });
-
-  it('keeps folders on their own website, each name once', async () => {
-    const { ann, site } = await setup();
-    const other = await ann.websites.create({ name: 'Other', languages: ['en'] });
-
-    store('one');
-
-    const [one] = await ann.files.add({ websiteId: site.id, fileIds: ['one'] });
-    const folder = await ann.fileFolders.create({ websiteId: other.id, name: 'Sport' });
-
-    if (!one) throw new Error('not added');
-
-    await expect(ann.files.move({ ids: [one.id], folderId: folder.id })).rejects.toMatchObject({
-      code: 'BAD_REQUEST',
-    });
-    await expect(
-      ann.fileFolders.create({ websiteId: other.id, name: 'sport' }),
-    ).rejects.toMatchObject({ code: 'CONFLICT' });
   });
 });
 

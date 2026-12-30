@@ -3,12 +3,14 @@ import { unionAll } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
 import { bannerPlacements } from '#/db/schema/banners.ts';
+import { fileFolders } from '#/db/schema/files.ts';
 import { fieldGroups, menuItems, pages } from '#/db/schema/pages.ts';
 import { categories, posts, postTypes, tags } from '#/db/schema/posts.ts';
 
 /** The fields whose values are ids of the website's own records. */
 const REFERENCES = new Set([
   'categoryIds',
+  'folderId',
   'parentId',
   'placementIds',
   'tagIds',
@@ -69,6 +71,10 @@ export const namesIn = async (tx: Tx, changes: Change[]): Promise<Record<string,
       .select({ id: bannerPlacements.id, name: bannerPlacements.name })
       .from(bannerPlacements)
       .where(inArray(bannerPlacements.id, ids)),
+    tx
+      .select({ id: fileFolders.id, name: fileFolders.name })
+      .from(fileFolders)
+      .where(inArray(fileFolders.id, ids)),
   );
 
   return Object.fromEntries(rows.map(({ id, name }) => [id, name]));

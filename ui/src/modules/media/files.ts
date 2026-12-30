@@ -2,7 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import { readImage } from 'erxes-ui';
 import { nextPage } from '~/components/list/ListTable.tsx';
 import { useAccess } from '~/lib/access.tsx';
-import type { Attachment, Inputs, LibraryFile } from '~/lib/types.ts';
+import type { Attachment, Inputs, LibraryFile, Outputs } from '~/lib/types.ts';
 import { useCrud } from '~/lib/useCrud.ts';
 import { orpc } from '~/orpc.ts';
 
@@ -56,6 +56,15 @@ export const useFolders = (websiteId: string) =>
     ...orpc.fileFolders.list.queryOptions({ input: { websiteId } }),
     enabled: Boolean(websiteId),
   }).data ?? [];
+
+export type Folder = Outputs['fileFolders']['list'][number];
+
+/** The folder and the ones it is in, top first; empty for none. */
+export const folderPath = (folders: Folder[], id: string | null | undefined): Folder[] => {
+  const folder = folders.find((each) => each.id === id);
+
+  return folder ? [...folderPath(folders, folder.parentId), folder] : [];
+};
 
 /** Whether the member may add files, as the API checks it (`files.add`). */
 export const useCanUpload = () => {

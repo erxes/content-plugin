@@ -3,22 +3,24 @@ import {
   IconCalendar,
   IconCamera,
   IconCategory,
-  IconFolderSymlink,
+  IconFolderCog,
+  IconFolderPlus,
+  IconLayoutGrid,
   IconLetterCase,
   IconLink,
   IconPhoto,
   IconRulerMeasure,
-  IconTrash,
   IconUpload,
   IconUser,
 } from '@tabler/icons-react';
 import {
   Button,
-  DropdownMenu,
+  cn,
+  DisplayMenu,
   Empty,
   ListFilterEmpty,
-  Separator,
   Spinner,
+  useListDisplay,
   useListFilterParams,
   useOpenRecord,
 } from 'erxes-ui';
@@ -27,15 +29,24 @@ import { useParams } from 'react-router-dom';
 import { ContentPage } from '~/components/ContentPage.tsx';
 import { ListBar, type ListField } from '~/components/list/ListBar.tsx';
 import { MoreMenu } from '~/components/list/RowMenu.tsx';
-import { ActionBar } from '~/components/list/SelectionBar.tsx';
 import { DropZone } from '~/components/media/DropZone.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { FILE_FOLDER_TYPE, FILE_TYPE } from '~/lib/records.ts';
+import { useAccess } from '~/lib/access.tsx';
 import type { LibraryFile } from '~/lib/types.ts';
 import { useWebsite, websitePath } from '~/lib/website.ts';
 import { FileGrid, KIND_LABELS } from './FileGrid.tsx';
-import { useCanChange, useCanUpload, useFolders, useLibrary } from './files.ts';
-import { useFileActions } from './useFileActions.ts';
+import {
+  type Folder,
+  folderPath,
+  useCanChange,
+  useCanUpload,
+  useFolders,
+  useLibrary,
+} from './files.ts';
+import { FileTable } from './FileTable.tsx';
+import { FolderLinks } from './FolderLinks.tsx';
+import { MediaActions } from './MediaActions.tsx';
 import { useLibraryUpload } from './useLibraryUpload.tsx';
 
 /** What the bar narrows files by; the API applies each (`files.list`). */
@@ -71,51 +82,6 @@ const UploadButton = ({ upload }: { upload: ReturnType<typeof useLibraryUpload> 
   );
 };
 
-/** What can be done with the selected files: move them to a folder, or delete them. */
-const MediaActions = ({
-  websiteId,
-  files,
-  onClear,
-}: {
-  websiteId: string;
-  files: LibraryFile[];
-  onClear: () => void;
-}) => {
-  const t = useT();
-  const folders = useFolders(websiteId);
-  const { move, remove } = useFileActions();
-  const ids = files.map((file) => file.id);
-  const moveTo = (folderId: string | null) => void move(ids, folderId).then(onClear);
-
-  return (
-    <ActionBar
-      ids={ids}
-      onClear={onClear}
-      actions={[{ label: 'Delete', icon: IconTrash, destructive: true, run: () => remove(files) }]}
-    >
-      {folders.length > 0 && (
-        <>
-          <Separator.Inline />
-          <DropdownMenu>
-            <DropdownMenu.Trigger render={<Button variant="secondary" />}>
-              <IconFolderSymlink />
-              {t('Move to folder')}
-            </DropdownMenu.Trigger>
-            <DropdownMenu.Content side="top" className="max-h-80 overflow-y-auto">
-              <DropdownMenu.Item onClick={() => moveTo(null)}>{t('No folder')}</DropdownMenu.Item>
-              {folders.map((folder) => (
-                <DropdownMenu.Item key={folder.id} onClick={() => moveTo(folder.id)}>
-                  {folder.name}
-                </DropdownMenu.Item>
-              ))}
-            </DropdownMenu.Content>
-          </DropdownMenu>
-        </>
-      )}
-    </ActionBar>
-  );
-};
-
 const NoFiles = ({ inFolder }: { inFolder: boolean }) => {
   const t = useT();
 
@@ -142,6 +108,35 @@ const NoFiles = ({ inFolder }: { inFolder: boolean }) => {
   );
 };
 
+/** Files as small pictures, with the bar for the selected ones. */
+const FilePictures = ({
+  websiteId,
+  files,
+  query,
+}: {
+  websiteId: string;
+  files: LibraryFile[];
+  query: ReturnType<typeof useLibrary>['query'];
+}) => {
+  const { open } = useOpenRecord();
+  const selection = useSelection(files);
+
+  return (
+    <>
+      <FileGrid
+        files={files}
+        loading={query.isPending}
+        pages={query}
+        selected={new Set(selection.chosen.map((file) => file.id))}
+        canSelect={selection.canChange}
+        onToggle={selection.toggle}
+        onOpen={(file) => open({ contentType: FILE_TYPE, contentId: file.id })}
+      />
+      <MediaActions websiteId={websiteId} files={selection.chosen} onClear={selection.clear} />
+    </>
+  );
+};
+
 /** A folder's files selected for a change. A member selects only the ones they may change. */
 const useSelection = (files: LibraryFile[]) => {
   const canChange = useCanChange();
@@ -163,13 +158,54 @@ const useSelection = (files: LibraryFile[]) => {
   };
 };
 
+/** Where the member's choice between pictures and a table is kept. */
+const DISPLAY = 'content-media';
+
+/** The library's displays: small pictures, or a table. */
+const useDisplays = () => {
+  const t = useT();
+
+  return [{ key: 'grid', label: t('Grid'), icon: IconLayoutGrid }, 'table'] as const;
+};
+
+/** What can be done with the folder that is open. */
+const FolderMenu = ({ folder }: { folder: Folder }) => {
+  const { can } = useAccess();
+  const { open, openNew } = useOpenRecord();
+
+  return (
+    <MoreMenu
+      actions={[
+        {
+          label: 'Folder settings',
+          icon: IconFolderCog,
+          onClick: () => open({ contentType: FILE_FOLDER_TYPE, contentId: folder.id }),
+        },
+        ...(can('file.manage')
+          ? [
+              {
+                label: 'New folder in this one',
+                icon: IconFolderPlus,
+                onClick: () =>
+                  openNew(FILE_FOLDER_TYPE, { websiteId: folder.websiteId, parentId: folder.id }),
+              },
+            ]
+          : []),
+      ]}
+    />
+  );
+};
+
 const Library = ({ folderId }: { folderId?: string }) => {
-  const { open } = useOpenRecord();
   const { websiteId, website } = useWebsite();
   const { filter, search } = useListFilterParams();
   const { query, files } = useLibrary({ websiteId, folderId, search, filter });
-  const folder = useFolders(websiteId).find((each) => each.id === folderId);
-  const selection = useSelection(files);
+  const folders = useFolders(websiteId);
+  const path = folderPath(folders, folderId);
+  const folder = path.at(-1);
+  const narrowed = Boolean(search || filter);
+  const displays = useDisplays();
+  const [display] = useListDisplay(DISPLAY, displays);
   const upload = useLibraryUpload(websiteId, folderId);
   const canUpload = useCanUpload();
 
@@ -179,7 +215,10 @@ const Library = ({ folderId }: { folderId?: string }) => {
       crumbs={[
         { label: website?.name ?? 'Website', to: websitePath(websiteId, 'posts') },
         { label: 'Media', ...(folderId && { to: websitePath(websiteId, 'media') }) },
-        ...(folder ? [{ label: folder.name }] : []),
+        ...path.map((each) => ({
+          label: each.name,
+          ...(each !== folder && { to: websitePath(websiteId, `media/${each.id}`) }),
+        })),
       ]}
       filters={
         <ListBar
@@ -187,26 +226,17 @@ const Library = ({ folderId }: { folderId?: string }) => {
           allLabel="All files"
           fields={FIELDS}
           total={query.data?.pages[0]?.totalCount}
+          display={<DisplayMenu list={DISPLAY} displays={displays} />}
         />
       }
       actions={
         <>
-          {folder && (
-            <MoreMenu
-              actions={[
-                {
-                  label: 'Folder settings',
-                  icon: IconLetterCase,
-                  onClick: () => open({ contentType: FILE_FOLDER_TYPE, contentId: folder.id }),
-                },
-              ]}
-            />
-          )}
+          {folder && <FolderMenu folder={folder} />}
           {canUpload && <UploadButton upload={upload} />}
         </>
       }
     >
-      <div className="flex flex-col gap-3 p-3 pb-24">
+      <div className={cn('flex flex-col gap-3 p-3', display === 'grid' ? 'pb-24' : 'pb-0')}>
         {canUpload && (
           <>
             {upload.input}
@@ -219,22 +249,22 @@ const Library = ({ folderId }: { folderId?: string }) => {
             />
           </>
         )}
+        {!narrowed && (
+          <FolderLinks
+            websiteId={websiteId}
+            folders={folders.filter((each) => each.parentId === (folderId ?? null))}
+          />
+        )}
         {query.error && <p className="text-sm text-destructive">{query.error.message}</p>}
         {!query.isPending && !query.error && !files.length ? (
           <NoFiles inFolder={Boolean(folderId)} />
         ) : (
-          <FileGrid
-            files={files}
-            loading={query.isPending}
-            pages={query}
-            selected={new Set(selection.chosen.map((file) => file.id))}
-            canSelect={selection.canChange}
-            onToggle={selection.toggle}
-            onOpen={(file) => open({ contentType: FILE_TYPE, contentId: file.id })}
-          />
+          display === 'grid' && <FilePictures websiteId={websiteId} files={files} query={query} />
         )}
       </div>
-      <MediaActions websiteId={websiteId} files={selection.chosen} onClear={selection.clear} />
+      {display === 'table' && (query.isPending || files.length > 0) && (
+        <FileTable websiteId={websiteId} files={files} query={query} />
+      )}
     </ContentPage>
   );
 };

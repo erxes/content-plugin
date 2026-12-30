@@ -14,8 +14,8 @@ import { FILE_KINDS } from '#/db/enums.ts';
 import { fileUses, libraryFiles } from '#/db/schema/files.ts';
 import { callsCore, reads, writes } from '#/orpc.ts';
 import { openWebsite, requireAny } from '../access.ts';
-import { trackFields } from '../activity.ts';
-import { recordActivity, recordChanges } from '../activity-log/record.ts';
+import { changedFields, trackFields } from '../activity.ts';
+import { changeEntries, recordActivity, recordChanges } from '../activity-log/record.ts';
 import { BatchIds, Id, Paging } from '../inputs.ts';
 import { openFolder } from './folders.ts';
 import {
@@ -25,6 +25,7 @@ import {
   LibraryFile,
   managesFiles,
   storedFiles,
+  visibleFiles,
 } from './library.ts';
 
 const noSuchFile = () => new ORPCError('NOT_FOUND', { message: 'No such file' });
@@ -65,7 +66,7 @@ const matching = (words: string | undefined) => {
 const list = reads(PERMISSIONS.view)
   .route({
     summary:
-      "Lists a website's media library, newest first, by folder, kind, search or filter: every file uploaded for it or used in its content",
+      "Lists a website's media library, newest first, by folder, kind, search or filter: every file uploaded for it or used in its content. A member without `file.all_uploaders` or `file.manage` gets only their own and those in shared folders",
   })
   .input(
     Paging.extend({
@@ -82,6 +83,7 @@ const list = reads(PERMISSIONS.view)
 
     const where = and(
       eq(libraryFiles.websiteId, website.id),
+      visibleFiles(member),
       input.folderId ? eq(libraryFiles.folderId, input.folderId) : undefined,
       input.kinds?.length ? inArray(libraryFiles.kind, input.kinds) : undefined,
       matching(input.search),
@@ -101,14 +103,14 @@ const list = reads(PERMISSIONS.view)
     return { files: rows, totalCount: total?.value ?? 0 };
   });
 
-/** The files, all of them on websites the member may open, or none. */
+/** The files, all of them ones the member may see on websites they may open, or none. */
 export const openFiles = async (tx: Tx, member: PluginMember, asked: string[]) => {
   const ids = [...new Set(asked)];
 
   const found = await tx
     .select(fileColumns)
     .from(libraryFiles)
-    .where(inArray(libraryFiles.id, ids))
+    .where(and(inArray(libraryFiles.id, ids), visibleFiles(member)))
     .orderBy(libraryFiles.id);
 
   if (found.length !== ids.length) throw noSuchFile();
@@ -219,7 +221,7 @@ const folderOn = async (tx: Tx, member: PluginMember, id: string, websiteIds: st
   }
 };
 
-const TRACKED = trackFields<keyof LibraryFile>(['name', 'alt', 'credit'], ['caption']);
+const TRACKED = trackFields<keyof LibraryFile>(['name', 'alt', 'credit', 'folderId'], ['caption']);
 
 const update = writes(PERMISSIONS.view)
   .route({
@@ -285,6 +287,17 @@ const move = writes(PERMISSIONS.view)
           found.map((file) => file.id),
         ),
       );
+
+    await recordActivity(
+      tx,
+      member,
+      found.flatMap((file) =>
+        changeEntries(
+          objectOf(file),
+          changedFields(file, { ...file, folderId: input.folderId }, TRACKED),
+        ),
+      ),
+    );
 
     return { count: found.length };
   });

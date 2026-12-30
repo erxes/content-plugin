@@ -15,21 +15,38 @@ import { websiteRef } from './website-ref.ts';
 
 export const FILE_FOLDER_NAME_INDEX = 'content_file_folders_website_name_key';
 
-/** A folder of a website's media library. Deleting it leaves its files in the library. */
+/**
+ * A folder of a website's media library, in another or at the top. Deleting it moves what it holds
+ * up to where it was.
+ */
 export const fileFolders = table(
   'file_folders',
   {
     id: id(),
     orgId: orgId(),
     websiteId: websiteId(),
+    /** The folder it is in; null: the top. */
+    parentId: text(),
     name: text().notNull(),
+    /** Every member sees its files, and those of the folders in it, whoever uploaded them. */
+    shared: boolean().notNull().default(false),
     createdBy: text(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
     websiteRef('content_file_folders_website_fkey', t),
-    uniqueIndex(FILE_FOLDER_NAME_INDEX).on(t.orgId, t.websiteId, sql`lower(${t.name})`),
+    foreignKey({
+      name: 'content_file_folders_parent_fkey',
+      columns: [t.parentId],
+      foreignColumns: [t.id],
+    }),
+    uniqueIndex(FILE_FOLDER_NAME_INDEX).on(
+      t.orgId,
+      t.websiteId,
+      sql`coalesce(${t.parentId}, '')`,
+      sql`lower(${t.name})`,
+    ),
   ],
 );
 

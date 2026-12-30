@@ -1,6 +1,7 @@
-import { IconLetterCase, IconTrash } from '@tabler/icons-react';
+import { IconLetterCase, IconTrash, IconUsersGroup } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Input, type TRecordDraftProps, type TRecordSlotProps } from 'erxes-ui';
+import { Input, Switch, type TRecordDraftProps, type TRecordSlotProps } from 'erxes-ui';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FormRow } from '~/components/FormRow.tsx';
 import { MoreMenu, type RowAction } from '~/components/list/RowMenu.tsx';
@@ -12,6 +13,7 @@ import {
   PanelTitle,
   useResetKey,
 } from '~/components/Panel.tsx';
+import { ParentRow, parentOf } from '~/components/ParentRow.tsx';
 import { RecordForm } from '~/components/RecordForm.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { textOf } from '~/lib/format.ts';
@@ -20,34 +22,39 @@ import type { Outputs } from '~/lib/types.ts';
 import { savingOf, useCrud, useRemoveOptions } from '~/lib/useCrud.ts';
 import { websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
+import { useFolders } from './files.ts';
 
 type Folder = Outputs['fileFolders']['get'];
 
 /** The folder the panel shows; its slots share this one query. */
 const useFolder = (id: string) => useQuery(orpc.fileFolders.get.queryOptions({ input: { id } }));
 
-/** A new folder (`folder` undefined) or another name for one. */
+/** A new folder (`folder` undefined), in `parentId` to begin with, or changes to one. */
 const FolderForm = ({
   websiteId,
   folder,
+  parentId = null,
   onSaved,
   onCancel,
 }: {
   websiteId: string;
   folder?: Folder;
+  parentId?: string | null;
   onSaved?: (id: string) => void;
   onCancel: () => void;
 }) => {
   const { can } = useAccess();
+  const folders = useFolders(websiteId);
+  const [shared, setShared] = useState(folder?.shared ?? false);
   const done = useCrud(orpc.fileFolders.key()).saveOptions(onSaved);
   const create = useMutation(orpc.fileFolders.create.mutationOptions(done));
   const update = useMutation(orpc.fileFolders.update.mutationOptions(done));
 
   const save = (form: FormData) => {
-    const name = textOf(form.get('name'));
+    const fields = { name: textOf(form.get('name')), parentId: parentOf(form), shared };
 
-    if (folder) update.mutate({ id: folder.id, name });
-    else create.mutate({ websiteId, name });
+    if (folder) update.mutate({ id: folder.id, ...fields });
+    else create.mutate({ websiteId, ...fields });
   };
 
   return (
@@ -61,6 +68,24 @@ const FolderForm = ({
       <FormRow id="folder-name" label="Name" icon={IconLetterCase} required>
         <Input id="folder-name" name="name" required maxLength={200} defaultValue={folder?.name} />
       </FormRow>
+      <ParentRow
+        items={folders}
+        selfId={folder?.id}
+        initial={folder ? folder.parentId : parentId}
+      />
+      <FormRow
+        id="folder-shared"
+        label="Shared"
+        icon={IconUsersGroup}
+        hint="Everyone sees the files here and in the folders in it, also members who see only their own."
+      >
+        <Switch
+          id="folder-shared"
+          className="justify-self-start"
+          checked={shared}
+          onCheckedChange={setShared}
+        />
+      </FormRow>
     </RecordForm>
   );
 };
@@ -68,16 +93,25 @@ const FolderForm = ({
 export const FolderNew = (props: TRecordDraftProps) => {
   const websiteId = draftWebsiteId(props);
 
+  const { parentId } = props.defaults;
+
   if (!websiteId) return <NoWebsite />;
 
-  return <FolderForm websiteId={websiteId} onSaved={props.onCreated} onCancel={props.onCancel} />;
+  return (
+    <FolderForm
+      websiteId={websiteId}
+      parentId={typeof parentId === 'string' ? parentId : null}
+      onSaved={props.onCreated}
+      onCancel={props.onCancel}
+    />
+  );
 };
 
 export const FolderTitle = ({ contentId }: TRecordSlotProps) => (
   <PanelTitle query={useFolder(contentId)} title={(folder) => folder.name} />
 );
 
-/** Delete, after asking: the library shows next, with the folder's files still in it. */
+/** Delete, after asking: where the folder was shows next, with what it held. */
 const useFolderActions = () => {
   const { can } = useAccess();
   const navigate = useNavigate();
@@ -98,11 +132,22 @@ const useFolderActions = () => {
             destructive: true,
             onClick: () =>
               void crud
-                .confirmDelete(folder.name, 'Its files stay in the library.')
+                .confirmDelete(
+                  folder.name,
+                  'The files and folders in it move up to where it is now.',
+                )
                 .then(() =>
                   remove.mutate(
                     { id: folder.id },
-                    { onSuccess: () => void navigate(websitePath(folder.websiteId, 'media')) },
+                    {
+                      onSuccess: () =>
+                        void navigate(
+                          websitePath(
+                            folder.websiteId,
+                            ['media', folder.parentId ?? ''].filter(Boolean).join('/'),
+                          ),
+                        ),
+                    },
                   ),
                 ),
           },

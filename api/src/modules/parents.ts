@@ -1,28 +1,44 @@
 import { ORPCError } from '@orpc/server';
 import { and, eq, sql } from 'drizzle-orm';
 import type { Tx } from '#/db/client.ts';
+import type { fileFolders } from '#/db/schema/files.ts';
 import { pages } from '#/db/schema/pages.ts';
-import { type categories, tags } from '#/db/schema/posts.ts';
+import { categories, tags } from '#/db/schema/posts.ts';
 import { live } from './trash/live.ts';
 
+type Nested = typeof categories | typeof tags | typeof pages | typeof fileFolders;
+
+const nounOf = (table: Nested) => {
+  if (table === pages) return 'page';
+
+  if (table === tags) return 'tag';
+
+  return table === categories ? 'category' : 'folder';
+};
+
 /**
- * A category's, tag's or page's parent must be on the same website, out of the Trash, and must
- * not be the record or
- * one under it. `selfId` is the record a change moves; a new one has none under it.
+ * A category's, tag's, page's or folder's parent must be on the same website, out of the Trash,
+ * and must not be the record or one under it. `selfId` is the record a change moves; a new one has none under it.
  */
 export const checkParent = async (
   tx: Tx,
-  table: typeof categories | typeof tags | typeof pages,
+  table: Nested,
   websiteId: string,
   parentId: string,
   selfId?: string,
 ) => {
-  const noun = table === pages ? 'page' : table === tags ? 'tag' : 'category';
+  const noun = nounOf(table);
 
   const [parent] = await tx
     .select({ id: table.id })
     .from(table)
-    .where(and(eq(table.id, parentId), eq(table.websiteId, websiteId), live(table)));
+    .where(
+      and(
+        eq(table.id, parentId),
+        eq(table.websiteId, websiteId),
+        'deletedAt' in table ? live(table) : undefined,
+      ),
+    );
 
   if (!parent) {
     throw new ORPCError('BAD_REQUEST', { message: `The parent ${noun} is not on this website` });

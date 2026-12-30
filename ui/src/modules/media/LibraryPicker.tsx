@@ -3,6 +3,7 @@ import { Button, Dialog, InputGroup } from 'erxes-ui';
 import { useDeferredValue, useState } from 'react';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
 import { EmptyState } from '~/components/States.tsx';
+import { TreeSelect } from '~/components/TreePicker.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import type { LibraryFile } from '~/lib/types.ts';
 import { FileGrid, KIND_LABELS } from './FileGrid.tsx';
@@ -25,7 +26,7 @@ const KIND_CHOICES: { value: Kinds; label: string }[] = [
 /** What the picker shows: words, a folder, and a kind where the field takes any. */
 interface Narrow {
   search: string;
-  folderId: string;
+  folderId: string | null;
   kind: Kinds;
 }
 
@@ -70,14 +71,12 @@ const PickerBar = ({
       )}
       {folders.length > 0 && (
         <div className="w-44">
-          <ChoiceSelect
+          <TreeSelect
             label="Folder"
+            items={folders}
             value={narrow.folderId}
-            choices={[
-              { value: ANY, label: 'All folders' },
-              ...folders.map((folder) => ({ value: folder.id, label: folder.name })),
-            ]}
             onChange={(folderId) => onChange({ ...narrow, folderId })}
+            noneLabel="All folders"
           />
         </div>
       )}
@@ -105,7 +104,7 @@ const PickerFiles = ({
   const { query, files } = useLibrary({
     websiteId,
     search: words || undefined,
-    folderId: narrow.folderId === ANY ? undefined : narrow.folderId,
+    folderId: narrow.folderId ?? undefined,
     kinds: kinds ?? (narrow.kind === ANY ? undefined : [narrow.kind]),
   });
 
@@ -151,7 +150,7 @@ export const LibraryPicker = ({
   onClose: () => void;
 }) => {
   const t = useT();
-  const [narrow, setNarrow] = useState<Narrow>({ search: '', folderId: ANY, kind: ANY });
+  const [narrow, setNarrow] = useState<Narrow>({ search: '', folderId: null, kind: ANY });
   const [picked, setPicked] = useState<LibraryFile[]>([]);
 
   const toggle = (file: LibraryFile) =>
