@@ -57,7 +57,8 @@ export type PostEventKind = (typeof POST_EVENT_KINDS)[number];
 /**
  * What the activity log says happened: a post's kinds, which pages, categories and the rest share
  * where they apply, a field changed, a language's text saved, a language the website gained or
- * lost, a post sent to its subscribers, and a comment approved or marked as spam.
+ * lost, a post sent to its subscribers, a comment approved or marked as
+ * spam, and files downloaded as a ZIP.
  */
 export const ACTIVITY_ACTIONS = [
   ...POST_EVENT_KINDS,
@@ -68,6 +69,7 @@ export const ACTIVITY_ACTIONS = [
   'notified',
   'approved',
   'marked_spam',
+  'downloaded',
 ] as const;
 
 export type ActivityAction = (typeof ACTIVITY_ACTIONS)[number];

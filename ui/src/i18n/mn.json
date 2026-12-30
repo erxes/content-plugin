@@ -1201,5 +1201,15 @@
   "See everyone's files": "Бүх хүний файлыг харах",
   "Off: in the media library they see only their own files and shared folders.": "Унтраалттай бол: медиа санд зөвхөн өөрийн файл болон нийтийн хавтсыг харна.",
   "Folders": "Хавтас",
-  "Grid": "Зургаар"
+  "Grid": "Зургаар",
+  "Download many files as a ZIP": "Олон файлыг ZIP-ээр татах",
+  "Of the files they see in the media library. Off: one file at a time.": "Медиа санд харж буй файлуудаасаа. Унтраалттай бол: нэг нэгээр нь татна.",
+  "Download all files": "Бүх файлыг татах",
+  "Download all files found": "Олдсон бүх файлыг татах",
+  "Download this folder and folders inside": "Энэ хавтсыг доторх хавтастай нь татах",
+  "Download files found here and in folders inside": "Энд болон доторх хавтсуудаас олдсон файлыг татах",
+  "Downloading {{total}} files as a ZIP": "{{total}} файлыг ZIP-ээр татаж байна",
+  "Downloaded as a ZIP": "ZIP-ээр татсан",
+  "There are no files to download": "Татах файл алга",
+  "One ZIP holds up to 5,000 files and 5 GB. Choose a folder, or narrow the list with search and filters.": "Нэг ZIP-д 5,000 хүртэл файл, 5 ГБ багтана. Хавтас сонгох эсвэл хайлт, шүүлтүүрээр жагсаалтаа цөөлнө үү."
 }

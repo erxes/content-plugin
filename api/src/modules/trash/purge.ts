@@ -5,6 +5,7 @@ import { inOrder, repeatWhile } from '#/sequence.ts';
 import { purgePostTrash } from '../posts/trash.ts';
 import { destroyRows, KINDS, TrashKind } from './kinds.ts';
 import { overdue } from './live.ts';
+import { removeOldDownloads } from '../files/downloads.ts';
 
 /** Rows deleted per transaction; a bigger backlog takes more transactions. */
 const BATCH = 500;
@@ -35,11 +36,12 @@ const purgeKind = (orgId: string, kind: TrashKind) =>
 
 /**
  * Core's `posts.purge-trash` job, on the manifest's cron: deletes forever the organisation's
- * posts, pages, categories, tags and menu entries in the Trash for 30 days, and editors' unsaved
- * text as old. Safe to repeat.
+ * posts, pages, categories, tags and menu entries in the Trash for 30 days, editors' unsaved
+ * text as old, and the lists of ZIPs downloaded before today. Safe to repeat.
  */
 export const purgeTrash = async (orgId: string) => {
   await purgePostTrash(orgId);
   await inOrder(TrashKind.options, (kind) => purgeKind(orgId, kind));
   await withOrg(orgId, removeOldAutosaves);
+  await withOrg(orgId, removeOldDownloads);
 };

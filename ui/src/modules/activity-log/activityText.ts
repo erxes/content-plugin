@@ -2,6 +2,7 @@ import {
   IconAlertOctagon,
   IconBell,
   IconCheck,
+  IconDownload,
   IconEdit,
   IconLanguage,
   IconLanguageOff,
@@ -29,6 +30,7 @@ export const ACTION_STYLES: Record<Action, EventStyle> = {
   notified: { icon: IconBell },
   approved: { icon: IconCheck, tone: 'text-success-text' },
   marked_spam: { icon: IconAlertOctagon, tone: 'text-warning-text' },
+  downloaded: { icon: IconDownload },
 };
 
 /** What happened, as English source text. */
@@ -53,6 +55,7 @@ export const ACTION_LABELS: Record<Action, string> = {
   notified: 'Sent to subscribers',
   approved: 'Approved',
   marked_spam: 'Marked as spam',
+  downloaded: 'Downloaded as a ZIP',
 };
 
 /** What each entry can be about, as English source text. */
@@ -155,9 +158,9 @@ const fieldText = (
   return from === null || to === null ? label : `${label}: ${from} → ${to}`;
 };
 
-/** What an entry's action was to or from: a language, a time, an address or an editor's note. */
+/** An action's facts: a language, a time, an address, an editor's note or how many files. */
 const detailText = ({ action, details }: ActivityRow, { t, dateTime }: ActivityWords): string => {
-  const { language, at, from, to, note, created } = details;
+  const { language, at, from, to, note, created, files } = details;
 
   if (language) return t(languageName(language));
 
@@ -166,6 +169,8 @@ const detailText = ({ action, details }: ActivityRow, { t, dateTime }: ActivityW
   if (action === 'slug_changed' && from && to) return `${t('Address')}: ${from} → ${to}`;
 
   if (note) return note;
+
+  if (files) return t('{{total}} files', { total: files });
 
   return created ? t('{{people}} subscribers', { people: created }) : '';
 };
