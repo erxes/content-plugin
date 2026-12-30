@@ -2,6 +2,8 @@
 
 For a website, mobile app or server that shows a website's posts, pages and menus from erxes. It shows published posts and pages only.
 
+Building a website? Start with the [guide](../skills/erxes-website/guide.md), which has working code for each step. This page is the reference.
+
 **Address:** `https://<plugin address>/portal/v1` (before 2026-11-23 `/public/v1`, which still answers while websites move).
 
 **Token:** a website runs on the portal in core a member picked for it, when it was created or in its Settings > Website API, which also shows the portal's id. Make a portal key for that portal in erxes Settings › API keys › Portal keys, of one of two kinds:
