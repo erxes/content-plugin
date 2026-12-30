@@ -142,17 +142,21 @@ test('a website is made, its settings saved, and deleted', async ({ page, conten
 
   if (!website) throw new Error(`no website named ${name}`);
 
-  // Each settings page saves its own settings.
+  // Each settings page saves its own settings. Leaving before the server has them drops the save.
   await page.goto(`/content/cms/${website.id}/settings/details`);
   await page.getByRole('textbox', { name: 'Domain', exact: true }).fill('weekly.example.com');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+  await expect
+    .poll(async () => content.websites.get({ id: website.id }))
+    .toMatchObject({ domain: 'weekly.example.com' });
 
   await page.goto(`/content/cms/${website.id}/settings/posts`);
   await page.getByRole('combobox', { name: 'Status of new posts', exact: true }).click();
   await page.getByRole('option', { name: 'Published', exact: true }).click();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+  await expect
+    .poll(async () => content.websites.get({ id: website.id }))
+    .toMatchObject({ defaultPostStatus: 'published' });
 
   // What was saved is what the pages show after a reload.
   await page.reload();
