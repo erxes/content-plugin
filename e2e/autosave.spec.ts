@@ -30,6 +30,17 @@ test('what was typed and never saved waits in the editor, to restore or discard'
   await expect
     .poll(async () => (await content.posts.get({ id: post.id })).post.title)
     .toBe('Second title');
+  // The copy goes just after the save.
+  await expect
+    .poll(() =>
+      content.autosaves.get({
+        websiteId: website.id,
+        objectType: 'post',
+        objectId: post.id,
+        language: website.language,
+      }),
+    )
+    .toBeNull();
 
   // Saved, so nothing waits any more.
   await page.goto(editor);
