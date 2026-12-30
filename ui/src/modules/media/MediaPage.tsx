@@ -35,7 +35,7 @@ import { useT } from '~/i18n/i18n.ts';
 import { FILE_FOLDER_TYPE, FILE_TYPE } from '~/lib/records.ts';
 import { useAccess } from '~/lib/access.tsx';
 import type { LibraryFile } from '~/lib/types.ts';
-import { useMediaOn, useWebsite, useWebsiteId, websitePath } from '~/lib/website.ts';
+import { useWebsite, websitePath } from '~/lib/website.ts';
 import { FileGrid, KIND_LABELS } from './FileGrid.tsx';
 import {
   type Folder,
@@ -297,9 +297,12 @@ const LibraryOff = () => {
 export const MediaPage = () => {
   const { folderId } = useParams<{ folderId: string }>();
 
-  const mediaOn = useMediaOn(useWebsiteId());
+  const { website, loading } = useWebsite();
 
-  if (!mediaOn) return <LibraryOff />;
+  // No file is asked for until the website says its library is on.
+  if (loading) return <Spinner className="m-6" />;
+
+  if (website?.mediaEnabled === false) return <LibraryOff />;
 
   // A selection belongs to the folder it was made in.
   return <Library key={folderId ?? ''} folderId={folderId} />;

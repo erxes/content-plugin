@@ -117,7 +117,7 @@ export const useEditorLibrary = () => {
 
   return {
     props: { ...(mediaOn && { additionalSlashMenuItems: slashItems }), uploadFile },
-    picker: target && (
+    picker: mediaOn && target && (
       <Suspense fallback={null}>
         <LibraryPicker
           websiteId={websiteId}

@@ -91,16 +91,20 @@ test('the sidebar lists every website page the specs open', async ({ page, error
   await page.goto(`/content/cms/${website.id}/posts`);
 
   // The content pages, and the website's settings at the sidebar's foot; the reports' pages fold
-  // away out of them.
-  expect((await sidebarPaths(page, website.id)).toSorted()).toEqual(
-    [...WEBSITE_PAGES.filter((path) => !UNDER_REPORTS.includes(path)), 'settings'].toSorted(),
-  );
+  // away out of them. Media joins once the website says its library is on.
+  await expect
+    .poll(async () => (await sidebarPaths(page, website.id)).toSorted())
+    .toEqual(
+      [...WEBSITE_PAGES.filter((path) => !UNDER_REPORTS.includes(path)), 'settings'].toSorted(),
+    );
 
   // Out of Posts, its lists fold away under it; in a report, the reports' pages show.
   await page.goto(`/content/cms/${website.id}/reports`);
-  expect((await sidebarPaths(page, website.id)).toSorted()).toEqual(
-    [...WEBSITE_PAGES.filter((path) => !UNDER_POSTS.includes(path)), 'settings'].toSorted(),
-  );
+  await expect
+    .poll(async () => (await sidebarPaths(page, website.id)).toSorted())
+    .toEqual(
+      [...WEBSITE_PAGES.filter((path) => !UNDER_POSTS.includes(path)), 'settings'].toSorted(),
+    );
   expect(errors).toEqual([]);
 });
 

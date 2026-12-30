@@ -69,6 +69,14 @@ test('Media turned off in the settings leaves the website, and comes back with i
   const fromLibrary = page.getByRole('button', { name: 'Choose from library' });
   const mediaOn = page.getByRole('switch', { name: 'Media on', exact: true });
 
+  const inSlashMenu = page.getByRole('button', { name: 'Media library', exact: true });
+
+  const openSlashMenu = async () => {
+    await page.goto(`${cms}/posts/detail/${post.id}`);
+    await page.locator('[contenteditable="true"]').first().click();
+    await page.keyboard.type('/');
+  };
+
   const openPostMedia = async () => {
     await page.goto(`${cms}/posts/detail/${post.id}`);
     await page.getByRole('tab', { name: 'Media', exact: true }).click();
@@ -82,6 +90,8 @@ test('Media turned off in the settings leaves the website, and comes back with i
   await expect(mediaLink).toBeVisible();
   await openPostMedia();
   await expect(fromLibrary.first()).toBeVisible();
+  await openSlashMenu();
+  await expect(inSlashMenu).toBeVisible();
 
   await page.goto(`${cms}/settings/media`);
   await expect(mediaOn).toBeChecked();
@@ -96,6 +106,9 @@ test('Media turned off in the settings leaves the website, and comes back with i
   await openPostMedia();
   await expect(page.locator('input[type=file]').first()).toBeAttached();
   await expect(fromLibrary).toHaveCount(0);
+  await openSlashMenu();
+  await expect(page.getByRole('button', { name: 'Quote', exact: true })).toBeVisible();
+  await expect(inSlashMenu).toHaveCount(0);
   await expect(mediaLink).toHaveCount(0);
 
   // An old link says so, and leads to the switch.

@@ -50,8 +50,8 @@ export const useWebsiteQuery = (websiteId: string) =>
     enabled: Boolean(websiteId),
   }).data;
 
-/** Whether the website has its media library on (settings › Media). True until it loads. */
-export const useMediaOn = (websiteId: string) => useWebsiteQuery(websiteId)?.mediaEnabled ?? true;
+/** Whether the website has its media library on (settings › Media). False until it loads. */
+export const useMediaOn = (websiteId: string) => useWebsiteQuery(websiteId)?.mediaEnabled === true;
 
 /** Whether the open website is a newsroom (`isNewsroom`). */
 export const useNewsroom = () => isNewsroom(useWebsite().website);

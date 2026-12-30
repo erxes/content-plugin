@@ -7,8 +7,8 @@ import { useT } from '~/i18n/i18n.ts';
 
 /**
  * Rich text kept as HTML, in core's block editor: "/" offers headings, lists,
- * tables, images, files and the website's media library, and images upload to core as they are
- * added.
+ * tables, images, files and, while the website has it on, its media library. Images upload to core
+ * as they are added.
  * Mongolian is spell checked where a form says what it is written in (`WritingContext`).
  */
 export const RichText = ({
