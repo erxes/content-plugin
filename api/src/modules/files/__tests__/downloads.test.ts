@@ -41,15 +41,18 @@ const pour = (res: ServerResponse) => {
   res.once('drain', () => pour(res));
 };
 
-/** How storage answers for the files that are not simply there. */
-const ANSWERS: Record<string, (res: ServerResponse) => void> = {
-  gone: (res) => res.writeHead(404).end('no such key'),
-  refused: (res) => res.writeHead(500).end('try later'),
-  halved: (res) => {
-    res.writeHead(200, { 'content-length': 1000 }).write('half', () => res.destroy());
-  },
-  endless: (res) => pour(res.writeHead(200)),
+/** Promises more than it sends, then drops the connection. */
+const halve = (res: ServerResponse) => {
+  res.writeHead(200, { 'content-length': 1000 }).write('half', () => res.destroy());
 };
+
+/** How storage answers for the files that are not simply there. */
+const ANSWERS = new Map<string, (res: ServerResponse) => void>([
+  ['gone', (res) => res.writeHead(404).end('no such key')],
+  ['refused', (res) => res.writeHead(500).end('try later')],
+  ['halved', halve],
+  ['endless', (res) => pour(res.writeHead(200))],
+]);
 
 /** The endless files storage is still sending. */
 const sending = new Set<string>();
@@ -71,11 +74,21 @@ const listen = async (server: Server) => {
 
 beforeAll(async () => {
   storage = createServer((req, res) => {
-    const id = req.url?.slice(1) ?? '';
+    const id = [...stored.keys()].find((key) => req.url === `/${key}`);
+
+    if (!id) {
+      res.writeHead(404).end();
+
+      return;
+    }
 
     sending.add(id);
     res.once('close', () => sending.delete(id));
-    (ANSWERS[id] ?? (() => res.end(bytesOf(id))))(res);
+
+    const answer = ANSWERS.get(id);
+
+    if (answer) answer(res);
+    else res.writeHead(200, { 'content-type': 'text/plain' }).end(bytesOf(id));
   });
   bucket.url = await listen(storage);
   app = createServer(createApp());
