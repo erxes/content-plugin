@@ -1,6 +1,6 @@
 import { IconArrowDown, IconArrowUp, IconPin, IconPinnedOff } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button, Input, type TRecordSlotProps } from 'erxes-ui';
+import { Button, Input, type TRecordSlotProps, RecordLink } from 'erxes-ui';
 import { useState } from 'react';
 import { Section } from '~/components/Panel.tsx';
 import { EmptyState } from '~/components/States.tsx';
@@ -9,19 +9,36 @@ import { useAccess } from '~/lib/access.tsx';
 import { move } from '~/lib/tree.ts';
 import type { Outputs } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
+import { POST_TYPE } from '~/lib/records.ts';
 
 type Pinned = Outputs['categoryPins']['get'][number];
 
 /** How many posts a category keeps at its top; the API refuses more. */
 const MAX_PINS = 20;
 
-/** One post's row: its title, then its buttons. */
-const PostRow = ({ title, children }: { title: string; children: React.ReactNode }) => {
+/** One post's row: its title, a link to it, then its buttons. */
+const PostRow = ({
+  post,
+  place,
+  children,
+}: {
+  post: { id: string; title: string };
+  /** Its number among the pinned posts. */
+  place?: number;
+  children: React.ReactNode;
+}) => {
   const t = useT();
 
   return (
-    <li className="flex min-h-9 items-center gap-2 rounded-md px-2 hover:bg-accent">
-      <span className="min-w-0 flex-1 truncate text-sm">{title || t('Untitled')}</span>
+    <li className="flex min-h-9 items-center gap-2">
+      <RecordLink
+        record={{ contentType: POST_TYPE, contentId: post.id }}
+        look="row"
+        className="-ml-2 w-auto flex-1"
+      >
+        {place && <span className="flex-none text-muted-foreground tabular-nums">{place}.</span>}
+        <span className="truncate">{post.title || t('Untitled')}</span>
+      </RecordLink>
       <span className="flex shrink-0 items-center">{children}</span>
     </li>
   );
@@ -41,16 +58,16 @@ const PinnedList = ({
 
   if (!pinned.length) {
     return (
-      <p className="px-2 py-3 text-sm text-muted-foreground">
+      <p className="py-2 text-sm text-muted-foreground">
         {t('No pinned posts: the newest come first.')}
       </p>
     );
   }
 
   return (
-    <ol className="space-y-0.5">
+    <ol className="flex flex-col">
       {pinned.map((post, index) => (
-        <PostRow key={post.id} title={`${index + 1}. ${post.title}`}>
+        <PostRow key={post.id} post={post} place={index + 1}>
           {post.status === 'published' ? null : (
             <span className="mr-1 text-xs text-muted-foreground">{t('Not published')}</span>
           )}
@@ -130,10 +147,10 @@ const Unpinned = ({
         value={search}
         onChange={(event) => setSearch(event.target.value)}
       />
-      <ul className="space-y-0.5">
+      <ul className="flex flex-col">
         {posts.map((post) => (
-          <PostRow key={post.id} title={post.title}>
-            <Button variant="ghost" size="sm" disabled={full} onClick={() => onPin(post)}>
+          <PostRow key={post.id} post={post}>
+            <Button variant="ghost" disabled={full} onClick={() => onPin(post)}>
               <IconPin />
               {t('Pin')}
             </Button>
@@ -179,8 +196,8 @@ export const CategoryOrder = ({ contentId }: TRecordSlotProps) => {
   };
 
   return (
-    <div className="flex flex-col gap-2 p-2">
-      <Section title="Pinned to the top" icon={IconPin}>
+    <>
+      <Section title="Pinned to the top">
         <PinnedList pinned={pinned} readOnly={readOnly} onChange={change} />
       </Section>
       {readOnly ? null : (
@@ -194,7 +211,11 @@ export const CategoryOrder = ({ contentId }: TRecordSlotProps) => {
           />
         </Section>
       )}
-      {save.error ? <p className="px-2 text-sm text-destructive">{save.error.message}</p> : null}
-    </div>
+      {save.error ? (
+        <p role="alert" className="px-4 pt-4 text-sm text-destructive-text">
+          {save.error.message}
+        </p>
+      ) : null}
+    </>
   );
 };

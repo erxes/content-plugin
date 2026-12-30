@@ -1,16 +1,4 @@
 import { memberQueries } from '@erxes/core-contract/client';
-import {
-  IconCalendarCheck,
-  IconChecklist,
-  IconCalendarTime,
-  IconCategory,
-  IconCircleDashed,
-  IconLetterCase,
-  IconLink,
-  IconStar,
-  IconTags,
-  IconUser,
-} from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
 import { Input, SelectMember, Switch } from 'erxes-ui';
 import { useState } from 'react';
@@ -92,7 +80,7 @@ const StatusRows = ({ post, quick, change }: { post: Post; quick: Quick; change:
 
   return (
     <>
-      <FormRow label="Status" icon={IconCircleDashed}>
+      <FormRow label="Status">
         {choices.length ? (
           <ChoiceSelect
             label="Status"
@@ -105,12 +93,12 @@ const StatusRows = ({ post, quick, change }: { post: Post; quick: Quick; change:
         )}
       </FormRow>
       {post.status === 'draft' && newsroom && (
-        <FormRow label="Review" icon={IconChecklist}>
+        <FormRow label="Review">
           <QuickReview post={post} />
         </FormRow>
       )}
       {quick.status === 'scheduled' && (
-        <FormRow label="Scheduled for" icon={IconCalendarTime} required>
+        <FormRow label="Scheduled for" required>
           <DateTimeInput
             value={quick.scheduledAt}
             onChange={(scheduledAt) => change({ scheduledAt })}
@@ -119,7 +107,7 @@ const StatusRows = ({ post, quick, change }: { post: Post; quick: Quick; change:
         </FormRow>
       )}
       {quick.status === 'published' && can('post.approve') && (
-        <FormRow label="Published" icon={IconCalendarCheck}>
+        <FormRow label="Published">
           <DateTimeInput
             value={quick.publishedAt}
             onChange={(publishedAt) => change({ publishedAt })}
@@ -138,7 +126,7 @@ const AuthorRow = ({ post, quick, change }: { post: Post; quick: Quick; change: 
   const byCustomer = post.authorKind === 'customer' && Boolean(post.authorId);
 
   return (
-    <FormRow label="Author" icon={IconUser}>
+    <FormRow label="Author">
       {can('post.all_authors') && !byCustomer ? (
         <SelectMember.Field
           value={quick.authorId || null}
@@ -160,7 +148,7 @@ const ListingRows = ({ post, quick, change }: { post: Post; quick: Quick; change
 
   return (
     <>
-      <FormRow label="Categories" icon={IconCategory}>
+      <FormRow label="Categories">
         <CategoryTree
           websiteId={post.websiteId}
           categories={categories}
@@ -168,7 +156,7 @@ const ListingRows = ({ post, quick, change }: { post: Post; quick: Quick; change
           onChange={(categoryIds) => change({ categoryIds })}
         />
       </FormRow>
-      <FormRow label="Tags" icon={IconTags}>
+      <FormRow label="Tags">
         <TermPicker
           websiteId={post.websiteId}
           kind="tag"
@@ -178,10 +166,9 @@ const ListingRows = ({ post, quick, change }: { post: Post; quick: Quick; change
           placeholder="Pick tags"
         />
       </FormRow>
-      <FormRow id="quick-featured" label="Featured" icon={IconStar}>
+      <FormRow id="quick-featured" label="Featured">
         <Switch
           id="quick-featured"
-          className="justify-self-start"
           checked={quick.featured}
           onCheckedChange={(featured) => change({ featured })}
         />
@@ -225,10 +212,10 @@ export const PostQuickEdit = ({ post, onCancel }: { post: Post; onCancel: () => 
       onSubmit={(form) => update.mutate(changesOf(post, before, quick, form))}
       onCancel={onCancel}
     >
-      <FormRow id="quick-title" label="Title" icon={IconLetterCase} required>
+      <FormRow id="quick-title" label="Title" required>
         <Input id="quick-title" name="title" required defaultValue={post.title} />
       </FormRow>
-      <FormRow id="quick-slug" label="Slug" icon={IconLink}>
+      <FormRow id="quick-slug" label="Slug">
         <Input id="quick-slug" name="slug" defaultValue={post.slug} />
       </FormRow>
       <StatusRows post={post} quick={quick} change={change} />

@@ -54,6 +54,8 @@ const useFields = (websiteId: string): ListField[] => {
   ];
 };
 
+const recordOf = ({ id }: FieldGroup) => ({ contentType: FIELD_GROUP_TYPE, contentId: id });
+
 const useGroupColumns = (): {
   columns: RecordTableColumnDef<FieldGroup>[];
   rowMenu: (row: FieldGroup) => Menu;
@@ -62,13 +64,13 @@ const useGroupColumns = (): {
   const { open } = useOpenRecord();
   const actions = useFieldGroupActions();
 
-  const openOf = (group: FieldGroup) => () =>
-    open({ contentType: FIELD_GROUP_TYPE, contentId: group.id });
-
   return {
     rowMenu: (group) => ({
       name: group.label,
-      actions: [{ label: 'Open', icon: IconPencil, onClick: openOf(group) }, ...actions(group)],
+      actions: [
+        { label: 'Open', icon: IconPencil, onClick: () => open(recordOf(group)) },
+        ...actions(group),
+      ],
     }),
     columns: [
       MORE_COLUMN,
@@ -77,7 +79,7 @@ const useGroupColumns = (): {
         header: head(IconLetterCase, 'Name'),
         size: 280,
         cell: ({ row }) => (
-          <NameCell onClick={openOf(row.original)}>
+          <NameCell record={recordOf(row.original)}>
             <span className="truncate">{row.original.label}</span>
           </NameCell>
         ),

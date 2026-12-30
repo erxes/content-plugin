@@ -6,7 +6,7 @@ import { CardEmpty } from './DashboardCard.tsx';
 import { searchOf } from './period.ts';
 import { type CardReport, NO_CATEGORY, PeriodCard, type ReportSource } from './PeriodCard.tsx';
 import { useCardPeriod } from './PeriodPicker.tsx';
-import { Figure, ReportTable } from './ReportCards.tsx';
+import { Figure, FigureTable } from './ReportCards.tsx';
 import { categoriesSheet } from './reportSheets.ts';
 import { cardBook } from './workbooks.ts';
 
@@ -26,7 +26,7 @@ const CategoriesTable = ({
 
   return (
     <div className="max-h-96 overflow-y-auto">
-      <ReportTable columns={[t('Category'), t('Published'), t('Views')]}>
+      <FigureTable columns={[t('Category'), t('Published'), t('Views')]}>
         {categories.map(({ id, name, published, views }) => (
           <Table.Row key={id ?? NO_CATEGORY}>
             <Table.Cell className="max-w-0">
@@ -45,7 +45,7 @@ const CategoriesTable = ({
             <Figure value={views} />
           </Table.Row>
         ))}
-      </ReportTable>
+      </FigureTable>
     </div>
   );
 };

@@ -1,13 +1,13 @@
-import {
-  IconAlignLeft,
-  IconCode,
-  IconLetterCase,
-  IconStack2,
-  IconToggleLeft,
-  IconTrash,
-} from '@tabler/icons-react';
+import { IconTrash } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Input, Switch, Textarea, type TRecordDraftProps, type TRecordSlotProps } from 'erxes-ui';
+import {
+  Input,
+  Switch,
+  Textarea,
+  type TRecordDraftProps,
+  type TRecordSlotProps,
+  PanelFormColumns,
+} from 'erxes-ui';
 import { FormRow } from '~/components/FormRow.tsx';
 import { MoreMenu, type RowAction } from '~/components/list/RowMenu.tsx';
 import {
@@ -25,34 +25,25 @@ import type { Outputs } from '~/lib/types.ts';
 import { POST_KIND_TYPE } from '~/lib/records.ts';
 import { savingOf, useCrud, useRemoveOptions } from '~/lib/useCrud.ts';
 import { orpc } from '~/orpc.ts';
+import { StatusBadge } from '~/components/StatusBadge.tsx';
 
 export type PostType = Outputs['postTypes']['list'][number];
 
-/** Code, names, description and whether the type is in use. */
+/** Names, code, description and whether the type is in use. */
 const PostTypeFields = ({ type }: { type: PostType | undefined }) => (
   <>
-    <FormRow
-      id="type-code"
-      label="Code"
-      icon={IconCode}
-      required
-      hint="Letters, digits and _ only, such as event."
-    >
+    <PanelFormColumns>
+      <FormRow id="type-label" label="Name" required hint="One of them, such as Event.">
+        <Input id="type-label" name="label" required defaultValue={type?.label} />
+      </FormRow>
+      <FormRow id="type-plural" label="Plural name" required hint="Such as Events.">
+        <Input id="type-plural" name="pluralLabel" required defaultValue={type?.pluralLabel} />
+      </FormRow>
+    </PanelFormColumns>
+    <FormRow id="type-code" label="Code" required hint="Letters, digits and _ only, such as event.">
       <Input id="type-code" name="code" required defaultValue={type?.code} />
     </FormRow>
-    <FormRow
-      id="type-label"
-      label="Name"
-      icon={IconLetterCase}
-      required
-      hint="One of them, such as Event."
-    >
-      <Input id="type-label" name="label" required defaultValue={type?.label} />
-    </FormRow>
-    <FormRow id="type-plural" label="Plural name" icon={IconStack2} required hint="Such as Events.">
-      <Input id="type-plural" name="pluralLabel" required defaultValue={type?.pluralLabel} />
-    </FormRow>
-    <FormRow id="type-description" label="Description" icon={IconAlignLeft}>
+    <FormRow id="type-description" label="Description">
       <Textarea
         id="type-description"
         name="description"
@@ -60,13 +51,8 @@ const PostTypeFields = ({ type }: { type: PostType | undefined }) => (
         defaultValue={type?.description}
       />
     </FormRow>
-    <FormRow id="type-active" label="Active" icon={IconToggleLeft}>
-      <Switch
-        id="type-active"
-        name="isActive"
-        className="justify-self-start"
-        defaultChecked={type?.isActive ?? true}
-      />
+    <FormRow id="type-active" label="Active">
+      <Switch id="type-active" name="isActive" defaultChecked={type?.isActive ?? true} />
     </FormRow>
   </>
 );
@@ -132,6 +118,12 @@ export const PostTypeNew = (props: TRecordDraftProps) => {
 export const PostTypeTitle = ({ contentId }: TRecordSlotProps) => (
   <PanelTitle query={usePostType(contentId)} title={(type) => type.pluralLabel} />
 );
+
+export const PostTypeSubtitle = ({ contentId }: TRecordSlotProps) => {
+  const type = usePostType(contentId).data;
+
+  return type && <StatusBadge status={type.isActive ? 'active' : 'inactive'} />;
+};
 
 /** Delete, for its row menu and its panel's header. */
 export const usePostTypeActions = () => {

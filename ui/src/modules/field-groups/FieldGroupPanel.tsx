@@ -1,8 +1,14 @@
-import { IconCode, IconLetterCase, IconTrash } from '@tabler/icons-react';
+import { IconTrash } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Input, type TRecordDraftProps, type TRecordSlotProps } from 'erxes-ui';
+import {
+  Input,
+  type TRecordDraftProps,
+  type TRecordSlotProps,
+  PanelSection,
+  PanelFormColumns,
+} from 'erxes-ui';
 import { useState } from 'react';
-import { FormRow, FormSection } from '~/components/FormRow.tsx';
+import { FormRow } from '~/components/FormRow.tsx';
 import { MoreMenu, type RowAction } from '~/components/list/RowMenu.tsx';
 import {
   DetailForm,
@@ -59,29 +65,26 @@ const GroupForm = ({
       }
       onCancel={onCancel}
     >
-      <FormSection title={t('Group')}>
-        <FormRow id="group-label" label="Name" icon={IconLetterCase} required>
-          <Input
-            id="group-label"
-            required
-            value={draft.label}
-            onChange={(event) => setDraft({ ...draft, label: event.target.value })}
-          />
-        </FormRow>
-        <FormRow
-          id="group-code"
-          label="Code"
-          icon={IconCode}
-          hint="Left empty, it follows the name."
-        >
-          <Input
-            id="group-code"
-            text="code"
-            value={draft.code}
-            onChange={(event) => setDraft({ ...draft, code: event.target.value })}
-          />
-        </FormRow>
-      </FormSection>
+      <PanelSection nested title={t('Group')}>
+        <PanelFormColumns>
+          <FormRow id="group-label" label="Name" required>
+            <Input
+              id="group-label"
+              required
+              value={draft.label}
+              onChange={(event) => setDraft({ ...draft, label: event.target.value })}
+            />
+          </FormRow>
+          <FormRow id="group-code" label="Code" hint="Left empty, it follows the name.">
+            <Input
+              id="group-code"
+              text="code"
+              value={draft.code}
+              onChange={(event) => setDraft({ ...draft, code: event.target.value })}
+            />
+          </FormRow>
+        </PanelFormColumns>
+      </PanelSection>
       <LocationRules
         websiteId={websiteId}
         groups={draft.rules}

@@ -1,4 +1,4 @@
-import { IconLetterCase, IconLink, IconPalette, IconTrash } from '@tabler/icons-react';
+import { IconTrash } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ColorPicker, Input, type TRecordDraftProps, type TRecordSlotProps } from 'erxes-ui';
 import { useState } from 'react';
@@ -86,14 +86,14 @@ const TagForm = ({
       onSubmit={save}
       onCancel={onCancel}
     >
-      <FormRow id="tag-name" label="Name" icon={IconLetterCase} required>
+      <FormRow id="tag-name" label="Name" required>
         <Input id="tag-name" name="name" required defaultValue={tag?.name} />
       </FormRow>
-      <FormRow id="tag-slug" label="Slug" icon={IconLink} hint="Left empty, it follows the name.">
+      <FormRow id="tag-slug" label="Slug" hint="Left empty, it follows the name.">
         <Input id="tag-slug" name="slug" defaultValue={tag?.slug} />
       </FormRow>
       <ParentRow items={tags} selfId={tag?.id} initial={tag?.parentId ?? null} />
-      <FormRow id="tag-color" label="Colour" icon={IconPalette}>
+      <FormRow id="tag-color" label="Colour">
         <TagColor initial={tag?.colorCode || '#2563eb'} />
       </FormRow>
     </RecordForm>

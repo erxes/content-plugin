@@ -1,10 +1,4 @@
-import {
-  IconAlignLeft,
-  IconLetterCase,
-  IconLink,
-  IconToggleLeft,
-  IconTrash,
-} from '@tabler/icons-react';
+import { IconToggleLeft, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Input, Textarea, type TRecordDraftProps, type TRecordSlotProps } from 'erxes-ui';
 import { CustomFieldRows } from '~/components/custom-fields/CustomFieldRows.tsx';
@@ -29,6 +23,7 @@ import type { Outputs } from '~/lib/types.ts';
 import { savingOf, useCrud } from '~/lib/useCrud.ts';
 import { orpc } from '~/orpc.ts';
 import { useCategoryDelete } from './CategoryDelete.tsx';
+import { StatusBadge } from '~/components/StatusBadge.tsx';
 
 export type Category = Outputs['categories']['get']['category'];
 
@@ -89,19 +84,14 @@ const CategoryForm = ({
       onSubmit={save}
       onCancel={onCancel}
     >
-      <FormRow id="category-name" label="Name" icon={IconLetterCase} required>
+      <FormRow id="category-name" label="Name" required>
         <Input id="category-name" name="name" required defaultValue={category?.name} />
       </FormRow>
-      <FormRow
-        id="category-slug"
-        label="Slug"
-        icon={IconLink}
-        hint="Left empty, it follows the name."
-      >
+      <FormRow id="category-slug" label="Slug" hint="Left empty, it follows the name.">
         <Input id="category-slug" name="slug" defaultValue={category?.slug} />
       </FormRow>
       <ParentRow items={categories} selfId={category?.id} initial={category?.parentId ?? null} />
-      <FormRow id="category-description" label="Description" icon={IconAlignLeft}>
+      <FormRow id="category-description" label="Description">
         <Textarea
           id="category-description"
           name="description"
@@ -126,6 +116,12 @@ export const CategoryNew = (props: TRecordDraftProps) => {
 export const CategoryTitle = ({ contentId }: TRecordSlotProps) => (
   <PanelTitle query={useCategory(contentId)} title={({ category }) => category.name} />
 );
+
+export const CategorySubtitle = ({ contentId }: TRecordSlotProps) => {
+  const category = useCategory(contentId).data?.category;
+
+  return category && <StatusBadge status={category.status} />;
+};
 
 /**
  * Activate or deactivate, and move to the trash, for its row menu and its panel's header; the

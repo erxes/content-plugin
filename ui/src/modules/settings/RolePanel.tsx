@@ -1,4 +1,4 @@
-import { IconAlignLeft, IconLetterCase, IconTrash } from '@tabler/icons-react';
+import { IconTrash } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Input, Textarea, useToast, type TRecordDraftProps, type TRecordSlotProps } from 'erxes-ui';
 import { FormRow } from '~/components/FormRow.tsx';
@@ -43,7 +43,7 @@ const RoleFields = ({ role }: { role: Role | undefined }) => {
 
   return (
     <>
-      <FormRow id="role-name" label="Name" icon={IconLetterCase} required hint={nameHint(role)}>
+      <FormRow id="role-name" label="Name" required hint={nameHint(role)}>
         <Input
           id="role-name"
           name="name"
@@ -52,7 +52,7 @@ const RoleFields = ({ role }: { role: Role | undefined }) => {
           defaultValue={role ? roleName(role) : ''}
         />
       </FormRow>
-      <FormRow id="role-description" label="Description" icon={IconAlignLeft}>
+      <FormRow id="role-description" label="Description">
         <Textarea
           id="role-description"
           name="description"
@@ -141,6 +141,20 @@ export const RoleTitle = ({ contentId }: TRecordSlotProps) => {
   const roleName = useRoleName();
 
   return <PanelTitle query={useRole(contentId)} title={roleName} />;
+};
+
+/** How many members have it. */
+export const RoleSubtitle = ({ contentId }: TRecordSlotProps) => {
+  const t = useT();
+  const role = useRole(contentId).data;
+
+  return (
+    role && (
+      <span className="text-muted-foreground">
+        {t('Members: {{total}}', { total: role.members })}
+      </span>
+    )
+  );
 };
 
 /**

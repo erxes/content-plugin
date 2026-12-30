@@ -1,4 +1,3 @@
-import { type Icon, IconLink, IconLetterCase, IconPlug, IconWorld } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { Input, RadioGroup, Spinner, Textarea } from 'erxes-ui';
 import type { ComponentType, ReactNode } from 'react';
@@ -76,7 +75,6 @@ export type PortalRow = ComponentType<{
   id?: string;
   /** English source text, as `error` and a text `hint`. */
   label: string;
-  icon: Icon;
   hint?: ReactNode;
   error?: string;
   children: ReactNode;
@@ -119,7 +117,7 @@ const ExistingPortal = ({
   );
 
   return (
-    <Row label="Portal to join" icon={IconLink}>
+    <Row label="Portal to join">
       {status ?? (
         <ChoiceSelect
           label="Portal to join"
@@ -160,7 +158,7 @@ export const PortalChoiceField = ({
 
   return (
     <>
-      <Row label="Portal" icon={IconPlug}>
+      <Row label="Portal">
         <RadioGroup
           aria-label={t('Portal')}
           value={value.kind}
@@ -185,7 +183,7 @@ export const PortalChoiceField = ({
       )}
       {value.kind === 'new' && (
         <>
-          <Row id={`${idPrefix}-portal-name`} label="Portal name" icon={IconLetterCase}>
+          <Row id={`${idPrefix}-portal-name`} label="Portal name">
             <Input
               id={`${idPrefix}-portal-name`}
               value={value.name ?? defaultName}
@@ -196,7 +194,6 @@ export const PortalChoiceField = ({
           <Row
             id={`${idPrefix}-portal-origins`}
             label="Web addresses"
-            icon={IconWorld}
             hint={
               <>
                 {t('One per line, such as')} <code>https://shop.example.mn</code>

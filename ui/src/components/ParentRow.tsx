@@ -1,4 +1,3 @@
-import { IconHierarchy } from '@tabler/icons-react';
 import { useState } from 'react';
 import { FormRow } from './FormRow.tsx';
 import { TreeSelect } from './TreePicker.tsx';
@@ -31,7 +30,7 @@ export const ParentRow = ({
   const [parentId, setParentId] = useState(initial);
 
   return (
-    <FormRow label="Parent" icon={IconHierarchy}>
+    <FormRow label="Parent">
       <input type="hidden" name="parentId" value={parentId ?? NONE} />
       <TreeSelect
         label="Parent"

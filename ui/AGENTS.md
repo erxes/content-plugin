@@ -26,9 +26,9 @@ and renders `./content` (the `Content` export) under `/content/*`.
   record table), with `SelectionBar` for bulk actions. No search boxes or
   toggle tabs above a list.
 - Records open in core's side panel: `src/config.tsx` lists them in
-  `recordTypes`, and each panel is a `RecordForm`
-  (`src/components/RecordForm.tsx`), one `FormRow` per field, Cancel and Save
-  at the bottom. A form gets its own page only when it has sections, as the
+  `recordTypes`: the name, a line under it (`Subtitle`: status, author, address), and a
+  `RecordForm` (`src/components/RecordForm.tsx`), one `FormRow` per field with its label above
+  the control, Cancel and Save at the bottom. A record's name is a link everywhere it shows. A form gets its own page only when it has sections, as the
   post and page editors do. Dialogs are for confirmations.
 - Settings are not records and never use `FormRow`s: a settings page is a
   `FormPage` of `FormCard`s with one `PageForm` and its sticky Discard and Save

@@ -6,9 +6,8 @@ import {
   IconWorld,
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { type TRecordSlotProps, useFormat } from 'erxes-ui';
-import { useNavigate } from 'react-router-dom';
-import { MoreMenu } from '~/components/list/RowMenu.tsx';
+import { type TRecordSlotProps, useFormat, Button, RecordLink } from 'erxes-ui';
+import { Link } from 'react-router-dom';
 import {
   DetailForm,
   Field,
@@ -23,6 +22,9 @@ import { useTerms } from '~/lib/terms.ts';
 import { websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
 import { PostQuickEdit } from './PostQuickEdit.tsx';
+import { PostAuthor } from '~/components/PostAuthor.tsx';
+import { StatusBadge } from '~/components/StatusBadge.tsx';
+import { WEBSITE_TYPE } from '~/lib/records.ts';
 
 /** The post the panel shows; its slots share this one query. */
 const usePost = (id: string) => useQuery(orpc.posts.get.queryOptions({ input: { id } }));
@@ -35,20 +37,32 @@ export const PostTitle = ({ contentId }: TRecordSlotProps) => (
   <PanelTitle query={usePost(contentId)} title={({ post }) => post.title} />
 );
 
-/** The header's menu: the post's editor, where its body and everything else are written. */
-export const PostActions = ({ contentId }: TRecordSlotProps) => {
-  const navigate = useNavigate();
+/** Its status and who wrote it. */
+export const PostSubtitle = ({ contentId }: TRecordSlotProps) => {
   const post = usePost(contentId).data?.post;
 
-  if (!post) return null;
+  return (
+    post && (
+      <>
+        <StatusBadge status={post.status} />
+        <PostAuthor post={post} />
+      </>
+    )
+  );
+};
+
+/** The post's editor, where its body and everything else are written. */
+export const PostActions = ({ contentId }: TRecordSlotProps) => {
+  const t = useT();
+  const post = usePost(contentId).data?.post;
 
   return (
-    <MoreMenu
-      ghost
-      actions={[
-        { label: 'Open editor', icon: IconEdit, onClick: () => void navigate(editorPath(post)) },
-      ]}
-    />
+    post && (
+      <Button variant="ghost" render={<Link to={editorPath(post)} />}>
+        <IconEdit />
+        {t('Open editor')}
+      </Button>
+    )
   );
 };
 
@@ -63,7 +77,11 @@ const PostFacts = ({ post }: { post: Post }) => {
   return (
     <Section title="Post">
       <Field label="Website" icon={IconWorld}>
-        <span className="truncate">{website.data?.name}</span>
+        {website.data && (
+          <RecordLink record={{ contentType: WEBSITE_TYPE, contentId: website.data.id }}>
+            <span className="block truncate">{website.data.name}</span>
+          </RecordLink>
+        )}
       </Field>
       <Field label="Type" icon={IconLayoutList}>
         {type?.label ?? t('Post')}

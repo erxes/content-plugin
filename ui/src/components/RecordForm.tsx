@@ -82,7 +82,7 @@ export const RecordForm = ({
 }: {
   busy?: boolean;
   readOnly?: boolean;
-  /** English source text; "Save" when omitted. */
+  /** What a new record's button says, in English; a saved record's says "Save" and takes no focus. */
   saveLabel?: string;
   onSubmit: (form: FormData) => void;
   onCancel: () => void;
@@ -90,14 +90,6 @@ export const RecordForm = ({
 }) => {
   const t = useT();
   const { errors, check, clear } = useFormCheck();
-
-  if (readOnly) {
-    return (
-      <fieldset disabled className="flex flex-col gap-1">
-        {children}
-      </fieldset>
-    );
-  }
 
   return (
     <form
@@ -107,7 +99,7 @@ export const RecordForm = ({
       onSubmit={(event) => {
         event.preventDefault();
 
-        if (busy || !check(event.currentTarget)) return;
+        if (busy || readOnly || !check(event.currentTarget)) return;
 
         onSubmit(new FormData(event.currentTarget));
       }}
@@ -117,6 +109,8 @@ export const RecordForm = ({
           onCancel={onCancel}
           saving={busy}
           saveLabel={saveLabel ? t(saveLabel) : undefined}
+          focusFirst={saveLabel !== undefined}
+          readOnly={readOnly}
         >
           {children}
         </PanelFormLayout>

@@ -1,5 +1,5 @@
 import { IconPencil, IconPlus } from '@tabler/icons-react';
-import { Button, Checkbox, Skeleton, Table, useOpenRecord } from 'erxes-ui';
+import { Button, Checkbox, Skeleton, Table, useOpenRecord, RecordLink } from 'erxes-ui';
 import { Fragment } from 'react';
 import { FormCard } from '~/components/FormPage.tsx';
 import { MoreMenu } from '~/components/list/RowMenu.tsx';
@@ -114,6 +114,8 @@ export const NewRoleButton = () => {
   ) : null;
 };
 
+const recordOf = ({ id }: Role) => ({ contentType: ROLE_TYPE, contentId: id });
+
 /** Each role with what it is for and how many have it; a name opens it to rename or delete. */
 const RoleList = ({ roles }: { roles: Role[] }) => {
   const t = useT();
@@ -121,20 +123,14 @@ const RoleList = ({ roles }: { roles: Role[] }) => {
   const { open } = useOpenRecord();
   const menu = useRoleMenu();
 
-  const openRole = (role: Role) => () => open({ contentType: ROLE_TYPE, contentId: role.id });
-
   return (
     <ul className="divide-y rounded-md border">
       {roles.map((role) => (
         <li key={role.id} className="flex items-center gap-3 p-3">
           <div className="min-w-0 flex-1">
-            <button
-              type="button"
-              className="block text-left text-sm font-medium break-words hover:underline"
-              onClick={openRole(role)}
-            >
-              {roleName(role)}
-            </button>
+            <RecordLink record={recordOf(role)}>
+              <span className="text-sm font-medium break-words">{roleName(role)}</span>
+            </RecordLink>
             <span className="block text-xs text-muted-foreground">
               {role.key ? t(role.description) : role.description}
             </span>
@@ -144,7 +140,10 @@ const RoleList = ({ roles }: { roles: Role[] }) => {
           </span>
           <MoreMenu
             ghost
-            actions={[{ label: 'Open', icon: IconPencil, onClick: openRole(role) }, ...menu(role)]}
+            actions={[
+              { label: 'Open', icon: IconPencil, onClick: () => open(recordOf(role)) },
+              ...menu(role),
+            ]}
           />
         </li>
       ))}

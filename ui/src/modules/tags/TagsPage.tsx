@@ -46,23 +46,15 @@ const useFields = (websiteId: string): ListField[] => {
   ];
 };
 
-const TagName = ({ tag, fold }: { tag: Tag; fold: TreeFold }) => {
-  const { open } = useOpenRecord();
-
-  return (
-    <NameCell
-      tree={tag}
-      fold={fold}
-      onClick={() => open({ contentType: TAG_TYPE, contentId: tag.id })}
-    >
-      <span
-        className="size-3 shrink-0 rounded-full border bg-(--tag-color)"
-        style={{ '--tag-color': tag.colorCode || 'transparent' }}
-      />
-      <span className="truncate">{tag.name}</span>
-    </NameCell>
-  );
-};
+const TagName = ({ tag, fold }: { tag: Tag; fold: TreeFold }) => (
+  <NameCell tree={tag} fold={fold} record={{ contentType: TAG_TYPE, contentId: tag.id }}>
+    <span
+      className="size-3 shrink-0 rounded-full border bg-(--tag-color)"
+      style={{ '--tag-color': tag.colorCode || 'transparent' }}
+    />
+    <span className="truncate">{tag.name}</span>
+  </NameCell>
+);
 
 const useTagColumns = (
   fold: TreeFold,

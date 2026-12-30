@@ -1,9 +1,9 @@
-import { Label } from 'erxes-ui';
-import { FormRow, FormSection } from '~/components/FormRow.tsx';
+import { Label, PanelSection } from 'erxes-ui';
+import { FormRow } from '~/components/FormRow.tsx';
 import type { CustomValues } from '~/lib/customFields.ts';
 import type { FieldGroup } from '~/lib/fieldGroups.ts';
 import { useT } from '~/i18n/i18n.ts';
-import { CustomFieldControl, fieldIcon } from './CustomFieldControl.tsx';
+import { CustomFieldControl } from './CustomFieldControl.tsx';
 
 interface Props {
   groups: FieldGroup[];
@@ -22,7 +22,7 @@ interface Props {
  */
 export const CustomFieldRows = ({ groups, values, errors, set, idPrefix = 'custom' }: Props) =>
   groups.map((group) => (
-    <FormSection key={group.id} title={group.label}>
+    <PanelSection nested key={group.id} title={group.label}>
       {group.fields.map((field) => {
         const id = `${idPrefix}-${field.id}`;
 
@@ -31,7 +31,6 @@ export const CustomFieldRows = ({ groups, values, errors, set, idPrefix = 'custo
             key={field.id}
             id={id}
             label={field.label}
-            icon={fieldIcon(field.type)}
             required={field.isRequired}
             hint={field.description || undefined}
             error={errors[field.id]}
@@ -45,7 +44,7 @@ export const CustomFieldRows = ({ groups, values, errors, set, idPrefix = 'custo
           </FormRow>
         );
       })}
-    </FormSection>
+    </PanelSection>
   ));
 
 /** The same fields on a page: a group's name, then each label above its control. */

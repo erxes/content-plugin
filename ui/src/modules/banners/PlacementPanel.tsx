@@ -1,14 +1,6 @@
-import {
-  IconArrowsHorizontal,
-  IconArrowsShuffle,
-  IconArrowsVertical,
-  IconCode,
-  IconLetterCase,
-  IconListNumbers,
-  IconTrash,
-} from '@tabler/icons-react';
+import { IconTrash } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Input, type TRecordDraftProps, type TRecordSlotProps } from 'erxes-ui';
+import { Input, type TRecordDraftProps, type TRecordSlotProps, PanelFormColumns } from 'erxes-ui';
 import { useState } from 'react';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
 import { FormRow } from '~/components/FormRow.tsx';
@@ -51,17 +43,15 @@ const numberOf = (value: FormDataEntryValue | null) => {
 const NumberRow = ({
   id,
   label,
-  icon,
   hint,
   initial,
 }: {
   id: 'width' | 'height' | 'afterParagraph';
   label: string;
-  icon: typeof IconCode;
   hint?: string;
   initial: number | null | undefined;
 }) => (
-  <FormRow id={`placement-${id}`} label={label} icon={icon} hint={hint}>
+  <FormRow id={`placement-${id}`} label={label} hint={hint}>
     <Input
       id={`placement-${id}`}
       name={id}
@@ -115,37 +105,27 @@ const PlacementForm = ({
       onSubmit={save}
       onCancel={onCancel}
     >
-      <FormRow id="placement-name" label="Name" icon={IconLetterCase} required>
+      <FormRow id="placement-name" label="Name" required>
         <Input id="placement-name" name="name" required defaultValue={placement?.name} />
       </FormRow>
       <FormRow
         id="placement-code"
         label="Code"
-        icon={IconCode}
         required
         hint="The website asks for the placement's banners by it, such as home-top."
       >
         <Input id="placement-code" name="code" required defaultValue={placement?.code} />
       </FormRow>
-      <NumberRow
-        id="width"
-        label="Width (px)"
-        icon={IconArrowsHorizontal}
-        initial={placement?.width}
-      />
-      <NumberRow
-        id="height"
-        label="Height (px)"
-        icon={IconArrowsVertical}
-        initial={placement?.height}
-      />
-      <FormRow label="Shows" icon={IconArrowsShuffle}>
+      <PanelFormColumns>
+        <NumberRow id="width" label="Width (px)" initial={placement?.width} />
+        <NumberRow id="height" label="Height (px)" initial={placement?.height} />
+      </PanelFormColumns>
+      <FormRow label="Shows">
         <ChoiceSelect label="Shows" value={rotation} choices={ROTATIONS} onChange={setRotation} />
       </FormRow>
       <NumberRow
         id="afterParagraph"
         label="After paragraph"
-        icon={IconListNumbers}
         hint="For a placement inside a post: the website puts it after this paragraph."
         initial={placement?.afterParagraph}
       />

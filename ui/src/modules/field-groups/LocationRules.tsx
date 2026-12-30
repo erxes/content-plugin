@@ -1,6 +1,5 @@
 import { IconPlus, IconX } from '@tabler/icons-react';
-import { Button } from 'erxes-ui';
-import { FormSection } from '~/components/FormRow.tsx';
+import { Button, PanelSection } from 'erxes-ui';
 import { type Choice, ChoiceSelect } from '~/components/ChoiceSelect.tsx';
 import { type TermKind, TermPicker } from '~/components/TermPicker.tsx';
 import { useT } from '~/i18n/i18n.ts';
@@ -91,8 +90,8 @@ const RuleRow = ({
   const t = useT();
 
   return (
-    <li className="flex flex-col gap-1">
-      <div className="flex items-center gap-1">
+    <li className="flex flex-col gap-2">
+      <div className="flex items-center gap-2">
         <div className="flex min-w-0 flex-1 flex-col">
           <ChoiceSelect
             label="Shows when"
@@ -151,21 +150,17 @@ export const LocationRules = ({
     );
 
   return (
-    <FormSection
+    <PanelSection
+      nested
       title={t('Shows on')}
-      actions={
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => onChange([...groups, newRuleGroup()])}
-        >
+      end={
+        <Button type="button" variant="ghost" onClick={() => onChange([...groups, newRuleGroup()])}>
           <IconPlus />
           {t('Add rule group')}
         </Button>
       }
     >
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         {t(
           groups.length
             ? 'Shows on a record that matches every rule of one group.'
@@ -174,8 +169,8 @@ export const LocationRules = ({
       </p>
       {groups.map((group, index) => (
         <section key={group.key} aria-label={t('Rule group {{n}}', { n: index + 1 })}>
-          {index > 0 && <p className="py-1 text-xs font-medium text-muted-foreground">{t('or')}</p>}
-          <ul className="flex flex-col gap-2 rounded-md border p-2">
+          {index > 0 && <p className="pb-2 text-sm font-medium text-muted-foreground">{t('or')}</p>}
+          <ul className="flex flex-col gap-3 rounded-md border p-3">
             {group.rules.map((rule) => (
               <RuleRow
                 key={rule.key}
@@ -199,7 +194,6 @@ export const LocationRules = ({
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
                 onClick={() => setGroup(group.key, [...group.rules, newRule()])}
               >
                 <IconPlus />
@@ -209,6 +203,6 @@ export const LocationRules = ({
           </ul>
         </section>
       ))}
-    </FormSection>
+    </PanelSection>
   );
 };

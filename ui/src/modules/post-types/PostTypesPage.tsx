@@ -36,6 +36,8 @@ const FIELDS: ListField[] = [
   { path: 'subject.createdAt', label: 'Created', type: 'date', icon: IconCalendar },
 ];
 
+const recordOf = ({ id }: PostType) => ({ contentType: POST_KIND_TYPE, contentId: id });
+
 const usePostTypeColumns = (): {
   columns: RecordTableColumnDef<PostType>[];
   rowMenu: (row: PostType) => Menu;
@@ -43,13 +45,13 @@ const usePostTypeColumns = (): {
   const { open } = useOpenRecord();
   const actions = usePostTypeActions();
 
-  const openOf = (type: PostType) => () =>
-    open({ contentType: POST_KIND_TYPE, contentId: type.id });
-
   return {
     rowMenu: (type) => ({
       name: type.label,
-      actions: [{ label: 'Open', icon: IconPencil, onClick: openOf(type) }, ...actions(type)],
+      actions: [
+        { label: 'Open', icon: IconPencil, onClick: () => open(recordOf(type)) },
+        ...actions(type),
+      ],
     }),
     columns: [
       MORE_COLUMN,
@@ -58,7 +60,7 @@ const usePostTypeColumns = (): {
         header: head(IconLetterCase, 'Name'),
         size: 280,
         cell: ({ row }) => (
-          <NameCell onClick={openOf(row.original)}>
+          <NameCell record={recordOf(row.original)}>
             <span className="truncate">{row.original.pluralLabel}</span>
           </NameCell>
         ),

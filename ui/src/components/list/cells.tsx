@@ -1,5 +1,5 @@
 import { IconChevronRight, IconCornerDownRight, type Icon } from '@tabler/icons-react';
-import { Button, cn, RecordTable, useFormat } from 'erxes-ui';
+import { Button, cn, RecordLink, type RecordRef, RecordTable, useFormat } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useT } from '~/i18n/i18n.ts';
@@ -45,38 +45,42 @@ const TreeMark = ({ tree, fold }: { tree: TreePlace; fold: TreeFold }) => {
 };
 
 /**
- * The cell that opens a record: a link with `to`, else a button. In a tree list (`tree` and
+ * The cell that names a record, a link to it: a `record` opens in core's side panel, or its own page
+ * with Ctrl, ⌘ or a middle click; `to` is a page of the plugin's, such as an editor. In a tree list (`tree` and
  * `fold`) it sits indented under its parent, with the fold button or the arrow before it, and a
  * parent shows how many rows are under it.
  */
 export const NameCell = ({
   to,
-  onClick,
+  record,
   tree,
   fold,
   children,
-}: {
-  to?: string;
-  onClick?: () => void;
+}: ({ to: string; record?: undefined } | { to?: undefined; record: RecordRef }) & {
   tree?: TreePlace;
   fold?: TreeFold;
   children: ReactNode;
 }) => {
-  const button = (
-    <Button
-      variant="ghost"
-      className="w-full min-w-0 justify-start"
-      render={to ? <Link to={to} /> : undefined}
-      onClick={onClick}
-    >
+  const name = (
+    <>
       {children}
       {tree && tree.children > 0 && (
         <span className="text-xs text-muted-foreground tabular-nums">{tree.children}</span>
       )}
+    </>
+  );
+
+  const link = record ? (
+    <RecordLink record={record} look="row">
+      <span className="flex min-w-0 items-center gap-2 font-medium">{name}</span>
+    </RecordLink>
+  ) : (
+    <Button variant="ghost" className="w-full min-w-0 justify-start" render={<Link to={to} />}>
+      {name}
     </Button>
   );
 
-  if (!tree || !fold?.nested) return button;
+  if (!tree || !fold?.nested) return link;
 
   return (
     <div className="flex w-full min-w-0 items-center">
@@ -88,7 +92,7 @@ export const NameCell = ({
         />
       )}
       <TreeMark tree={tree} fold={fold} />
-      {button}
+      {link}
     </div>
   );
 };

@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
  * A report's table: the name column, then the figures, right aligned. On a phone the figures
  * narrow and the name keeps room to read; past that the table scrolls sideways.
  */
-export const ReportTable = ({ columns, children }: { columns: string[]; children: ReactNode }) => (
+export const FigureTable = ({ columns, children }: { columns: string[]; children: ReactNode }) => (
   <Table>
     <Table.Header>
       <Table.Row>

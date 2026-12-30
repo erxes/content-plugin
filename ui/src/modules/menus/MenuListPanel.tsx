@@ -1,4 +1,4 @@
-import { IconCode, IconLetterCase, IconTrash } from '@tabler/icons-react';
+import { IconTrash } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Input, type TRecordDraftProps, type TRecordSlotProps } from 'erxes-ui';
 import { useNavigate } from 'react-router-dom';
@@ -36,13 +36,12 @@ const useMenuList = (id: string) => useQuery(orpc.menuLists.get.queryOptions({ i
 /** Its name, and the code websites ask for its entries by. */
 const MenuListFields = ({ menu }: { menu: MenuList | undefined }) => (
   <>
-    <FormRow id="menu-list-name" label="Name" icon={IconLetterCase} required>
+    <FormRow id="menu-list-name" label="Name" required>
       <Input id="menu-list-name" name="name" required defaultValue={menu?.name ?? ''} />
     </FormRow>
     <FormRow
       id="menu-list-code"
       label="Code"
-      icon={IconCode}
       hint={
         menu
           ? 'Websites ask for its entries by it: change it on the website too.'

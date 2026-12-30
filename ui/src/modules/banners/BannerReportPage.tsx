@@ -2,7 +2,6 @@ import { contactQueries, contactSearchQueries } from '@erxes/core-contract/clien
 import { IconChartBar, IconFileSpreadsheet } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, companyTitle, ContactLink, Spinner, Table, useFormat } from 'erxes-ui';
-import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ContentPage } from '~/components/ContentPage.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
@@ -12,6 +11,7 @@ import { useWebsite, websitePath } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
 import { CardEmpty, DashboardCard } from '@/reports/DashboardCard.tsx';
 import { PeriodPicker, usePeriod } from '@/reports/PeriodPicker.tsx';
+import { FigureTable } from '@/reports/ReportCards.tsx';
 import { BannersOff } from './BannersOff.tsx';
 import { clickRate } from './BannersPage.tsx';
 import { type BannerReport, bannerSheets, byAdvertiser } from './bannerSheets.ts';
@@ -35,25 +35,8 @@ const Figures = ({ impressions, clicks }: { impressions: number; clicks: number 
   );
 };
 
-const ReportTable = ({ first, children }: { first: string; children: ReactNode }) => {
-  const t = useT();
-
-  return (
-    <Table>
-      <Table.Header>
-        <Table.Row>
-          <Table.Head className="min-w-40">{t(first)}</Table.Head>
-          {['Views', 'Clicks', 'Click rate'].map((label) => (
-            <Table.Head key={label} className="w-24 text-right">
-              {t(label)}
-            </Table.Head>
-          ))}
-        </Table.Row>
-      </Table.Header>
-      <Table.Body>{children}</Table.Body>
-    </Table>
-  );
-};
+/** What each row counts, after its name. */
+const FIGURES = ['Views', 'Clicks', 'Click rate'];
 
 const Advertiser = ({ id }: { id: string | null }) => {
   const t = useT();
@@ -110,7 +93,7 @@ const ReportCards = ({ websiteId, data }: { websiteId: string; data: BannerRepor
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
       <DashboardCard title={t('Banners')}>
         {data.banners.length ? (
-          <ReportTable first="Banner">
+          <FigureTable columns={['Banner', ...FIGURES].map((label) => t(label))}>
             {data.banners.map((row) => (
               <Table.Row key={row.id}>
                 <Table.Cell>
@@ -127,14 +110,14 @@ const ReportCards = ({ websiteId, data }: { websiteId: string; data: BannerRepor
                 <Figures impressions={row.impressions} clicks={row.clicks} />
               </Table.Row>
             ))}
-          </ReportTable>
+          </FigureTable>
         ) : (
           <CardEmpty>{t('No banners yet.')}</CardEmpty>
         )}
       </DashboardCard>
       <DashboardCard title={t('Advertisers')}>
         {data.banners.length ? (
-          <ReportTable first="Advertiser">
+          <FigureTable columns={['Advertiser', ...FIGURES].map((label) => t(label))}>
             {byAdvertiser(data.banners).map((row) => (
               <Table.Row key={row.advertiserId ?? 'none'}>
                 <Table.Cell>
@@ -143,7 +126,7 @@ const ReportCards = ({ websiteId, data }: { websiteId: string; data: BannerRepor
                 <Figures impressions={row.impressions} clicks={row.clicks} />
               </Table.Row>
             ))}
-          </ReportTable>
+          </FigureTable>
         ) : (
           <CardEmpty>{t('No banners yet.')}</CardEmpty>
         )}

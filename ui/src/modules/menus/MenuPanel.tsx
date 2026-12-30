@@ -1,14 +1,4 @@
-import {
-  IconExternalLink,
-  IconHierarchy,
-  IconIcons,
-  IconLetterCase,
-  IconLink,
-  IconMenu2,
-  IconTarget,
-  IconWorld,
-  IconX,
-} from '@tabler/icons-react';
+import { IconX } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   Button,
@@ -18,6 +8,7 @@ import {
   Switch,
   type TRecordDraftProps,
   type TRecordSlotProps,
+  RecordLink,
 } from 'erxes-ui';
 import { useState } from 'react';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
@@ -43,6 +34,7 @@ import { orpc } from '~/orpc.ts';
 import { LINK_TYPES, linkLabel, type LinkType } from './linkTypes.ts';
 import { useMenuLists } from './MenuListPanel.tsx';
 import { useMenuActions } from './useMenuActions.ts';
+import { MENU_LIST_TYPE } from '~/lib/records.ts';
 
 export type MenuItem = Outputs['menus']['list'][number];
 
@@ -97,7 +89,7 @@ const MenuLinkFields = ({
 
   return (
     <>
-      <FormRow label="Links to" icon={IconLink}>
+      <FormRow label="Links to">
         <ChoiceSelect
           label="Links to"
           value={draft.linkType}
@@ -106,12 +98,7 @@ const MenuLinkFields = ({
         />
       </FormRow>
       {current === 'url' ? (
-        <FormRow
-          id="menu-url"
-          label="Address"
-          icon={IconWorld}
-          hint="Left empty, it follows the label."
-        >
+        <FormRow id="menu-url" label="Address" hint="Left empty, it follows the label.">
           <Input
             id="menu-url"
             value={draft.url}
@@ -122,7 +109,6 @@ const MenuLinkFields = ({
         <FormRow
           id="menu-target"
           label="Target"
-          icon={IconTarget}
           hint={
             current === 'category'
               ? "One or more; the address follows Settings › Posts' category address."
@@ -155,7 +141,7 @@ const MenuIconField = ({
   const t = useT();
 
   return (
-    <FormRow id="menu-icon" label="Icon" icon={IconIcons}>
+    <FormRow id="menu-icon" label="Icon">
       {/* The picker lists the icons IconsProvider loads. */}
       <IconsProvider>
         <div className="flex items-center gap-1">
@@ -229,7 +215,7 @@ const MenuForm = ({
       }
       onCancel={onCancel}
     >
-      <FormRow id="menu-label" label="Label" icon={IconLetterCase} required>
+      <FormRow id="menu-label" label="Label" required>
         <Input
           id="menu-label"
           required
@@ -238,7 +224,7 @@ const MenuForm = ({
         />
       </FormRow>
       <MenuIconField value={draft.icon} onChange={(icon) => setDraft({ ...draft, icon })} />
-      <FormRow label="Menu" icon={IconMenu2} required>
+      <FormRow label="Menu" required>
         <ChoiceSelect
           label="Menu"
           value={draft.kind}
@@ -247,7 +233,7 @@ const MenuForm = ({
         />
       </FormRow>
       <MenuLinkFields websiteId={websiteId} draft={draft} setDraft={setDraft} />
-      <FormRow label="Parent" icon={IconHierarchy}>
+      <FormRow label="Parent">
         <ChoiceSelect
           label="Parent"
           value={draft.parentId}
@@ -255,10 +241,9 @@ const MenuForm = ({
           onChange={(parentId) => setDraft({ ...draft, parentId })}
         />
       </FormRow>
-      <FormRow id="menu-new-tab" label="Open in a new tab" icon={IconExternalLink}>
+      <FormRow id="menu-new-tab" label="Open in a new tab">
         <Switch
           id="menu-new-tab"
-          className="justify-self-start"
           checked={draft.openInNewTab}
           onCheckedChange={(openInNewTab) => setDraft({ ...draft, openInNewTab })}
         />
@@ -287,6 +272,23 @@ export const MenuNew = (props: TRecordDraftProps) => {
 export const MenuTitle = ({ contentId }: TRecordSlotProps) => (
   <PanelTitle query={useEntry(contentId)} title={({ item }) => item.label} />
 );
+
+/** The menu it is an entry of. */
+const EntryOf = ({ item }: { item: MenuItem }) => {
+  const menu = useMenuLists(item.websiteId).data?.find(({ code }) => code === item.kind);
+
+  return menu ? (
+    <RecordLink record={{ contentType: MENU_LIST_TYPE, contentId: menu.id }}>
+      {menu.name}
+    </RecordLink>
+  ) : null;
+};
+
+export const MenuSubtitle = ({ contentId }: TRecordSlotProps) => {
+  const item = useEntry(contentId).data?.item;
+
+  return item && <EntryOf item={item} />;
+};
 
 const EntryMenu = ({ item }: { item: MenuItem }) => (
   <MoreMenu ghost actions={useMenuActions(useEntries(item.websiteId))(item)} />

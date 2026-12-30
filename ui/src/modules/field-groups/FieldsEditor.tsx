@@ -1,18 +1,16 @@
+import { IconArrowDown, IconArrowUp, IconPlus, IconTrash } from '@tabler/icons-react';
 import {
-  IconArrowDown,
-  IconArrowUp,
-  IconAsterisk,
-  IconCode,
-  IconLetterCase,
-  IconList,
-  IconPlus,
-  IconTrash,
-  IconTypography,
-} from '@tabler/icons-react';
-import { Button, Input, Switch, Textarea, useItemKeys } from 'erxes-ui';
+  Button,
+  Input,
+  Switch,
+  Textarea,
+  useItemKeys,
+  PanelSection,
+  PanelFormColumns,
+} from 'erxes-ui';
 import { useEffect, useRef, useState } from 'react';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
-import { FormRow, FormRowGroup, FormSection } from '~/components/FormRow.tsx';
+import { FormRow, FormRowGroup } from '~/components/FormRow.tsx';
 import { type FieldDraft, FIELD_TYPES, hasOptions } from '~/lib/fieldGroups.ts';
 import { humanize } from '~/lib/format.ts';
 import { useT } from '~/i18n/i18n.ts';
@@ -110,28 +108,25 @@ const FieldEntry = ({
 
   return (
     <FormRowGroup title={field.label || t('New field')} actions={buttons}>
-      <FormRow id={`${id}-label`} label="Label" icon={IconLetterCase} required>
-        <Input
-          ref={label}
-          id={`${id}-label`}
-          value={field.label}
-          onChange={(event) => onChange({ ...field, label: event.target.value })}
-        />
-      </FormRow>
-      <FormRow
-        id={`${id}-code`}
-        label="Code"
-        icon={IconCode}
-        hint="Left empty, it follows the label."
-      >
-        <Input
-          id={`${id}-code`}
-          text="code"
-          value={field.code}
-          onChange={(event) => onChange({ ...field, code: event.target.value })}
-        />
-      </FormRow>
-      <FormRow label="Field type" icon={IconTypography}>
+      <PanelFormColumns>
+        <FormRow id={`${id}-label`} label="Label" required>
+          <Input
+            ref={label}
+            id={`${id}-label`}
+            value={field.label}
+            onChange={(event) => onChange({ ...field, label: event.target.value })}
+          />
+        </FormRow>
+        <FormRow id={`${id}-code`} label="Code" hint="Left empty, it follows the label.">
+          <Input
+            id={`${id}-code`}
+            text="code"
+            value={field.code}
+            onChange={(event) => onChange({ ...field, code: event.target.value })}
+          />
+        </FormRow>
+      </PanelFormColumns>
+      <FormRow label="Field type">
         <ChoiceSelect
           label="Field type"
           value={field.type}
@@ -139,7 +134,7 @@ const FieldEntry = ({
           onChange={(type) => onChange({ ...field, type })}
         />
       </FormRow>
-      <FormRow id={`${id}-required`} label="Required" icon={IconAsterisk}>
+      <FormRow id={`${id}-required`} label="Required">
         <Switch
           id={`${id}-required`}
           checked={field.isRequired}
@@ -147,7 +142,7 @@ const FieldEntry = ({
         />
       </FormRow>
       {hasOptions(field.type) && (
-        <FormRow id={`${id}-options`} label="Options" icon={IconList} hint="One option per line">
+        <FormRow id={`${id}-options`} label="Options" hint="One option per line">
           <Textarea
             id={`${id}-options`}
             // Every option in view, with a line to type the next, up to 12 before it scrolls.
@@ -175,13 +170,13 @@ export const FieldsEditor = ({
   const [added, setAdded] = useState<number | null>(null);
 
   return (
-    <FormSection
+    <PanelSection
+      nested
       title={t('Fields')}
-      actions={
+      end={
         <Button
           type="button"
           variant="ghost"
-          size="sm"
           onClick={() => {
             keys.added();
             setAdded(fields.length);
@@ -196,7 +191,7 @@ export const FieldsEditor = ({
         </Button>
       }
     >
-      {!fields.length && <p className="text-xs text-muted-foreground">{t('No fields yet')}</p>}
+      {!fields.length && <p className="text-sm text-muted-foreground">{t('No fields yet')}</p>}
       {fields.map((field, index) => (
         <FieldEntry
           key={field.id ?? keys.keyAt(index)}
@@ -218,6 +213,6 @@ export const FieldsEditor = ({
           }
         />
       ))}
-    </FormSection>
+    </PanelSection>
   );
 };

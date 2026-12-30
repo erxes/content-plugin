@@ -1,6 +1,6 @@
 import { IconPlus } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Button, Label, Skeleton, Switch, Table, useOpenRecord } from 'erxes-ui';
+import { Button, Label, Skeleton, Switch, Table, useOpenRecord, RecordLink } from 'erxes-ui';
 import { useId } from 'react';
 import { FormCard } from '~/components/FormPage.tsx';
 import { useT } from '~/i18n/i18n.ts';
@@ -46,7 +46,7 @@ const sizeOf = (width: number | null, height: number | null) =>
 const PlacementsCard = ({ websiteId }: { websiteId: string }) => {
   const t = useT();
   const { can } = useAccess();
-  const { open, openNew } = useOpenRecord();
+  const { openNew } = useOpenRecord();
 
   const { data, isPending } = useQuery(
     orpc.bannerPlacements.list.queryOptions({ input: { websiteId } }),
@@ -88,13 +88,9 @@ const PlacementsCard = ({ websiteId }: { websiteId: string }) => {
               {data.map((placement) => (
                 <Table.Row key={placement.id}>
                   <Table.Cell>
-                    <button
-                      type="button"
-                      className="font-medium hover:underline"
-                      onClick={() => open({ contentType: PLACEMENT_TYPE, contentId: placement.id })}
-                    >
-                      {placement.name}
-                    </button>
+                    <RecordLink record={{ contentType: PLACEMENT_TYPE, contentId: placement.id }}>
+                      <span className="font-medium">{placement.name}</span>
+                    </RecordLink>
                   </Table.Cell>
                   <Table.Cell>
                     <code className="text-xs">{placement.code}</code>

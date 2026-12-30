@@ -8,7 +8,6 @@ import { addContentStyles } from '~/pluginStyles.ts';
 // Core draws the plugin's record slots in its own panel, maybe before any content page loads.
 addContentStyles();
 
-/** A group of a record's rows in core's side panel, under a plain heading (English source text). */
 /**
  * A Detail tab's form, filling the tab, so core's Cancel and Save bar sits at the panel's bottom
  * as in a new record's draft, and core's toasts start above it instead of over the fields.
@@ -17,22 +16,11 @@ export const DetailForm = ({ children }: { children: ReactNode }) => (
   <div className="flex min-h-0 flex-1 flex-col">{children}</div>
 );
 
-export const Section = ({
-  title,
-  icon,
-  children,
-}: {
-  title: string;
-  icon?: Icon;
-  children: ReactNode;
-}) => {
+/** A group of a record's rows in core's side panel, under a plain heading (English source text). */
+export const Section = ({ title, children }: { title: string; children: ReactNode }) => {
   const t = useT();
 
-  return (
-    <PanelSection title={t(title)} icon={icon}>
-      {children}
-    </PanelSection>
-  );
+  return <PanelSection title={t(title)}>{children}</PanelSection>;
 };
 
 /** One read-only row, as core's panel shows it: icon and label, then the value. */
@@ -50,7 +38,7 @@ export const Field = ({
 
   return (
     <PanelField label={t(label)} icon={icon}>
-      <span className="flex min-h-7 min-w-0 items-center px-2">{children}</span>
+      <span className="flex min-h-8 min-w-0 items-center px-2">{children}</span>
     </PanelField>
   );
 };
@@ -65,13 +53,9 @@ export const PanelTitle = <T,>({
 }) => {
   const t = useT();
 
-  if (query.isPending) return <Skeleton className="h-4 w-32" />;
+  if (query.isPending) return <Skeleton className="h-6 w-40" />;
 
-  return (
-    <span className="truncate">
-      {query.data ? title(query.data) || t('Untitled') : query.error?.message}
-    </span>
-  );
+  return query.data ? title(query.data) || t('Untitled') : query.error?.message;
 };
 
 /** A slot's body once its record loads; a spinner before and the error if it fails. */
@@ -86,7 +70,7 @@ export const Loaded = <T,>({
 
   if (query.isError) {
     return (
-      <p role="alert" className="p-3 text-xs text-destructive">
+      <p role="alert" className="p-4 text-sm text-destructive-text">
         {query.error.message}
       </p>
     );
@@ -99,7 +83,9 @@ export const Loaded = <T,>({
 export const Muted = ({ text, inset = false }: { text: string; inset?: boolean }) => {
   const t = useT();
 
-  return <p className={cn('py-2 text-xs text-muted-foreground', inset && 'px-3')}>{t(text)}</p>;
+  return (
+    <p className={cn('py-2 text-sm text-muted-foreground', inset && 'px-4 pt-4')}>{t(text)}</p>
+  );
 };
 
 /**

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Skeleton, type TRelationTabProps, useFormat, useOpenRecord } from 'erxes-ui';
+import { RecordLink, Skeleton, type TRelationTabProps, useFormat } from 'erxes-ui';
 import { Muted } from '~/components/Panel.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useT } from '~/i18n/i18n.ts';
@@ -17,7 +17,6 @@ const LIMIT = 30;
 export const PostsTab = ({ customerIds }: TRelationTabProps) => {
   const t = useT();
   const format = useFormat();
-  const { open } = useOpenRecord();
   const { can, loading } = useAccess();
   const allowed = can('post.view') && can('post.all_authors');
   const [customerId] = customerIds;
@@ -34,11 +33,11 @@ export const PostsTab = ({ customerIds }: TRelationTabProps) => {
 
   if (!customerId) return <Muted inset text="None yet" />;
 
-  if (loading || posts.isPending) return <Skeleton className="m-3 h-8" />;
+  if (loading || posts.isPending) return <Skeleton className="m-4 h-9" />;
 
   if (posts.error) {
     return (
-      <p role="alert" className="p-3 text-xs text-destructive">
+      <p role="alert" className="p-4 text-sm text-destructive-text">
         {posts.error.message}
       </p>
     );
@@ -47,25 +46,23 @@ export const PostsTab = ({ customerIds }: TRelationTabProps) => {
   if (!posts.data.posts.length) return <Muted inset text="None yet" />;
 
   return (
-    <ul className="flex flex-col p-1">
+    <ul className="flex flex-col gap-1 px-2 py-3">
       {posts.data.posts.map((post) => (
         <li key={post.id}>
-          <button
-            type="button"
-            onClick={() => open({ contentType: POST_TYPE, contentId: post.id })}
-            className="flex w-full flex-col gap-0.5 rounded-sm px-2 py-1.5 text-left text-xs hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <span className="flex min-w-0 items-center gap-2">
-              <span className="truncate font-medium">{post.title || t('Untitled')}</span>
-              <StatusBadge status={post.status} className="ml-auto flex-none" />
-            </span>
-            <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
-              <span className="truncate">{post.websiteName}</span>
-              <span className="ml-auto flex-none">
-                {format.dateTime(post.publishedAt ?? post.createdAt)}
+          <RecordLink record={{ contentType: POST_TYPE, contentId: post.id }} look="row">
+            <span className="flex min-w-0 flex-1 flex-col gap-1">
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="truncate font-medium">{post.title || t('Untitled')}</span>
+                <StatusBadge status={post.status} className="ml-auto flex-none" />
+              </span>
+              <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
+                <span className="truncate">{post.websiteName}</span>
+                <span className="ml-auto flex-none">
+                  {format.dateTime(post.publishedAt ?? post.createdAt)}
+                </span>
               </span>
             </span>
-          </button>
+          </RecordLink>
         </li>
       ))}
     </ul>

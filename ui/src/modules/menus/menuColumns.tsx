@@ -43,6 +43,8 @@ const LinkCell = ({ item }: { item: MenuItem }) => {
   );
 };
 
+const recordOf = ({ id }: MenuItem) => ({ contentType: MENU_TYPE, contentId: id });
+
 /**
  * Menu entries as a table, menu by menu: each label sits indented under its parent. `withMenu`
  * adds the column naming each entry's menu, for the list of every menu.
@@ -57,10 +59,9 @@ export const useMenuColumns = (
   const menuName = new Map(menus.map((menu) => [menu.code, menu.name]));
   const { open } = useOpenRecord();
   const rowActions = useMenuActions(items);
-  const openOf = (item: MenuItem) => () => open({ contentType: MENU_TYPE, contentId: item.id });
 
   const actionsOf = (item: MenuItem) => [
-    { label: 'Open', icon: IconPencil, onClick: openOf(item) },
+    { label: 'Open', icon: IconPencil, onClick: () => open(recordOf(item)) },
     ...rowActions(item),
   ];
 
@@ -73,7 +74,7 @@ export const useMenuColumns = (
         header: head(IconLetterCase, 'Label'),
         size: 300,
         cell: ({ row }) => (
-          <NameCell tree={row.original} fold={fold} onClick={openOf(row.original)}>
+          <NameCell tree={row.original} fold={fold} record={recordOf(row.original)}>
             <span className="truncate">{row.original.label}</span>
             {row.original.openInNewTab && (
               <IconExternalLink

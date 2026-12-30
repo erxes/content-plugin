@@ -1,9 +1,8 @@
-import { IconAlignLeft, IconLetterCase } from '@tabler/icons-react';
-import { Input, Label, Textarea } from 'erxes-ui';
+import { Input, Label, Textarea, PanelSection } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { CustomFieldRows, CustomFieldStack } from '~/components/custom-fields/CustomFieldRows.tsx';
 import { FormGrid } from '~/components/FormPage.tsx';
-import { FormRow, FormSection } from '~/components/FormRow.tsx';
+import { FormRow } from '~/components/FormRow.tsx';
 import type { FieldGroup } from '~/lib/fieldGroups.ts';
 import { languageName } from '~/lib/format.ts';
 import { useT } from '~/i18n/i18n.ts';
@@ -34,8 +33,8 @@ export const LanguageFields = ({
   const id = `translation-${language}`;
 
   return (
-    <FormSection title={t(languageName(language))}>
-      <FormRow id={`${id}-title`} label={labels.title} icon={IconLetterCase}>
+    <PanelSection nested title={t(languageName(language))}>
+      <FormRow id={`${id}-title`} label={labels.title}>
         <Input
           id={`${id}-title`}
           value={text.title}
@@ -43,7 +42,7 @@ export const LanguageFields = ({
         />
       </FormRow>
       {labels.content && (
-        <FormRow id={`${id}-content`} label={labels.content} icon={IconAlignLeft}>
+        <FormRow id={`${id}-content`} label={labels.content}>
           <Textarea
             id={`${id}-content`}
             rows={3}
@@ -61,7 +60,7 @@ export const LanguageFields = ({
         }
         idPrefix={`${id}-custom`}
       />
-    </FormSection>
+    </PanelSection>
   );
 };
 

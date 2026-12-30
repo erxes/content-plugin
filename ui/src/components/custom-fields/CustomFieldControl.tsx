@@ -1,26 +1,4 @@
-import {
-  IconAlignLeft,
-  IconCalendar,
-  IconCalendarTime,
-  IconCalendarWeek,
-  IconCircleDot,
-  IconHash,
-  IconLetterCase,
-  IconLibraryPhoto,
-  IconLink,
-  IconListCheck,
-  IconMail,
-  IconPackage,
-  IconPalette,
-  IconPaperclip,
-  IconPhone,
-  IconPhoto,
-  IconSelector,
-  IconTable,
-  IconTextCaption,
-  IconToggleLeft,
-  type Icon,
-} from '@tabler/icons-react';
+import { IconPaperclip } from '@tabler/icons-react';
 import { ColorPicker, Input, PhoneInput, RadioGroup, Switch, Textarea } from 'erxes-ui';
 import { CheckList } from '~/components/CheckList.tsx';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
@@ -33,33 +11,6 @@ import { filesOf, oneFile } from '~/lib/files.ts';
 import { type ControlProps, Dates } from './DateControls.tsx';
 import { ProductPicker } from './ProductPicker.tsx';
 import { SpreadsheetEditor } from './SpreadsheetEditor.tsx';
-
-const ICONS: Record<Field['type'], Icon> = {
-  text: IconLetterCase,
-  textarea: IconAlignLeft,
-  richtext: IconTextCaption,
-  number: IconHash,
-  date: IconCalendar,
-  datetime: IconCalendarTime,
-  daterange: IconCalendarWeek,
-  boolean: IconToggleLeft,
-  select: IconSelector,
-  radio: IconCircleDot,
-  multiselect: IconListCheck,
-  checkbox: IconListCheck,
-  email: IconMail,
-  phone: IconPhone,
-  url: IconLink,
-  color: IconPalette,
-  file: IconPaperclip,
-  image: IconPhoto,
-  gallery: IconLibraryPhoto,
-  spreadsheet: IconTable,
-  products: IconPackage,
-};
-
-/** The icon a field's row shows, by its type. */
-export const fieldIcon = (type: Field['type']) => ICONS[type];
 
 const INPUT_TYPES: Partial<Record<Field['type'], string>> = {
   email: 'email',

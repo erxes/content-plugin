@@ -52,6 +52,8 @@ const CategoryName = ({ category }: { category: CategoryRow }) => {
   );
 };
 
+const recordOf = ({ id }: CategoryRow) => ({ contentType: CATEGORY_TYPE, contentId: id });
+
 /** The category tree as a table: each name sits indented under its parent. */
 export const useCategoryColumns = (
   websiteId: string,
@@ -65,11 +67,8 @@ export const useCategoryColumns = (
   const format = useFormat();
   const categoryActions = useCategoryActions(websiteId);
 
-  const openOf = (category: CategoryRow) => () =>
-    open({ contentType: CATEGORY_TYPE, contentId: category.id });
-
   const actions = (category: CategoryRow): RowAction[] => [
-    { label: 'Open', icon: IconPencil, onClick: openOf(category) },
+    { label: 'Open', icon: IconPencil, onClick: () => open(recordOf(category)) },
     ...categoryActions.actionsOf(category),
   ];
 
@@ -84,7 +83,7 @@ export const useCategoryColumns = (
         header: head(IconLetterCase, 'Name'),
         size: 320,
         cell: ({ row }) => (
-          <NameCell tree={row.original} fold={fold} onClick={openOf(row.original)}>
+          <NameCell tree={row.original} fold={fold} record={recordOf(row.original)}>
             <CategoryName category={row.original} />
           </NameCell>
         ),

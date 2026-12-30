@@ -1,14 +1,10 @@
 import {
-  IconBuildingStore,
   IconCalendar,
   IconLanguage,
-  IconLetterCase,
   IconLock,
   IconNews,
   IconSettings,
   IconUser,
-  IconWorld,
-  IconWorldWww,
 } from '@tabler/icons-react';
 import { memberQueries } from '@erxes/core-contract/client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -52,7 +48,6 @@ const KindField = () => {
   return (
     <FormRow
       label="Website type"
-      icon={IconBuildingStore}
       hint="A news website adds the review step, banners, the watermark, the dateline and the full reports."
     >
       <input type="hidden" name="kind" value={kind} />
@@ -79,7 +74,7 @@ const LanguageField = () => {
   const [language, setLanguage] = useState('mn');
 
   return (
-    <FormRow label="Default language" icon={IconLanguage}>
+    <FormRow label="Default language">
       <input type="hidden" name="language" value={language} />
       <ChoiceSelect
         label="Default language"
@@ -154,7 +149,7 @@ export const WebsiteNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
       onSubmit={save}
       onCancel={onCancel}
     >
-      <FormRow id="website-name" label="Name" icon={IconLetterCase} required>
+      <FormRow id="website-name" label="Name" required>
         <Input
           id="website-name"
           name="name"
@@ -163,7 +158,7 @@ export const WebsiteNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
           onChange={(event) => setName(event.target.value)}
         />
       </FormRow>
-      <FormRow id="website-domain" label="Domain" icon={IconWorld} hint="For example example.com">
+      <FormRow id="website-domain" label="Domain" hint="For example example.com">
         <Input id="website-domain" name="domain" />
       </FormRow>
       <KindField />
@@ -183,6 +178,16 @@ export const WebsiteNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
 export const WebsiteTitle = ({ contentId }: TRecordSlotProps) => (
   <PanelTitle query={useWebsiteRecord(contentId)} title={(website) => website.name} />
 );
+
+/** Its address, or that it has none yet. */
+export const WebsiteSubtitle = ({ contentId }: TRecordSlotProps) => {
+  const t = useT();
+  const website = useWebsiteRecord(contentId).data;
+
+  return (
+    website && <span className="text-muted-foreground">{website.domain || t('No domain')}</span>
+  );
+};
 
 /** Its posts, and its settings for members who manage websites. */
 export const useWebsiteActions = () => {
@@ -220,12 +225,6 @@ const WebsiteFields = ({ website }: { website: Website }) => {
 
   return (
     <Section title="Website">
-      <Field label="Name" icon={IconLetterCase}>
-        {website.name}
-      </Field>
-      <Field label="Domain" icon={IconWorldWww}>
-        {website.domain || t('No domain')}
-      </Field>
       <Field label="Languages" icon={IconLanguage}>
         <span className="flex flex-wrap gap-1">
           {website.languages.map((code) => (
