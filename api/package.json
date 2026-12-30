@@ -30,6 +30,7 @@
     "@opentelemetry/sdk-node": "^0.301.1",
     "@orpc/openapi": "1.16.2",
     "@orpc/server": "1.16.2",
+    "client-zip": "2.6.0",
     "cors": "^2.8.6",
     "dictionary-mn": "^3.0.0",
     "drizzle-orm": "0.45.4",
@@ -51,6 +52,7 @@
     "@types/express": "^5.0.6",
     "@types/pg": "^8.23.1",
     "drizzle-kit": "0.31.11",
+    "fflate": "^0.8.3",
     "jose": "^6.2.17"
   }
 }

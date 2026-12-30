@@ -3,6 +3,7 @@ import {
   IconCalendar,
   IconCamera,
   IconCategory,
+  IconDownload,
   IconFolderCog,
   IconFolderPlus,
   IconLayoutGrid,
@@ -40,7 +41,7 @@ import { FileGrid, KIND_LABELS } from './FileGrid.tsx';
 import {
   type Folder,
   folderPath,
-  useCanChange,
+  useCanSelect,
   useCanUpload,
   useFolders,
   useLibrary,
@@ -48,6 +49,7 @@ import {
 import { FileTable } from './FileTable.tsx';
 import { FolderLinks } from './FolderLinks.tsx';
 import { MediaActions } from './MediaActions.tsx';
+import { useDownload } from './useDownload.ts';
 import { useLibraryUpload } from './useLibraryUpload.tsx';
 
 /** What the bar narrows files by; the API applies each (`files.list`). */
@@ -129,7 +131,7 @@ const FilePictures = ({
         loading={query.isPending}
         pages={query}
         selected={new Set(selection.chosen.map((file) => file.id))}
-        canSelect={selection.canChange}
+        canSelect={selection.canSelect}
         onToggle={selection.toggle}
         onOpen={(file) => open({ contentType: FILE_TYPE, contentId: file.id })}
       />
@@ -138,11 +140,11 @@ const FilePictures = ({
   );
 };
 
-/** A folder's files selected for a change. A member selects only the ones they may change. */
+/** A folder's files selected to change or download, of those the member may select. */
 const useSelection = (files: LibraryFile[]) => {
-  const canChange = useCanChange();
+  const canSelect = useCanSelect();
   const [ids, setIds] = useState<ReadonlySet<string>>(new Set());
-  const chosen = files.filter((file) => ids.has(file.id) && canChange(file));
+  const chosen = files.filter((file) => ids.has(file.id) && canSelect(file));
 
   return {
     chosen,
@@ -155,7 +157,7 @@ const useSelection = (files: LibraryFile[]) => {
         return next;
       }),
     clear: () => setIds(new Set()),
-    canChange,
+    canSelect,
   };
 };
 
@@ -169,20 +171,46 @@ const useDisplays = () => {
   return [{ key: 'grid', label: t('Grid'), icon: IconLayoutGrid }, 'table'] as const;
 };
 
-/** What can be done with the folder that is open. */
-const FolderMenu = ({ folder }: { folder: Folder }) => {
+/** What Download all gives, in words: the open folder's files or every one, or those found. */
+const downloadLabel = (inFolder: boolean, narrowed: boolean) => {
+  if (inFolder) {
+    return narrowed
+      ? 'Download files found here and in folders inside'
+      : 'Download this folder and folders inside';
+  }
+
+  return narrowed ? 'Download all files found' : 'Download all files';
+};
+
+/** What can be done with the library, or with the folder that is open. */
+const LibraryMenu = ({ websiteId, folder }: { websiteId: string; folder?: Folder }) => {
   const { can } = useAccess();
   const { open, openNew } = useOpenRecord();
+  const { filter, search } = useListFilterParams();
+  const { all } = useDownload();
 
   return (
     <MoreMenu
       actions={[
-        {
-          label: 'Folder settings',
-          icon: IconFolderCog,
-          onClick: () => open({ contentType: FILE_FOLDER_TYPE, contentId: folder.id }),
-        },
-        ...(can('file.manage')
+        ...(can('file.download')
+          ? [
+              {
+                label: downloadLabel(Boolean(folder), Boolean(search || filter)),
+                icon: IconDownload,
+                onClick: () => all.mutate({ websiteId, folderId: folder?.id, search, filter }),
+              },
+            ]
+          : []),
+        ...(folder
+          ? [
+              {
+                label: 'Folder settings',
+                icon: IconFolderCog,
+                onClick: () => open({ contentType: FILE_FOLDER_TYPE, contentId: folder.id }),
+              },
+            ]
+          : []),
+        ...(folder && can('file.manage')
           ? [
               {
                 label: 'New folder in this one',
@@ -232,7 +260,7 @@ const Library = ({ folderId }: { folderId?: string }) => {
       }
       actions={
         <>
-          {folder && <FolderMenu folder={folder} />}
+          <LibraryMenu websiteId={websiteId} folder={folder} />
           {canUpload && <UploadButton upload={upload} />}
         </>
       }

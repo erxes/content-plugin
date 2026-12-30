@@ -1,17 +1,10 @@
 import type { PluginMember } from '@erxes/plugin-sdk';
-import {
-  compileFilter,
-  escapeLike,
-  type FilterFields,
-  FilterParam,
-} from '@erxes/plugin-sdk/filter';
 import { ORPCError } from '@orpc/server';
-import { and, count, desc, eq, exists, ilike, inArray, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
-import { FILE_KINDS } from '#/db/enums.ts';
-import { fileUses, libraryFiles } from '#/db/schema/files.ts';
+import { libraryFiles } from '#/db/schema/files.ts';
 import { callsCore, reads, writes } from '#/orpc.ts';
 import { openWebsite, requireAny } from '../access.ts';
 import { changedFields, trackFields } from '../activity.ts';
@@ -27,41 +20,9 @@ import {
   storedFiles,
   visibleFiles,
 } from './library.ts';
+import { FileFilters, matchingFiles } from './matching.ts';
 
 const noSuchFile = () => new ORPCError('NOT_FOUND', { message: 'No such file' });
-
-/** Whether any record of the organisation holds the file. */
-const usesOf = (tx: Tx) =>
-  tx
-    .select({ one: sql`1` })
-    .from(fileUses)
-    .where(eq(fileUses.fileId, libraryFiles.fileId));
-
-const fieldsOf = (tx: Tx) =>
-  ({
-    'subject.name': { type: 'text', expr: libraryFiles.name },
-    'subject.kind': { type: 'select', expr: libraryFiles.kind },
-    'subject.alt': { type: 'text', expr: libraryFiles.alt },
-    'subject.credit': { type: 'text', expr: libraryFiles.credit },
-    'subject.folderId': { type: 'select', expr: libraryFiles.folderId },
-    'subject.uploadedBy': { type: 'member', expr: libraryFiles.uploadedBy },
-    'subject.used': { type: 'boolean', expr: sql`${exists(usesOf(tx))}` },
-    'subject.size': { type: 'number', expr: sql`(${libraryFiles.size} / 1048576.0)` },
-    'subject.createdAt': { type: 'date', expr: libraryFiles.createdAt },
-  }) satisfies FilterFields;
-
-const matching = (words: string | undefined) => {
-  if (!words) return undefined;
-
-  const pattern = `%${escapeLike(words)}%`;
-
-  return or(
-    ilike(libraryFiles.name, pattern),
-    ilike(libraryFiles.alt, pattern),
-    ilike(libraryFiles.caption, pattern),
-    ilike(libraryFiles.credit, pattern),
-  );
-};
 
 const list = reads(PERMISSIONS.view)
   .route({
@@ -72,9 +33,7 @@ const list = reads(PERMISSIONS.view)
     Paging.extend({
       websiteId: Id,
       folderId: Id.optional(),
-      kinds: z.array(z.enum(FILE_KINDS)).optional(),
-      search: z.string().trim().max(200).optional(),
-      filter: FilterParam.optional(),
+      ...FileFilters.shape,
     }),
   )
   .output(z.object({ files: z.array(LibraryFile), totalCount: z.number() }))
@@ -83,11 +42,8 @@ const list = reads(PERMISSIONS.view)
 
     const where = and(
       eq(libraryFiles.websiteId, website.id),
-      visibleFiles(member),
       input.folderId ? eq(libraryFiles.folderId, input.folderId) : undefined,
-      input.kinds?.length ? inArray(libraryFiles.kind, input.kinds) : undefined,
-      matching(input.search),
-      compileFilter(fieldsOf(tx), input.filter, { me: member.userId }),
+      matchingFiles(tx, member, input),
     );
 
     const rows = await tx

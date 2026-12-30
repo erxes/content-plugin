@@ -75,7 +75,9 @@ without line-by-line review.
   (`files/index-job.ts`), so nothing else records one. A member without `content.file.all_uploaders`
   sees only their own files and those in shared folders: read files through `visibleFiles`
   (`files/library.ts`). A new column that holds files needs a line in
-  that function.
+  that function. `content.file.download` lets a member download many as one ZIP: a procedure
+  (`files/downloads.ts`) checks the files and limits and gives a 5-minute link, and
+  `/api/downloads/files.zip` streams it from storage (`files/zip.ts`).
 - A website is the unit everything belongs to; tables point at it with
   `(org_id, website_id)` foreign keys, so no row can name another
   organisation's website. Slugs, numbers and codes are unique per website.

@@ -10,6 +10,8 @@ import { config, PLUGIN } from '#/config.ts';
 import { manifest } from '#/core.ts';
 import { coreEvent, coreJob } from '#/deliveries.ts';
 import { logger } from '#/logger.ts';
+import { ZIP_PATH } from '#/modules/files/downloads.ts';
+import { sendZip } from '#/modules/files/zip.ts';
 import { bannerClickPaths, bannerClicksRouter } from '#/modules/public/banner-clicks.ts';
 import { filesPaths, filesRouter } from '#/modules/public/files.ts';
 import { websiteApi, websiteRouter } from '#/modules/public/http.ts';
@@ -112,6 +114,9 @@ export const createApp = () => {
       if (!matched) next();
     });
   }
+
+  // A ZIP of library files. No session token, which a plain download can't send: the link's own.
+  app.get(ZIP_PATH, sendZip);
 
   // Core's jobs and events (`deliveries.ts`); the token signs the raw body, so it stays text.
   app.post('/api/jobs/:name', express.text({ type: '*/*' }), coreJob);

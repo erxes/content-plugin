@@ -15,7 +15,8 @@ if (config.tracing) {
   const sdk = new NodeSDK({
     serviceName: 'content-api',
     instrumentations: [
-      new HttpInstrumentation(),
+      // A link's token opens what it names: a ZIP, a post's preview.
+      new HttpInstrumentation({ redactedQueryParamsServer: ['token'] }),
       new ExpressInstrumentation(),
       new PgInstrumentation(),
       new PinoInstrumentation(),

@@ -31,6 +31,7 @@ import { redirectProcedures } from '#/modules/redirects/redirects.ts';
 import { reportProcedures } from '#/modules/reports/reports.ts';
 import { fileFolderProcedures } from '#/modules/files/folders.ts';
 import { fileProcedures } from '#/modules/files/files.ts';
+import { fileDownloadProcedures } from '#/modules/files/downloads.ts';
 import { fileUseProcedures } from '#/modules/files/uses.ts';
 import { reviewProcedures } from '#/modules/reviews/reviews.ts';
 import { revisionProcedures } from '#/modules/revisions/revisions.ts';
@@ -65,7 +66,7 @@ export const router = {
   autosaves: autosaveProcedures,
   comments: commentProcedures,
   redirects: redirectProcedures,
-  files: { ...fileProcedures, ...fileUseProcedures },
+  files: { ...fileProcedures, ...fileUseProcedures, ...fileDownloadProcedures },
   fileFolders: fileFolderProcedures,
   reviews: reviewProcedures,
   revisions: revisionProcedures,

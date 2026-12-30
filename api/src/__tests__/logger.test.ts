@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { loggerOptions } from '#/logger.ts';
 
 /** A request through the same request logging as the API, and the lines it wrote. */
-const logOf = async (headers: Record<string, string>) => {
+const logOf = async (headers: Record<string, string>, path = '/ping') => {
   const lines: string[] = [];
 
   const sink = new Writable({
@@ -31,7 +31,7 @@ const logOf = async (headers: Record<string, string>) => {
 
   if (!address || typeof address === 'string') throw new Error('not listening on a port');
 
-  await fetch(`http://127.0.0.1:${address.port}/ping`, { headers });
+  await fetch(`http://127.0.0.1:${address.port}${path}`, { headers });
   server.close();
 
   return lines.join('');
@@ -47,6 +47,13 @@ describe('request logs', () => {
 
     expect(log).toContain('/ping');
     expect(log).not.toMatch(/session-secret|token-secret|cookie-secret/u);
+  });
+
+  it('never hold the token in an address, and keep the rest of it', async () => {
+    const log = await logOf({}, '/ping?page=2&token=link-secret&size=3');
+
+    expect(log).toContain('/ping?page=2&token=[Redacted]&size=3');
+    expect(log).not.toContain('link-secret');
   });
 
   it('never hold the secret fields core redacts, at the top of a line or one level down', () => {
