@@ -24,6 +24,10 @@ export const ACTION_TEXT: Record<string, { label: string; description?: string }
     label: "Media library folders and everyone's files",
     description: 'Off: they upload files and change only their own.',
   },
+  'content.file.download': {
+    label: 'Download many files as a ZIP',
+    description: 'Of the files they see in the media library. Off: one file at a time.',
+  },
   'content.website.manage': { label: 'Website settings, pages, menus, categories and tags' },
   'content.banner.manage': { label: 'Banners and their report' },
   'content.team.manage': { label: 'Members and roles' },

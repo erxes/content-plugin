@@ -108,3 +108,15 @@ export const useCanChange = () => {
   return (file: Pick<LibraryFile, 'uploadedBy'>) =>
     manages || (userId !== undefined && file.uploadedBy === userId);
 };
+
+/**
+ * Whether the member may select the file: for a change, or for a ZIP, which takes any file they
+ * see.
+ */
+export const useCanSelect = () => {
+  const { can } = useAccess();
+  const canChange = useCanChange();
+  const downloads = can('file.download');
+
+  return (file: Pick<LibraryFile, 'uploadedBy'>) => downloads || canChange(file);
+};

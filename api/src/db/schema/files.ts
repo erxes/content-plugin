@@ -4,6 +4,7 @@ import {
   boolean,
   foreignKey,
   index,
+  jsonb,
   primaryKey,
   text,
   uniqueIndex,
@@ -11,6 +12,7 @@ import {
 import { createdAt, id, orgId, updatedAt, websiteId } from '../columns.ts';
 import { FILE_HOLDERS, FILE_KINDS, FILE_SOURCES } from '../enums.ts';
 import { table } from '../table.ts';
+import type { ZipFile } from './shapes.ts';
 import { websiteRef } from './website-ref.ts';
 
 export const FILE_FOLDER_NAME_INDEX = 'content_file_folders_website_name_key';
@@ -157,5 +159,26 @@ export const fileScans = table(
   (t) => [
     primaryKey({ name: 'content_file_scans_pkey', columns: [t.orgId, t.websiteId, t.source] }),
     websiteRef('content_file_scans_website_fkey', t),
+  ],
+);
+
+/**
+ * The files of a ZIP a member asked for, as its link found them, with the names they get in it: too
+ * many for an address. The daily job forgets old ones.
+ */
+export const fileDownloads = table(
+  'file_downloads',
+  {
+    id: id(),
+    orgId: orgId(),
+    websiteId: websiteId(),
+    /** The ZIP's own name. */
+    name: text().notNull(),
+    files: jsonb().$type<ZipFile[]>().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    websiteRef('content_file_downloads_website_fkey', t),
+    index('content_file_downloads_created_idx').on(t.orgId, t.createdAt),
   ],
 );

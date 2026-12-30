@@ -19,7 +19,7 @@ import { fileSize } from '~/lib/files.ts';
 import { FILE_TYPE } from '~/lib/records.ts';
 import type { LibraryFile } from '~/lib/types.ts';
 import { FileThumb, KIND_LABELS } from './FileGrid.tsx';
-import { folderPath, useCanChange, useFolders, type useLibrary } from './files.ts';
+import { folderPath, useCanSelect, useFolders, type useLibrary } from './files.ts';
 import { MediaActions } from './MediaActions.tsx';
 import { useFileMenu } from './useFileMenu.ts';
 
@@ -97,15 +97,15 @@ const COLUMNS: RecordTableColumnDef<LibraryFile>[] = [
   },
 ];
 
-/** The bar for the selected rows: it acts on the ones the member may change. */
+/** The bar for the selected rows: it acts on the ones the member may select. */
 const TableActions = ({ websiteId, files }: { websiteId: string; files: LibraryFile[] }) => {
   const { table } = RecordTable.useRecordTable();
-  const canChange = useCanChange();
+  const canSelect = useCanSelect();
 
   return (
     <MediaActions
       websiteId={websiteId}
-      files={useSelectedRows(files).filter(canChange)}
+      files={useSelectedRows(files).filter(canSelect)}
       onClear={() => table.resetRowSelection(true)}
     />
   );

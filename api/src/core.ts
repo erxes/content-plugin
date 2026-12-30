@@ -91,6 +91,8 @@ export const PERMISSIONS = {
    * uploaded and what is in shared folders.
    */
   allFiles: 'content.file.all_uploaders',
+  /** Download many of the files they see as one ZIP; one file needs no right of its own. */
+  downloadFiles: 'content.file.download',
   /** Content's members and roles: who may do what, in which languages and categories. */
   team: 'content.team.manage',
   /**
@@ -241,6 +243,13 @@ export const manifest = {
       label: "See everyone's files",
       description:
         'In the media library. Without it, a member sees only the files they uploaded and those in shared folders.',
+      group: 'Content',
+    },
+    {
+      action: PERMISSIONS.downloadFiles,
+      label: 'Download many files as a ZIP',
+      description:
+        'From the media library, of the files they see. Without it, a member downloads one file at a time.',
       group: 'Content',
     },
     { action: PERMISSIONS.team, label: 'Manage members and roles', group: 'Content' },

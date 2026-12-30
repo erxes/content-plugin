@@ -1,13 +1,18 @@
-import { IconFolderSymlink, IconTrash } from '@tabler/icons-react';
+import { IconDownload, IconFolderSymlink, IconTrash } from '@tabler/icons-react';
 import { Button, DropdownMenu, Separator } from 'erxes-ui';
 import { ActionBar } from '~/components/list/SelectionBar.tsx';
 import { useT } from '~/i18n/i18n.ts';
+import { useAccess } from '~/lib/access.tsx';
 import { categoryOptions } from '~/lib/categoryTree.ts';
 import type { LibraryFile } from '~/lib/types.ts';
-import { useFolders } from './files.ts';
+import { useCanChange, useFolders } from './files.ts';
+import { useDownload } from './useDownload.ts';
 import { useFileActions } from './useFileActions.ts';
 
-/** What can be done with the selected files: move them to a folder, or delete them. */
+/**
+ * What can be done with the selected files: download them as a ZIP, and move them to a folder or
+ * delete them when the member may change every one.
+ */
 export const MediaActions = ({
   websiteId,
   files,
@@ -19,7 +24,10 @@ export const MediaActions = ({
 }) => {
   const t = useT();
   const folders = useFolders(websiteId);
+  const { can } = useAccess();
   const { move, remove } = useFileActions();
+  const { selected } = useDownload();
+  const canChange = files.every(useCanChange());
   const ids = files.map((file) => file.id);
   const moveTo = (folderId: string | null) => void move(ids, folderId).then(onClear);
 
@@ -27,9 +35,22 @@ export const MediaActions = ({
     <ActionBar
       ids={ids}
       onClear={onClear}
-      actions={[{ label: 'Delete', icon: IconTrash, destructive: true, run: () => remove(files) }]}
+      actions={[
+        ...(can('file.download')
+          ? [
+              {
+                label: 'Download',
+                icon: IconDownload,
+                run: () => selected.mutateAsync({ ids }),
+              },
+            ]
+          : []),
+        ...(canChange
+          ? [{ label: 'Delete', icon: IconTrash, destructive: true, run: () => remove(files) }]
+          : []),
+      ]}
     >
-      {folders.length > 0 && (
+      {canChange && folders.length > 0 && (
         <>
           <Separator.Inline />
           <DropdownMenu>

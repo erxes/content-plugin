@@ -124,3 +124,16 @@ export const PageItem = z.object({
 });
 
 export type PageItem = z.infer<typeof PageItem>;
+
+/** A library file in a ZIP a member asked for, as it was then. */
+export interface ZipFile {
+  /** The file in core. */
+  fileId: string;
+  /** The folders it is in, each name safe to make on a disk, from the top. */
+  folders: string[];
+  name: string;
+  /** Bytes. */
+  size: number;
+  /** When it was uploaded. */
+  createdAt: string;
+}
