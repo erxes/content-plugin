@@ -34,6 +34,7 @@ import { keywordsOf } from '~/lib/seo.ts';
 import { useTerms } from '~/lib/terms.ts';
 import type { Attachment, Outputs } from '~/lib/types.ts';
 import { savingOf, useCrud } from '~/lib/useCrud.ts';
+import { FieldsWebsite } from '~/lib/website.ts';
 import { orpc } from '~/orpc.ts';
 import { useCategoryDelete } from './CategoryDelete.tsx';
 
@@ -175,7 +176,9 @@ const CategoryForm = ({
           defaultValue={category?.description}
         />
       </FormRow>
-      <SeoRows category={category} image={seoImage} onImage={setSeoImage} />
+      <FieldsWebsite value={websiteId}>
+        <SeoRows category={category} image={seoImage} onImage={setSeoImage} />
+      </FieldsWebsite>
       <CustomFieldRows {...custom} />
     </RecordForm>
   );

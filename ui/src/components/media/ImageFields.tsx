@@ -86,7 +86,7 @@ export const ImagePicker = ({
         <>
           <Preview file={shown} />
           {withAlt && value && <AltInput file={value} onChange={onChange} />}
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               type="button"
               variant="outline"
@@ -97,6 +97,7 @@ export const ImagePicker = ({
               {attacher.uploading ? <Spinner size="sm" /> : <IconReplace />}
               {t('Replace')}
             </Button>
+            {attacher.library}
             {value && (
               <Button type="button" variant="outline" size="sm" onClick={() => onChange(null)}>
                 <IconTrash />
@@ -106,7 +107,10 @@ export const ImagePicker = ({
           </div>
         </>
       ) : (
-        <DropZone attacher={attacher} icon={IconPhoto} label="Upload an image" />
+        <>
+          <DropZone attacher={attacher} icon={IconPhoto} label="Upload an image" />
+          {attacher.library}
+        </>
       )}
     </fieldset>
   );
@@ -138,6 +142,9 @@ export const GalleryPicker = ({
     multiple: true,
     // Uploads finish in any order; each image goes where it was picked.
     onFile: (file, place) => {
+      // Picked from the library again.
+      if (latest.current.some((each) => each.url === file.url)) return;
+
       places.current.set(file.url, place);
       latest.current = placed(latest.current, file, place, (each) => places.current.get(each.url));
       onChange(latest.current);
@@ -167,6 +174,7 @@ export const GalleryPicker = ({
         </ul>
       )}
       <DropZone attacher={attacher} icon={IconPhotoPlus} label="Add images" multiple />
+      {attacher.library}
     </fieldset>
   );
 };

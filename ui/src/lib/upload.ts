@@ -33,7 +33,7 @@ const contentTypeOf = (file: File) => file.type || 'application/octet-stream';
  * attachment to keep, or throws why it failed. For files a field waits on together, a PDF and its
  * page images: erxes-ui's `useUpload` reports a file only when it is stored.
  */
-const storeFile = async (file: File): Promise<Attachment> => {
+export const storeFile = async (file: File): Promise<Attachment> => {
   const type = contentTypeOf(file);
 
   const { file: pending, upload } = await orpc.files.createUpload.call({
@@ -52,19 +52,38 @@ const storeFile = async (file: File): Promise<Attachment> => {
 /** How many files go up at once: enough to be quick, few enough not to flood core. */
 const AT_ONCE = 4;
 
-/** Stores files a few at a time and resolves to their attachments in the same order. */
-export const storeFiles = async (files: File[], onStored: () => void): Promise<Attachment[]> => {
+/** Runs `run` on each file, a few at a time, and resolves to the results in the same order. */
+const inTurns = async <T>(files: File[], run: (file: File) => Promise<T>): Promise<T[]> => {
   if (!files.length) return [];
 
-  const turn = await Promise.all(
-    files.slice(0, AT_ONCE).map(async (file) => {
-      const stored = await storeFile(file);
+  const turn = await Promise.all(files.slice(0, AT_ONCE).map(run));
 
-      onStored();
-
-      return stored;
-    }),
-  );
-
-  return [...turn, ...(await storeFiles(files.slice(AT_ONCE), onStored))];
+  return [...turn, ...(await inTurns(files.slice(AT_ONCE), run))];
 };
+
+/** Stores files a few at a time and resolves to their attachments in the same order. */
+export const storeFiles = (files: File[], onStored: () => void): Promise<Attachment[]> =>
+  inTurns(files, async (file) => {
+    const stored = await storeFile(file);
+
+    onStored();
+
+    return stored;
+  });
+
+/** A file stored, or why it was not. */
+export type Upload =
+  | { file: File; stored: Attachment }
+  | { file: File; stored: null; error: unknown };
+
+/** Stores files that don't depend on each other: one refused leaves the others stored. */
+export const storeEach = (files: File[], onDone: () => void): Promise<Upload[]> =>
+  inTurns(files, async (file) => {
+    try {
+      return { file, stored: await storeFile(file) };
+    } catch (error) {
+      return { file, stored: null, error };
+    } finally {
+      onDone();
+    }
+  });

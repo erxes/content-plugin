@@ -73,6 +73,8 @@ export const OBJECT_LABELS: Record<ActivityRow['objectType'], string> = {
   member: 'Member',
   redirect: 'Redirect',
   comment: 'Comment',
+  file: 'File',
+  fileFolder: 'Folder',
 };
 
 /** What the log's lines are worded with. */

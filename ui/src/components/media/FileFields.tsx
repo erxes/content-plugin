@@ -101,7 +101,7 @@ export const FilePicker = ({
   const attacher = useAttach({ accept, onFile: onChange });
 
   return (
-    <fieldset aria-label={t(label)}>
+    <fieldset aria-label={t(label)} className="space-y-2">
       {attacher.input}
       {value ? (
         <ul>
@@ -127,6 +127,7 @@ export const FilePicker = ({
       ) : (
         <DropZone attacher={attacher} icon={icon} label="Upload a file" />
       )}
+      {attacher.library}
     </fieldset>
   );
 };
@@ -150,7 +151,12 @@ const FileList = ({
   // Files finish one by one, so each is added to the list as it is then.
   const attacher = useAttach({
     multiple: true,
-    onFile: (file) => onChange([...filesOf(getValues(name)), file]),
+    onFile: (file) => {
+      const now = filesOf(getValues(name));
+
+      // One picked from the library again stays once.
+      if (!now.some((each) => each.url === file.url)) onChange([...now, file]);
+    },
   });
 
   return (
@@ -173,6 +179,7 @@ const FileList = ({
         </ul>
       )}
       <DropZone attacher={attacher} icon={IconPaperclip} label="Add files" multiple />
+      {attacher.library}
     </fieldset>
   );
 };

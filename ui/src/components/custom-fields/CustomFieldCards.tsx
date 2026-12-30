@@ -3,7 +3,8 @@ import { FormField, SwitchField } from '~/components/FormFields.tsx';
 import { FormCard } from '~/components/FormPage.tsx';
 import type { Field } from '~/lib/customFields.ts';
 import type { FieldGroup } from '~/lib/fieldGroups.ts';
-import { CustomFieldControl, CustomFieldsWebsite } from './CustomFieldControl.tsx';
+import { FieldsWebsite } from '~/lib/website.ts';
+import { CustomFieldControl } from './CustomFieldControl.tsx';
 
 /**
  * A card per field group on a record's own page. The values are the form's
@@ -62,7 +63,7 @@ export const CustomFieldCards = ({
   description?: string;
 }) =>
   groups.map((group) => (
-    <CustomFieldsWebsite key={group.id} value={group.websiteId}>
+    <FieldsWebsite key={group.id} value={group.websiteId}>
       <FormCard title={group.label} description={description}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {group.fields.map((field) => (
@@ -76,5 +77,5 @@ export const CustomFieldCards = ({
           ))}
         </div>
       </FormCard>
-    </CustomFieldsWebsite>
+    </FieldsWebsite>
   ));

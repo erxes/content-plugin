@@ -2,14 +2,14 @@ import { useToast } from 'erxes-ui';
 import { useRef, useState } from 'react';
 import { useT } from '~/i18n/i18n.ts';
 import { readSpreadsheet, SPREADSHEET_FILES, SpreadsheetFileError } from '~/lib/spreadsheetFile.ts';
-import type { Attacher } from '~/components/media/useAttach.tsx';
+import type { Uploader } from '~/components/media/useAttach.tsx';
 
 /**
  * Reads a chosen or dropped Excel or CSV file into the grid, in the browser: the cells are the
  * field's value, so the file itself is not kept. A file that can't fill it is refused with a
  * toast saying why.
  */
-export const useSpreadsheetUpload = (onTable: (table: string[][]) => void): Attacher => {
+export const useSpreadsheetUpload = (onTable: (table: string[][]) => void): Uploader => {
   const t = useT();
   const { toast } = useToast();
   const input = useRef<HTMLInputElement>(null);

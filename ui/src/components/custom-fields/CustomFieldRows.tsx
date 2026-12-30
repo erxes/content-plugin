@@ -3,7 +3,8 @@ import { FormRow, FormSection } from '~/components/FormRow.tsx';
 import type { CustomValues } from '~/lib/customFields.ts';
 import type { FieldGroup } from '~/lib/fieldGroups.ts';
 import { useT } from '~/i18n/i18n.ts';
-import { CustomFieldControl, CustomFieldsWebsite, fieldIcon } from './CustomFieldControl.tsx';
+import { FieldsWebsite } from '~/lib/website.ts';
+import { CustomFieldControl, fieldIcon } from './CustomFieldControl.tsx';
 
 interface Props {
   groups: FieldGroup[];
@@ -22,7 +23,7 @@ interface Props {
  */
 export const CustomFieldRows = ({ groups, values, errors, set, idPrefix = 'custom' }: Props) =>
   groups.map((group) => (
-    <CustomFieldsWebsite key={group.id} value={group.websiteId}>
+    <FieldsWebsite key={group.id} value={group.websiteId}>
       <FormSection title={group.label}>
         {group.fields.map((field) => {
           const id = `${idPrefix}-${field.id}`;
@@ -48,7 +49,7 @@ export const CustomFieldRows = ({ groups, values, errors, set, idPrefix = 'custo
           );
         })}
       </FormSection>
-    </CustomFieldsWebsite>
+    </FieldsWebsite>
   ));
 
 /** The same fields on a page: a group's name, then each label above its control. */
@@ -56,7 +57,7 @@ export const CustomFieldStack = ({ groups, values, errors, set, idPrefix = 'cust
   const t = useT();
 
   return groups.map((group) => (
-    <CustomFieldsWebsite key={group.id} value={group.websiteId}>
+    <FieldsWebsite key={group.id} value={group.websiteId}>
       <div className="space-y-3">
         <h4 className="text-sm font-medium text-muted-foreground">{group.label}</h4>
         {group.fields.map((field) => {
@@ -78,6 +79,6 @@ export const CustomFieldStack = ({ groups, values, errors, set, idPrefix = 'cust
           );
         })}
       </div>
-    </CustomFieldsWebsite>
+    </FieldsWebsite>
   ));
 };

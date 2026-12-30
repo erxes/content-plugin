@@ -1,4 +1,4 @@
-import { EVENTS, TIMELINES } from '#/core.ts';
+import { EVENTS, TIMELINES } from '#/events.ts';
 import type { Tx } from '#/db/client.ts';
 import { type Edit, publishEvents } from '#/db/core-functions.ts';
 import type { websites } from '#/db/schema/websites.ts';

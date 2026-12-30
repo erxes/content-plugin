@@ -19,6 +19,7 @@ const ACTION_GROUPS: { name: string; actions: string[] }[] = [
     ],
   },
   { name: 'Editing and approval', actions: ['content.post.approve', 'content.comment.moderate'] },
+  { name: 'Media library', actions: ['content.file.all_uploaders', 'content.file.manage'] },
   { name: 'Deleting', actions: ['content.post.delete'] },
   { name: 'Website', actions: ['content.website.manage', 'content.banner.manage'] },
   { name: 'Reports', actions: ['content.reports.view', 'content.activity.view'] },

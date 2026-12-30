@@ -2,7 +2,7 @@ import { IconPlus, IconTableImport, IconUpload } from '@tabler/icons-react';
 import { Button, Spinner, useItemKeys } from 'erxes-ui';
 import { useT } from '~/i18n/i18n.ts';
 import { gridOf, MIN_COLUMNS, withColumn, withRow } from '~/lib/spreadsheet.ts';
-import type { Attacher } from '~/components/media/useAttach.tsx';
+import type { Uploader } from '~/components/media/useAttach.tsx';
 import { DropZone } from '~/components/media/DropZone.tsx';
 import { type GridProps, SpreadsheetGrid } from './SpreadsheetGrid.tsx';
 import { useSpreadsheetUpload } from './useSpreadsheetUpload.tsx';
@@ -12,7 +12,7 @@ const Actions = ({
   table,
   onChange,
   upload,
-}: Pick<GridProps, 'table' | 'onChange'> & { upload: Attacher | null }) => {
+}: Pick<GridProps, 'table' | 'onChange'> & { upload: Uploader | null }) => {
   const t = useT();
 
   return (

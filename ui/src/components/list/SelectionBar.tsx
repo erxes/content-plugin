@@ -13,29 +13,30 @@ export interface BulkAction {
 }
 
 /**
- * Actions on the selected rows, at the bottom of the screen, as on core's lists. `children` are
- * pickers that change the rows as they pick (`BulkTermPicker`), shown before the actions. On a
+ * Actions on what is selected, at the bottom of the screen, as on core's lists. `children` are
+ * pickers that change the records as they pick (`BulkTermPicker`), shown before the actions. On a
  * phone they wrap within the screen's width: a wider bar widens the page and leaves itself below
  * the screen.
  */
-export const SelectionBar = ({
+export const ActionBar = ({
   ids,
   actions,
+  onClear,
   children,
 }: {
   ids: string[];
   actions: BulkAction[];
+  onClear: () => void;
   children?: ReactNode;
 }) => {
   const t = useT();
-  const { table } = RecordTable.useRecordTable();
 
   if (!actions.length && !children) return null;
 
   return (
     <CommandBar open={ids.length > 0}>
       <CommandBar.Bar className="max-w-screen flex-wrap justify-center">
-        <CommandBar.Value onClose={() => table.resetRowSelection(true)}>
+        <CommandBar.Value onClose={onClear}>
           {t('{{total}} selected', { total: ids.length })}
         </CommandBar.Value>
         {children}
@@ -44,7 +45,7 @@ export const SelectionBar = ({
             <Separator.Inline />
             <Button
               variant={destructive ? 'destructive' : 'secondary'}
-              onClick={() => void run(ids).then(() => table.resetRowSelection(true))}
+              onClick={() => void run(ids).then(onClear)}
             >
               <ActionIcon />
               {t(label)}
@@ -54,4 +55,15 @@ export const SelectionBar = ({
       </CommandBar.Bar>
     </CommandBar>
   );
+};
+
+/** `ActionBar` for the rows selected in the surrounding record table. */
+export const SelectionBar = (props: {
+  ids: string[];
+  actions: BulkAction[];
+  children?: ReactNode;
+}) => {
+  const { table } = RecordTable.useRecordTable();
+
+  return <ActionBar {...props} onClear={() => table.resetRowSelection(true)} />;
 };

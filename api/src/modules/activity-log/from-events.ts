@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { EVENTS } from '#/core.ts';
+import { EVENTS } from '#/events.ts';
 import type { EventInput } from '#/db/core-functions.ts';
 import {
   ACTIVITY_ACTIONS,

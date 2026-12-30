@@ -69,6 +69,13 @@ without line-by-line review.
   `portalAccess` (with `portalApiEnabled` off, every call gets 403), and a publishable key's caller writes only as a signed-in customer. `/public/files/<org id>/<file id>`
   needs no token: it redirects to a core file only while published content names it
   (`public/files.ts`), and the website API puts that address in each file's `publicUrl`.
+- A website's media library (`files/`) is `content_files`: a row per core file, with its folder, alt
+  text, caption and credit. Triggers on the tables that hold files (`content_index_files`) keep
+  `content_file_uses`, which "Used in" reads, and a cron job adds each file used to the library
+  (`files/index-job.ts`), so nothing else records one. A member without `content.file.all_uploaders`
+  sees only their own files and those in shared folders: read files through `visibleFiles`
+  (`files/library.ts`). A new column that holds files needs a line in
+  that function.
 - A website is the unit everything belongs to; tables point at it with
   `(org_id, website_id)` foreign keys, so no row can name another
   organisation's website. Slugs, numbers and codes are unique per website.

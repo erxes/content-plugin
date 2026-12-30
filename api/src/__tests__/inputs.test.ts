@@ -12,7 +12,7 @@ import { router } from '#/router.ts';
 import { ALL_PERMISSIONS, clientAs, newOrg } from '#/test/clients.ts';
 
 // Core's portals, which `websites.portals` lists with no website named, and its team, which
-// `reviews.editors` reads: no one.
+// `reviews.editors` reads, and its files: none.
 vi.mock('#/core.ts', async (importOriginal) => {
   const { portalsStandIn } = await import('#/test/portals.ts');
 
@@ -20,9 +20,11 @@ vi.mock('#/core.ts', async (importOriginal) => {
     list: async () => ({ data: [], pageInfo: { hasNextPage: false, endCursor: null } }),
   };
 
+  const files = { list: async () => ({ data: [] }) };
+
   return {
     ...(await importOriginal<typeof CoreModule>()),
-    core: { forOrg: () => ({ portals: portalsStandIn, users }) },
+    core: { forOrg: () => ({ portals: portalsStandIn, users, files }) },
   };
 });
 

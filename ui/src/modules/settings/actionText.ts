@@ -16,6 +16,14 @@ export const ACTION_TEXT: Record<string, { label: string; description?: string }
   },
   'content.post.delete': { label: 'Delete posts' },
   'content.comment.moderate': { label: "Approve, answer and delete visitors' comments" },
+  'content.file.all_uploaders': {
+    label: "See everyone's files",
+    description: 'Off: in the media library they see only their own files and shared folders.',
+  },
+  'content.file.manage': {
+    label: "Media library folders and everyone's files",
+    description: 'Off: they upload files and change only their own.',
+  },
   'content.website.manage': { label: 'Website settings, pages, menus, categories and tags' },
   'content.banner.manage': { label: 'Banners and their report' },
   'content.team.manage': { label: 'Members and roles' },

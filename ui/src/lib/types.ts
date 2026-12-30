@@ -11,5 +11,8 @@ export type WebsiteSummary = Outputs['websites']['list'][number];
 
 export type Website = Outputs['websites']['get'];
 
+/** A file of a website's media library. */
+export type LibraryFile = Outputs['files']['list']['files'][number];
+
 /** A file core stores, as posts, pages and the website keep it. */
 export type Attachment = NonNullable<Outputs['posts']['get']['post']['thumbnail']>;

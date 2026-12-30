@@ -29,6 +29,9 @@ import { viewProcedures } from '#/modules/posts/views.ts';
 import { previewProcedures } from '#/modules/previews/previews.ts';
 import { redirectProcedures } from '#/modules/redirects/redirects.ts';
 import { reportProcedures } from '#/modules/reports/reports.ts';
+import { fileFolderProcedures } from '#/modules/files/folders.ts';
+import { fileProcedures } from '#/modules/files/files.ts';
+import { fileUseProcedures } from '#/modules/files/uses.ts';
 import { reviewProcedures } from '#/modules/reviews/reviews.ts';
 import { revisionProcedures } from '#/modules/revisions/revisions.ts';
 import { spellingProcedures } from '#/modules/spelling/spelling.ts';
@@ -62,6 +65,8 @@ export const router = {
   autosaves: autosaveProcedures,
   comments: commentProcedures,
   redirects: redirectProcedures,
+  files: { ...fileProcedures, ...fileUseProcedures },
+  fileFolders: fileFolderProcedures,
   reviews: reviewProcedures,
   revisions: revisionProcedures,
   categories: categoryProcedures,

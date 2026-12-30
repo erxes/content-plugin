@@ -28,13 +28,13 @@ import { ColorPicker, Input, PhoneInput, RadioGroup, Switch, Textarea } from 'er
 import { CheckList } from '~/components/CheckList.tsx';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
 import { RichText } from '~/components/RichTextField.tsx';
-import { createContext, use } from 'react';
 import { TermPicker } from '~/components/TermPicker.tsx';
 import { FilePicker } from '~/components/media/FileFields.tsx';
 import { GalleryPicker, ImagePicker } from '~/components/media/ImageFields.tsx';
 import { MultiPick } from '~/components/MultiPick.tsx';
 import { type AnyField, controlValue, type Field, listOf, tableOf } from '~/lib/customFields.ts';
 import { filesOf, oneFile } from '~/lib/files.ts';
+import { useFieldsWebsiteId } from '~/lib/website.ts';
 import { type ControlProps, Dates } from './DateControls.tsx';
 import { ProductPicker } from './ProductPicker.tsx';
 import { RepeaterField } from './RepeaterField.tsx';
@@ -164,7 +164,7 @@ const LinkedRecords = ({
   return (
     <TermPicker
       id={id}
-      websiteId={use(CustomFieldsWebsite)}
+      websiteId={useFieldsWebsiteId()}
       kind={kind}
       multiple
       value={value}
@@ -211,9 +211,6 @@ const Collection = ({
       return <ImagePicker label={field.label} value={oneFile(value)} withAlt onChange={onChange} />;
   }
 };
-
-/** The website whose custom fields show, for the ones that pick its posts and pages. */
-export const CustomFieldsWebsite = createContext('');
 
 const CHOICE_TYPES = new Set<Field['type']>(['select', 'radio', 'multiselect', 'checkbox']);
 

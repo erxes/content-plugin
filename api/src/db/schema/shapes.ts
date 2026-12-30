@@ -10,6 +10,9 @@ export const Attachment = z.object({
   duration: z.number().nonnegative().optional(),
   /** What an image shows, in words, for screen readers and search engines. */
   alt: z.string().trim().max(500).optional(),
+  /** What readers see under it, and who made it, as the media library has them. */
+  caption: z.string().trim().max(1000).optional(),
+  credit: z.string().trim().max(300).optional(),
 });
 
 export type Attachment = z.infer<typeof Attachment>;

@@ -3,7 +3,7 @@ import { Button, Spinner } from 'erxes-ui';
 import type { DragEvent } from 'react';
 import { useState } from 'react';
 import { useT } from '~/i18n/i18n.ts';
-import type { Attacher } from './useAttach.tsx';
+import type { Uploader } from './useAttach.tsx';
 
 /** Only files: text or a link dragged from the page is not an upload. */
 const carriesFiles = (event: DragEvent) => event.dataTransfer.types.includes('Files');
@@ -16,7 +16,7 @@ export const DropZone = ({
   multiple = false,
   className,
 }: {
-  attacher: Attacher;
+  attacher: Uploader;
   icon: Icon;
   /** English source text, such as "Upload an image". */
   label: string;

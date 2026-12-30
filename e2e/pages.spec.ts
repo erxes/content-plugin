@@ -59,6 +59,7 @@ const WEBSITE_PAGES = [
   'reports',
   'activity',
   'pages',
+  'media',
   'menus',
 ];
 

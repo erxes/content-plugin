@@ -8,6 +8,8 @@ import {
   IconNews,
   IconPin,
   IconRoute,
+  IconFolder,
+  IconPhoto,
   IconShieldLock,
   IconTags,
   IconWorld,
@@ -22,6 +24,8 @@ import {
   MENU_TYPE,
   PLACEMENT_TYPE,
   REDIRECT_TYPE,
+  FILE_FOLDER_TYPE,
+  FILE_TYPE,
   ROLE_TYPE,
   POST_KIND_TYPE,
   POST_TIMELINE,
@@ -52,6 +56,8 @@ getI18n().addResourceBundle(
     Translations: 'Орчуулга',
     'Banner placement': 'Баннерын байршил',
     Redirect: 'Шилжүүлэг',
+    File: 'Файл',
+    Folder: 'Хавтас',
   },
   true,
   true,
@@ -67,6 +73,8 @@ type Draft = TRecordDraftProps;
 
 const postPanel = () => import('@/posts/PostPanel.tsx');
 const redirectPanel = () => import('@/redirects/RedirectPanel.tsx');
+const filePanel = () => import('@/media/FilePanel.tsx');
+const folderPanel = () => import('@/media/FolderPanel.tsx');
 const tagPanel = () => import('@/tags/TagPanel.tsx');
 const categoryPanel = () => import('@/categories/CategoryPanel.tsx');
 const menuPanel = () => import('@/menus/MenuPanel.tsx');
@@ -209,6 +217,25 @@ export const CONFIG: IUIConfig = {
       Actions: later<Slot, 'RedirectActions'>(redirectPanel, 'RedirectActions'),
       Detail: later<Slot, 'RedirectDetail'>(redirectPanel, 'RedirectDetail'),
       New: later<Draft, 'RedirectNew'>(redirectPanel, 'RedirectNew'),
+    },
+    {
+      contentType: FILE_TYPE,
+      title: 'File',
+      icon: IconPhoto,
+      detailPath: recordPath('file'),
+      Title: later<Slot, 'FileTitle'>(filePanel, 'FileTitle'),
+      Actions: later<Slot, 'FileActions'>(filePanel, 'FileActions'),
+      Detail: later<Slot, 'FileDetail'>(filePanel, 'FileDetail'),
+    },
+    {
+      contentType: FILE_FOLDER_TYPE,
+      title: 'Folder',
+      icon: IconFolder,
+      detailPath: recordPath('file-folder'),
+      Title: later<Slot, 'FolderTitle'>(folderPanel, 'FolderTitle'),
+      Actions: later<Slot, 'FolderActions'>(folderPanel, 'FolderActions'),
+      Detail: later<Slot, 'FolderDetail'>(folderPanel, 'FolderDetail'),
+      New: later<Draft, 'FolderNew'>(folderPanel, 'FolderNew'),
     },
     {
       contentType: ROLE_TYPE,
