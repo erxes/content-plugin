@@ -17,6 +17,8 @@ const values = (languagePaths: WebsiteSettingsValues['languagePaths']): WebsiteS
   favicon: null,
   defaultPostStatus: 'draft',
   allowComments: false,
+  commentApproval: true,
+  guestComments: false,
   spellCheck: true,
   postListPaging: 'scroll',
   postListPerPage: '30',

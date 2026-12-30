@@ -77,6 +77,7 @@ const SETTINGS_PAGES = [
   'post-types',
   'custom-fields',
   'search',
+  'redirects',
   'banners',
   'members',
   'roles',

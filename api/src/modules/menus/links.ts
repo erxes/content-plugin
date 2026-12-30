@@ -8,6 +8,7 @@ import { pages } from '#/db/schema/pages.ts';
 import { categories, posts, tags } from '#/db/schema/posts.ts';
 import type { Website } from '../access.ts';
 import { postPath } from '../posts/path.ts';
+import { slugsIn } from '../slugs.ts';
 import { live } from '../trash/live.ts';
 
 type LinkTarget = Exclude<MenuLinkType, 'url'>;
@@ -137,8 +138,12 @@ const targetsOf = async (tx: Tx, website: Website, items: MenuItem[], language: 
     LINK_TARGETS.map(async (linkType) => {
       const ids = items.flatMap((item) => (item.linkType === linkType ? item.targetIds : []));
       const rows = ids.length ? await find(tx, linkType, website.id, ids) : [];
+      const slugs = await slugsIn(tx, linkType, rows, language, website.language);
 
-      return [linkType, new Map(rows.map((row) => [row.id, row]))] as const;
+      return [
+        linkType,
+        new Map(rows.map((row) => [row.id, { ...row, slug: slugs.get(row.id) ?? row.slug }])),
+      ] as const;
     }),
   );
 

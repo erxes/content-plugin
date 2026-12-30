@@ -17,10 +17,13 @@ import { useT } from '~/i18n/i18n.ts';
 
 export type ObjectType = 'category' | 'tag' | 'page' | 'menu';
 
+/** The texts a record can have per language, as the API names them. */
+const TEXT_KEYS = ['title', 'content', 'slug', 'seoTitle', 'seoDescription'] as const;
+
+export type TextKey = (typeof TEXT_KEYS)[number];
+
 /** One language's text, and its custom values where the record has custom fields. */
-export interface Text {
-  title: string;
-  content: string;
+export interface Text extends Record<TextKey, string> {
   custom: CustomValues;
 }
 
@@ -33,15 +36,20 @@ export interface CustomSpec {
 type Row = Outputs['translations']['list'][number];
 
 /** What one language saves: its text, and its whole set of custom values once one changed. */
-const changeOf = (text: Text, start: Text, row: Row | undefined, custom: CustomSpec) => {
-  if (sameValues(custom.shown, text.custom, start.custom)) {
-    return { text: { title: text.title, content: text.content }, values: row?.customFieldsData };
+const changeOf = (
+  { custom: ownValues, ...text }: Text,
+  start: Text,
+  row: Row | undefined,
+  custom: CustomSpec,
+) => {
+  if (sameValues(custom.shown, ownValues, start.custom)) {
+    return { text, values: row?.customFieldsData };
   }
 
   const own = row?.customFieldsData ?? [];
-  const values = customFieldsDataOf(own.length ? own : custom.base, custom.shown, text.custom);
+  const values = customFieldsDataOf(own.length ? own : custom.base, custom.shown, ownValues);
 
-  return { text: { title: text.title, content: text.content, customFieldsData: values }, values };
+  return { text: { ...text, customFieldsData: values }, values };
 };
 
 /**
@@ -66,13 +74,16 @@ export const useTranslations = (
   const savedOf = (language: string): Text => ({
     title: rowOf(language)?.title ?? '',
     content: rowOf(language)?.content ?? '',
+    slug: rowOf(language)?.slug ?? '',
+    seoTitle: rowOf(language)?.seoTitle ?? '',
+    seoDescription: rowOf(language)?.seoDescription ?? '',
     custom: languageValues(rowOf(language)?.customFieldsData ?? [], custom.base),
   });
 
   const saveOne = (language: string, text: Text) => {
     const row = rowOf(language);
     const change = changeOf(text, savedOf(language), row, custom);
-    const empty = !text.title.trim() && !text.content.trim() && !change.values?.length;
+    const empty = TEXT_KEYS.every((key) => !text[key].trim()) && !change.values?.length;
 
     if (!empty) return [client.translations.upsert({ ...target, language, ...change.text })];
 

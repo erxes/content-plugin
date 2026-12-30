@@ -12,7 +12,7 @@ import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { uniqueViolation, type Tx } from '#/db/client.ts';
 import { FIELD_GROUP_CODE_INDEX, fieldGroups } from '#/db/schema/pages.ts';
-import { Field, FieldGroupRules } from '#/db/schema/shapes.ts';
+import { Field, FieldGroupRules, RowField } from '#/db/schema/shapes.ts';
 import { reads, writes } from '#/orpc.ts';
 import { namedIn } from './rules.ts';
 import { openWebsite, type Website } from '../access.ts';
@@ -44,15 +44,35 @@ export const FieldGroup = createSelectSchema(fieldGroups, { rules: FieldGroupRul
 
 const Code = Field.shape.code;
 
+const codesDiffer = (fields: { code: string }[]) =>
+  new Set(fields.map((field) => field.code)).size === fields.length;
+
+const withId = <T extends { id?: string }>(field: T) => ({
+  ...field,
+  id: field.id ?? randomUUID(),
+});
+
 /** Fields get ids once; a code is unique within its group, since websites read values by code. */
 const Fields = z
-  .array(Field.extend({ id: Field.shape.id.optional() }))
-  .max(200)
-  .refine(
-    (fields) => new Set(fields.map((f) => f.code)).size === fields.length,
-    'Two fields share a code',
+  .array(
+    Field.extend({
+      id: Field.shape.id.optional(),
+      fields: z
+        .array(RowField.extend({ id: RowField.shape.id.optional() }))
+        .max(50)
+        .refine(codesDiffer, 'Two fields share a code')
+        .default([]),
+    }),
   )
-  .transform((fields) => fields.map((field) => ({ ...field, id: field.id ?? randomUUID() })));
+  .max(200)
+  .refine(codesDiffer, 'Two fields share a code')
+  .transform((fields) =>
+    fields.map((field) => ({
+      ...withId(field),
+      // Only a repeater has fields of its own.
+      fields: field.type === 'repeater' ? field.fields.map(withId) : [],
+    })),
+  );
 
 const GroupFields = z.object({
   label: Name.optional(),

@@ -47,6 +47,10 @@ const FIELDS: Record<string, LoggedField> = {
   seoDescription: { label: 'SEO description' },
   seoKeywords: { label: 'SEO keywords' },
   seoImage: { label: 'SEO image' },
+  commentsOpen: { label: 'Take comments' },
+  // A redirect's.
+  fromPath: { label: 'Old address' },
+  toUrl: { label: 'Opens' },
   reactions: { label: 'Reactions', kind: 'choice' },
   thumbnail: { label: 'Thumbnail' },
   coverImage: { label: 'Cover image', kind: 'hidden' },
@@ -113,6 +117,8 @@ const FIELDS: Record<string, LoggedField> = {
   customScripts: { label: 'Custom scripts' },
   defaultPostStatus: { label: 'Status of new posts', kind: 'choice' },
   allowComments: { label: 'Allow comments' },
+  commentApproval: { label: 'Approve comments first' },
+  guestComments: { label: 'Comment without signing in' },
   spellCheck: { label: 'Mongolian spell check' },
   postListPaging: {
     label: 'Post list loads',

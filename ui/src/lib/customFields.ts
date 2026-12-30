@@ -7,6 +7,12 @@ import type { Outputs } from './types.ts';
 
 export type Field = FieldGroup['fields'][number];
 
+/** A field inside a repeater, which never is one itself. */
+export type RowField = Field['fields'][number];
+
+/** A field of a group or of a repeater in it. */
+export type AnyField = Field | RowField;
+
 /** A value as the API stores it: `{ field: <field id>, value }`. */
 export type CustomFieldValue = Outputs['posts']['get']['post']['customFieldsData'][number];
 
@@ -38,6 +44,11 @@ const textOf = (value: unknown) =>
 /** A form value as a list of texts, such as picked options or products. */
 export const listOf = (value: unknown) =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+
+const Rows = z.array(z.record(z.string(), z.unknown()));
+
+/** A repeater's rows, each its values by field id; anything else reads as no rows. */
+export const rowsOf = (value: unknown): CustomValues[] => Rows.safeParse(value).data ?? [];
 
 const cellOf = (cell: unknown) =>
   typeof cell === 'string' ? cell : typeof cell === 'number' ? String(cell) : '';
@@ -98,7 +109,7 @@ const PHONE = /^\+?\d{8,16}$/u;
  * days. A date and time is the member's local `yyyy-MM-ddTHH:mm`, from the saved ISO timestamp
  * or as typed.
  */
-export const controlValue = (field: Field, value: unknown) => {
+export const controlValue = (field: AnyField, value: unknown) => {
   switch (field.type) {
     case 'datetime':
       return typeof value === 'string' ? toLocalInput(value) : '';
@@ -107,7 +118,11 @@ export const controlValue = (field: Field, value: unknown) => {
     case 'multiselect':
     case 'checkbox':
     case 'products':
+    case 'posts':
+    case 'pages':
       return listOf(value);
+    case 'repeater':
+      return rowsOf(value);
     case 'spreadsheet':
       return tableOf(value);
     case 'file':
@@ -122,8 +137,27 @@ export const controlValue = (field: Field, value: unknown) => {
   }
 };
 
+/** A repeater's rows as the API stores them, without the empty ones; `undefined` when none hold anything. */
+const storedRows = (fields: RowField[], value: unknown) => {
+  const rows = rowsOf(value)
+    .map((row) =>
+      Object.fromEntries(
+        fields.flatMap((field) => {
+          const stored = storedValue(field, row[field.id]);
+
+          return stored === undefined ? [] : [[field.id, stored] as const];
+        }),
+      ),
+    )
+    .filter((row) => Object.keys(row).length > 0);
+
+  return rows.length ? rows : undefined;
+};
+
 /** What the API stores for what the control holds; `undefined` when there is nothing. */
-const storedValue = (field: Field, value: unknown): unknown => {
+const storedValue = (field: AnyField, value: unknown): unknown => {
+  if (field.type === 'repeater' && 'fields' in field) return storedRows(field.fields, value);
+
   const held = controlValue(field, value);
 
   if (field.type === 'number') {
@@ -198,7 +232,15 @@ const isUrl = (text: string) => {
 };
 
 /** Why a field's value can't be saved (English source text), or nothing. */
-const problemOf = (field: Field, value: unknown) => {
+const problemOf = (field: AnyField, value: unknown): string | undefined => {
+  if (field.type === 'repeater' && 'fields' in field) {
+    const wrong = rowsOf(value).some(
+      (row) => Object.keys(customProblems(field.fields, row)).length > 0,
+    );
+
+    if (wrong) return 'Check the marked rows.';
+  }
+
   const stored = storedValue(field, value);
   const text = textOf(controlValue(field, value)).trim();
 
@@ -217,7 +259,7 @@ const problemOf = (field: Field, value: unknown) => {
 };
 
 /** The shown fields that can't be saved, by field id, each with why (English source text). */
-export const customProblems = (shown: Field[], values: CustomValues): Record<string, string> =>
+export const customProblems = (shown: AnyField[], values: CustomValues): Record<string, string> =>
   Object.fromEntries(
     shown.flatMap((field) => {
       const problem = problemOf(field, values[field.id]);

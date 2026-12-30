@@ -33,6 +33,10 @@ export const translations = table(
     title: text().notNull().default(''),
     content: text().notNull().default(''),
     excerpt: text().notNull().default(''),
+    /** The object's address in this language; empty: the object's own. */
+    slug: text().notNull().default(''),
+    seoTitle: text().notNull().default(''),
+    seoDescription: text().notNull().default(''),
     customFieldsData: jsonb().$type<CustomFieldValue[]>().notNull().default([]),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -40,6 +44,10 @@ export const translations = table(
   (t) => [
     websiteRef('content_translations_website_fkey', t),
     uniqueIndex(TRANSLATION_KEY).on(t.orgId, t.objectType, t.objectId, t.language),
+    /** What a language's address opens (`slugs.ts`). */
+    index('content_translations_slug_idx')
+      .on(t.orgId, t.websiteId, t.objectType, t.slug)
+      .where(sql`${t.slug} <> ''`),
     /** Which shown translations name a core file (`public/published.ts`). */
     index('content_translations_files_idx')
       .using('gin', sql`${translationReferences(t)} gin_trgm_ops`)

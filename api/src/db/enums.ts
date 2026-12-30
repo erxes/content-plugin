@@ -57,7 +57,7 @@ export type PostEventKind = (typeof POST_EVENT_KINDS)[number];
 /**
  * What the activity log says happened: a post's kinds, which pages, categories and the rest share
  * where they apply, a field changed, a language's text saved, a language the website gained or
- * lost, and a post sent to its subscribers.
+ * lost, a post sent to its subscribers, and a comment approved or marked as spam.
  */
 export const ACTIVITY_ACTIONS = [
   ...POST_EVENT_KINDS,
@@ -66,6 +66,8 @@ export const ACTIVITY_ACTIONS = [
   'language_added',
   'language_removed',
   'notified',
+  'approved',
+  'marked_spam',
 ] as const;
 
 export type ActivityAction = (typeof ACTIVITY_ACTIONS)[number];
@@ -84,6 +86,8 @@ export const ACTIVITY_OBJECTS = [
   'postType',
   'fieldGroup',
   'spellingWord',
+  'redirect',
+  'comment',
   'role',
   'member',
 ] as const;
@@ -126,6 +130,11 @@ export const TRANSLATABLE = ['post', 'category', 'tag', 'page', 'menu'] as const
 
 export type Translatable = (typeof TRANSLATABLE)[number];
 
+/** What has an address of its own, whose old ones still find it (`content_former_slugs`). */
+export const ADDRESSED = ['post', 'category', 'tag', 'page'] as const;
+
+export type Addressed = (typeof ADDRESSED)[number];
+
 /** What a member holds while editing it, so others see who has it and don't overwrite it. */
 export const LOCKABLE = ['post', 'page'] as const;
 
@@ -162,6 +171,12 @@ export const FIELD_TYPES = [
   'spreadsheet',
   /** Core product ids: `string[]`; websites read the products at `/portal/v1/products`. */
   'products',
+  /** Posts on the website, by id and in order: `string[]`. */
+  'posts',
+  /** Pages on the website, by id and in order: `string[]`. */
+  'pages',
+  /** Rows of the field's own `fields`, in order: each `{ [field id]: value }`. */
+  'repeater',
 ] as const;
 
 export type FieldType = (typeof FIELD_TYPES)[number];
@@ -196,5 +211,13 @@ export const BANNER_KINDS = ['image', 'html'] as const;
 
 /** A placement shows one banner picked by weight, or gives the site all of them to rotate. */
 export const BANNER_ROTATIONS = ['random', 'all'] as const;
+
+/** A `pending` comment waits for a moderator, and only an `approved` one shows on the website. */
+export const COMMENT_STATUSES = ['pending', 'approved', 'spam'] as const;
+
+export type CommentStatus = (typeof COMMENT_STATUSES)[number];
+
+/** Who wrote a comment: a signed-in customer, a visitor who gave a name, or a team member. */
+export const COMMENTER_KINDS = ['customer', 'guest', 'member'] as const;
 
 export const BANNER_DEVICES = ['desktop', 'mobile'] as const;

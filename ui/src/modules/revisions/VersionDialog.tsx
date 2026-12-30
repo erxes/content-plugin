@@ -2,6 +2,7 @@ import { IconArrowBackUp } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { Button, cn, Dialog, readImage, Spinner } from 'erxes-ui';
 import { useT } from '~/i18n/i18n.ts';
+import { blocksOf } from '~/lib/pages.ts';
 import type { Outputs } from '~/lib/types.ts';
 import { plainText, type TextChange, textChanges } from '~/lib/revisions.ts';
 import { orpc } from '~/orpc.ts';
@@ -12,19 +13,35 @@ type Field = Outputs['revisions']['list'][number]['changed'][number];
 
 export type RevisionText = Version['previous'] & {};
 
-/** Each kept field as the history names it, in the order it shows them. */
-export const FIELD_LABELS: Record<Field, string> = {
+/** Each kept field as the history names it. */
+export type Labels = Record<Field, string>;
+
+export const POST_LABELS: Labels = {
   title: 'Title',
   excerpt: 'Excerpt',
   content: 'Content',
+  pageItems: 'Blocks',
   seoTitle: 'SEO title',
   seoDescription: 'SEO description',
 };
 
-const FIELDS = Object.keys(FIELD_LABELS).filter((field): field is Field => field in FIELD_LABELS);
+export const PAGE_LABELS: Labels = { ...POST_LABELS, title: 'Name', excerpt: 'Description' };
 
-const textOf = (field: Field, text: RevisionText) =>
-  field === 'content' ? plainText(text[field]) : text[field];
+/** The order the dialog shows them in. */
+const FIELDS: Field[] = ['title', 'excerpt', 'content', 'pageItems', 'seoTitle', 'seoDescription'];
+
+const textOf = (field: Field, text: RevisionText) => {
+  if (field === 'content') return plainText(text.content);
+
+  if (field !== 'pageItems') return text[field];
+
+  // Each block as its editor shows it: its type and name, then what it holds.
+  return blocksOf(text.pageItems)
+    .map((block) =>
+      [[block.type, block.name].filter(Boolean).join(' · '), block.content].join('\n'),
+    )
+    .join('\n\n');
+};
 
 const KIND = {
   same: '',
@@ -74,12 +91,12 @@ const FieldChanges = ({ before, after }: { before: string; after: string }) => (
  */
 export const VersionDialog = ({
   id,
-  isDefault,
+  labels,
   onClose,
   onRestore,
 }: {
   id: string;
-  isDefault: boolean;
+  labels: Labels;
   onClose: () => void;
   onRestore: (text: RevisionText) => void;
 }) => {
@@ -88,8 +105,9 @@ export const VersionDialog = ({
   const data = version.data;
 
   const shown = data
-    ? FIELDS.filter((field) =>
-        data.previous ? data.previous[field] !== data.revision[field] : data.revision[field] !== '',
+    ? FIELDS.filter(
+        (field) =>
+          textOf(field, data.revision) !== (data.previous ? textOf(field, data.previous) : ''),
       )
     : [];
 
@@ -104,9 +122,7 @@ export const VersionDialog = ({
           <div className="flex max-h-96 flex-col gap-4 overflow-y-auto">
             {shown.map((field) => (
               <section key={field} className="flex flex-col gap-1.5">
-                <h3 className="text-xs font-medium text-muted-foreground">
-                  {t(FIELD_LABELS[field])}
-                </h3>
+                <h3 className="text-xs font-medium text-muted-foreground">{t(labels[field])}</h3>
                 <FieldChanges
                   before={data.previous ? textOf(field, data.previous) : ''}
                   after={textOf(field, data.revision)}
@@ -121,20 +137,7 @@ export const VersionDialog = ({
           <Button type="button" variant="ghost" onClick={onClose}>
             {t('Close')}
           </Button>
-          <Button
-            type="button"
-            disabled={!data}
-            onClick={() =>
-              data &&
-              onRestore({
-                title: data.revision.title,
-                content: data.revision.content,
-                excerpt: data.revision.excerpt,
-                seoTitle: isDefault ? data.revision.seoTitle : '',
-                seoDescription: isDefault ? data.revision.seoDescription : '',
-              })
-            }
-          >
+          <Button type="button" disabled={!data} onClick={() => data && onRestore(data.revision)}>
             <IconArrowBackUp />
             {t('Restore this version')}
           </Button>

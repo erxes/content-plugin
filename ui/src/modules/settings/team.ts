@@ -18,7 +18,7 @@ const ACTION_GROUPS: { name: string; actions: string[] }[] = [
       'content.post.custom_fields',
     ],
   },
-  { name: 'Editing and approval', actions: ['content.post.approve'] },
+  { name: 'Editing and approval', actions: ['content.post.approve', 'content.comment.moderate'] },
   { name: 'Deleting', actions: ['content.post.delete'] },
   { name: 'Website', actions: ['content.website.manage', 'content.banner.manage'] },
   { name: 'Reports', actions: ['content.reports.view', 'content.activity.view'] },

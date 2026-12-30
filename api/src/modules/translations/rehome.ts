@@ -25,6 +25,9 @@ const TRANSLATION_COLUMNS: Record<TranslationField, PgColumn> = {
   title: translations.title,
   content: translations.content,
   excerpt: translations.excerpt,
+  slug: translations.slug,
+  seoTitle: translations.seoTitle,
+  seoDescription: translations.seoDescription,
   customFieldsData: translations.customFieldsData,
 };
 
@@ -32,6 +35,9 @@ const EMPTY: Record<TranslationField, ReturnType<typeof sql>> = {
   title: sql`''`,
   content: sql`''`,
   excerpt: sql`''`,
+  slug: sql`''`,
+  seoTitle: sql`''`,
+  seoDescription: sql`''`,
   customFieldsData: sql`'[]'::jsonb`,
 };
 
@@ -82,10 +88,15 @@ const rehomeOne = async (
       pairs.map(({ column, field }) => {
         const value = TRANSLATION_COLUMNS[field];
 
-        return sql`${sql.identifier(snake(column.name))} = coalesce((
+        const moved = sql`(
           select ${value} from ${translations}
           where object_type = ${objectType} and object_id = ${table.id} and language = ${to}
-        ), ${EMPTY[field]})`;
+        )`;
+
+        // Every object keeps an address: one the new language has none for stays as it is.
+        return field === 'slug'
+          ? sql`slug = coalesce(nullif(${moved}, ''), ${table}.slug)`
+          : sql`${sql.identifier(snake(column.name))} = coalesce(${moved}, ${EMPTY[field]})`;
       }),
       sql`, `,
     )}

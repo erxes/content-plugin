@@ -1,11 +1,11 @@
 import { ORPCError } from '@orpc/server';
-import { and, asc, desc, eq, or } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
 import type { RuleParam } from '#/db/enums.ts';
 import { menuItems, pages } from '#/db/schema/pages.ts';
 import { categories, postTypes, tags } from '#/db/schema/posts.ts';
-import type { FieldGroupRules } from '#/db/schema/shapes.ts';
+import type { Attachment, FieldGroupRules } from '#/db/schema/shapes.ts';
 import type { Website } from '../access.ts';
 import { Category, categoryColumns } from '../categories/categories.ts';
 import { FieldGroup } from '../field-groups/field-groups.ts';
@@ -17,22 +17,59 @@ import { Page, pageColumns } from '../pages/pages.ts';
 import { PostType, postTypeColumns } from '../post-types/post-types.ts';
 import { Tag, tagColumns } from '../tags/tags.ts';
 import { inLanguage } from '../translations/fields.ts';
+import { objectAt } from '../slugs.ts';
 import { live } from '../trash/live.ts';
 import { WebsiteRow } from '../websites/websites.ts';
 import {
+  PublicAttachment,
   PublicMedia,
   PublicSiteImages,
+  withPublicFile,
   withPublicMedia,
   withPublicSiteImages,
 } from './file-urls.ts';
+import { IdList, inAskedOrder } from './id-list.ts';
 import { siteLanguage } from './posts.ts';
 import { CustomFieldsMap, customFieldsMap, websiteFieldGroups } from './present.ts';
 import { siteReads } from './site.ts';
 
 const LanguageQuery = z.object({ language: Language.optional() });
 
-const PublicCategory = Category.extend({ ...Translated, customFieldsMap: CustomFieldsMap });
-const PublicPage = Page.extend({ ...Translated, customFieldsMap: CustomFieldsMap, ...PublicMedia });
+/** The picture a share shows: the SEO image, or a page's thumbnail without one. */
+const PublicSeo = { seoImage: PublicAttachment.nullable() };
+
+const PublicCategory = Category.extend({
+  ...Translated,
+  customFieldsMap: CustomFieldsMap,
+  ...PublicSeo,
+});
+
+const PublicPage = Page.extend({
+  ...Translated,
+  customFieldsMap: CustomFieldsMap,
+  ...PublicMedia,
+  ...PublicSeo,
+});
+
+/** SEO text that falls back to the name and description, as a post's does to its title and excerpt. */
+const withSeo = <
+  T extends {
+    name: string;
+    description: string;
+    seoTitle: string;
+    seoDescription: string;
+    seoImage: Attachment | null;
+  },
+>(
+  orgId: string,
+  row: T,
+  thumbnail: Attachment | null = null,
+) => ({
+  ...row,
+  seoTitle: row.seoTitle || row.name,
+  seoDescription: row.seoDescription || row.description,
+  seoImage: withPublicFile(orgId, row.seoImage ?? thumbnail),
+});
 
 /** What a website shows about itself: name, SEO, languages and post addresses. Members and keys stay out. */
 const site = siteReads
@@ -69,6 +106,18 @@ const withFields = async <
   }));
 };
 
+type CategoryRow = z.infer<typeof Category>;
+
+const presentCategories = async (tx: Tx, website: Website, rows: CategoryRow[], language: string) =>
+  (
+    await withFields(
+      tx,
+      website,
+      'category',
+      await inLanguage(tx, 'category', rows, language, website.language),
+    )
+  ).map((row) => withSeo(website.orgId, row));
+
 /** Active categories; `parentId` builds the tree. */
 const categoryList = siteReads
   .route({ method: 'GET', path: '/categories', summary: 'Categories' })
@@ -89,16 +138,15 @@ const categoryList = siteReads
       )
       .orderBy(asc(categories.name));
 
-    return withFields(
-      tx,
-      website,
-      'category',
-      await inLanguage(tx, 'category', rows, language, website.language),
-    );
+    return presentCategories(tx, website, rows, language);
   });
 
-const byIdOrSlug = (table: typeof categories | typeof pages, key: string) =>
-  or(eq(table.id, key), eq(table.slug, key));
+/** The key is an id, or a slug the object has in any language or had before. */
+const byIdOrSlug = async (tx: Tx, website: Website, kind: 'category' | 'page', key: string) => {
+  const table = { category: categories, page: pages }[kind];
+
+  return inArray(table.id, [key, (await objectAt(tx, kind, website.id, key)) ?? key]);
+};
 
 const category = siteReads
   .route({ method: 'GET', path: '/categories/{key}', summary: 'One category, by id or slug' })
@@ -115,18 +163,13 @@ const category = siteReads
           eq(categories.websiteId, website.id),
           eq(categories.status, 'active'),
           live(categories),
-          byIdOrSlug(categories, input.key),
+          await byIdOrSlug(tx, website, 'category', input.key),
         ),
       );
 
     if (!rows.length) throw new ORPCError('NOT_FOUND', { message: 'No such category' });
 
-    const [found] = await withFields(
-      tx,
-      website,
-      'category',
-      await inLanguage(tx, 'category', rows.slice(0, 1), language, website.language),
-    );
+    const [found] = await presentCategories(tx, website, rows.slice(0, 1), language);
 
     if (!found) throw new ORPCError('NOT_FOUND', { message: 'No such category' });
 
@@ -159,11 +202,11 @@ const presentPages = async (tx: Tx, website: Website, rows: PageRow[], language:
       'page',
       await inLanguage(tx, 'page', rows, language, website.language),
     )
-  ).map((row) => withPublicMedia(website.orgId, row));
+  ).map((row) => withPublicMedia(website.orgId, withSeo(website.orgId, row, row.thumbnail)));
 
 const pageList = siteReads
   .route({ method: 'GET', path: '/pages', summary: 'Pages' })
-  .input(LanguageQuery)
+  .input(LanguageQuery.extend({ ids: IdList.optional() }))
   .output(z.array(PublicPage))
   .handler(async ({ input, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
@@ -171,10 +214,17 @@ const pageList = siteReads
     const rows = await tx
       .select(pageColumns)
       .from(pages)
-      .where(and(eq(pages.websiteId, website.id), eq(pages.status, 'published'), live(pages)))
+      .where(
+        and(
+          eq(pages.websiteId, website.id),
+          eq(pages.status, 'published'),
+          live(pages),
+          input.ids ? inArray(pages.id, input.ids) : undefined,
+        ),
+      )
       .orderBy(desc(pages.createdAt));
 
-    return presentPages(tx, website, rows, language);
+    return presentPages(tx, website, inAskedOrder(rows, input.ids), language);
   });
 
 const page = siteReads
@@ -192,7 +242,7 @@ const page = siteReads
           eq(pages.websiteId, website.id),
           eq(pages.status, 'published'),
           live(pages),
-          byIdOrSlug(pages, input.key),
+          await byIdOrSlug(tx, website, 'page', input.key),
         ),
       );
 

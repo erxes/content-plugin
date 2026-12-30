@@ -115,7 +115,12 @@ const WebsiteFields = z.object({
   googleTagManagerId: z.string().trim().max(100),
   customScripts: z.array(z.string().max(100_000)).max(50),
   defaultPostStatus: z.enum(POST_STATUSES),
+  /** On: visitors may comment on posts, and the website API serves the comments. */
   allowComments: z.boolean(),
+  /** On: a visitor's comment waits for a moderator before it shows. */
+  commentApproval: z.boolean(),
+  /** On: visitors comment with only a name; off: only signed-in customers do. */
+  guestComments: z.boolean(),
   /** Off: the editors don't underline Mongolian misspellings. */
   spellCheck: z.boolean(),
   postListPaging: z.enum(POST_LIST_PAGING),

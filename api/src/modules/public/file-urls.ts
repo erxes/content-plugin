@@ -42,6 +42,7 @@ export const PublicAttachment = z.object({
   type: z.string(),
   size: z.number().optional(),
   duration: z.number().optional(),
+  alt: z.string().optional(),
 });
 
 export const PublicMedia = {

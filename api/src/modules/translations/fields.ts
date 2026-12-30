@@ -6,10 +6,24 @@ import type { Translatable } from '#/db/enums.ts';
 import { translations } from '#/db/schema/translations.ts';
 import type { CustomFieldValue } from '#/db/schema/shapes.ts';
 import { translationColumns } from '../outputs.ts';
+import { translatedSlug } from '../slugs.ts';
 import { inOrder } from '#/sequence.ts';
 
 /** The columns a translation holds. */
-export type TranslationField = 'title' | 'content' | 'excerpt' | 'customFieldsData';
+export type TranslationField =
+  | 'title'
+  | 'content'
+  | 'excerpt'
+  | 'slug'
+  | 'seoTitle'
+  | 'seoDescription'
+  | 'customFieldsData';
+
+/** The search engine text every post, page and category has, under the same names in a translation. */
+const SEO = [
+  ['seoTitle', 'seoTitle'],
+  ['seoDescription', 'seoDescription'],
+] as const;
 
 /** Which base column each translation column stands for, per kind of object. */
 export const FIELD_MAP: Record<Translatable, readonly (readonly [string, TranslationField])[]> = {
@@ -17,17 +31,26 @@ export const FIELD_MAP: Record<Translatable, readonly (readonly [string, Transla
     ['title', 'title'],
     ['content', 'content'],
     ['excerpt', 'excerpt'],
+    ['slug', 'slug'],
+    ...SEO,
     ['customFieldsData', 'customFieldsData'],
   ],
   category: [
     ['name', 'title'],
     ['description', 'content'],
+    ['slug', 'slug'],
+    ...SEO,
     ['customFieldsData', 'customFieldsData'],
   ],
-  tag: [['name', 'title']],
+  tag: [
+    ['name', 'title'],
+    ['slug', 'slug'],
+  ],
   page: [
     ['name', 'title'],
     ['description', 'content'],
+    ['slug', 'slug'],
+    ...SEO,
     ['customFieldsData', 'customFieldsData'],
   ],
   menu: [['label', 'title']],
@@ -44,6 +67,10 @@ export const TranslationInput = z.object({
   title: z.string().max(1000).optional(),
   content: Body.optional(),
   excerpt: Excerpt.optional(),
+  /** The object's address in this language; empty: the object's own. */
+  slug: z.string().trim().max(200).optional(),
+  seoTitle: z.string().max(1000).optional(),
+  seoDescription: z.string().max(5000).optional(),
   customFieldsData: CustomFieldsData.optional(),
 });
 
@@ -57,6 +84,12 @@ const hasValue = (value: unknown) =>
     : typeof value === 'string'
       ? value.trim() !== ''
       : value != null;
+
+/**
+ * Left empty in a translation, these stay empty: the reader's language falls back to its own title
+ * and excerpt, not to another language's search engine text.
+ */
+const OWN_FALLBACK = new Set<TranslationField>(['seoTitle', 'seoDescription']);
 
 /** Overlays `language` on rows of `objectType`: their translations, read once. */
 const translator = async (
@@ -91,7 +124,7 @@ const translator = async (
 
     const overlay = Object.fromEntries(
       FIELD_MAP[objectType]
-        .filter(([, field]) => hasValue(translation[field]))
+        .filter(([, field]) => OWN_FALLBACK.has(field) || hasValue(translation[field]))
         .map(([base, field]) => [base, translation[field]]),
     );
 
@@ -168,8 +201,17 @@ interface Target {
 export const upsertTranslation = async (
   tx: Tx,
   target: Target,
-  { language, ...fields }: TranslationInput,
+  { language, slug: asked, ...text }: TranslationInput,
 ): Promise<Row> => {
+  const { objectType } = target;
+
+  const slug =
+    asked === undefined || objectType === 'menu'
+      ? undefined
+      : await translatedSlug(tx, { ...target, objectType, language }, asked);
+
+  const fields = { ...text, slug };
+
   const [row] = await tx
     .insert(translations)
     .values({ ...target, language, ...fields })

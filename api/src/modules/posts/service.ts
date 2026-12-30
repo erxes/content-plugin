@@ -7,9 +7,8 @@ import type { Tx } from '#/db/client.ts';
 import { type AUTHOR_KINDS, POST_STATUSES, REACTIONS, type PostStatus } from '#/db/enums.ts';
 import { categories, posts, tags } from '#/db/schema/posts.ts';
 import type { Website } from '../access.ts';
-import { Attachment } from '#/db/schema/shapes.ts';
-import { Ids, MediaInput, SlugInput } from '../inputs.ts';
-import { createSlug, freeSlug } from '../slugs.ts';
+import { Ids, MediaInput, SeoInput, SlugInput } from '../inputs.ts';
+import { createSlug, freeSlug, keepFormerSlug } from '../slugs.ts';
 import {
   saveTranslations,
   splitChange,
@@ -44,10 +43,9 @@ export const PostFields = MediaInput.extend({
   /** When a published post went live, for one dated back; not a time to come, which is `scheduledAt`. */
   publishedAt: z.coerce.date().optional(),
   archiveAt: z.coerce.date().nullable().optional(),
-  seoTitle: z.string().max(1000).optional(),
-  seoDescription: z.string().max(5000).optional(),
-  seoKeywords: z.array(z.string().trim().min(1).max(100)).max(50).optional(),
-  seoImage: Attachment.nullable().optional(),
+  ...SeoInput.shape,
+  /** Off: visitors can't add comments to it. */
+  commentsOpen: z.boolean().optional(),
   /** Null: the website's `postReactions`; empty: none. */
   reactions: z.array(z.enum(REACTIONS)).max(REACTIONS.length).nullable().optional(),
   /** Send it to the customers who follow the website or its categories when it first goes live. */
@@ -247,7 +245,7 @@ export const createPost = async (
     .from(posts)
     .where(eq(posts.websiteId, website.id));
 
-  const slug = await freeSlug(tx, posts, website.id, createSlug(fields.slug || fields.title));
+  const slug = await freeSlug(tx, 'post', website.id, createSlug(fields.slug || fields.title));
 
   const [post] = await tx
     .insert(posts)
@@ -285,7 +283,7 @@ export const createPost = async (
 
 type Existing = Pick<
   typeof posts.$inferSelect,
-  'id' | 'status' | 'excerpt' | 'publishedAt' | 'featured'
+  'id' | 'slug' | 'status' | 'excerpt' | 'publishedAt' | 'featured'
 >;
 
 /**
@@ -326,7 +324,7 @@ export const updatePost = async (
       ? undefined
       : await freeSlug(
           tx,
-          posts,
+          'post',
           website.id,
           createSlug(base.slug || base.title || 'untitled'),
           existing.id,
@@ -357,6 +355,8 @@ export const updatePost = async (
     .returning(postColumns);
 
   if (!post) throw new ORPCError('NOT_FOUND', { message: 'No such post' });
+
+  if (existing.publishedAt) await keepFormerSlug(tx, target, existing.slug, post.slug);
 
   await saveTranslations(
     tx,

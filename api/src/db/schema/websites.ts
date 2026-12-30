@@ -47,7 +47,12 @@ export const websites = table(
     googleTagManagerId: text().notNull().default(''),
     customScripts: text().array().notNull().default(emptyTextArray),
     defaultPostStatus: text({ enum: POST_STATUSES }).notNull().default('draft'),
+    /** On: visitors may comment on posts, and the website API serves the comments. */
     allowComments: boolean().notNull().default(false),
+    /** On: a visitor's comment waits for a moderator before it shows. */
+    commentApproval: boolean().notNull().default(true),
+    /** On: visitors comment with only a name; off: only signed-in customers do. */
+    guestComments: boolean().notNull().default(false),
     /** Off: the editors don't underline Mongolian misspellings. */
     spellCheck: boolean().notNull().default(true),
     /** How the post list loads for members: as they scroll, or a page at a time. */

@@ -6,6 +6,7 @@ import {
   IconLayoutList,
   IconNews,
   IconPalette,
+  IconRoute,
   IconSearch,
   IconShieldLock,
   IconUsers,
@@ -57,6 +58,7 @@ const SETTINGS_SECTIONS = [
     saves: 'instant',
   },
   { id: 'search', group: 'Content', name: 'Search engines', icon: IconSearch, saves: 'form' },
+  { id: 'redirects', group: 'Content', name: 'Redirects', icon: IconRoute, saves: 'instant' },
   {
     id: 'banners',
     group: 'Content',
