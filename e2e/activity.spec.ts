@@ -25,7 +25,7 @@ test('the activity log says what changed, who did it, and opens the record', asy
   await expect(change).toContainText('Changed');
   await expectAccessible(page);
 
-  await change.getByRole('button', { name: 'Election', exact: true }).click();
+  await change.getByRole('link', { name: 'Election', exact: true }).click();
   await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('Election');
 });
 
