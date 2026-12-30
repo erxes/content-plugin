@@ -92,6 +92,8 @@ without line-by-line review.
 - Skills in `.agents/skills/`: `endpoint` for a procedure, `schema-change` for a
   table or column, `ui-patterns` for any page (lists, filters, forms, settings)
   so it reads as core's own, `verify` before calling a change done.
+- `skills/erxes-website/` is for the developers of websites on this content: a guide and an AI skill
+  they copy into their own repo. A change to `/portal/v1`, its events or the editor's HTML updates it.
 - The old erxes `content` plugin's CMS lives on here, new features only: no
   importer brings the old data over. Webbuilder is out of scope, and the
   knowledge base is frontline's. Not here yet: Postiz sharing (needs the agent
