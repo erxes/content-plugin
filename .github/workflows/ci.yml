@@ -147,6 +147,7 @@ jobs:
       - name: Start core's stack with the plugin
         run: |
           deploy/make-secrets.sh
+          docker compose -f deploy/docker-compose.yml --env-file deploy/.env pull --quiet api ui
           docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d
       - name: Smoke test
         run: deploy/smoke.sh ${{ env.APP_URL }} http://localhost:${{ env.CONTENT_PORT }}
@@ -209,6 +210,7 @@ jobs:
         run: |
           gunzip -c content-plugin.tar.gz | docker load
           deploy/make-secrets.sh
+          docker compose -f deploy/docker-compose.yml --env-file deploy/.env pull --quiet api ui
           docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@v7
