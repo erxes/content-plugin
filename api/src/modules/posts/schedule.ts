@@ -9,7 +9,6 @@ import { posts } from '#/db/schema/posts.ts';
 import { publishStatuses } from './activity.ts';
 import { queueWatermark } from '../watermarks/job.ts';
 import { queueNotify } from './notify.ts';
-import { recordPostEvents, statusEvents } from './events.ts';
 import { notTrashed, postColumns } from './query.ts';
 import { inOrder, repeatWhile } from '#/sequence.ts';
 
@@ -103,14 +102,13 @@ const goLive = async (tx: Tx, orgId: string) => {
   const moved = live.map((post) => ({ before: 'scheduled' as const, post }));
 
   await publishStatuses(tx, null, moved);
-  await recordPostEvents(tx, orgId, null, statusEvents(moved));
   await signalChanged(tx, live);
 
   return due.length;
 };
 
 /** Published posts past their archive time are archived. */
-const expire = async (tx: Tx, orgId: string) => {
+const expire = async (tx: Tx) => {
   const due = tx
     .select({ id: posts.id })
     .from(posts)
@@ -135,7 +133,6 @@ const expire = async (tx: Tx, orgId: string) => {
   const moved = archived.map((post) => ({ before: 'published' as const, post }));
 
   await publishStatuses(tx, null, moved);
-  await recordPostEvents(tx, orgId, null, statusEvents(moved));
   await signalChanged(tx, archived);
 
   return archived.length;
@@ -152,7 +149,7 @@ export const settleSchedule = (orgId: string) =>
   repeatWhile(ROUNDS, async () => {
     const settled = await withOrg(orgId, async (tx) => {
       const live = await goLive(tx, orgId);
-      const archived = await expire(tx, orgId);
+      const archived = await expire(tx);
 
       return Math.max(live, archived);
     });

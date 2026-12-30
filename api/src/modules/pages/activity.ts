@@ -1,4 +1,4 @@
-import { EVENTS, TIMELINES } from '#/core.ts';
+import { EVENTS, TIMELINES } from '#/events.ts';
 import type { Tx } from '#/db/client.ts';
 import { type EventInput, publishEvents } from '#/db/core-functions.ts';
 import type { pages } from '#/db/schema/pages.ts';
@@ -39,6 +39,10 @@ const FIELDS: readonly TrackedField<keyof PageRow>[] = [
   { key: 'status', label: 'status' },
   { key: 'coverImage', label: 'cover image' },
   { key: 'parentId', label: 'parent page' },
+  { key: 'seoTitle', label: 'SEO title' },
+  { key: 'seoDescription', label: 'SEO description' },
+  { key: 'seoKeywords', label: 'SEO keywords' },
+  { key: 'seoImage', label: 'SEO image', values: false },
   { key: 'thumbnail', label: 'thumbnail', values: false },
   { key: 'images', label: 'images', values: false },
   { key: 'video', label: 'video', values: false },

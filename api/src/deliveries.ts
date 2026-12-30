@@ -6,6 +6,7 @@ import { config, PLUGIN } from '#/config.ts';
 import { JOBS } from '#/core.ts';
 import { logger } from '#/logger.ts';
 import { applyCustomerEvent } from '#/modules/customer-events.ts';
+import { indexFiles } from '#/modules/files/index-job.ts';
 import { notifySubscribers } from '#/modules/posts/notify.ts';
 import { settleSchedule } from '#/modules/posts/schedule.ts';
 import { sendReviewNotice } from '#/modules/reviews/notices.ts';
@@ -23,6 +24,7 @@ const RUNS: Record<string, (job: PluginJobDelivery) => Promise<void>> = {
   [JOBS.settleSchedule]: (job) => settleSchedule(job.orgId),
   [JOBS.watermark]: (job) => watermarkPost(job.orgId, PostJob.parse(job.payload).postId),
   [JOBS.reviewNotice]: (job) => sendReviewNotice(job.orgId, job.payload),
+  [JOBS.indexFiles]: (job) => indexFiles(job.orgId),
   [JOBS.purgeTrash]: (job) => purgeTrash(job.orgId),
 };
 

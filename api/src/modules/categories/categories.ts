@@ -14,16 +14,16 @@ import { CATEGORY_STATUSES } from '#/db/enums.ts';
 import { categories } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, readingLanguage, workingLanguage, type Website } from '../access.ts';
-import type { Actor } from '../activity.ts';
+import { type Actor, changedFields, trackFields, watchTranslations } from '../activity.ts';
 import { allowedFields } from '../custom-fields.ts';
 import { allowedCategories } from '../post-scope.ts';
-import { Id, Language, Name, Paging, SlugInput } from '../inputs.ts';
+import { Id, Language, Name, Paging, SeoInput, SlugInput } from '../inputs.ts';
 import { checkParent } from '../parents.ts';
 import { postCounts } from './counts.ts';
 import { categoryRemoveProcedures } from './remove.ts';
 import { live } from '../trash/live.ts';
 import { columnsOf, InLanguage, Translated } from '../outputs.ts';
-import { createSlug, freeSlug } from '../slugs.ts';
+import { createSlug, freeSlug, keepFormerSlug } from '../slugs.ts';
 import {
   CustomFieldsData,
   inLanguage,
@@ -49,6 +49,7 @@ const CategoryFields = z.object({
   description: z.string().max(100_000).optional(),
   parentId: Id.nullable().optional(),
   status: z.enum(CATEGORY_STATUSES).optional(),
+  ...SeoInput.shape,
   customFieldsData: CustomFieldsData.optional(),
   translations: z.array(TranslationInput).max(50).optional(),
 });
@@ -122,6 +123,12 @@ const list = reads(PERMISSIONS.view)
     };
   });
 
+/** The fields the activity log keeps the changes of. */
+const TRACKED = trackFields<keyof z.infer<typeof Category>>(
+  ['name', 'slug', 'parentId', 'status', 'seoTitle', 'seoDescription', 'seoKeywords'],
+  ['description', 'seoImage', 'customFieldsData'],
+);
+
 const openCategory = async (tx: Tx, id: string) => {
   const [category] = await tx
     .select(columns)
@@ -157,7 +164,7 @@ export const createCategory = async (
 ) => {
   if (fields.parentId) await checkParent(tx, categories, website.id, fields.parentId);
 
-  const slug = await freeSlug(tx, categories, website.id, createSlug(fields.slug || fields.name));
+  const slug = await freeSlug(tx, 'category', website.id, createSlug(fields.slug || fields.name));
 
   const [category] = await tx
     .insert(categories)
@@ -217,12 +224,14 @@ const update = writes(PERMISSIONS.manage)
 
     if (base.parentId) await checkParent(tx, categories, website.id, base.parentId, id);
 
+    const texts = await watchTranslations(tx, 'category', id);
+
     if (translated) await upsertTranslation(tx, target, { language, ...translated });
 
     const slugFrom = base.slug || base.name;
 
     const slug = slugFrom
-      ? await freeSlug(tx, categories, website.id, createSlug(slugFrom), id)
+      ? await freeSlug(tx, 'category', website.id, createSlug(slugFrom), id)
       : undefined;
 
     const [category] = await tx
@@ -233,6 +242,7 @@ const update = writes(PERMISSIONS.manage)
 
     if (!category) throw new ORPCError('NOT_FOUND', { message: 'No such category' });
 
+    await keepFormerSlug(tx, target, existing.slug, category.slug);
     await saveTranslations(
       tx,
       target,
@@ -240,7 +250,16 @@ const update = writes(PERMISSIONS.manage)
       website.language,
     );
     await publishStructureChanged(tx, member, website, [
-      { objectType: 'category', objectId: id, objectName: category.name, action: 'changed' },
+      {
+        objectType: 'category',
+        objectId: id,
+        objectName: category.name,
+        action: 'changed',
+        edit: {
+          changes: changedFields(existing, category, TRACKED),
+          translated: await texts.changed(),
+        },
+      },
     ]);
 
     return category;
@@ -268,6 +287,7 @@ const toggleStatus = writes(PERMISSIONS.manage)
         objectId: category.id,
         objectName: category.name,
         action: 'changed',
+        edit: { changes: changedFields(existing, category, TRACKED), translated: [] },
       },
     ]);
 

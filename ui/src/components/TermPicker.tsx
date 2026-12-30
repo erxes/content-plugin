@@ -24,20 +24,25 @@ const chunksOf = (ids: string[]) =>
     ids.slice(n * CHUNK, (n + 1) * CHUNK),
   );
 
-/** The names of the picked pages or tags, however many are picked. */
+const titled = (rows: { id: string; title: string }[] = []) =>
+  rows.map((row) => ({ value: row.id, label: row.title }));
+
+/** The names of the picked pages, posts or tags, however many are picked. */
 const usePickedNames = (websiteId: string, kind: TermKind, picked: string[]) =>
   useQueries({
-    queries: chunksOf(kind === 'page' || kind === 'tag' ? picked : []).map((ids) =>
-      kind === 'page'
-        ? orpc.pages.list.queryOptions({
-            input: { websiteId, ids, perPage: CHUNK },
-            select: (list) => named(list.pages),
-          })
-        : orpc.tags.list.queryOptions({
-            input: { websiteId, ids, perPage: CHUNK },
-            select: (list) => named(list.tags),
-          }),
-    ),
+    queries: chunksOf(kind === 'category' ? [] : picked).map((ids) => {
+      const input = { websiteId, ids, perPage: CHUNK };
+
+      if (kind === 'page') {
+        return orpc.pages.list.queryOptions({ input, select: (list) => named(list.pages) });
+      }
+
+      if (kind === 'post') {
+        return orpc.posts.list.queryOptions({ input, select: (list) => titled(list.posts) });
+      }
+
+      return orpc.tags.list.queryOptions({ input, select: (list) => named(list.tags) });
+    }),
     combine: (results) => results.flatMap((result) => result.data ?? []),
   });
 
@@ -68,11 +73,6 @@ export const useTermOptions = (
     enabled: kind === 'post',
   });
 
-  const pickedPost = useQuery({
-    ...orpc.posts.get.queryOptions({ input: { id: picked[0] ?? '' } }),
-    enabled: kind === 'post' && Boolean(picked[0]),
-  });
-
   const tags = useQuery({
     ...orpc.tags.list.queryOptions({ input: { websiteId, search: term, perPage: SHOWN } }),
     ...live,
@@ -86,12 +86,7 @@ export const useTermOptions = (
 
   const found = {
     page: [pickedNames, named(pages.data?.pages)],
-    post: [
-      pickedPost.data
-        ? [{ value: pickedPost.data.post.id, label: pickedPost.data.post.title }]
-        : [],
-      (posts.data?.posts ?? []).map((row) => ({ value: row.id, label: row.title })),
-    ],
+    post: [pickedNames, titled(posts.data?.posts)],
     tag: [pickedNames, named(tags.data?.tags)],
     category: [named(categories.data?.categories)],
   }[kind];

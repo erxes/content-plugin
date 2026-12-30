@@ -9,6 +9,7 @@ import { readPreview } from '../previews/token.ts';
 import { isAuthorPhoto } from './authors.ts';
 import { REUSE_MS, reusedLink, reuseLink } from './file-links.ts';
 import { coreFileMention, FILE_ID } from './file-urls.ts';
+import { sizedLink } from './image-size.ts';
 import { namedInPost, namedInPublished } from './published.ts';
 
 const Params = z.object({
@@ -30,6 +31,14 @@ export const filesPaths = {
       parameters: [
         pathParameter('orgId', 'The organisation, as in `publicUrl`'),
         pathParameter('fileId', 'The id in `/core/v1/files/{fileId}/download`'),
+        {
+          name: 'w',
+          in: 'query',
+          required: false,
+          description:
+            'For an image: at most this many pixels wide, 16 to 4096, for `srcset`. Served in full where the organisation keeps files outside Cloudflare Images',
+          schema: { type: 'integer', minimum: 16, maximum: 4096 },
+        },
         {
           name: 'preview',
           in: 'query',
@@ -122,7 +131,7 @@ export const filesRouter = (): Router => {
 
       res
         .set('cache-control', preview ? 'private, no-store' : `public, max-age=${REUSE_MS / 1000}`)
-        .redirect(302, url);
+        .redirect(302, sizedLink(url, req.query.w));
     } catch (error) {
       logger.warn({ err: error, orgId, fileId }, 'content file not served');
       res.sendStatus(404);

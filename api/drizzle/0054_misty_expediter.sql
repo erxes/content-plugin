@@ -1,0 +1,1 @@
+ALTER TABLE "content_websites" ADD COLUMN "media_enabled" boolean DEFAULT true NOT NULL;

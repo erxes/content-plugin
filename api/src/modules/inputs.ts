@@ -55,6 +55,14 @@ export const MediaInput = z.object({
   customFieldsData: CustomFieldsData.optional(),
 });
 
+/** The search engine text of posts, pages and categories, every one optional on a change. */
+export const SeoInput = z.object({
+  seoTitle: z.string().max(1000).optional(),
+  seoDescription: z.string().max(5000).optional(),
+  seoKeywords: z.array(z.string().trim().min(1).max(100)).max(50).optional(),
+  seoImage: Attachment.nullable().optional(),
+});
+
 /** Offset pages for admin lists, which show a total. */
 export const Paging = z.object({
   page: z.number().int().min(1).default(1),

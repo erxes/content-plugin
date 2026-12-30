@@ -16,8 +16,6 @@ export type WriterReport = Outputs['reports']['writers']['get'];
 /** Who a row names: a writer, or a post's author. */
 export type Byline = Pick<Reports['writers'][number], 'authorKind' | 'authorId' | 'authorName'>;
 
-export type AuditEntry = Reports['auditLog'][number];
-
 export type Gap = Reports['health']['posts'][number]['gaps'][number];
 
 /** Each gap as the report names it, as English source text. */
@@ -36,7 +34,9 @@ export interface SheetText {
   t: (text: string, values?: Record<string, string>) => string;
   /** A writer's name, as the page shows it. */
   writerName: (writer: Byline) => string;
-  /** What happened to a post, as the audit log words it. */
+  /** A team member's name; undefined for someone who isn't one. */
+  memberName: (id: string) => string | undefined;
+  /** What happened to a post, as its writer's history words it. */
   eventText: (kind: WriterReport['history'][number]['kind'], title: string) => string;
   /** A weekday, Monday 1 to Sunday 7, in the member's language. */
   weekday: (day: number) => string;
@@ -248,23 +248,4 @@ export const categoriesSheet = (categories: Reports['categories'], { t }: SheetT
       category.published,
       category.views,
     ]),
-  );
-
-/** Everything done to posts: when, who and what, an automatic job named as such. */
-export const auditSheet = (log: AuditEntry[], { t, writerName, eventText }: SheetText): Sheet =>
-  sheet(
-    t('Audit log'),
-    [
-      [t('When'), 18],
-      [t('Who'), 28],
-      [t('What'), 72],
-    ],
-    log.map((entry) => [
-      entry.at,
-      entry.userId
-        ? writerName({ authorKind: 'member', authorId: entry.userId, authorName: null })
-        : t('Automatic'),
-      eventText(entry.kind, untitled(entry.postTitle, t)),
-    ]),
-    'yyyy-mm-dd hh:mm',
   );

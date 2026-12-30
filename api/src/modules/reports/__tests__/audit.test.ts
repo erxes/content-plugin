@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vite-plus/test';
 import { PERMISSIONS as P } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
-import { postEvents } from '#/db/schema/post-events.ts';
+import { activity } from '#/db/schema/activity.ts';
 import { clientAs, newOrg } from '#/test/clients.ts';
 
 const HOUR = 60 * 60 * 1000;
@@ -49,9 +49,9 @@ describe('the Trash in the reports', () => {
     // One of the moves to the Trash happened in the hour before.
     await withOrg(orgId, (tx) =>
       tx
-        .update(postEvents)
+        .update(activity)
         .set({ at: new Date(Date.now() - HOUR) })
-        .where(eq(postEvents.postId, earlier.id)),
+        .where(eq(activity.objectId, earlier.id)),
     );
 
     const report = await owner.reports.get({ websiteId: site.id, ...thisHour() });
@@ -110,26 +110,5 @@ describe('the Trash in the reports', () => {
       ]),
     );
     expect(report.history.some((entry) => entry.title === 'Theirs')).toBe(false);
-  });
-
-  it('pages through the whole log for members who see everyone, newest first', async () => {
-    const { site, owner, journalist, publish } = await setup();
-
-    for (const title of ['One', 'Two', 'Three']) await publish(title);
-
-    // Each post is written, then goes live: six events, on two pages of four.
-    const first = await owner.reports.audit.list({ websiteId: site.id, perPage: 4 });
-    const second = await owner.reports.audit.list({ websiteId: site.id, perPage: 4, page: 2 });
-    const all = [...first.items, ...second.items];
-
-    expect(first.totalCount).toBe(6);
-    expect([first.items.length, second.items.length]).toEqual([4, 2]);
-    expect(all.map((entry) => entry.at.getTime())).toEqual(
-      all.map((entry) => entry.at.getTime()).toSorted((a, b) => b - a),
-    );
-    expect(new Set(all.map((entry) => entry.postTitle))).toEqual(new Set(['One', 'Two', 'Three']));
-    await expect(journalist.reports.audit.list({ websiteId: site.id })).rejects.toMatchObject({
-      status: 403,
-    });
   });
 });

@@ -22,6 +22,7 @@ const field = (id: string, type: Field['type'], extra: Partial<Field> = {}): Fie
   description: '',
   isRequired: false,
   options: [],
+  fields: [],
   ...extra,
 });
 
@@ -254,5 +255,29 @@ describe('custom fields', () => {
       tel: 'Fill this in.',
     });
     expect(groupFields([group('g', {})]).map((each) => each.id)).toEqual(['g-f']);
+  });
+});
+
+describe('a repeater', () => {
+  const people = field('people', 'repeater', {
+    fields: [
+      { ...field('name', 'text'), type: 'text', isRequired: true },
+      { ...field('age', 'number'), type: 'number' },
+    ],
+  });
+
+  it('keeps its rows in order, each with its fields, without the empty ones', () => {
+    const values = customFieldsDataOf([], [people], {
+      people: [{ name: 'Bat', age: '41' }, { name: ' ' }, {}, { name: 'Saraa' }],
+    });
+
+    expect(values).toEqual([
+      { field: 'people', value: [{ name: 'Bat', age: 41 }, { name: 'Saraa' }] },
+    ]);
+  });
+
+  it('is refused while a row misses a required field', () => {
+    expect(customProblems([people], { people: [{ name: 'Bat' }] })).toEqual({});
+    expect(Object.keys(customProblems([people], { people: [{ age: '41' }] }))).toEqual(['people']);
   });
 });

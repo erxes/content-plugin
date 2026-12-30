@@ -1,9 +1,10 @@
 import { IconNews, IconTrash } from '@tabler/icons-react';
 import { Button, Spinner } from 'erxes-ui';
 import { useId } from 'react';
-import { useWatch } from 'react-hook-form';
+import { type UseFormSetValue, useWatch } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { ActivityCard } from '~/components/ActivityCard.tsx';
+import { KeptAt, UnsavedCopy } from '~/components/autosave/UnsavedCopy.tsx';
 import { CustomFieldCards } from '~/components/custom-fields/CustomFieldCards.tsx';
 import {
   EditorColumns,
@@ -19,13 +20,13 @@ import { WritingContext } from '~/components/SpellCheck.tsx';
 import { EmptyState } from '~/components/States.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { useT } from '~/i18n/i18n.ts';
-import type { Post, PostDraft } from '~/lib/posts.ts';
+import { type Post, type PostDraft, withKept } from '~/lib/posts.ts';
 import { POST_TIMELINE } from '~/lib/records.ts';
 import { isNewsroom, useWebsiteQuery, websitePath } from '~/lib/website.ts';
 import { ReviewCard } from '@/reviews/ReviewCard.tsx';
 import { HistoryCard } from '@/revisions/HistoryCard.tsx';
 import { useRestore } from '@/revisions/useRestore.ts';
-import type { RevisionText } from '@/revisions/VersionDialog.tsx';
+import { POST_LABELS, type RevisionText } from '@/revisions/VersionDialog.tsx';
 import { PostActionBar } from './PostActionBar.tsx';
 import { PostPreview } from './PostPreview.tsx';
 import { PostPublicUrlButton } from './PostPublicUrlButton.tsx';
@@ -37,6 +38,13 @@ import { PostContentCard, PostSummaryCard, PostTitleCard } from './PostTextField
 import { usePostActions } from './usePostActions.ts';
 import { type PostForm, usePostForm } from './usePostForm.ts';
 import { usePostSave } from './usePostSave.ts';
+
+/** Where a saved version's text goes in the form. */
+const fillPost = (setValue: UseFormSetValue<PostDraft>) => (text: RevisionText) => {
+  for (const field of ['title', 'content', 'excerpt', 'seoTitle', 'seoDescription'] as const) {
+    setValue(field, text[field], { shouldDirty: true });
+  }
+};
 
 type Crumbs = { label: string; to?: string }[];
 
@@ -112,7 +120,7 @@ const PostSettings = ({ form, restored }: { form: PostForm; restored: number }) 
   );
 };
 
-/** The tabs beside the body: media and search text are the post's, the history the language's. */
+/** The tabs beside the body: media is the post's, search text and the history the language's. */
 const postTabs = (
   form: PostForm,
   restored: number,
@@ -132,9 +140,13 @@ const postTabs = (
             </>
           ),
         },
-        { value: 'seo', label: 'SEO', content: <PostSeoPanel /> },
       ]
     : []),
+  {
+    value: 'seo',
+    label: 'SEO',
+    content: <PostSeoPanel websiteId={form.websiteId} isDefault={form.isDefault} />,
+  },
   ...(form.post
     ? [
         {
@@ -142,9 +154,9 @@ const postTabs = (
           label: 'History',
           content: (
             <HistoryCard
-              postId={form.post.id}
+              owner={{ postId: form.post.id }}
+              labels={POST_LABELS}
               language={form.language}
-              isDefault={form.isDefault}
               onRestore={restore}
             />
           ),
@@ -157,7 +169,7 @@ const postTabs = (
 const PostEditor = ({ form, crumbs }: { form: PostForm; crumbs: Crumbs }) => {
   const saving = usePostSave(form);
   const values = saving.form;
-  const { restored, restore } = useRestore(values.setValue, form.isDefault);
+  const { restored, restore, renew } = useRestore(fillPost(values.setValue));
   const { post } = form;
   const formId = useId();
 
@@ -196,6 +208,14 @@ const PostEditor = ({ form, crumbs }: { form: PostForm; crumbs: Crumbs }) => {
         </>
       }
     >
+      <UnsavedCopy
+        autosave={saving.autosave}
+        savedAt={post?.updatedAt}
+        onRestore={(kept) => {
+          values.reset(withKept(values.getValues(), kept), { keepDefaultValues: true });
+          renew();
+        }}
+      />
       <PageForm
         id={formId}
         form={values}
@@ -204,7 +224,13 @@ const PostEditor = ({ form, crumbs }: { form: PostForm; crumbs: Crumbs }) => {
         unsaved={form.hasStash}
       >
         <EditorColumns
-          title={<PostTitleCard key={restored} isDefault={form.isDefault} />}
+          title={
+            <PostTitleCard
+              key={restored}
+              isDefault={form.isDefault}
+              note={<KeptAt autosave={saving.autosave} />}
+            />
+          }
           tabs={postTabs(form, restored, restore)}
         >
           <PostContentCard key={restored} />

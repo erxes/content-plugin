@@ -74,6 +74,7 @@ export const NavSubLink = ({
   name,
   count = 0,
   search = '',
+  children,
 }: {
   to: string;
   icon: ElementType;
@@ -82,6 +83,8 @@ export const NavSubLink = ({
   count?: number;
   /** A query the link carries along, such as a report's period; it doesn't decide when it is lit. */
   search?: string;
+  /** Links under it, in a `Sidebar.Sub`. */
+  children?: ReactNode;
 }) => {
   const isActive = useOnPath(to);
 
@@ -96,6 +99,7 @@ export const NavSubLink = ({
         <span className="min-w-0 flex-1 truncate">{name}</span>
         {count > 0 && <span className="text-xs font-medium tabular-nums">{count}</span>}
       </Sidebar.SubButton>
+      {children}
     </Sidebar.SubItem>
   );
 };

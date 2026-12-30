@@ -1,5 +1,6 @@
 import { asc } from 'drizzle-orm';
 import { withOrg } from '#/db/client.ts';
+import { removeOldAutosaves } from '../autosaves/autosaves.ts';
 import { inOrder, repeatWhile } from '#/sequence.ts';
 import { purgePostTrash } from '../posts/trash.ts';
 import { destroyRows, KINDS, TrashKind } from './kinds.ts';
@@ -26,7 +27,7 @@ const purgeKind = (orgId: string, kind: TrashKind) =>
 
       const ids = due.map((row) => row.id);
 
-      if (ids.length) await destroyRows(tx, kind, ids);
+      if (ids.length) await destroyRows(tx, null, kind, ids);
 
       return ids.length === BATCH;
     }),
@@ -34,9 +35,11 @@ const purgeKind = (orgId: string, kind: TrashKind) =>
 
 /**
  * Core's `posts.purge-trash` job, on the manifest's cron: deletes forever the organisation's
- * posts, pages, categories, tags and menu entries in the Trash for 30 days. Safe to repeat.
+ * posts, pages, categories, tags and menu entries in the Trash for 30 days, and editors' unsaved
+ * text as old. Safe to repeat.
  */
 export const purgeTrash = async (orgId: string) => {
   await purgePostTrash(orgId);
   await inOrder(TrashKind.options, (kind) => purgeKind(orgId, kind));
+  await withOrg(orgId, removeOldAutosaves);
 };

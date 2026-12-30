@@ -3,6 +3,7 @@ import { FormField, SwitchField } from '~/components/FormFields.tsx';
 import { FormCard } from '~/components/FormPage.tsx';
 import type { Field } from '~/lib/customFields.ts';
 import type { FieldGroup } from '~/lib/fieldGroups.ts';
+import { FieldsWebsite } from '~/lib/website.ts';
 import { CustomFieldControl } from './CustomFieldControl.tsx';
 
 /**
@@ -25,6 +26,9 @@ const WIDE = new Set<Field['type']>([
   'gallery',
   'spreadsheet',
   'products',
+  'posts',
+  'pages',
+  'repeater',
 ]);
 
 /** One field: a yes/no as a switch beside its label, any other with its label above it. */
@@ -59,17 +63,19 @@ export const CustomFieldCards = ({
   description?: string;
 }) =>
   groups.map((group) => (
-    <FormCard key={group.id} title={group.label} description={description}>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {group.fields.map((field) => (
-          // Text the controls inherit, such as an option's label, reads at the inputs' size.
-          <div
-            key={field.id}
-            className={cn('min-w-0 text-sm', WIDE.has(field.type) && 'sm:col-span-2')}
-          >
-            <CustomField field={field} />
-          </div>
-        ))}
-      </div>
-    </FormCard>
+    <FieldsWebsite key={group.id} value={group.websiteId}>
+      <FormCard title={group.label} description={description}>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {group.fields.map((field) => (
+            // Text the controls inherit, such as an option's label, reads at the inputs' size.
+            <div
+              key={field.id}
+              className={cn('min-w-0 text-sm', WIDE.has(field.type) && 'sm:col-span-2')}
+            >
+              <CustomField field={field} />
+            </div>
+          ))}
+        </div>
+      </FormCard>
+    </FieldsWebsite>
   ));

@@ -10,7 +10,7 @@ import type { Website } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
 import { DetailForm, Loaded, Muted } from './Panel.tsx';
 import { RecordForm } from './RecordForm.tsx';
-import { LanguageBox, LanguageFields } from './translations/LanguageFields.tsx';
+import { LanguageBox, LanguageFields, type TextField } from './translations/LanguageFields.tsx';
 import {
   type ObjectType,
   type TranslationsState,
@@ -19,12 +19,36 @@ import {
 
 type Layout = 'panel' | 'page';
 
-/** What each type calls its translated text; types without a second field have no `content`. */
-const LABELS: Record<ObjectType, { title: string; content?: string }> = {
-  category: { title: 'Name', content: 'Description' },
-  tag: { title: 'Name' },
-  page: { title: 'Name', content: 'Description' },
-  menu: { title: 'Label' },
+const SEO_FIELDS: TextField[] = [
+  { key: 'seoTitle', label: 'SEO title', hint: 'Left empty, it is the name.' },
+  {
+    key: 'seoDescription',
+    label: 'SEO description',
+    rows: 2,
+    hint: 'Left empty, it is the description.',
+  },
+];
+
+const NAME: TextField = { key: 'title', label: 'Name' };
+
+const SLUG: TextField = {
+  key: 'slug',
+  label: 'Slug',
+  hint: "Left empty, the default language's address opens it too.",
+};
+
+const DESCRIPTION: TextField = {
+  key: 'content',
+  label: 'Description',
+  rows: 3,
+};
+
+/** What each type has of its own in another language. */
+const FIELDS: Record<ObjectType, TextField[]> = {
+  category: [NAME, SLUG, DESCRIPTION, ...SEO_FIELDS],
+  tag: [NAME, SLUG],
+  page: [NAME, SLUG, DESCRIPTION, ...SEO_FIELDS],
+  menu: [{ ...NAME, label: 'Label' }],
 };
 
 /** A record with custom fields: what its groups show on, and its own values. */
@@ -136,7 +160,7 @@ const TranslationsForm = ({
 
   const fieldsOf = (language: string) => ({
     language,
-    labels: LABELS[objectType],
+    fields: FIELDS[objectType],
     text: translations.textOf(language),
     onChange: (text: Parameters<typeof translations.set>[1]) => translations.set(language, text),
     groups,

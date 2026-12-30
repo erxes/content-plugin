@@ -1,5 +1,6 @@
 import { compileFilter, type FilterFields, FilterParam } from '@erxes/plugin-sdk/filter';
 import type { PluginMember } from '@erxes/plugin-sdk';
+import { inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { PostStatus } from '#/db/enums.ts';
@@ -16,7 +17,7 @@ import {
 } from '../access.ts';
 import { allowedFields } from '../custom-fields.ts';
 import { postScopes, requireType, scopedCategories, visibleOn } from '../post-scope.ts';
-import { Id, Language } from '../inputs.ts';
+import { Id, Ids, Language } from '../inputs.ts';
 import { asksOnly, takeLanguage } from '../list-filter.ts';
 import { EditingBy, InLanguage, Translated } from '../outputs.ts';
 import {
@@ -31,7 +32,6 @@ import { requireNotEditedByOther, withEditors } from '../locks/editors.ts';
 import { approveReviews, waitingFor } from '../reviews/notices.ts';
 import { recordRevision, textIn } from '../revisions/record.ts';
 import { watchTranslations } from '../activity.ts';
-import { createdEvents, recordPostEvents, savedEvents } from './events.ts';
 import { openPost } from './open.ts';
 import { postUrl } from './path.ts';
 import { findPosts, Post, PostFilter, typeIdOf } from './query.ts';
@@ -108,6 +108,8 @@ const list = reads(PERMISSIONS.view)
       filter: FilterParam.optional(),
       /** Only the drafts waiting for an editor's review. */
       inReview: z.boolean().optional(),
+      /** These posts, such as the ones a form has picked. */
+      ids: Ids.optional(),
       /** The Trash: the posts moved there, instead of those in use. */
       trashed: z.boolean().optional(),
     }),
@@ -127,7 +129,7 @@ const list = reads(PERMISSIONS.view)
     }),
   )
   .handler(async ({ input, context: { tx, member } }) => {
-    const { filter, inReview, trashed, ...rest } = input;
+    const { filter, inReview, ids, trashed, ...rest } = input;
     const website = await openWebsite(tx, member, input.websiteId);
     const picked = takeLanguage(filter);
     const language = readingLanguage(member, website, input.language ?? picked.language);
@@ -138,6 +140,7 @@ const list = reads(PERMISSIONS.view)
       { ...rest, language: language === website.language ? undefined : language },
       [
         await visibleOn(tx, member, website.id),
+        ids && inArray(posts.id, ids),
         inReview ? waitingFor(member.userId) : undefined,
         compileFilter(POST_FIELDS, picked.rest, { me: member.userId }),
       ],
@@ -146,9 +149,8 @@ const list = reads(PERMISSIONS.view)
 
     const read = await inLanguage(tx, 'post', found.posts, language, website.language);
 
-    // The slug is the post's own: a translation has none.
     const urls = new Map(
-      found.posts.map((post) => [
+      read.map((post) => [
         post.id,
         post.status === 'published' ? postUrl(website, post, language) : null,
       ]),
@@ -187,7 +189,7 @@ const get = reads(PERMISSIONS.view)
       post,
       language,
       translations: translations.filter((t) => canWriteIn(member, t.language)),
-      publicUrl: found.status === 'published' ? postUrl(website, found, language) : null,
+      publicUrl: found.status === 'published' ? postUrl(website, post, language) : null,
     };
   });
 
@@ -241,7 +243,6 @@ const create = writes(PERMISSIONS.view)
       );
 
       await publishPostCreated(tx, member, post);
-      await recordPostEvents(tx, member.orgId, member.userId, createdEvents(post));
 
       if (language !== website.language) {
         await upsertTranslation(
@@ -252,6 +253,8 @@ const create = writes(PERMISSIONS.view)
             title: fields.title,
             content: fields.content,
             excerpt: post.excerpt,
+            seoTitle: fields.seoTitle,
+            seoDescription: fields.seoDescription,
             customFieldsData: fields.customFieldsData,
           },
         );
@@ -299,7 +302,6 @@ const update = writes(PERMISSIONS.view)
     await recordRevision(tx, { website, post: updated, language, before, userId: member.userId });
 
     await publishPostChanged(tx, member, post, updated, await translations.changed());
-    await recordPostEvents(tx, member.orgId, member.userId, savedEvents(post, updated));
     await approveReviews(tx, member, [{ before: post, status: updated.status }]);
 
     return updated;

@@ -8,6 +8,11 @@ export const Attachment = z.object({
   type: z.string().max(200).default(''),
   size: z.number().int().nonnegative().optional(),
   duration: z.number().nonnegative().optional(),
+  /** What an image shows, in words, for screen readers and search engines. */
+  alt: z.string().trim().max(500).optional(),
+  /** What readers see under it, and who made it, as the media library has them. */
+  caption: z.string().trim().max(1000).optional(),
+  credit: z.string().trim().max(300).optional(),
 });
 
 export type Attachment = z.infer<typeof Attachment>;
@@ -51,8 +56,8 @@ export interface CustomFieldValue {
   value: unknown;
 }
 
-/** A custom field inside a field group. */
-export const Field = z.object({
+/** What every custom field has, one in a repeater's rows included. */
+const FieldBase = z.object({
   id: z.string().max(100),
   label: z.string().trim().min(1).max(500),
   code: z
@@ -61,10 +66,23 @@ export const Field = z.object({
     .min(1)
     .max(100)
     .regex(/^[a-zA-Z0-9_]+$/u, 'Letters, digits and _ only'),
-  type: z.enum(FIELD_TYPES).default('text'),
   description: z.string().max(5000).default(''),
   isRequired: z.boolean().default(false),
   options: z.array(z.string().max(500)).max(500).default([]),
+});
+
+/** A field of a repeater's rows: any type but another repeater. */
+export const RowField = FieldBase.extend({
+  type: z.enum(FIELD_TYPES).exclude(['repeater']).default('text'),
+});
+
+export type RowField = z.infer<typeof RowField>;
+
+/** A custom field inside a field group. */
+export const Field = FieldBase.extend({
+  type: z.enum(FIELD_TYPES).default('text'),
+  /** A repeater's fields, which each of its rows fills in; none on another type. */
+  fields: z.array(RowField).max(50).default([]),
 });
 
 export type Field = z.infer<typeof Field>;

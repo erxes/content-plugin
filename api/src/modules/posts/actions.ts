@@ -11,7 +11,6 @@ import { Id } from '../inputs.ts';
 import { publishPostChanged, publishPostCreated, publishStatuses } from './activity.ts';
 import { approveReviews, reviewEnded } from '../reviews/notices.ts';
 import { queueWatermark } from '../watermarks/job.ts';
-import { createdEvents, recordPostEvents, statusEvents } from './events.ts';
 import { queueNotify } from './notify.ts';
 import { openAll, openPost } from './open.ts';
 import { requireStatusChange } from './posts.ts';
@@ -63,7 +62,6 @@ const setStatus = writes(PERMISSIONS.view)
     const changes = moved.map((post) => ({ before: before.get(post.id) ?? post.status, post }));
 
     await publishStatuses(tx, member, changes);
-    await recordPostEvents(tx, member.orgId, member.userId, statusEvents(changes));
 
     await approveReviews(
       tx,
@@ -152,7 +150,6 @@ const duplicate = writes(PERMISSIONS.view)
       from ${translations}
       where ${and(eq(translations.objectType, 'post'), eq(translations.objectId, post.id))}`);
     await publishPostCreated(tx, member, copy, post);
-    await recordPostEvents(tx, member.orgId, member.userId, createdEvents(copy));
 
     return copy;
   });

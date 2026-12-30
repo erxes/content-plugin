@@ -2,11 +2,13 @@ import { cn, Editor } from 'erxes-ui';
 import { useRef } from 'react';
 import { FormField, type FieldProps } from './FormFields.tsx';
 import { SpellCheck } from './SpellCheck.tsx';
+import { useEditorLibrary } from './useEditorLibrary.tsx';
 import { useT } from '~/i18n/i18n.ts';
 
 /**
  * Rich text kept as HTML, in core's block editor: "/" offers headings, lists,
- * tables, images and files, and images upload to core as they are added.
+ * tables, images, files and, while the website has it on, its media library. Images upload to core
+ * as they are added.
  * Mongolian is spell checked where a form says what it is written in (`WritingContext`).
  */
 export const RichText = ({
@@ -25,6 +27,7 @@ export const RichText = ({
   grow?: boolean;
 }) => {
   const host = useRef<HTMLDivElement>(null);
+  const library = useEditorLibrary();
 
   return (
     // BlockNote's sheet reverts the size of every unsized icon in the editor, and its rule is
@@ -44,7 +47,9 @@ export const RichText = ({
         isHTML
         label={label}
         className={className}
+        {...library.props}
       />
+      {library.picker}
       <SpellCheck host={host} />
     </div>
   );

@@ -68,10 +68,17 @@ const useSheetsOf = (workbook: () => Workbook | Promise<Workbook>) => {
     const book = await workbook();
     const members = await membersById(book.members);
 
-    const writerName = (writer: Byline) => {
-      const member = writer.authorId ? members.get(writer.authorId) : undefined;
+    const nameOf = (id: string) => {
+      const member = members.get(id);
 
-      if (writer.authorKind === 'member' && member) return memberName(member);
+      return member && memberName(member);
+    };
+
+    const writerName = (writer: Byline) => {
+      const name =
+        writer.authorKind === 'member' && writer.authorId ? nameOf(writer.authorId) : undefined;
+
+      if (name) return name;
 
       if (writer.authorName) return writer.authorName;
 
@@ -81,6 +88,7 @@ const useSheetsOf = (workbook: () => Workbook | Promise<Workbook>) => {
     const text: SheetText = {
       t,
       writerName,
+      memberName: nameOf,
       eventText: (kind, postTitle) => t(POST_EVENTS[kind].text, { title: postTitle }),
       weekday: (day) => format.date(new Date(MONDAY.getTime() + (day - 1) * 86_400_000), 'EEEE'),
     };
@@ -134,6 +142,7 @@ export const ExportButton = ({
   disabled = false,
   card,
   range,
+  covers,
 }: {
   /** The website and the report, as the file's name and its heading start. */
   title: string;
@@ -143,15 +152,18 @@ export const ExportButton = ({
   card?: string;
   /** The days a card covers, when they are its own; else the page's. */
   range?: Range;
+  /** What the heading says instead of days, for a list its filters narrow. */
+  covers?: string;
 }) => {
   const t = useT();
   const page = use(ExportTitle);
   const onError = useErrorToast();
   const sheetsOf = useSheetsOf(workbook);
+  const days = usePeriodText(range);
 
   const heading: Heading = {
     title: card ? `${page} - ${card}` : title,
-    period: usePeriodText(range),
+    period: covers ?? days,
   };
 
   const fileName = `${heading.title} ${heading.period}`;

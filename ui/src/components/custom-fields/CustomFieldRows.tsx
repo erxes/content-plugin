@@ -3,6 +3,7 @@ import { FormRow } from '~/components/FormRow.tsx';
 import type { CustomValues } from '~/lib/customFields.ts';
 import type { FieldGroup } from '~/lib/fieldGroups.ts';
 import { useT } from '~/i18n/i18n.ts';
+import { FieldsWebsite } from '~/lib/website.ts';
 import { CustomFieldControl } from './CustomFieldControl.tsx';
 
 interface Props {
@@ -22,29 +23,32 @@ interface Props {
  */
 export const CustomFieldRows = ({ groups, values, errors, set, idPrefix = 'custom' }: Props) =>
   groups.map((group) => (
-    <PanelSection nested key={group.id} title={group.label}>
-      {group.fields.map((field) => {
-        const id = `${idPrefix}-${field.id}`;
+    <FieldsWebsite key={group.id} value={group.websiteId}>
+      <PanelSection nested title={group.label}>
+        {group.fields.map((field) => {
+          const id = `${idPrefix}-${field.id}`;
 
-        return (
-          <FormRow
-            key={field.id}
-            id={id}
-            label={field.label}
-            required={field.isRequired}
-            hint={field.description || undefined}
-            error={errors[field.id]}
-          >
-            <CustomFieldControl
+          return (
+            <FormRow
+              key={field.id}
               id={id}
-              field={field}
-              value={values[field.id]}
-              onChange={(value) => set(field.id, value)}
-            />
-          </FormRow>
-        );
-      })}
-    </PanelSection>
+              label={field.label}
+              required={field.isRequired}
+              hint={field.description || undefined}
+              error={errors[field.id]}
+            >
+              <CustomFieldControl
+                id={id}
+                field={field}
+                value={values[field.id]}
+                onChange={(value) => set(field.id, value)}
+                aria-invalid={Boolean(errors[field.id])}
+              />
+            </FormRow>
+          );
+        })}
+      </PanelSection>
+    </FieldsWebsite>
   ));
 
 /** The same fields on a page: a group's name, then each label above its control. */
@@ -52,26 +56,28 @@ export const CustomFieldStack = ({ groups, values, errors, set, idPrefix = 'cust
   const t = useT();
 
   return groups.map((group) => (
-    <div key={group.id} className="space-y-3">
-      <h4 className="text-sm font-medium text-muted-foreground">{group.label}</h4>
-      {group.fields.map((field) => {
-        const id = `${idPrefix}-${field.id}`;
-        const error = errors[field.id];
+    <FieldsWebsite key={group.id} value={group.websiteId}>
+      <div className="space-y-3">
+        <h4 className="text-sm font-medium text-muted-foreground">{group.label}</h4>
+        {group.fields.map((field) => {
+          const id = `${idPrefix}-${field.id}`;
+          const error = errors[field.id];
 
-        return (
-          <div key={field.id} className="space-y-2">
-            <Label htmlFor={id}>{field.label}</Label>
-            <CustomFieldControl
-              id={id}
-              field={field}
-              value={values[field.id]}
-              onChange={(value) => set(field.id, value)}
-              aria-invalid={Boolean(error)}
-            />
-            {error && <p className="text-xs text-destructive-text">{t(error)}</p>}
-          </div>
-        );
-      })}
-    </div>
+          return (
+            <div key={field.id} className="space-y-2">
+              <Label htmlFor={id}>{field.label}</Label>
+              <CustomFieldControl
+                id={id}
+                field={field}
+                value={values[field.id]}
+                onChange={(value) => set(field.id, value)}
+                aria-invalid={Boolean(error)}
+              />
+              {error && <p className="text-xs text-destructive-text">{t(error)}</p>}
+            </div>
+          );
+        })}
+      </div>
+    </FieldsWebsite>
   ));
 };

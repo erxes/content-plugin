@@ -1,6 +1,12 @@
 import { AppLayout, Spinner } from 'erxes-ui';
 import { type ComponentType, lazy, type ReactNode, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import {
+  FieldGroupsMoved,
+  MovedToSettings,
+  OverviewMoved,
+  PostTypesMoved,
+} from '~/components/MovedPages.tsx';
 import { ContentSidebar, SettingsSidebar, WebsiteSettingsLink } from '~/components/Sidebar.tsx';
 import { InLastWebsite, WebsiteGate } from '~/components/WebsiteGate.tsx';
 import { useT } from '~/i18n/i18n.ts';
@@ -30,13 +36,16 @@ const CategoriesPage = page(() => import('@/categories/CategoriesPage.tsx'), 'Ca
 const TagsPage = page(() => import('@/tags/TagsPage.tsx'), 'TagsPage');
 const MenusPage = page(() => import('@/menus/MenusPage.tsx'), 'MenusPage');
 const PostTypesPage = page(() => import('@/post-types/PostTypesPage.tsx'), 'PostTypesPage');
+const RedirectsPage = page(() => import('@/redirects/RedirectsPage.tsx'), 'RedirectsPage');
+const CommentsPage = page(() => import('@/comments/CommentsPage.tsx'), 'CommentsPage');
+const MediaPage = page(() => import('@/media/MediaPage.tsx'), 'MediaPage');
 const FieldGroupsPage = page(() => import('@/field-groups/FieldGroupsPage.tsx'), 'FieldGroupsPage');
 const reportsPage = () => import('@/reports/ReportsPage.tsx');
 const ReportsPage = page(reportsPage, 'ReportsPage');
 const ReportPostsPage = page(reportsPage, 'ReportPostsPage');
 const ReportWritersPage = page(reportsPage, 'ReportWritersPage');
 const ReportHealthPage = page(reportsPage, 'ReportHealthPage');
-const ReportAuditPage = page(reportsPage, 'ReportAuditPage');
+const ActivityPage = page(() => import('@/activity-log/ActivityPage.tsx'), 'ActivityPage');
 
 const CategoryReportPage = page(
   () => import('@/reports/CategoryReportPage.tsx'),
@@ -51,25 +60,6 @@ const settingsPage = () => import('@/settings/SettingsPage.tsx');
 const WebsitesPage = page(() => import('@/websites/WebsitesPage.tsx'), 'WebsitesPage');
 const RecordRoute = page(() => import('@/records/RecordRoutes.tsx'), 'RecordRoute');
 const PostRoute = page(() => import('@/records/RecordRoutes.tsx'), 'PostRoute');
-
-/** A settings page that once had its own address among the website's pages. */
-const MovedToSettings = ({ id }: { id: SectionId }) => (
-  <Navigate to={settingsPath(useWebsiteId(), id)} replace />
-);
-
-const PostTypesMoved = () => <MovedToSettings id="post-types" />;
-
-/** The overview, folded into the reports: everyone's for those who see them, else their own. */
-const OverviewMoved = () => {
-  const websiteId = useWebsiteId();
-  const { can, userId } = useAccess();
-
-  const to = can('reports.view') ? 'reports' : userId ? `reports/writers/${userId}` : 'posts';
-
-  return <Navigate to={websitePath(websiteId, to)} replace />;
-};
-
-const FieldGroupsMoved = () => <MovedToSettings id="custom-fields" />;
 
 /**
  * A website's pages under `/content/cms/:websiteId/`, at the old addresses. `action` is the
@@ -112,12 +102,7 @@ const WEBSITE_ROUTES: {
     action: 'reports.view',
     newsroom: 'reports',
   },
-  {
-    path: 'reports/audit',
-    Component: ReportAuditPage,
-    action: 'reports.view',
-    newsroom: 'reports',
-  },
+  { path: 'activity', Component: ActivityPage, action: 'activity.view' },
   // A writer's own report; the API opens anyone else's to those who see everyone's posts.
   {
     path: 'reports/writers/:authorId',
@@ -149,8 +134,9 @@ const WEBSITE_ROUTES: {
   { path: 'pages/detail/:pageId', Component: PageFormPage, action: 'post.view' },
   { path: 'categories', Component: CategoriesPage, action: 'post.view' },
   { path: 'tags', Component: TagsPage, action: 'post.view' },
-  { path: 'menus', Component: MenusPage, action: 'post.view' },
-  { path: 'menus/:menuId', Component: MenusPage, action: 'post.view' },
+  { path: 'comments', Component: CommentsPage, action: 'comment.moderate' },
+  { path: 'media/:folderId?', Component: MediaPage, action: 'post.view' },
+  { path: 'menus/:menuId?', Component: MenusPage, action: 'post.view' },
   { path: 'banners', Component: BannersPage, action: 'banner.manage', newsroom: 'posts' },
   {
     path: 'banners/report',
@@ -170,12 +156,13 @@ const WEBSITE_ROUTES: {
 /** Each page of `SETTINGS_SECTIONS`, under `/content/cms/:websiteId/settings/<id>`. */
 const SETTINGS_ROUTES: Record<SectionId, ComponentType> = {
   details: page(settingsPage, 'DetailsSettingsPage'),
-  appearance: page(settingsPage, 'AppearanceSettingsPage'),
   languages: page(settingsPage, 'LanguagesSettingsPage'),
   posts: page(settingsPage, 'PostsSettingsPage'),
   'post-types': PostTypesPage,
   'custom-fields': FieldGroupsPage,
+  media: page(settingsPage, 'MediaSettingsPage'),
   search: page(settingsPage, 'SearchSettingsPage'),
+  redirects: RedirectsPage,
   banners: page(settingsPage, 'BannersSettingsPage'),
   members: page(settingsPage, 'MembersSettingsPage'),
   roles: page(settingsPage, 'RolesSettingsPage'),

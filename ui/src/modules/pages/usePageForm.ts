@@ -40,6 +40,7 @@ export const usePageForm = () => {
     if (page) {
       await update.mutateAsync({ id: page.id, ...fieldsOf(draft) });
       await queryClient.invalidateQueries({ queryKey: orpc.pages.key() });
+      await queryClient.invalidateQueries({ queryKey: orpc.revisions.key() });
 
       return;
     }

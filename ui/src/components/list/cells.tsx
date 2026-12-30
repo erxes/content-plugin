@@ -46,17 +46,23 @@ const TreeMark = ({ tree, fold }: { tree: TreePlace; fold: TreeFold }) => {
 
 /**
  * The cell that names a record, a link to it: a `record` opens in core's side panel, or its own page
- * with Ctrl, ⌘ or a middle click; `to` is a page of the plugin's, such as an editor. In a tree list (`tree` and
+ * with Ctrl, ⌘ or a middle click; `to` is a page of the plugin's, such as an editor;
+ * `onClick` is for what has neither, such as a comment. In a tree list (`tree` and
  * `fold`) it sits indented under its parent, with the fold button or the arrow before it, and a
  * parent shows how many rows are under it.
  */
 export const NameCell = ({
   to,
   record,
+  onClick,
   tree,
   fold,
   children,
-}: ({ to: string; record?: undefined } | { to?: undefined; record: RecordRef }) & {
+}: (
+  | { to: string; record?: undefined; onClick?: undefined }
+  | { to?: undefined; record: RecordRef; onClick?: undefined }
+  | { to?: undefined; record?: undefined; onClick: () => void }
+) & {
   tree?: TreePlace;
   fold?: TreeFold;
   children: ReactNode;
@@ -75,7 +81,12 @@ export const NameCell = ({
       <span className="flex min-w-0 items-center gap-2 font-medium">{name}</span>
     </RecordLink>
   ) : (
-    <Button variant="ghost" className="w-full min-w-0 justify-start" render={<Link to={to} />}>
+    <Button
+      variant="ghost"
+      className="w-full min-w-0 justify-start"
+      onClick={onClick}
+      render={to === undefined ? undefined : <Link to={to} />}
+    >
       {name}
     </Button>
   );

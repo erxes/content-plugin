@@ -13,10 +13,10 @@ import { Removed } from '../outputs.ts';
 import { removeLocks } from '../locks/editors.ts';
 import { reviewsTopic } from '../reviews/notices.ts';
 import { removeTranslations } from '../translations/fields.ts';
+import { removeFormerSlugs } from '../slugs.ts';
 import { overdue } from '../trash/live.ts';
 import { queueWatermark } from '../watermarks/job.ts';
 import { publishPostsDeleted, publishPostsTrashed } from './activity.ts';
-import { eventsFor, recordPostEvents } from './events.ts';
 import { queueNotify } from './notify.ts';
 import { openAll } from './open.ts';
 import { inTrash, type Post, postColumns } from './query.ts';
@@ -47,7 +47,6 @@ const trash = async (tx: Tx, member: PluginMember, ids: string[]) => {
     .returning(postColumns);
 
   await removeLocks(tx, 'post', found);
-  await recordPostEvents(tx, member.orgId, member.userId, eventsFor('trashed', moved));
   await publishPostsTrashed(tx, member, moved);
   await signalReviews(tx, moved);
 
@@ -59,10 +58,9 @@ const destroy = async (tx: Tx, orgId: string, actor: Actor, gone: Gone[]) => {
   const ids = gone.map((post) => post.id);
 
   await removeTranslations(tx, 'post', ids);
+  await removeFormerSlugs(tx, 'post', ids);
   await removeLocks(tx, 'post', ids);
   await tx.delete(posts).where(inArray(posts.id, ids));
-  // The events name the post without a key to it, so they stay.
-  await recordPostEvents(tx, orgId, actor?.userId ?? null, eventsFor('deleted', gone));
   await publishPostsDeleted(tx, actor, gone);
 };
 
@@ -108,7 +106,6 @@ const restore = writes(PERMISSIONS.delete)
       await queueWatermark(tx, member.orgId, post);
     });
 
-    await recordPostEvents(tx, member.orgId, member.userId, eventsFor('restored', restored));
     await publishPostsTrashed(tx, member, restored, true);
     await signalReviews(tx, restored);
 

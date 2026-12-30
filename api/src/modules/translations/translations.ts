@@ -130,7 +130,15 @@ const remove = writes(PERMISSIONS.view)
     if (row.customFieldsData.length && !seesCustomFields(member)) {
       await tx
         .update(translations)
-        .set({ title: '', content: '', excerpt: '', updatedAt: new Date() })
+        .set({
+          title: '',
+          content: '',
+          excerpt: '',
+          slug: '',
+          seoTitle: '',
+          seoDescription: '',
+          updatedAt: new Date(),
+        })
         .where(eq(translations.id, input.id));
     } else {
       await tx.delete(translations).where(eq(translations.id, input.id));

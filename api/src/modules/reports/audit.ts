@@ -1,18 +1,39 @@
-import { and, count, desc, eq, exists, not, notExists, sql } from 'drizzle-orm';
-import { createSelectSchema } from 'drizzle-zod';
+import { and, desc, eq, exists, inArray, not, notExists, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { postEvents } from '#/db/schema/post-events.ts';
+import { POST_EVENT_KINDS, type PostEventKind } from '#/db/enums.ts';
+import { activity } from '#/db/schema/activity.ts';
 import { posts } from '#/db/schema/posts.ts';
 import type { SQL } from 'drizzle-orm';
-import type { Paging } from '../inputs.ts';
-import { columnsOf } from '../outputs.ts';
 import { between, inCategory, type ReportScope } from './scope.ts';
+
+// The reports' view of the activity log: what happened to posts, without each field edited.
 
 /** Entries the website report's audit log lists. */
 const LOGGED = 20;
 
-/** What happened to a post, who did it (null: core's jobs) and when, as the table keeps it. */
-export const AuditEntry = createSelectSchema(postEvents).omit({ orgId: true });
+/** What happened to a post, who did it (null: core's jobs) and when. */
+export const AuditEntry = z.object({
+  id: z.string(),
+  websiteId: z.string().nullable(),
+  postId: z.string(),
+  postTitle: z.string(),
+  kind: z.enum(POST_EVENT_KINDS),
+  userId: z.string().nullable(),
+  at: z.date(),
+  details: z.record(z.string(), z.string()),
+});
+
+/** An `AuditEntry`'s columns, of the entries `eventsIn` picks. */
+export const auditColumns = {
+  id: activity.id,
+  websiteId: activity.websiteId,
+  postId: activity.objectId,
+  postTitle: activity.objectName,
+  kind: sql<PostEventKind>`${activity.action}`,
+  userId: activity.userId,
+  at: activity.at,
+  details: activity.details,
+};
 
 /** Posts moved to the Trash, restored from it and deleted forever in the range. */
 export const TrashFigures = z.object({
@@ -22,33 +43,39 @@ export const TrashFigures = z.object({
   deleted: z.number().nullable(),
 });
 
-/** The post an event is about, if it is still there and matches. */
+/** The post an entry is about, if it is still there and matches. */
 const eventPost = (scope: ReportScope, where: SQL | undefined) =>
   scope.tx
     .select({ id: posts.id })
     .from(posts)
-    .where(and(eq(posts.id, postEvents.postId), where));
+    .where(and(eq(posts.id, activity.objectId), where));
 
 /**
- * The website's events in the range. A writer's report has the ones they did. A member who sees
- * every post sees all the rest but those of drafts held for another editor's review; a member
- * limited to some categories or post types, those of the posts they can see, which leaves out the posts
- * deleted forever.
+ * The entries about posts the member may see. One who sees every post sees all but those of drafts
+ * held for another editor's review; one limited to some categories or post types, those of the
+ * posts they can see, which leaves out the posts deleted forever.
  */
-const visibleEvents = (scope: ReportScope, visible: SQL) =>
-  scope.everyPost ? notExists(eventPost(scope, not(visible))) : exists(eventPost(scope, visible));
+export const visibleEvents = (scope: ReportScope) => {
+  if (!scope.visible) return undefined;
 
+  return scope.everyPost
+    ? notExists(eventPost(scope, not(scope.visible)))
+    : exists(eventPost(scope, scope.visible));
+};
+
+/** What happened to the website's posts in the range; a writer's report has what they did. */
 export const eventsIn = (scope: ReportScope) =>
   and(
-    eq(postEvents.websiteId, scope.websiteId),
-    between(postEvents.at, scope),
-    scope.author ? eq(postEvents.userId, scope.author) : undefined,
-    scope.author || !scope.visible ? undefined : visibleEvents(scope, scope.visible),
+    eq(activity.websiteId, scope.websiteId),
+    eq(activity.objectType, 'post'),
+    inArray(activity.action, POST_EVENT_KINDS),
+    between(activity.at, scope),
+    scope.author ? eq(activity.userId, scope.author) : visibleEvents(scope),
     scope.category ? exists(eventPost(scope, inCategory(scope.category))) : undefined,
   );
 
-const counted = (kind: 'trashed' | 'restored' | 'deleted') =>
-  sql<number>`count(*) filter (where ${postEvents.kind} = ${kind})`.mapWith(Number);
+const counted = (action: 'trashed' | 'restored' | 'deleted') =>
+  sql<number>`count(*) filter (where ${activity.action} = ${action})`.mapWith(Number);
 
 export const trashFigures = async (scope: ReportScope): Promise<z.infer<typeof TrashFigures>> => {
   const [row] = await scope.tx
@@ -57,7 +84,7 @@ export const trashFigures = async (scope: ReportScope): Promise<z.infer<typeof T
       restored: counted('restored'),
       deleted: counted('deleted'),
     })
-    .from(postEvents)
+    .from(activity)
     .where(eventsIn(scope));
 
   return {
@@ -67,27 +94,11 @@ export const trashFigures = async (scope: ReportScope): Promise<z.infer<typeof T
   };
 };
 
-/** The range's events a page at a time, newest first, and how many there are in all. */
-export const auditPage = async (scope: ReportScope, { page, perPage }: z.infer<typeof Paging>) => {
-  const [items, [total]] = await Promise.all([
-    scope.tx
-      .select(columnsOf(postEvents))
-      .from(postEvents)
-      .where(eventsIn(scope))
-      .orderBy(desc(postEvents.at), desc(postEvents.id))
-      .limit(perPage)
-      .offset((page - 1) * perPage),
-    scope.tx.select({ value: count() }).from(postEvents).where(eventsIn(scope)),
-  ]);
-
-  return { items, totalCount: total?.value ?? 0 };
-};
-
 /** The latest events in the range, newest first. */
 export const auditLogReport = (scope: ReportScope) =>
   scope.tx
-    .select(columnsOf(postEvents))
-    .from(postEvents)
+    .select(auditColumns)
+    .from(activity)
     .where(eventsIn(scope))
-    .orderBy(desc(postEvents.at), desc(postEvents.id))
+    .orderBy(desc(activity.at), desc(activity.id))
     .limit(LOGGED);

@@ -1,5 +1,8 @@
 import { sql } from 'drizzle-orm';
 import { PLUGIN } from '#/config.ts';
+import { entriesOf } from '#/modules/activity-log/from-events.ts';
+import { recordActivity } from '#/modules/activity-log/record.ts';
+import type { FieldChange } from '#/modules/activity.ts';
 import type { Tx } from './client.ts';
 
 // Core's functions for plugins in the shared database. They run in the
@@ -18,9 +21,17 @@ export interface EventInput {
   /** The record it is about: a `TIMELINES` type and its id. */
   entityType?: string;
   entityId?: string;
+  /** What an edit changed, for the activity log alone, when the payload doesn't say. */
+  edit?: Edit;
 }
 
-/** Publishes the events in the order given, in one statement. */
+/** The fields an edit changed, and the languages whose text it did. */
+export interface Edit {
+  changes: FieldChange<string>[];
+  translated: string[];
+}
+
+/** Publishes the events in the order given, in one statement, and adds them to the activity log. */
 export const publishEvents = async (tx: Tx, events: EventInput[]) => {
   if (!events.length) return;
 
@@ -42,6 +53,11 @@ export const publishEvents = async (tx: Tx, events: EventInput[]) => {
     from jsonb_array_elements(${JSON.stringify(events)}::jsonb) with ordinality as events(e, n)
     order by n
   `);
+
+  // One call publishes what one actor did.
+  const [{ actorUserId } = {}] = events;
+
+  await recordActivity(tx, actorUserId ? { userId: actorUserId } : null, events.flatMap(entriesOf));
 };
 
 /**

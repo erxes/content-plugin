@@ -16,6 +16,8 @@ import { categories } from '#/db/schema/posts.ts';
 import { Attachment } from '#/db/schema/shapes.ts';
 import { reads, writes } from '#/orpc.ts';
 import type { Website } from '../access.ts';
+import { trackFields } from '../activity.ts';
+import { recordActivity, recordChanges } from '../activity-log/record.ts';
 import { Id, Ids, Language, Name, Paging } from '../inputs.ts';
 import { columnsOf, Removed } from '../outputs.ts';
 import { live } from '../trash/live.ts';
@@ -194,6 +196,35 @@ const list = reads(PERMISSIONS.banners)
     return { banners: rows, totalCount: total?.value ?? 0 };
   });
 
+/** The fields the activity log keeps the changes of. */
+const TRACKED = trackFields<keyof z.infer<typeof Banner>>(
+  [
+    'name',
+    'advertiserId',
+    'placementIds',
+    'kind',
+    'link',
+    'altText',
+    'newTab',
+    'status',
+    'startsAt',
+    'endsAt',
+    'weight',
+    'categoryIds',
+    'languages',
+    'devices',
+  ],
+  ['image', 'mobileImage', 'html'],
+);
+
+/** The banner as the activity log names it. */
+const objectOf = (row: Pick<z.infer<typeof Banner>, 'id' | 'websiteId' | 'name'>) => ({
+  websiteId: row.websiteId,
+  objectType: 'banner' as const,
+  objectId: row.id,
+  objectName: row.name,
+});
+
 const openBanner = async (tx: Tx, id: string) => {
   const [banner] = await tx.select(columns).from(banners).where(eq(banners.id, id));
 
@@ -230,6 +261,8 @@ const create = writes(PERMISSIONS.banners)
 
     if (!banner) throw new ORPCError('INTERNAL_SERVER_ERROR');
 
+    await recordActivity(tx, member, [{ ...objectOf(banner), action: 'created' }]);
+
     return banner;
   });
 
@@ -251,6 +284,8 @@ const update = writes(PERMISSIONS.banners)
 
     if (!banner) throw new ORPCError('NOT_FOUND', { message: 'No such banner' });
 
+    await recordChanges(tx, member, objectOf(banner), { before: existing, after: banner }, TRACKED);
+
     return banner;
   });
 
@@ -263,6 +298,7 @@ const remove = writes(PERMISSIONS.banners)
 
     await openBannerWebsite(tx, member, existing.websiteId);
     await tx.delete(banners).where(eq(banners.id, input.id));
+    await recordActivity(tx, member, [{ ...objectOf(existing), action: 'deleted' }]);
 
     return { id: input.id };
   });

@@ -11,7 +11,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { ChoiceSelect } from '~/components/ChoiceSelect.tsx';
 import { FormRow, FormRowGroup } from '~/components/FormRow.tsx';
-import { type FieldDraft, FIELD_TYPES, hasOptions } from '~/lib/fieldGroups.ts';
+import { type FieldDraft, FIELD_TYPES, hasOptions, isRowType } from '~/lib/fieldGroups.ts';
 import { humanize } from '~/lib/format.ts';
 import { useT } from '~/i18n/i18n.ts';
 import { move } from '~/lib/tree.ts';
@@ -20,12 +20,18 @@ import { move } from '~/lib/tree.ts';
 const TYPE_LABELS: Partial<Record<FieldDraft['type'], string>> = {
   datetime: 'Date and time',
   daterange: 'Date range',
+  posts: 'Linked posts',
+  pages: 'Linked pages',
+  repeater: 'Repeating rows',
 };
 
 const TYPE_CHOICES = FIELD_TYPES.map((value) => ({
   value,
   label: TYPE_LABELS[value] ?? humanize(value),
 }));
+
+/** A repeater's rows hold any field but another repeater. */
+const ROW_TYPE_CHOICES = TYPE_CHOICES.filter((choice) => isRowType(choice.value));
 
 const RowButtons = ({
   first,
@@ -75,17 +81,42 @@ const RowButtons = ({
   );
 };
 
+/** The choices of a select, radio or checkbox field. */
+const OptionsRow = ({
+  id,
+  field,
+  onChange,
+}: {
+  id: string;
+  field: FieldDraft;
+  onChange: (field: FieldDraft) => void;
+}) => (
+  <FormRow id={`${id}-options`} label="Options" hint="One option per line">
+    <Textarea
+      id={`${id}-options`}
+      // Every option in view, with a line to type the next, up to 12 before it scrolls.
+      rows={Math.min(12, Math.max(3, field.options.split('\n').length + 1))}
+      value={field.options}
+      onChange={(event) => onChange({ ...field, options: event.target.value })}
+    />
+  </FormRow>
+);
+
 /** One field of the group: its label as the sub-heading, then a row per setting. */
 const FieldEntry = ({
-  index,
+  id,
   field,
+  inRow,
   onChange,
   buttons,
   justAdded,
   onShown,
 }: {
-  index: number;
+  /** Starts its controls' ids. */
+  id: string;
   field: FieldDraft;
+  /** One of a repeater's own fields. */
+  inRow: boolean;
   onChange: (field: FieldDraft) => void;
   buttons: React.ReactNode;
   /** Added by Add field just now: it comes into view with its label ready to type. */
@@ -93,7 +124,6 @@ const FieldEntry = ({
   onShown: () => void;
 }) => {
   const t = useT();
-  const id = `group-field-${index}`;
   const label = useRef<HTMLInputElement>(null);
 
   // A field added at the end may be below the panel's fold: bring it to the middle, so its
@@ -130,7 +160,7 @@ const FieldEntry = ({
         <ChoiceSelect
           label="Field type"
           value={field.type}
-          choices={TYPE_CHOICES}
+          choices={inRow ? ROW_TYPE_CHOICES : TYPE_CHOICES}
           onChange={(type) => onChange({ ...field, type })}
         />
       </FormRow>
@@ -141,26 +171,30 @@ const FieldEntry = ({
           onCheckedChange={(isRequired) => onChange({ ...field, isRequired })}
         />
       </FormRow>
-      {hasOptions(field.type) && (
-        <FormRow id={`${id}-options`} label="Options" hint="One option per line">
-          <Textarea
-            id={`${id}-options`}
-            // Every option in view, with a line to type the next, up to 12 before it scrolls.
-            rows={Math.min(12, Math.max(3, field.options.split('\n').length + 1))}
-            value={field.options}
-            onChange={(event) => onChange({ ...field, options: event.target.value })}
+      {hasOptions(field.type) && <OptionsRow id={id} field={field} onChange={onChange} />}
+      {field.type === 'repeater' && (
+        <div className="border-l pl-3">
+          <FieldsEditor
+            idPrefix={`${id}-row`}
+            fields={field.fields}
+            onChange={(fields) => onChange({ ...field, fields })}
           />
-        </FormRow>
+        </div>
       )}
     </FormRowGroup>
   );
 };
 
-/** A group's fields in order, under their own heading; codes left empty follow the labels. */
+/**
+ * A group's fields in order, under their own heading, or with `idPrefix` the fields each row of a
+ * repeater has; codes left empty follow the labels.
+ */
 export const FieldsEditor = ({
   fields,
+  idPrefix,
   onChange,
 }: {
+  idPrefix?: string;
   fields: FieldDraft[];
   onChange: (fields: FieldDraft[]) => void;
 }) => {
@@ -172,7 +206,7 @@ export const FieldsEditor = ({
   return (
     <PanelSection
       nested
-      title={t('Fields')}
+      title={t(idPrefix ? 'Fields of each row' : 'Fields')}
       end={
         <Button
           type="button"
@@ -182,7 +216,7 @@ export const FieldsEditor = ({
             setAdded(fields.length);
             onChange([
               ...fields,
-              { label: '', code: '', type: 'text', isRequired: false, options: '' },
+              { label: '', code: '', type: 'text', isRequired: false, options: '', fields: [] },
             ]);
           }}
         >
@@ -195,8 +229,9 @@ export const FieldsEditor = ({
       {fields.map((field, index) => (
         <FieldEntry
           key={field.id ?? keys.keyAt(index)}
-          index={index}
+          id={`${idPrefix ?? 'group-field'}-${index}`}
           field={field}
+          inRow={idPrefix !== undefined}
           justAdded={index === added}
           onShown={() => setAdded(null)}
           onChange={(next) => onChange(fields.map((row, at) => (at === index ? next : row)))}

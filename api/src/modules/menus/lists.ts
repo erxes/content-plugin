@@ -8,6 +8,7 @@ import { MENU_CODE_INDEX, menuItems, menus } from '#/db/schema/pages.ts';
 import { translations } from '#/db/schema/translations.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite } from '../access.ts';
+import { changedFields, trackFields } from '../activity.ts';
 import { Id, Name } from '../inputs.ts';
 import { columnsOf, Removed } from '../outputs.ts';
 import { createSlug } from '../slugs.ts';
@@ -121,6 +122,9 @@ const create = writes(PERMISSIONS.manage)
     return { ...menu, entries: 0 };
   });
 
+/** The fields the activity log keeps the changes of. */
+const TRACKED = trackFields<'name' | 'code'>(['name', 'code']);
+
 /** Renames a menu; a new code moves its entries with it, and websites then ask by that code. */
 const update = writes(PERMISSIONS.manage)
   .route({ summary: "Changes a menu's name or code; its entries follow a new code" })
@@ -141,7 +145,13 @@ const update = writes(PERMISSIONS.manage)
     if (!menu) throw new ORPCError('NOT_FOUND', { message: 'No such menu' });
 
     await publishStructureChanged(tx, member, website, [
-      { objectType: 'menuList', objectId: menu.id, objectName: menu.name, action: 'changed' },
+      {
+        objectType: 'menuList',
+        objectId: menu.id,
+        objectName: menu.name,
+        action: 'changed',
+        edit: { changes: changedFields(existing, menu, TRACKED), translated: [] },
+      },
     ]);
 
     return { ...menu, entries: (await entriesOf(tx, website.id)).get(menu.code) ?? 0 };

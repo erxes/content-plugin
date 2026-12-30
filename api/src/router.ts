@@ -1,10 +1,13 @@
 import type { RouterClient } from '@orpc/server';
+import { activityProcedures } from '#/modules/activity-log/activity-log.ts';
+import { autosaveProcedures } from '#/modules/autosaves/autosaves.ts';
 import { bannerProcedures } from '#/modules/banners/banners.ts';
 import { placementProcedures } from '#/modules/banners/placements.ts';
 import { bannerReportProcedures } from '#/modules/banners/report.ts';
 import { categoryProcedures } from '#/modules/categories/categories.ts';
 import { categoryPinProcedures } from '#/modules/categories/pins.ts';
 import { categoryAccessProcedures } from '#/modules/category-access/category-access.ts';
+import { commentProcedures } from '#/modules/comments/comments.ts';
 import { fieldGroupProcedures } from '#/modules/field-groups/field-groups.ts';
 import { lockProcedures } from '#/modules/locks/locks.ts';
 import { me } from '#/modules/me.ts';
@@ -24,7 +27,11 @@ import { postProcedures } from '#/modules/posts/posts.ts';
 import { postTrashProcedures } from '#/modules/posts/trash.ts';
 import { viewProcedures } from '#/modules/posts/views.ts';
 import { previewProcedures } from '#/modules/previews/previews.ts';
+import { redirectProcedures } from '#/modules/redirects/redirects.ts';
 import { reportProcedures } from '#/modules/reports/reports.ts';
+import { fileFolderProcedures } from '#/modules/files/folders.ts';
+import { fileProcedures } from '#/modules/files/files.ts';
+import { fileUseProcedures } from '#/modules/files/uses.ts';
 import { reviewProcedures } from '#/modules/reviews/reviews.ts';
 import { revisionProcedures } from '#/modules/revisions/revisions.ts';
 import { spellingProcedures } from '#/modules/spelling/spelling.ts';
@@ -40,6 +47,7 @@ import { websiteProcedures } from '#/modules/websites/websites.ts';
 /** Every procedure, served at `/api/rpc/<group>/<name>`. */
 export const router = {
   me,
+  activity: activityProcedures,
   overview: overviewProcedures,
   reports: reportProcedures,
   websites: websiteProcedures,
@@ -54,6 +62,11 @@ export const router = {
   },
   previews: previewProcedures,
   locks: lockProcedures,
+  autosaves: autosaveProcedures,
+  comments: commentProcedures,
+  redirects: redirectProcedures,
+  files: { ...fileProcedures, ...fileUseProcedures },
+  fileFolders: fileFolderProcedures,
   reviews: reviewProcedures,
   revisions: revisionProcedures,
   categories: categoryProcedures,

@@ -43,6 +43,9 @@ const draftIn = (
     title: translation?.title ?? '',
     content: translation?.content ?? '',
     excerpt: translation?.excerpt ?? '',
+    slug: translation?.slug ?? '',
+    seoTitle: translation?.seoTitle ?? '',
+    seoDescription: translation?.seoDescription ?? '',
     custom: languageValues(translation?.customFieldsData ?? [], post.customFieldsData),
   };
 };

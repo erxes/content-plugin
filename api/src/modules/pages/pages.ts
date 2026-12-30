@@ -20,13 +20,13 @@ import { reads, writes } from '#/orpc.ts';
 import { inOrder } from '#/sequence.ts';
 import { openWebsite, readingLanguage, workingLanguage, type Website } from '../access.ts';
 import { allowedFields } from '../custom-fields.ts';
-import { Id, Ids, Language, MediaInput, Name, Paging, SlugInput } from '../inputs.ts';
+import { Id, Ids, Language, MediaInput, Name, Paging, SeoInput, SlugInput } from '../inputs.ts';
 import { checkParent } from '../parents.ts';
 import { takeLanguage } from '../list-filter.ts';
 import { removeLocks, requireNotEditedByOther, withEditors } from '../locks/editors.ts';
 import { columnsOf, EditingBy, InLanguage, Removed, Translated } from '../outputs.ts';
 import { type Actor, watchTranslations } from '../activity.ts';
-import { createSlug, freeSlug } from '../slugs.ts';
+import { createSlug, freeSlug, keepFormerSlug } from '../slugs.ts';
 import {
   inLanguage,
   inLanguageOne,
@@ -37,6 +37,7 @@ import {
   upsertTranslation,
 } from '../translations/fields.ts';
 import { live } from '../trash/live.ts';
+import { recordPageRevision } from '../revisions/record.ts';
 import { publishPageChanged, publishPageCreated, publishPageDeleted } from './activity.ts';
 
 const columns = columnsOf(pages);
@@ -53,6 +54,7 @@ const PageFields = MediaInput.extend({
   layout: z.string().trim().max(200).optional(),
   status: z.enum(PAGE_STATUSES).optional(),
   coverImage: z.string().trim().max(2000).optional(),
+  ...SeoInput.shape,
   parentId: Id.nullable().optional(),
   pageItems: z
     .array(PageItem.extend({ id: PageItem.shape.id.optional() }))
@@ -167,7 +169,7 @@ export const createPage = async (
 
   if (fields.parentId) await checkParent(tx, pages, website.id, fields.parentId);
 
-  const slug = await freeSlug(tx, pages, website.id, createSlug(fields.slug || fields.name));
+  const slug = await freeSlug(tx, 'page', website.id, createSlug(fields.slug || fields.name));
 
   const [page] = await tx
     .insert(pages)
@@ -183,6 +185,10 @@ export const createPage = async (
     website.language,
   );
   await publishPageCreated(tx, actor, page);
+
+  if (actor) {
+    await recordPageRevision(tx, { website, page, before: null, userId: actor.userId });
+  }
 
   return page;
 };
@@ -232,7 +238,7 @@ const update = writes(PERMISSIONS.manage)
     if (translated) await upsertTranslation(tx, target, { language, ...translated });
 
     const slug = base.slug
-      ? await freeSlug(tx, pages, website.id, createSlug(base.slug), id)
+      ? await freeSlug(tx, 'page', website.id, createSlug(base.slug), id)
       : undefined;
 
     const [page] = await tx
@@ -242,6 +248,12 @@ const update = writes(PERMISSIONS.manage)
       .returning(columns);
 
     if (!page) throw new ORPCError('NOT_FOUND', { message: 'No such page' });
+
+    if (existing.status === 'published') await keepFormerSlug(tx, target, existing.slug, page.slug);
+
+    if (language === website.language) {
+      await recordPageRevision(tx, { website, page, before: existing, userId: member.userId });
+    }
 
     await saveTranslations(
       tx,

@@ -1,3 +1,4 @@
+import { useWatch } from 'react-hook-form';
 import {
   ChoiceField,
   SwitchField,
@@ -11,7 +12,7 @@ import { humanize } from '~/lib/format.ts';
 import { useT } from '~/i18n/i18n.ts';
 import { useNewsroom } from '~/lib/website.ts';
 import { POST_STATUSES, REACTIONS } from '~/lib/posts.ts';
-import { POST_LIST_SIZES } from './websiteSettings.ts';
+import { POST_LIST_SIZES, type WebsiteSettingsValues } from './websiteSettings.ts';
 
 const STATUS_CHOICES = POST_STATUSES.map((value) => ({ value, label: humanize(value) }));
 
@@ -61,9 +62,12 @@ export const GeneralSection = () => (
   </FormCard>
 );
 
-/** What search engines show. */
+/** What search engines and shared links show. */
 export const SearchEnginesSection = () => (
-  <FormCard title="Search engines" description="What search results show for the website.">
+  <FormCard
+    title="SEO & sharing"
+    description="What search results and shared links show for the website."
+  >
     <FormGrid>
       <TextInputField name="metaTitle" label="SEO title" />
       <TextInputField
@@ -103,6 +107,10 @@ export const PostsSection = () => {
   const t = useT();
   const newsroom = useNewsroom();
 
+  const allowComments = useWatch<WebsiteSettingsValues, 'allowComments'>({
+    name: 'allowComments',
+  });
+
   return (
     <FormCard title="Posts" description="How new posts start and where they are read.">
       <FormGrid columns={3}>
@@ -122,8 +130,22 @@ export const PostsSection = () => {
       <SwitchField
         name="allowComments"
         label="Allow comments"
-        hint="Readers can comment on posts."
+        hint="Visitors can comment on posts. A post can turn it off for itself."
       />
+      {allowComments && (
+        <>
+          <SwitchField
+            name="commentApproval"
+            label="Approve comments first"
+            hint="On, a comment waits in Comments until someone approves it."
+          />
+          <SwitchField
+            name="guestComments"
+            label="Comment without signing in"
+            hint="Anyone can comment with only a name. Off, only signed-in customers can."
+          />
+        </>
+      )}
       <PickField
         name="postReactions"
         label="Reactions on posts"

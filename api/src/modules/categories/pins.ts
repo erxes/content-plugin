@@ -8,6 +8,7 @@ import { POST_STATUSES } from '#/db/enums.ts';
 import { categories, posts } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite } from '../access.ts';
+import { recordActivity } from '../activity-log/record.ts';
 import { Id } from '../inputs.ts';
 import { ofTypes, postScopes, type PostScopes } from '../post-scope.ts';
 import { notTrashed } from '../posts/query.ts';
@@ -31,6 +32,7 @@ const openCategory = async (tx: Tx, member: PluginMember, id: string) => {
   const [category] = await tx
     .select({
       id: categories.id,
+      name: categories.name,
       websiteId: categories.websiteId,
       pinnedPostIds: categories.pinnedPostIds,
     })
@@ -148,6 +150,20 @@ const set = writes(PERMISSIONS.approve)
       .update(categories)
       .set({ pinnedPostIds: pinned, updatedAt: new Date() })
       .where(eq(categories.id, category.id));
+
+    // Which posts, in which order, is the list itself: the log says only that it changed.
+    if (pinned.join() !== category.pinnedPostIds.join()) {
+      await recordActivity(tx, member, [
+        {
+          websiteId: category.websiteId,
+          objectType: 'category',
+          objectId: category.id,
+          objectName: category.name,
+          action: 'changed',
+          field: 'pinnedPostIds',
+        },
+      ]);
+    }
 
     return pinnedPosts(tx, { id: category.id, pinnedPostIds: pinned }, scopes);
   });

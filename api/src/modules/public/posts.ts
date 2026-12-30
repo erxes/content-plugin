@@ -1,5 +1,5 @@
 import { ORPCError } from '@orpc/server';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { POST_URL_FIELDS, REACTIONS } from '#/db/enums.ts';
 import { categories, posts } from '#/db/schema/posts.ts';
@@ -9,24 +9,15 @@ import { Language } from '../inputs.ts';
 import { Translated } from '../outputs.ts';
 import { findPosts, notTrashed, Post, PostFilter, postColumns, typeIdOf } from '../posts/query.ts';
 import { publishPostCreated } from '../posts/activity.ts';
-import { createdEvents, recordPostEvents } from '../posts/events.ts';
 import { createPost, PostFields } from '../posts/service.ts';
 import { countView, mostViewed, MostViewedInput, react } from '../posts/views.ts';
 import { inLanguage, inLanguageOne } from '../translations/fields.ts';
+import { IdList } from './id-list.ts';
+import { FieldQuery, matchesFields } from './field-query.ts';
 import { presentPosts, PublicPost } from './present.ts';
 import { siteReads, siteWrites } from './site.ts';
+import { objectAt } from '../slugs.ts';
 import { live } from '../trash/live.ts';
-
-/** `a,b,c` in a query string. */
-const IdList = z
-  .string()
-  .max(5000)
-  .transform((value) =>
-    value
-      .split(',')
-      .map((id) => id.trim())
-      .filter(Boolean),
-  );
 
 const Flag = z.enum(['true', 'false']).transform((value) => value === 'true');
 
@@ -66,6 +57,9 @@ const list = siteReads
       featured: Flag.optional(),
       categoryIds: IdList.optional(),
       tagIds: IdList.optional(),
+      /** These posts, in this order, as a `posts` custom field names them. */
+      ids: IdList.optional(),
+      fields: FieldQuery.optional(),
     }),
   )
   .output(
@@ -75,7 +69,7 @@ const list = siteReads
       language: z.string(),
     }),
   )
-  .handler(async ({ input, context: { tx, website } }) => {
+  .handler(async ({ input: { ids, fields, ...input }, context: { tx, website } }) => {
     const language = siteLanguage(website, input.language);
 
     // The default language is the post itself: no translation to search.
@@ -84,10 +78,12 @@ const list = siteReads
     const found = await findPosts(
       tx,
       { ...input, websiteId: website.id, language: searchLanguage },
-      [published],
-      {
-        pinned: await pinsOf(tx, website, input.categoryIds),
-      },
+      [
+        published,
+        ids ? inArray(posts.id, ids) : undefined,
+        fields ? await matchesFields(tx, website, fields, searchLanguage) : undefined,
+      ],
+      { pinned: ids ?? (await pinsOf(tx, website, input.categoryIds)) },
     );
 
     const translated = await inLanguage(tx, 'post', found.posts, language, website.language);
@@ -119,15 +115,18 @@ const mostViewedPosts = siteReads
     );
   });
 
-/** A published post by the website's address field, or by `by`. */
+/**
+ * A published post by the website's address field, or by `by`. A slug is one the post has in any
+ * language or had before: the answer's `slug` is its address now, for the website to redirect to.
+ */
 const findPublished = async (tx: Tx, website: Website, key: string, by = website.postUrlField) => {
   if (by === 'number' && !/^\d+$/u.test(key)) return undefined;
 
-  const match = {
-    id: eq(posts.id, key),
-    slug: eq(posts.slug, key),
-    number: eq(posts.number, Number(key)),
-  }[by];
+  const id = by === 'slug' ? await objectAt(tx, 'post', website.id, key) : key;
+
+  if (!id) return undefined;
+
+  const match = by === 'number' ? eq(posts.number, Number(key)) : eq(posts.id, id);
 
   const [post] = await tx
     .select(postColumns)
@@ -217,7 +216,6 @@ const create = siteWrites
     );
 
     await publishPostCreated(tx, null, post);
-    await recordPostEvents(tx, website.orgId, null, createdEvents(post));
 
     const [presented] = await presentPosts(tx, website, [post]);
 

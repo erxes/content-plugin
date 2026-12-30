@@ -1,5 +1,5 @@
 import { IconPhoto, IconPhotoPlus, IconReplace, IconTrash } from '@tabler/icons-react';
-import { Button, cn, readImage, Spinner } from 'erxes-ui';
+import { Button, cn, Input, readImage, Spinner } from 'erxes-ui';
 import { useLayoutEffect, useRef } from 'react';
 import { FormField } from '~/components/FormFields.tsx';
 import { useT } from '~/i18n/i18n.ts';
@@ -28,8 +28,29 @@ const Preview = ({ file, className }: { file: Attachment; className?: string }) 
   return (
     <img
       src={readImage(file.url)}
-      alt={file.name || t('Image')}
+      alt={file.alt || file.name || t('Image')}
       className={cn('aspect-video w-full rounded-md border bg-muted object-contain', className)}
+    />
+  );
+};
+
+/** What the image shows, for readers who can't see it and for search engines. */
+const AltInput = ({
+  file,
+  onChange,
+}: {
+  file: Attachment;
+  onChange: (file: Attachment) => void;
+}) => {
+  const t = useT();
+
+  return (
+    <Input
+      aria-label={t('Alt text')}
+      placeholder={t('Describe the image')}
+      maxLength={500}
+      value={file.alt ?? ''}
+      onChange={(event) => onChange({ ...file, alt: event.target.value })}
     />
   );
 };
@@ -44,11 +65,14 @@ export const ImagePicker = ({
   label,
   value,
   fallback = null,
+  withAlt = false,
   onChange,
 }: {
   label: string;
   value: Attachment | null;
   fallback?: Attachment | null;
+  /** Takes the image's description too. */
+  withAlt?: boolean;
   onChange: (file: Attachment | null) => void;
 }) => {
   const t = useT();
@@ -61,7 +85,8 @@ export const ImagePicker = ({
       {shown ? (
         <>
           <Preview file={shown} />
-          <div className="flex gap-2">
+          {withAlt && value && <AltInput file={value} onChange={onChange} />}
+          <div className="flex flex-wrap gap-2">
             <Button
               type="button"
               variant="outline"
@@ -72,6 +97,7 @@ export const ImagePicker = ({
               {attacher.uploading ? <Spinner size="sm" /> : <IconReplace />}
               {t('Replace')}
             </Button>
+            {attacher.library}
             {value && (
               <Button type="button" variant="outline" size="sm" onClick={() => onChange(null)}>
                 <IconTrash />
@@ -81,7 +107,10 @@ export const ImagePicker = ({
           </div>
         </>
       ) : (
-        <DropZone attacher={attacher} icon={IconPhoto} label="Upload an image" />
+        <>
+          <DropZone attacher={attacher} icon={IconPhoto} label="Upload an image" />
+          {attacher.library}
+        </>
       )}
     </fieldset>
   );
@@ -113,6 +142,9 @@ export const GalleryPicker = ({
     multiple: true,
     // Uploads finish in any order; each image goes where it was picked.
     onFile: (file, place) => {
+      // Picked from the library again.
+      if (latest.current.some((each) => each.url === file.url)) return;
+
       places.current.set(file.url, place);
       latest.current = placed(latest.current, file, place, (each) => places.current.get(each.url));
       onChange(latest.current);
@@ -125,8 +157,12 @@ export const GalleryPicker = ({
       {value.length > 0 && (
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {value.map((file, index) => (
-            <li key={file.url} className="relative">
+            <li key={file.url} className="relative space-y-1">
               <Preview file={file} />
+              <AltInput
+                file={file}
+                onChange={(next) => onChange(value.map((each, at) => (at === index ? next : each)))}
+              />
               <div className="absolute top-1 right-1 rounded-md bg-background/80">
                 <RemoveButton
                   file={file}
@@ -138,6 +174,7 @@ export const GalleryPicker = ({
         </ul>
       )}
       <DropZone attacher={attacher} icon={IconPhotoPlus} label="Add images" multiple />
+      {attacher.library}
     </fieldset>
   );
 };
@@ -148,8 +185,9 @@ export const GalleryPicker = ({
  */
 export const ImageField = ({
   fallback,
+  withAlt,
   ...props
-}: FieldProps & { fallback?: Attachment | null }) => (
+}: FieldProps & { fallback?: Attachment | null; withAlt?: boolean }) => (
   <FormField
     {...props}
     render={(field) => (
@@ -157,6 +195,7 @@ export const ImageField = ({
         label={props.label}
         value={oneFile(field.value)}
         fallback={fallback}
+        withAlt={withAlt}
         onChange={field.onChange}
       />
     )}

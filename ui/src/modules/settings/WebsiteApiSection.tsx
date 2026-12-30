@@ -70,6 +70,7 @@ export const useSaveNow = (website: Website) => {
     enabled: pending?.portalApiEnabled ?? website.portalApiEnabled,
     access: pending?.portalAccess ?? website.portalAccess,
     bannersEnabled: pending?.bannersEnabled ?? website.bannersEnabled,
+    mediaEnabled: pending?.mediaEnabled ?? website.mediaEnabled,
     save: (change: Omit<Inputs['websites']['update'], 'id'>) =>
       update.mutate({ id: website.id, ...change }),
   };

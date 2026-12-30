@@ -2,6 +2,7 @@ import type { PluginManifest } from '@erxes/core-contract';
 import { createCoreClient } from '@erxes/plugin-sdk';
 import { ASSISTANT_SKILLS } from '#/assistant.ts';
 import { config, PLUGIN } from '#/config.ts';
+import { ACTIVITY_TYPES, PUBLISHED_EVENTS, TIMELINES } from '#/events.ts';
 import { MONGOLIAN } from '#/mongolian.ts';
 import { RELATIONS } from '#/relations.ts';
 
@@ -28,6 +29,8 @@ export const JOBS = {
   reviewNotice: 'posts.review-notice',
   /** Posts, pages, categories, tags and menu entries in the Trash for 30 days are deleted forever (`trash/purge.ts`). */
   purgeTrash: 'posts.purge-trash',
+  /** Files a website's content uses join its media library (`files/index-job.ts`). */
+  indexFiles: 'files.index',
 } as const;
 
 /** What members hear of a post's review, as core's notification kinds (`reviews/notices.ts`). */
@@ -79,6 +82,15 @@ export const PERMISSIONS = {
   import: 'content.post.import',
   /** Banners, their placements and their report, on websites that have banners on. */
   banners: 'content.banner.manage',
+  /** Approve, answer and delete visitors' comments on the posts the member may see. */
+  comments: 'content.comment.moderate',
+  /** The media library's folders, and the files others uploaded; anyone may describe their own. */
+  files: 'content.file.manage',
+  /**
+   * See every file of the media library; without it, or `files`, a member sees only what they
+   * uploaded and what is in shared folders.
+   */
+  allFiles: 'content.file.all_uploaders',
   /** Content's members and roles: who may do what, in which languages and categories. */
   team: 'content.team.manage',
   /**
@@ -86,59 +98,14 @@ export const PERMISSIONS = {
    * member sees only their own report.
    */
   reports: 'content.reports.view',
+  /** The website's activity log: what everyone did on it, read only. */
+  activity: 'content.activity.view',
 } as const;
 
 /** One permission per language a member can be limited to, besides `content.language.all`. */
 export const LANGUAGES = { mn: 'Mongolian', en: 'English' } as const;
 
 export const languagePermission = (language: string) => `content.language.${language}`;
-
-/** What content publishes: core's Activity tabs show them, and automations start from them. */
-export const EVENTS = {
-  postCreated: 'content.post.created',
-  postChanged: 'content.post.changed',
-  postPublished: 'content.post.published',
-  postScheduled: 'content.post.scheduled',
-  postUnpublished: 'content.post.unpublished',
-  postArchived: 'content.post.archived',
-  postTranslated: 'content.post.translated',
-  postCopied: 'content.post.copied',
-  postTrashed: 'content.post.trashed',
-  postRestored: 'content.post.restored',
-  postDeleted: 'content.post.deleted',
-  postNotified: 'content.post.notified',
-  pageCreated: 'content.page.created',
-  pageChanged: 'content.page.changed',
-  pagePublished: 'content.page.published',
-  pageUnpublished: 'content.page.unpublished',
-  pageBlocksChanged: 'content.page.blocks_changed',
-  pageTranslated: 'content.page.translated',
-  pageDeleted: 'content.page.deleted',
-  websiteCreated: 'content.website.created',
-  websiteChanged: 'content.website.changed',
-  websiteLanguageAdded: 'content.website.language_added',
-  websiteLanguageRemoved: 'content.website.language_removed',
-  websiteStructureChanged: 'content.website.structure_changed',
-} as const;
-
-/**
- * The records with a timeline in erxes: core's Activity tab on each. An event's `entityType`
- * names the timeline it belongs on, and `entityId` the record. Tags, categories, menu entries,
- * post types and field groups are a website's structure and have none.
- */
-export const TIMELINES = {
-  post: 'content.post',
-  page: 'content.page',
-  website: 'content.website',
-} as const;
-
-// The colours of content entries on a timeline.
-const BLUE = '#3B85F4';
-const GREEN = '#27AE60';
-const YELLOW = '#F7CE53';
-const RED = '#EA475D';
-const PURPLE = '#7C3AED';
-const GREY = '#888888';
 
 /**
  * What the plugin adds to core, sent on every start. Everything it names
@@ -160,7 +127,8 @@ export const manifest = {
     ],
   },
   // notifications:write: a post that goes live reaches its subscribers (`posts/notify.ts`).
-  // customers:read: core sends customer merges and deletions (`subscriptions/customers.ts`).
+  // customers:read: core sends customer merges and deletions (`customer-events.ts`), and the name
+  // a customer's comment is signed with (`public/comments.ts`).
   // portals:write: a website joins the portal customers sign in to (`websites/sign-in.ts`).
   // products:read: a products custom field's products, for websites (`/portal/v1/products`).
   // files:write: a post's watermarked images are stored as files of their own (`watermarks/`).
@@ -207,6 +175,12 @@ export const manifest = {
       cron: '*/15 * * * *',
       retry: { attempts: 5, delay: 30, maxDelay: 600 },
     },
+    // Files uploaded in the editors join at once; this adds the rest, such as a script's.
+    {
+      name: JOBS.indexFiles,
+      cron: '*/15 * * * *',
+      retry: { attempts: 5, delay: 60, maxDelay: 600 },
+    },
     // Once a day: what is in the Trash for 30 days is deleted forever.
     { name: JOBS.purgeTrash, cron: '0 3 * * *', retry: { attempts: 5, delay: 60, maxDelay: 3600 } },
   ],
@@ -249,12 +223,38 @@ export const manifest = {
       label: 'Manage banners and see their report',
       group: 'Content',
     },
+    {
+      action: PERMISSIONS.comments,
+      label: 'Moderate comments',
+      description: "Approve, answer and delete visitors' comments on the posts they can see.",
+      group: 'Content',
+    },
+    {
+      action: PERMISSIONS.files,
+      label: 'Manage the media library',
+      description:
+        'Make folders, and change the details of files others uploaded. Without it, a member changes only their own.',
+      group: 'Content',
+    },
+    {
+      action: PERMISSIONS.allFiles,
+      label: "See everyone's files",
+      description:
+        'In the media library. Without it, a member sees only the files they uploaded and those in shared folders.',
+      group: 'Content',
+    },
     { action: PERMISSIONS.team, label: 'Manage members and roles', group: 'Content' },
     {
       action: PERMISSIONS.reports,
       label: 'View all reports',
       description:
         "The website's reports and every writer's. Without it, a member sees only their own report.",
+      group: 'Content',
+    },
+    {
+      action: PERMISSIONS.activity,
+      label: 'View the activity log',
+      description: 'What everyone did on the website, and when.',
       group: 'Content',
     },
     ...Object.entries(LANGUAGES).map(([code, name]) => ({
@@ -268,87 +268,7 @@ export const manifest = {
     { type: TIMELINES.page, label: 'Page', permission: PERMISSIONS.view },
     { type: TIMELINES.website, label: 'Website', permission: PERMISSIONS.view },
   ],
-  activityTypes: [
-    { type: EVENTS.postCreated, label: 'Post created', icon: 'IconFileText', color: BLUE },
-    { type: EVENTS.postChanged, label: 'Post edited', icon: 'IconFileText', color: GREY },
-    { type: EVENTS.postPublished, label: 'Post published', icon: 'IconFileText', color: GREEN },
-    {
-      type: EVENTS.postScheduled,
-      label: 'Post scheduled',
-      icon: 'IconCalendarEvent',
-      color: YELLOW,
-    },
-    { type: EVENTS.postUnpublished, label: 'Post unpublished', icon: 'IconFileText', color: GREY },
-    { type: EVENTS.postArchived, label: 'Post archived', icon: 'IconPackage', color: GREY },
-    { type: EVENTS.postTranslated, label: 'Post translated', icon: 'IconMessage', color: PURPLE },
-    { type: EVENTS.postCopied, label: 'Post copied', icon: 'IconFileText', color: BLUE },
-    {
-      type: EVENTS.postTrashed,
-      label: 'Post moved to the Trash',
-      icon: 'IconFileText',
-      color: RED,
-    },
-    { type: EVENTS.postRestored, label: 'Post restored', icon: 'IconFileText', color: GREEN },
-    { type: EVENTS.postDeleted, label: 'Post deleted', icon: 'IconFileText', color: RED },
-    { type: EVENTS.postNotified, label: 'Sent to subscribers', icon: 'IconBell', color: GREEN },
-    { type: EVENTS.pageCreated, label: 'Page created', icon: 'IconFileText', color: BLUE },
-    { type: EVENTS.pageChanged, label: 'Page edited', icon: 'IconFileText', color: GREY },
-    { type: EVENTS.pagePublished, label: 'Page published', icon: 'IconFileText', color: GREEN },
-    { type: EVENTS.pageUnpublished, label: 'Page unpublished', icon: 'IconFileText', color: GREY },
-    {
-      type: EVENTS.pageBlocksChanged,
-      label: 'Page blocks changed',
-      icon: 'IconChecklist',
-      color: PURPLE,
-    },
-    { type: EVENTS.pageTranslated, label: 'Page translated', icon: 'IconMessage', color: PURPLE },
-    { type: EVENTS.pageDeleted, label: 'Page deleted', icon: 'IconFileText', color: RED },
-    { type: EVENTS.websiteCreated, label: 'Website created', icon: 'IconStar', color: BLUE },
-    { type: EVENTS.websiteChanged, label: 'Settings changed', icon: 'IconChecklist', color: GREY },
-    {
-      type: EVENTS.websiteLanguageAdded,
-      label: 'Language added',
-      icon: 'IconMessage',
-      color: GREEN,
-    },
-    {
-      type: EVENTS.websiteLanguageRemoved,
-      label: 'Language removed',
-      icon: 'IconMessage',
-      color: RED,
-    },
-    {
-      type: EVENTS.websiteStructureChanged,
-      label: 'Categories, tags or menus changed',
-      icon: 'IconHierarchy',
-      color: GREY,
-    },
-  ],
-  events: [
-    { type: EVENTS.postCreated, label: 'Post created', subject: 'customer' },
-    { type: EVENTS.postChanged, label: 'Post field changed' },
-    { type: EVENTS.postPublished, label: 'Post published', subject: 'customer' },
-    { type: EVENTS.postScheduled, label: 'Post scheduled', subject: 'customer' },
-    { type: EVENTS.postUnpublished, label: 'Post moved back to draft', subject: 'customer' },
-    { type: EVENTS.postArchived, label: 'Post archived', subject: 'customer' },
-    { type: EVENTS.postTranslated, label: 'Post translated' },
-    { type: EVENTS.postCopied, label: 'Post copied' },
-    { type: EVENTS.postTrashed, label: 'Post moved to the Trash', subject: 'customer' },
-    { type: EVENTS.postRestored, label: 'Post restored from the Trash', subject: 'customer' },
-    { type: EVENTS.postDeleted, label: 'Post deleted', subject: 'customer' },
-    { type: EVENTS.postNotified, label: 'Post sent to subscribers' },
-    { type: EVENTS.pageCreated, label: 'Page created' },
-    { type: EVENTS.pageChanged, label: 'Page field changed' },
-    { type: EVENTS.pagePublished, label: 'Page published' },
-    { type: EVENTS.pageUnpublished, label: 'Page unpublished' },
-    { type: EVENTS.pageBlocksChanged, label: 'Page blocks changed' },
-    { type: EVENTS.pageTranslated, label: 'Page translated' },
-    { type: EVENTS.pageDeleted, label: 'Page deleted' },
-    { type: EVENTS.websiteCreated, label: 'Website created' },
-    { type: EVENTS.websiteChanged, label: 'Website setting changed' },
-    { type: EVENTS.websiteLanguageAdded, label: 'Website language added' },
-    { type: EVENTS.websiteLanguageRemoved, label: 'Website language removed' },
-    { type: EVENTS.websiteStructureChanged, label: 'Website category, tag or menu changed' },
-  ],
+  activityTypes: ACTIVITY_TYPES,
+  events: PUBLISHED_EVENTS,
   assistant: { skills: ASSISTANT_SKILLS },
 } satisfies PluginManifest;

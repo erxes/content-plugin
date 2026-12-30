@@ -1,13 +1,14 @@
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { escapeLike } from '@erxes/plugin-sdk/filter';
 import { ORPCError } from '@orpc/server';
-import { and, asc, count, eq, ilike } from 'drizzle-orm';
+import { and, asc, count, eq, ilike, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { spellingWords } from '#/db/schema/spelling-words.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, requireAny } from '../access.ts';
+import { recordActivity } from '../activity-log/record.ts';
 import { Id, Paging } from '../inputs.ts';
 import { columnsOf, Removed } from '../outputs.ts';
 
@@ -56,6 +57,14 @@ const list = reads(PERMISSIONS.view)
     return { words, totalCount: total?.value ?? 0 };
   });
 
+/** The word as the activity log names it. */
+const objectOf = ({ id, websiteId, word }: z.infer<typeof SpellingWord>) => ({
+  websiteId,
+  objectType: 'spellingWord' as const,
+  objectId: id,
+  objectName: word,
+});
+
 const create = writes(PERMISSIONS.view)
   .route({
     summary:
@@ -68,7 +77,7 @@ const create = writes(PERMISSIONS.view)
 
     const website = await openWebsite(tx, member, input.websiteId);
 
-    const [word] = await tx
+    const [added] = await tx
       .insert(spellingWords)
       .values({
         orgId: website.orgId,
@@ -81,9 +90,14 @@ const create = writes(PERMISSIONS.view)
         target: [spellingWords.orgId, spellingWords.websiteId, spellingWords.word],
         set: { word: input.word },
       })
-      .returning(columns);
+      // Postgres sets `xmax` on a row it updated instead of inserting.
+      .returning({ ...columns, isNew: sql<boolean>`xmax = 0` });
 
-    if (!word) throw new ORPCError('INTERNAL_SERVER_ERROR');
+    if (!added) throw new ORPCError('INTERNAL_SERVER_ERROR');
+
+    const { isNew, ...word } = added;
+
+    if (isNew) await recordActivity(tx, member, [{ ...objectOf(word), action: 'created' }]);
 
     return word;
   });
@@ -104,6 +118,7 @@ const remove = writes(PERMISSIONS.view)
 
     await openWebsite(tx, member, word.websiteId);
     await tx.delete(spellingWords).where(eq(spellingWords.id, word.id));
+    await recordActivity(tx, member, [{ ...objectOf(word), action: 'deleted' }]);
 
     return { id: word.id };
   });

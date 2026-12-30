@@ -15,6 +15,7 @@ import {
   listed,
   openTrashed,
   publishRestored,
+  recordPagesRestored,
   restoreRows,
   TrashKind,
 } from './kinds.ts';
@@ -132,7 +133,8 @@ const restore = writes(PERMISSIONS.manage)
     const asked = await openTrashed(tx, member, kind, ids);
     const restored = await restoreRows(tx, kind, asked);
 
-    if (kind !== 'page') await publishRestored(tx, member, kind, asked);
+    if (kind === 'page') await recordPagesRestored(tx, member, asked);
+    else await publishRestored(tx, member, kind, asked);
 
     return { ids: restored };
   });
@@ -147,7 +149,7 @@ const purge = writes(PERMISSIONS.manage)
   .handler(async ({ input, context: { tx, member } }) => {
     const ids = await openTrashed(tx, member, input.kind, input.ids);
 
-    await destroyRows(tx, input.kind, ids);
+    await destroyRows(tx, member, input.kind, ids);
 
     return { deletedCount: ids.length };
   });

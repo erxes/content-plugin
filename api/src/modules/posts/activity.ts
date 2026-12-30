@@ -1,4 +1,4 @@
-import { EVENTS, TIMELINES } from '#/core.ts';
+import { EVENTS, TIMELINES } from '#/events.ts';
 import type { Tx } from '#/db/client.ts';
 import { type EventInput, publishEvents } from '#/db/core-functions.ts';
 import type { PostStatus } from '#/db/enums.ts';
@@ -53,6 +53,9 @@ const FIELDS: readonly TrackedField<keyof PostRow>[] = [
   { key: 'content', label: 'content', values: false },
   { key: 'excerpt', label: 'excerpt', values: false },
   { key: 'type', label: 'type' },
+  { key: 'authorId', label: 'author' },
+  // An imported post's byline, which choosing an author drops.
+  { key: 'authorName', label: 'byline' },
   { key: 'categoryIds', label: 'categories' },
   { key: 'tagIds', label: 'tags' },
   { key: 'featured', label: 'featured' },
@@ -64,6 +67,7 @@ const FIELDS: readonly TrackedField<keyof PostRow>[] = [
   { key: 'seoKeywords', label: 'SEO keywords' },
   { key: 'seoImage', label: 'SEO image', values: false },
   { key: 'reactions', label: 'reactions' },
+  { key: 'commentsOpen', label: 'comments' },
   { key: 'thumbnail', label: 'thumbnail', values: false },
   { key: 'images', label: 'images', values: false },
   { key: 'video', label: 'video', values: false },
@@ -118,7 +122,11 @@ export const publishPostCreated = (
       : aboutPost(actor, post, {
           type: EVENTS.postCreated,
           summary: `Created post ${named(post.title)}`,
-          payload: { status: post.status, authorKind: post.authorKind },
+          payload: {
+            status: post.status,
+            authorKind: post.authorKind,
+            scheduledAt: post.scheduledAt?.toISOString() ?? null,
+          },
           ...subjectOf(post),
         }),
   ]);
@@ -184,6 +192,28 @@ const postTranslated = (actor: Actor, post: PostRef, languages: string[]) =>
 
 export const publishPostTranslated = (tx: Tx, actor: Actor, post: PostRef, languages: string[]) =>
   publishEvents(tx, postTranslated(actor, post, languages));
+
+/** Comments that readers now see on the posts, so a website's server refreshes them. */
+export const publishPostsCommented = (
+  tx: Tx,
+  actor: Actor,
+  shown: { id: string; websiteId: string; postId: string; postTitle: string; authorName: string }[],
+) =>
+  publishEvents(
+    tx,
+    shown.map(({ id, websiteId, postId, postTitle, authorName }) =>
+      about(
+        actor,
+        { type: TIMELINES.post, id: postId, link: postLink(postId) },
+        { postId, websiteId, title: postTitle },
+        {
+          type: EVENTS.postCommented,
+          summary: `New comment on ${named(postTitle)}`,
+          payload: { commentId: id, authorName },
+        },
+      ),
+    ),
+  );
 
 /** The post went to its subscribers when it went live; `created` is how many got it. */
 export const publishPostNotified = (tx: Tx, actor: Actor, post: PostRef, created: number) =>

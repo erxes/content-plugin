@@ -12,11 +12,19 @@ import { visibleOn } from '../post-scope.ts';
 import { Id } from '../inputs.ts';
 import { requireNewsroom } from '../newsroom.ts';
 import { openPost } from '../posts/open.ts';
-import { recordPostEvents } from '../posts/events.ts';
+import { recordActivity } from '../activity-log/record.ts';
 import { notTrashed, Post, postColumns, typeIdOf } from '../posts/query.ts';
 import { editorsOf, noReview, queueReviewNotice, reviewsTopic, waitingFor } from './notices.ts';
 
 type Row = typeof posts.$inferSelect;
+
+/** The post as the activity log names it. */
+const postObject = ({ id, websiteId, title }: z.infer<typeof Post>) => ({
+  websiteId,
+  objectType: 'post' as const,
+  objectId: id,
+  objectName: title,
+});
 
 const setReview = async (tx: Tx, id: string, review: Partial<Row>) => {
   const [post] = await tx
@@ -88,9 +96,7 @@ const request = writes(PERMISSIONS.view)
       reviewNote: '',
     });
 
-    await recordPostEvents(tx, member.orgId, member.userId, [
-      { post: requested, kind: 'review_requested' },
-    ]);
+    await recordActivity(tx, member, [{ ...postObject(requested), action: 'review_requested' }]);
     await queueReviewNotice(tx, member.orgId, {
       postId: post.id,
       notice: 'requested',
@@ -119,9 +125,7 @@ const withdraw = writes(PERMISSIONS.view)
 
     const withdrawn = await setReview(tx, post.id, noReview);
 
-    await recordPostEvents(tx, member.orgId, member.userId, [
-      { post: withdrawn, kind: 'review_withdrawn' },
-    ]);
+    await recordActivity(tx, member, [{ ...postObject(withdrawn), action: 'review_withdrawn' }]);
 
     return withdrawn;
   });
@@ -142,8 +146,8 @@ const sendBack = writes(PERMISSIONS.approve)
 
     const returned = await setReview(tx, post.id, { ...noReview, reviewNote: input.note });
 
-    await recordPostEvents(tx, member.orgId, member.userId, [
-      { post: returned, kind: 'sent_back', details: { note: input.note } },
+    await recordActivity(tx, member, [
+      { ...postObject(returned), action: 'sent_back', details: { note: input.note } },
     ]);
     await queueReviewNotice(tx, member.orgId, {
       postId: post.id,
@@ -180,9 +184,7 @@ const accept = writes(PERMISSIONS.approve)
       reviewAcceptedAt: new Date(),
     });
 
-    await recordPostEvents(tx, member.orgId, member.userId, [
-      { post: accepted, kind: 'review_accepted' },
-    ]);
+    await recordActivity(tx, member, [{ ...postObject(accepted), action: 'review_accepted' }]);
     await queueReviewNotice(tx, member.orgId, {
       postId: post.id,
       notice: 'accepted',

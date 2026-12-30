@@ -1,41 +1,29 @@
 import { IconPlus } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Button, Label, Skeleton, Switch, Table, useOpenRecord, RecordLink } from 'erxes-ui';
-import { useId } from 'react';
+import { Button, RecordLink, Skeleton, Table, useOpenRecord } from 'erxes-ui';
 import { FormCard } from '~/components/FormPage.tsx';
 import { useT } from '~/i18n/i18n.ts';
 import { useAccess } from '~/lib/access.tsx';
 import { PLACEMENT_TYPE } from '~/lib/records.ts';
 import type { Website } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
+import { SwitchCard } from './SwitchCard.tsx';
 import { useSaveNow } from './WebsiteApiSection.tsx';
 
 /** The switch: off hides banners here and stops the website API serving them. */
-const SwitchCard = ({ website }: { website: Website }) => {
-  const t = useT();
-  const id = useId();
+const BannersSwitch = ({ website }: { website: Website }) => {
   const { saving, bannersEnabled, save } = useSaveNow(website);
 
   return (
-    <FormCard
+    <SwitchCard
       title="Banners"
       description="Ads and announcements the website shows in its placements, with their views and clicks."
-    >
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1">
-          <Label htmlFor={id}>{t('Banners on')}</Label>
-          <span className="text-xs text-muted-foreground">
-            {t('Off hides Banners here, and the website gets none at once.')}
-          </span>
-        </div>
-        <Switch
-          id={id}
-          checked={bannersEnabled}
-          disabled={saving}
-          onCheckedChange={(on) => save({ bannersEnabled: on })}
-        />
-      </div>
-    </FormCard>
+      label="Banners on"
+      hint="Off hides Banners here, and the website gets none at once."
+      checked={bannersEnabled}
+      saving={saving}
+      onChange={(on) => save({ bannersEnabled: on })}
+    />
   );
 };
 
@@ -116,7 +104,7 @@ const PlacementsCard = ({ websiteId }: { websiteId: string }) => {
 /** `settings/banners`: the switch, and the placements once banners are on. Each saves at once. */
 export const BannersSection = ({ website }: { website: Website }) => (
   <>
-    <SwitchCard website={website} />
+    <BannersSwitch website={website} />
     {website.bannersEnabled && <PlacementsCard websiteId={website.id} />}
   </>
 );

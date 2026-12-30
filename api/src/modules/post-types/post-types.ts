@@ -16,6 +16,8 @@ import { postTypeAccess } from '#/db/schema/post-type-access.ts';
 import { POST_TYPE_CODE_INDEX, postTypes, posts } from '#/db/schema/posts.ts';
 import { reads, writes } from '#/orpc.ts';
 import { openWebsite, type Website } from '../access.ts';
+import { type Actor, trackFields } from '../activity.ts';
+import { recordActivity, recordChanges } from '../activity-log/record.ts';
 import { Id, Name } from '../inputs.ts';
 import { columnsOf, Removed } from '../outputs.ts';
 import { allowedTypes } from '../post-scope.ts';
@@ -105,6 +107,23 @@ const list = reads(PERMISSIONS.view)
       .orderBy(desc(postTypes.createdAt));
   });
 
+/** The fields the activity log keeps the changes of. */
+const TRACKED = trackFields<keyof z.infer<typeof PostType>>([
+  'label',
+  'pluralLabel',
+  'code',
+  'description',
+  'isActive',
+]);
+
+/** The post type as the activity log names it. */
+const objectOf = (row: Pick<z.infer<typeof PostType>, 'id' | 'websiteId' | 'label'>) => ({
+  websiteId: row.websiteId,
+  objectType: 'postType' as const,
+  objectId: row.id,
+  objectName: row.label,
+});
+
 /** The post type, on a website the member may open and among the types it limits them to. */
 const openType = async (tx: Tx, member: PluginMember, id: string) => {
   const [type] = await tx.select(columns).from(postTypes).where(eq(postTypes.id, id));
@@ -136,6 +155,7 @@ export const createPostType = async (
   website: Website,
   input: z.infer<typeof NewPostType>,
   taken: () => Error,
+  actor: Actor,
 ) => {
   const [type] = await tx
     .insert(postTypes)
@@ -144,6 +164,8 @@ export const createPostType = async (
     .catch(codeTaken(taken));
 
   if (!type) throw new ORPCError('INTERNAL_SERVER_ERROR');
+
+  await recordActivity(tx, actor, [{ ...objectOf(type), action: 'created' }]);
 
   return type;
 };
@@ -157,8 +179,12 @@ const create = writes(PERMISSIONS.manage)
   .input(NewPostType.extend({ websiteId: Id }))
   .output(PostType)
   .handler(async ({ input: { websiteId, ...fields }, context: { tx, member }, errors: e }) =>
-    createPostType(tx, await openWebsite(tx, member, websiteId), fields, () =>
-      e.POST_TYPE_CODE_TAKEN(),
+    createPostType(
+      tx,
+      await openWebsite(tx, member, websiteId),
+      fields,
+      () => e.POST_TYPE_CODE_TAKEN(),
+      member,
     ),
   );
 
@@ -171,7 +197,7 @@ const update = writes(PERMISSIONS.manage)
   .input(PostTypeFields.extend({ id: Id }))
   .output(PostType)
   .handler(async ({ input: { id, ...fields }, context: { tx, member }, errors: e }) => {
-    await openType(tx, member, id);
+    const existing = await openType(tx, member, id);
 
     const [type] = await tx
       .update(postTypes)
@@ -182,6 +208,8 @@ const update = writes(PERMISSIONS.manage)
 
     if (!type) throw new ORPCError('NOT_FOUND', { message: 'No such post type' });
 
+    await recordChanges(tx, member, objectOf(type), { before: existing, after: type }, TRACKED);
+
     return type;
   });
 
@@ -191,13 +219,15 @@ const remove = writes(PERMISSIONS.manage)
   .input(z.object({ id: Id }))
   .output(Removed)
   .handler(async ({ input, context: { tx, member }, errors: e }) => {
-    const { websiteId } = await openType(tx, member, input.id);
+    const existing = await openType(tx, member, input.id);
+    const { websiteId } = existing;
 
     const [used] = await tx.select({ value: count() }).from(posts).where(eq(posts.type, input.id));
 
     if (used?.value) throw e.POST_TYPE_IN_USE();
 
     await tx.delete(postTypes).where(eq(postTypes.id, input.id));
+    await recordActivity(tx, member, [{ ...objectOf(existing), action: 'deleted' }]);
     // Members limited to it stay limited, to their other types or else to none.
     await tx
       .update(postTypeAccess)

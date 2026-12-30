@@ -32,9 +32,9 @@ export const POST_STAGES = [
 export type PostStage = (typeof POST_STAGES)[number];
 
 /**
- * What happened to a post, as `content_post_events` keeps it: written, its status moved (back to
- * draft is `unpublished`), moved to the Trash and back, deleted forever, its address changed, or
- * its review asked for, taken back, accepted or sent back by an editor.
+ * What happened to a post, in a writer's history and the reports' figures: written, its status
+ * moved (back to draft is `unpublished`), moved to the Trash and back, deleted forever, its
+ * address changed, or its review asked for, taken back, accepted or sent back by an editor.
  */
 export const POST_EVENT_KINDS = [
   'created',
@@ -53,6 +53,46 @@ export const POST_EVENT_KINDS = [
 ] as const;
 
 export type PostEventKind = (typeof POST_EVENT_KINDS)[number];
+
+/**
+ * What the activity log says happened: a post's kinds, which pages, categories and the rest share
+ * where they apply, a field changed, a language's text saved, a language the website gained or
+ * lost, a post sent to its subscribers, and a comment approved or marked as spam.
+ */
+export const ACTIVITY_ACTIONS = [
+  ...POST_EVENT_KINDS,
+  'changed',
+  'translated',
+  'language_added',
+  'language_removed',
+  'notified',
+  'approved',
+  'marked_spam',
+] as const;
+
+export type ActivityAction = (typeof ACTIVITY_ACTIONS)[number];
+
+/** What the activity log's entries are about; a `member` is one of the team, by user id. */
+export const ACTIVITY_OBJECTS = [
+  'post',
+  'page',
+  'category',
+  'tag',
+  'menu',
+  'menuList',
+  'website',
+  'banner',
+  'bannerPlacement',
+  'postType',
+  'fieldGroup',
+  'spellingWord',
+  'redirect',
+  'comment',
+  'file',
+  'fileFolder',
+  'role',
+  'member',
+] as const;
 
 /** Who wrote a post: a team member, a signed-in customer, or the website's server through its portal's token. */
 export const AUTHOR_KINDS = ['member', 'customer', 'website'] as const;
@@ -92,6 +132,11 @@ export const TRANSLATABLE = ['post', 'category', 'tag', 'page', 'menu'] as const
 
 export type Translatable = (typeof TRANSLATABLE)[number];
 
+/** What has an address of its own, whose old ones still find it (`content_former_slugs`). */
+export const ADDRESSED = ['post', 'category', 'tag', 'page'] as const;
+
+export type Addressed = (typeof ADDRESSED)[number];
+
 /** What a member holds while editing it, so others see who has it and don't overwrite it. */
 export const LOCKABLE = ['post', 'page'] as const;
 
@@ -128,6 +173,12 @@ export const FIELD_TYPES = [
   'spreadsheet',
   /** Core product ids: `string[]`; websites read the products at `/portal/v1/products`. */
   'products',
+  /** Posts on the website, by id and in order: `string[]`. */
+  'posts',
+  /** Pages on the website, by id and in order: `string[]`. */
+  'pages',
+  /** Rows of the field's own `fields`, in order: each `{ [field id]: value }`. */
+  'repeater',
 ] as const;
 
 export type FieldType = (typeof FIELD_TYPES)[number];
@@ -162,5 +213,40 @@ export const BANNER_KINDS = ['image', 'html'] as const;
 
 /** A placement shows one banner picked by weight, or gives the site all of them to rotate. */
 export const BANNER_ROTATIONS = ['random', 'all'] as const;
+
+/** A `pending` comment waits for a moderator, and only an `approved` one shows on the website. */
+export const COMMENT_STATUSES = ['pending', 'approved', 'spam'] as const;
+
+export type CommentStatus = (typeof COMMENT_STATUSES)[number];
+
+/** Who wrote a comment: a signed-in customer, a visitor who gave a name, or a team member. */
+export const COMMENTER_KINDS = ['customer', 'guest', 'member'] as const;
+
+/** What a library file is, by its type: how the library shows it and what a field takes. */
+export const FILE_KINDS = ['image', 'video', 'audio', 'document', 'other'] as const;
+
+/** What uses files (`content_file_uses`): the objects that hold a file's address. */
+export const FILE_HOLDERS = [
+  'post',
+  'page',
+  'category',
+  'tag',
+  'menu',
+  'banner',
+  'website',
+] as const;
+
+/** The tables whose rows hold files' addresses, without their `content_`. */
+export const FILE_SOURCES = [
+  'websites',
+  'pages',
+  'categories',
+  'menu_items',
+  'banners',
+  'posts',
+  'translations',
+] as const;
+
+export type FileHolder = (typeof FILE_HOLDERS)[number];
 
 export const BANNER_DEVICES = ['desktop', 'mobile'] as const;

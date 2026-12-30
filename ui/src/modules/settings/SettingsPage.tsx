@@ -21,6 +21,7 @@ import {
   SearchEnginesSection,
 } from './GeneralSection.tsx';
 import { LanguagesSection } from './LanguagesSection.tsx';
+import { MediaSection } from './MediaSection.tsx';
 import { MembersSection } from './MembersSection.tsx';
 import { PostTypeAccessSection } from './PostTypeAccessSection.tsx';
 import { NewRoleButton, RolesSection } from './RolesSection.tsx';
@@ -165,13 +166,14 @@ const FormSettings = ({
   </SettingsFrame>
 );
 
-/** `settings/details`: the website's name and addresses, and deleting it. */
+/** `settings/details`: the website's name, addresses, logo and icon, and deleting it. */
 export const DetailsSettingsPage = () => (
   <SettingsFrame name="Website details">
     {(website) => (
       <>
         <SettingsForm key={website.updatedAt.toString()} website={website}>
           <GeneralSection />
+          <AppearanceSection />
         </SettingsForm>
         <DeleteWebsiteSection website={website} />
       </>
@@ -179,12 +181,8 @@ export const DetailsSettingsPage = () => (
   </SettingsFrame>
 );
 
-export const AppearanceSettingsPage = () => (
-  <FormSettings name="Appearance">{() => <AppearanceSection />}</FormSettings>
-);
-
 export const SearchSettingsPage = () => (
-  <FormSettings name="Search engines">{() => <SearchEnginesSection />}</FormSettings>
+  <FormSettings name="SEO & sharing">{() => <SearchEnginesSection />}</FormSettings>
 );
 
 export const PostsSettingsPage = () => (
@@ -228,6 +226,11 @@ export const RolesSettingsPage = () => (
   <SettingsFrame name="Roles" width="wide" actions={<NewRoleButton />}>
     {() => <RolesSection />}
   </SettingsFrame>
+);
+
+/** `settings/media`: the media library on or off; it saves at once. */
+export const MediaSettingsPage = () => (
+  <SettingsFrame name="Media">{(website) => <MediaSection website={website} />}</SettingsFrame>
 );
 
 /** `settings/banners`: banners on or off, and their placements; each change saves at once. */

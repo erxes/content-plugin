@@ -25,6 +25,7 @@ import { withOrg } from '#/db/client.ts';
 import { logger } from '#/logger.ts';
 import { callsCore, reads, writes } from '#/orpc.ts';
 import { canOpen, openWebsite, type Website } from '../access.ts';
+import { recordActivity } from '../activity-log/record.ts';
 import { Id, Language, Name } from '../inputs.ts';
 import { columnsOf, Removed } from '../outputs.ts';
 import { rehomeContent } from '../translations/rehome.ts';
@@ -114,7 +115,12 @@ const WebsiteFields = z.object({
   googleTagManagerId: z.string().trim().max(100),
   customScripts: z.array(z.string().max(100_000)).max(50),
   defaultPostStatus: z.enum(POST_STATUSES),
+  /** On: visitors may comment on posts, and the website API serves the comments. */
   allowComments: z.boolean(),
+  /** On: a visitor's comment waits for a moderator before it shows. */
+  commentApproval: z.boolean(),
+  /** On: visitors comment with only a name; off: only signed-in customers do. */
+  guestComments: z.boolean(),
   /** Off: the editors don't underline Mongolian misspellings. */
   spellCheck: z.boolean(),
   postListPaging: z.enum(POST_LIST_PAGING),
@@ -138,6 +144,8 @@ const WebsiteFields = z.object({
   portalApiEnabled: z.boolean(),
   /** Off: banners are hidden in the plugin and the website API serves none. */
   bannersEnabled: z.boolean(),
+  /** Off: the media library is hidden in the plugin; files keep joining it. */
+  mediaEnabled: z.boolean(),
 });
 
 /** The default language is always one of the website's languages, listed first. */
@@ -298,6 +306,16 @@ const remove = callsCore(PERMISSIONS.manage)
       const website = await openWebsite(tx, member, input.id, { lock: true });
 
       await tx.delete(websites).where(eq(websites.id, input.id));
+      // Its own log went with it, so the other websites' logs tell of it.
+      await recordActivity(tx, member, [
+        {
+          websiteId: null,
+          objectType: 'website',
+          objectId: website.id,
+          objectName: website.name,
+          action: 'deleted',
+        },
+      ]);
 
       return website;
     });
