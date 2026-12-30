@@ -1,6 +1,9 @@
 /** What no file system, or no unzipper, takes in a name; and marks that show it back to front. */
 const UNSAFE = /[\p{Cc}\\/:*?"<>|\u202A-\u202E\u2066-\u2069]/gu;
 
+/** Names Windows keeps for devices, with any extension: it can't unpack a file called so. */
+const DEVICE = /^(?:con|prn|aux|nul|(?:com|lpt)[\d¹²³]) *(?=\.|$)/iu;
+
 /** Disks take names of 255 bytes; this leaves room for a number. A Mongolian letter is two. */
 const MAX_BYTES = 200;
 
@@ -18,7 +21,8 @@ export const safeName = (name: string) => {
     .normalize('NFC')
     .replace(UNSAFE, '_')
     .trim()
-    .replace(/[. ]+$/u, '');
+    .replace(/[. ]+$/u, '')
+    .replace(DEVICE, '_$&');
 
   const extension = extensionOf(clean);
   const stem = clean.slice(0, clean.length - extension.length);

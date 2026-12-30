@@ -12,6 +12,7 @@ import { openWebsite, type Website } from '../access.ts';
 import { recordActivity } from '../activity-log/record.ts';
 import { Id } from '../inputs.ts';
 import { openFiles } from './files.ts';
+import { visibleFiles } from './library.ts';
 import { FileFilters, matchingFiles } from './matching.ts';
 import { safeName } from './zip-names.ts';
 
@@ -49,10 +50,12 @@ const foldersOf = async (tx: Tx, websiteId: string) => {
 
   const byId = new Map<string | null, Folder>(rows.map((folder) => [folder.id, folder]));
 
-  const pathOf = (id: string | null): Folder[] => {
-    const folder = byId.get(id);
+  const pathOf = (id: string) => {
+    const path: Folder[] = [];
 
-    return folder ? [...pathOf(folder.parentId), folder] : [];
+    for (let folder = byId.get(id); folder; folder = byId.get(folder.parentId)) path.push(folder);
+
+    return path.toReversed();
   };
 
   return new Map(rows.map((folder) => [folder.id, pathOf(folder.id)]));
@@ -169,7 +172,13 @@ const downloadSelected = writes(PERMISSIONS.downloadFiles)
 
     const website = await openWebsite(tx, member, websiteId);
     const folders = await foldersOf(tx, websiteId);
-    const files = await filesFor(tx, inArray(libraryFiles.id, input.ids));
+
+    const files = await filesFor(
+      tx,
+      // Checked again: a folder may have stopped being shared since `openFiles` looked.
+      and(inArray(libraryFiles.id, input.ids), visibleFiles(member)),
+    );
+
     const folder = folderIds.length === 1 ? folders.get(folderIds[0] ?? '')?.at(-1) : undefined;
 
     return linkTo(tx, member, { website, folders, folder }, files);

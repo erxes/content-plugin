@@ -1,5 +1,4 @@
-import { once } from 'node:events';
-import { createServer, type Server, type ServerResponse } from 'node:http';
+import { createServer, type Server } from 'node:http';
 import type * as Sdk from '@erxes/plugin-sdk';
 import { eq, sql } from 'drizzle-orm';
 import { unzipSync } from 'fflate';
@@ -20,6 +19,7 @@ import { purgeTrash } from '#/modules/trash/purge.ts';
 import { createApp } from '#/server.ts';
 import { clientAs } from '#/test/clients.ts';
 import { setup, WRITER } from '#/test/library.ts';
+import { bytesOf, listen, sending, storageServer } from '#/test/storage.ts';
 import { bucket, store, stored } from '#/test/stored-files.ts';
 
 vi.mock('#/core.ts', async (importOriginal) =>
@@ -32,64 +32,12 @@ vi.mock('@erxes/plugin-sdk', async (importOriginal) =>
 
 const DOWNLOADER = [...WRITER, 'content.file.download'];
 
-const bytesOf = (id: string) => `the bytes of ${id}`;
-
-/** Writes until the other side stops reading, and then until it leaves. */
-const pour = (res: ServerResponse) => {
-  while (res.writable && res.write(Buffer.alloc(65_536)));
-
-  res.once('drain', () => pour(res));
-};
-
-/** Promises more than it sends, then drops the connection. */
-const halve = (res: ServerResponse) => {
-  res.writeHead(200, { 'content-length': 1000 }).write('half', () => res.destroy());
-};
-
-/** How storage answers for the files that are not simply there. */
-const ANSWERS = new Map<string, (res: ServerResponse) => void>([
-  ['gone', (res) => res.writeHead(404).end('no such key')],
-  ['refused', (res) => res.writeHead(500).end('try later')],
-  ['halved', halve],
-  ['endless', (res) => pour(res.writeHead(200))],
-]);
-
-/** The endless files storage is still sending. */
-const sending = new Set<string>();
-
 let base = '';
 let app: Server;
 let storage: Server;
 
-const listen = async (server: Server) => {
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-
-  const address = server.address();
-
-  if (!address || typeof address === 'string') throw new Error('not listening on a port');
-
-  return `http://127.0.0.1:${address.port}`;
-};
-
 beforeAll(async () => {
-  storage = createServer((req, res) => {
-    const id = [...stored.keys()].find((key) => req.url === `/${key}`);
-
-    if (!id) {
-      res.writeHead(404).end();
-
-      return;
-    }
-
-    sending.add(id);
-    res.once('close', () => sending.delete(id));
-
-    const answer = ANSWERS.get(id);
-
-    if (answer) answer(res);
-    else res.writeHead(200, { 'content-type': 'text/plain' }).end(bytesOf(id));
-  });
+  storage = storageServer();
   bucket.url = await listen(storage);
   app = createServer(createApp());
   base = await listen(app);
@@ -197,6 +145,22 @@ describe('downloading library files as a ZIP', () => {
     });
   });
 
+  it('gives only the kind of files the Type filter leaves', async () => {
+    const { ann, websiteId } = await library();
+
+    store('report', 'ann', 'application/pdf');
+    await addFile(ann, websiteId, 'report', { name: 'report.pdf' });
+
+    const filter = JSON.stringify({
+      match: 'all',
+      rules: [{ path: 'subject.kind', op: 'eq', value: 'document' }],
+    });
+
+    await expect(unzipped(await ann.files.downloadAll({ websiteId, filter }))).resolves.toEqual({
+      'report.pdf': bytesOf('report'),
+    });
+  });
+
   it('names the download after its folder, and logs one line for it', async () => {
     const { ann, websiteId, sport, ball, horse } = await library();
     const { url } = await ann.files.downloadAll({ websiteId, folderId: sport.id });
@@ -221,10 +185,14 @@ describe('downloading library files as a ZIP', () => {
     const { ann, site } = await setup();
     const websiteId = site.id;
     const odd = await ann.fileFolders.create({ websiteId, name: '..' });
+    const device = await ann.fileFolders.create({ websiteId, name: 'CON' });
 
     await addFile(ann, websiteId, 'four', { name: '../../etc/a\u0007b.jpg', folderId: odd.id });
     // Renamed without its extension, and as long as a name can be.
     await addFile(ann, websiteId, 'five', { name: 'Цэнхэр нуур' });
+    // Windows keeps these for devices.
+    await addFile(ann, websiteId, 'seven', { name: 'nul.tar.jpg', folderId: device.id });
+    await addFile(ann, websiteId, 'eight', { name: 'Console.jpg' });
     await addFile(ann, websiteId, 'six', { name: `${'ө'.repeat(490)}.jpg` });
 
     const files = await unzipped(await ann.files.downloadAll({ websiteId }));
@@ -232,6 +200,8 @@ describe('downloading library files as a ZIP', () => {
     expect(files).toEqual({
       '_/.._.._etc_a_b.jpg': bytesOf('four'),
       'Цэнхэр нуур.jpg': bytesOf('five'),
+      '_CON/_nul.tar.jpg': bytesOf('seven'),
+      'Console.jpg': bytesOf('eight'),
       [`${'ө'.repeat(98)}.jpg`]: bytesOf('six'),
     });
   });
